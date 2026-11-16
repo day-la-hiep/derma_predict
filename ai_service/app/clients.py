@@ -50,11 +50,13 @@ class KnowledgeClient:
         response.raise_for_status()
         return response.json()["data"]
 
-    async def search_semantic(self, query: str, limit: int, *, corpus: str = "document", eq: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-        return await self._post("/internal/search/semantic", {"corpus": corpus, "query": query, "limit": limit, "eq": eq or {}})
+    async def search_semantic(self, query: str, limit: int, *, corpus: str = "document", eq: dict[str, Any] | None = None,
+                            any_of: dict[str, list[Any]] | None = None) -> list[dict[str, Any]]:
+        return await self._post("/internal/search/semantic", {"corpus": corpus, "query": query, "limit": limit, "eq": eq or {}, "any_of": any_of or {}})
 
-    async def search_bm25(self, query: str, limit: int, *, corpus: str = "document", eq: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-        return await self._post("/internal/search/bm25", {"corpus": corpus, "query": query, "limit": limit, "eq": eq or {}})
+    async def search_bm25(self, query: str, limit: int, *, corpus: str = "document", eq: dict[str, Any] | None = None,
+                            any_of: dict[str, list[Any]] | None = None) -> list[dict[str, Any]]:
+        return await self._post("/internal/search/bm25", {"corpus": corpus, "query": query, "limit": limit, "eq": eq or {}, "any_of": any_of or {}})
 
     async def search_by_graph(self, names: list[str], limit: int) -> list[dict[str, Any]]:
         return await self._post("/internal/search/graph", {"names": names, "limit": limit})
@@ -70,12 +72,19 @@ class KnowledgeClient:
         """Mỗi mention `{text, text_en, object_type}` → `{exact: {id, name} | None, candidates: [{id, name}]}`, cùng thứ tự."""
         return await self._post("/internal/kg/link-candidates", {"mentions": mentions, "limit": limit})
 
-    async def rank_diseases(self, present: list[dict[str, str]], absent: list[dict[str, str]], top_k: int = 12) -> list[dict[str, Any]]:
-        """Nút `{type, id}` → `[{id, name, score, why, absent}]` (id bệnh PrimeKG, chưa có tiền tố)."""
-        return await self._post("/internal/kg/rank-diseases", {"present": present, "absent": absent, "top_k": top_k})
+    async def rank_diseases(self, present: list[dict[str, str]], absent: list[dict[str, str]], top_k: int = 12, derma_only: bool = False,
+                            book_prior: bool = False) -> list[dict[str, Any]]:
+        """Nút `{type, id}` → `[{id, name, score, why, absent, book_mentions}]` (id bệnh PrimeKG, chưa có tiền tố); `derma_only` chỉ lấy bệnh `:Derma`,
+        `book_prior` trừ điểm bệnh sách không nhắc tới."""
+        return await self._post("/internal/kg/rank-diseases", {"present": present, "absent": absent, "top_k": top_k, "derma_only": derma_only,
+                                                               "book_prior": book_prior})
 
     async def get_disease_ids(self, names: list[str]) -> dict[str, list[str]]:
         return await self._post("/internal/kg/disease-ids", {"names": names})
+
+    async def get_disease_info(self, disease_ids: list[str]) -> dict[str, dict[str, Any]]:
+        """id bệnh (không tiền tố) → `{name, derma, book_mentions}`; id không có trong đồ thị thì vắng mặt."""
+        return await self._post("/internal/kg/disease-info", {"disease_ids": disease_ids})
 
     async def get_disease_profiles(self, disease_ids: list[str]) -> dict[str, dict[str, list[dict[str, Any]]]]:
         """id bệnh (không tiền tố) → `{positive: [{id, name, weight}], negative: [...]}`."""

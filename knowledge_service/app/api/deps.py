@@ -27,6 +27,7 @@ from app.services.file_store_service import FileStoreService
 from app.services.graph_schema_service import GraphSchemaService
 from app.services.knowledge_graph_service import KnowledgeGraphService
 from app.services.patient_fact_graph_service import PatientFactGraphService
+from app.services.kg_term_index import KgTermIndex
 from app.services.patient_fact_linker import PatientFactLinker
 from app.services.patient_graph_context_service import PatientGraphContextService
 from app.services.patient_fact_translator import choose_candidates, translate_labels
@@ -96,7 +97,8 @@ def get_patient_journey_service() -> PatientJourneyService:
 
 @cache
 def get_patient_fact_linker() -> PatientFactLinker:
-    return PatientFactLinker(get_neo4j_client())
+    terms = KgTermIndex(get_qdrant_client(), get_embedding_client(), settings.QDRANT_KG_TERMS_COLLECTION)
+    return PatientFactLinker(get_neo4j_client(), terms=terms.search)
 
 
 @cache

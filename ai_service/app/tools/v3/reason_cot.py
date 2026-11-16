@@ -22,11 +22,22 @@ class DiseaseReasoning(BaseModel):
     cites: list[str] = Field(default_factory=lambda: list[str]())
 
 
+class RetrievalQuery(BaseModel):
+    query: str = Field(max_length=250, description="Cụm tiếng Anh đầy đủ nội dung cần tìm, vd 'psoriasis nail pitting'")
+    disease_ids: list[str] = Field(default_factory=lambda: list[str](), max_length=3,
+                                   description="Mã bệnh trong bảng để lọc đoạn sách; để trống = tìm tự do cả sách")
+
+
 class Reasoning(BaseModel):
     """Bản ghi nội bộ: lập luận 4 bước trên bảng bằng chứng, cho bác sĩ đọc."""
 
     per_disease: list[DiseaseReasoning] = Field(default_factory=lambda: list[DiseaseReasoning]())
     need_more: list[str] = Field(default_factory=lambda: list[str]())
+    decision: Literal["ask", "retrieve_more", "finalize"] = "finalize"
+    evidence_status: Literal["adequate", "insufficient", "conflicting"] = "insufficient"
+    decision_reason: str = Field(default="", max_length=500)
+    question: str = Field(default="", max_length=250)
+    retrieval_queries: list[RetrievalQuery] = Field(default_factory=lambda: list[RetrievalQuery](), max_length=2)
 
 
 def build_reason_input(facts: list[Fact], hypotheses: list[Hypothesis], evidence: list[EvidenceRow], cnn: list[dict[str, Any]]) -> str:
@@ -38,6 +49,8 @@ def build_reason_input(facts: list[Fact], hypotheses: list[Hypothesis], evidence
 
 
 async def reason_cot(ctx: AgentContext, facts: list[Fact], hypotheses: list[Hypothesis], evidence: list[EvidenceRow], cnn: list[dict[str, Any]],
-                     retry_hint: str = "") -> Reasoning:
+                     retry_hint: str = "", decision_context: str = "") -> Reasoning:
     system = REASON_COT.format(body_sites=BODY_SITE_CHOICES) + (f"\n\n{retry_hint}" if retry_hint else "")
-    return await invoke_structured_with_retry(ctx, Reasoning, [SystemMessage(content=system), HumanMessage(content=build_reason_input(facts, hypotheses, evidence, cnn))])
+    body = build_reason_input(facts, hypotheses, evidence, cnn) + "\n\nĐiều phối lượt:\n" + decision_context
+    # temperature 0: cùng dữ kiện thì cùng đánh giá (đo thật: 7 facts không đổi mà lượt này insufficient, lượt sau sufficient)
+    return await invoke_structured_with_retry(ctx, Reasoning, [SystemMessage(content=system), HumanMessage(content=body)], temperature=0)

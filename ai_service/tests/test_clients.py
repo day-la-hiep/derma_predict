@@ -27,7 +27,7 @@ class KnowledgeClientTest(unittest.TestCase):
         self.assertEqual(result, [{"chunk_id": "c1"}])
         self.assertEqual(seen[0].url.path, "/internal/search/semantic")
         self.assertEqual(seen[0].headers["X-Internal-Key"], "k")
-        self.assertEqual(json.loads(seen[0].content), {"corpus": "finalize_report", "query": "vảy nến", "limit": 5, "eq": {}})
+        self.assertEqual(json.loads(seen[0].content), {"corpus": "finalize_report", "query": "vảy nến", "limit": 5, "eq": {}, "any_of": {}})
 
     def test_kg_intent_returns_facts_notes_resolved(self) -> None:
         body = {"data": {"facts": [{"text": "x"}], "notes": ["n"], "resolved": {"matched_nodes": ["a"]}}}

@@ -24,16 +24,14 @@ def is_askable(name: str) -> bool:
 async def select_discriminator(
     facts: list[Fact], ambiguous: list[dict[str, Any]], hypotheses: list[Hypothesis], evidence: list[EvidenceRow], asked: list[str],
 ) -> dict[str, Any] | None:
-    """Câu hỏi tiếp theo, theo thứ tự: mâu thuẫn ảnh/lời kể > link chưa chắc > phenotype phân biệt (đồ thị) > dấu hiệu còn thiếu của bệnh đầu."""
+    """Câu hỏi tiếp theo, theo thứ tự: mâu thuẫn ảnh/lời kể > phenotype phân biệt (đồ thị, chỉ dấu hiệu hỏi được) > dấu hiệu còn thiếu của bệnh đầu."""
     asked_set = set(asked)
     for fact in facts:
         key = f"conflict:{fact.slot}:{fact.node_id or fact.text}"
         if fact.conflict and key not in asked_set:
             return {"node_id": key, "text": f"{fact.slot}: {fact.text}", "kind": "conflict"}
-    for item in ambiguous:
-        key = f"ambiguous:{item.get('node_id') or item.get('text')}"
-        if key not in asked_set:
-            return {"node_id": key, "text": f"{item['text']} (có phải là {item.get('node_name')}?)", "kind": "ambiguous"}
+    # link chưa chắc (`ambiguous`) không thành câu hỏi cho người bệnh: đo thật, câu "vảy trắng bạc (có phải là White scaling skin?)" hỏi về
+    # thuật ngữ mà người bệnh không trả lời được; mục này vẫn nằm trong state cho bác sĩ.
     top = [h.disease_id for h in hypotheses[:DISCRIMINATE_TOP]]
     if len(top) >= 2:
         known = [split_node_id(f.node_id)[1] for f in facts if f.node_id and f.node_id.startswith("effect/phenotype:")]

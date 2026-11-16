@@ -11,6 +11,7 @@ from app.infra.llm_client import LLMClient, LLMError
 from ..graph_link import EntityLexicon, LexEntry, norm, new_node_id
 from ..graph_schema import CORE_SCHEMA, TOPIC_ENTITY_TYPES, TOPIC_TYPES, UNMAPPED_KINDS, GraphSchema, Relation
 from ..textutil import sha
+from ..graph_quality import BYT_DOCUMENT_ID, EXTRACTION_RULES, verify_risky_items
 
 logger = logging.getLogger(__name__)
 
@@ -141,15 +142,30 @@ def build_slot_payload(schema: GraphSchema) -> list[dict[str, str]]:
     return out
 
 
-def extract(llm: LLMClient, schema: GraphSchema, unit: dict[str, Any], by_id: dict[str, DocumentChunk]) -> dict[str, Any]:
+def extract(llm: LLMClient, schema: GraphSchema, unit: dict[str, Any], by_id: dict[str, DocumentChunk], *, strict: bool = False) -> dict[str, Any]:
     payload = {
         "context": " > ".join(unit["path"]),
         "subject_names": {k: schema.entity_types[k].hint for k in TOPIC_TYPES if k in schema.entity_types},
         "slots": build_slot_payload(schema),
         "chunks": [{"chunk_id": i, "text": by_id[i].text} for i in unit["chunk_ids"]],
     }
+    if strict:
+        ordered = list(by_id)
+        first, last = ordered.index(unit["chunk_ids"][0]), ordered.index(unit["chunk_ids"][-1])
+        payload["chunks"] = [{"chunk_id": cid, "text": by_id[cid].text, "role": "target" if cid in unit["chunk_ids"] else "context_only",
+                              "toc_path": by_id[cid].toc_path} for cid in ordered[max(0, first - 1):last + 2]]
     try:
-        data = llm.complete_json(EXTRACT_PROMPT, "Dữ liệu (JSON):\n" + json.dumps(payload, ensure_ascii=False), name="graph_extract")
+        data = llm.complete_json(EXTRACT_PROMPT + (EXTRACTION_RULES if strict else ""), "Dữ liệu (JSON):\n" + json.dumps(payload, ensure_ascii=False), name="graph_extract")
+        if strict:
+            labels = data.get("chunk_diseases", []) if isinstance(data, dict) else []
+            covered = {label.get("chunk_id") for label in labels if isinstance(label, dict)}
+            if set(unit["chunk_ids"]) - covered:
+                data = llm.complete_json(EXTRACT_PROMPT + EXTRACTION_RULES + "\nBẮT BUỘC trả chunk_diseases cho tất cả target, kể cả primary/mentioned rỗng.",
+                                         "Dữ liệu (JSON):\n" + json.dumps(payload, ensure_ascii=False), name="graph_extract_complete")
+                covered = {label.get("chunk_id") for label in data.get("chunk_diseases", []) if isinstance(label, dict)} if isinstance(data, dict) else set()
+                if set(unit["chunk_ids"]) - covered:
+                    raise LLMError("AI chưa gắn nhãn đầy đủ các target chunk.")
+        rejected = verify_risky_items(llm, payload, data) if strict and isinstance(data, dict) else []
     except LLMError as e:
         logger.warning("LLM không trích được quan hệ cho lô %s (%s): %s", unit["id"], payload["context"], e)
         return {"error": str(e)[:200], "items": [], "unmapped": [], "subject_missing": 0}
@@ -175,7 +191,8 @@ def extract(llm: LLMClient, schema: GraphSchema, unit: dict[str, Any], by_id: di
         logger.warning("Lô %s (%s): bỏ %d quan hệ vì AI không nêu chủ thể", unit["id"], payload["context"], missing)
     unmapped = [{"kind": u.get("kind") if u.get("kind") in UNMAPPED_KINDS else "other", "text": str(u.get("text") or "")[:200]}
                 for u in (data.get("unmapped") or [] if isinstance(data, dict) else []) if isinstance(u, dict) and u.get("text")]
-    return {"items": items, "unmapped": unmapped, "subject_missing": missing}
+    return {"items": items, "unmapped": unmapped, "subject_missing": missing,
+            "chunk_diseases": data.get("chunk_diseases", []) if isinstance(data, dict) else [], "verification_rejected": rejected}
 
 
 def find_grounded_chunk(item: dict[str, Any], chunk_ids: list[str], by_id: dict[str, DocumentChunk]) -> str | None:
@@ -220,10 +237,10 @@ def merge_triples(rows: list[DocumentTriple]) -> list[DocumentTriple]:
 
 
 def run_extractions(llm: LLMClient, schema: GraphSchema, units: list[dict[str, Any]], by_id: dict[str, DocumentChunk],
-                    on_progress: OnProgress) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+                    on_progress: OnProgress, *, strict: bool = False) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     results: list[tuple[dict[str, Any], dict[str, Any]]] = []
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        futs = {pool.submit(extract, llm, schema, u, by_id): u for u in units}
+        futs = {pool.submit(extract, llm, schema, u, by_id, strict=strict): u for u in units}
         for n, f in enumerate(as_completed(futs), 1):
             u = futs[f]
             results.append((u, f.result()))
@@ -242,17 +259,35 @@ def extract_triples(chunks: list[DocumentChunk], llm: LLMClient, lexicon: Entity
     on_log(f"{len(chunks)} đoạn chia thành {len(all_units)} lô, đọc {len(units)} lô")
     # Bước 2: LLM đọc từng lô, tự nêu chủ thể (bệnh/thuốc) của mỗi quan hệ; chạy song song
     linker = Linker(lexicon, allow_new, schema)
-    results = run_extractions(llm, schema, units, by_id, on_progress)
+    strict = document_id == BYT_DOCUMENT_ID
+    results = run_extractions(llm, schema, units, by_id, on_progress, strict=strict)
     # Bước 3: giữ mục có evidence nguyên văn trong chunk; khớp chủ thể và thực thể đầu kia
     stats: Counter[str] = Counter()
     unmapped: list[dict[str, Any]] = []
     subjects: set[tuple[str, str]] = set()
     grounded: list[tuple[dict[str, Any], str]] = []
+    chunk_labels: dict[str, dict[str, Any]] = {}
+    verification_rejected: list[dict[str, Any]] = []
     for u, res in results:
         if res.get("error"):
             stats["llm_failed_calls"] += 1
             on_log(f"lỗi trích lô {u['id']} ({u['chunk_ids'][0]}...): {res['error']}")
         stats["subject_missing"] += res["subject_missing"]
+        verification_rejected += res.get("verification_rejected", [])
+        for label in res.get("chunk_diseases", []):
+            if not isinstance(label, dict) or label.get("chunk_id") not in u["chunk_ids"]:
+                continue
+            cid = label["chunk_id"]
+            clean = {"chunk_id": cid, "primary": [], "mentioned": []}
+            for role in ("primary", "mentioned"):
+                for mention in label.get(role, []) or []:
+                    if not isinstance(mention, dict) or not (mention.get("en") or mention.get("text")):
+                        continue
+                    evidence = normalize_text(str(mention.get("evidence") or ""))
+                    if len(evidence) >= 3 and evidence in normalize_text(by_id[cid].text):
+                        clean[role].append(mention)
+                        linker.ref("disease", str(mention.get("text") or ""), str(mention.get("en") or ""))
+            chunk_labels[cid] = clean
         unmapped += [{**x, "topic": u["path"][-1] if u["path"] else "", "chunk_id": u["chunk_ids"][0]} for x in res["unmapped"]]
         for it in res["items"]:
             cid = find_grounded_chunk(it, u["chunk_ids"], by_id)
@@ -272,18 +307,38 @@ def extract_triples(chunks: list[DocumentChunk], llm: LLMClient, lexicon: Entity
     linker.resolve_pending(llm, on_progress, on_log)
     # Bước 5: dựng triple (gộp trùng)
     triples = merge_triples([tr for it, cid in grounded for tr in build_triples(document_id, it, cid, by_id[cid].page_start, linker)])
-    return triples, units, unmapped, {**stats, "units_total": len(all_units), "subjects": dict(Counter(k for k, _ in subjects))}
+    tags = {}
+    for cid in by_id:
+        labels = chunk_labels.get(cid, {})
+        tag: dict[str, Any] = {}
+        for role in ("primary", "mentioned"):
+            refs = [linker.final("disease", str(mention.get("text") or ""), str(mention.get("en") or "")) for mention in labels.get(role, [])]
+            tag[f"{role}_disease_ids"] = sorted({f"disease:{ref.node_id}" for ref in refs if ref.kg == "primekg" and ref.node_id})
+            tag[f"{role}_disease_names"] = sorted({ref.en or ref.text for ref in refs})
+        tag["mentioned_disease_ids"] = sorted(set(tag["mentioned_disease_ids"]) - set(tag["primary_disease_ids"]))
+        tag["disease_tag_status"] = "reviewed_by_extractor" if cid in chunk_labels else "missing"
+        tags[cid] = tag
+    return triples, units, unmapped, {**stats, "units_total": len(all_units), "subjects": dict(Counter(k for k, _ in subjects)),
+                                     "chunk_diseases": tags if strict else {}, "verification_rejected": verification_rejected}
 
 
 # ---------------------------------------------------------------- override của người duyệt
 def apply_overrides(triples: list[DocumentTriple], ov: dict[str, Any], schema: GraphSchema = CORE_SCHEMA) -> list[DocumentTriple]:
     """`rejected`: loại triple."""
     rejected = set(ov.get("rejected") or [])
+    polarities: dict[tuple[str, str, str], set[str]] = {}
+    for triple in triples:
+        if triple.document_id == BYT_DOCUMENT_ID and triple.triple_id not in rejected and triple.relation in {"DISEASE_PHENOTYPE_POSITIVE", "DISEASE_PHENOTYPE_NEGATIVE"}:
+            key = (triple.document_id, triple.subject.node_id or norm(triple.subject.en), triple.object.node_id or norm(triple.object.en))
+            polarities.setdefault(key, set()).add(triple.relation)
     out = []
     for t in triples:
         t = t.model_copy(deep=True)
         # nút mới của loại do bác sĩ định nghĩa tự được chấp nhận (không có từ điển chuẩn để đối chiếu)
         linked = all(s.node_id and (s.link_method != "new" or is_doc_type(schema, s.type)) for s in (t.subject, t.object))
+        key = (t.document_id, t.subject.node_id or norm(t.subject.en), t.object.node_id or norm(t.object.en))
+        if len(polarities.get(key, set())) > 1:
+            linked = False
         t.status = "rejected" if t.triple_id in rejected else "ok" if linked else "unlinked"
         out.append(t)
     return out

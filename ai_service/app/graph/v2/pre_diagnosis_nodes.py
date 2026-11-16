@@ -6,7 +6,7 @@ from langchain.messages import AIMessage, HumanMessage, SystemMessage, ToolMessa
 from langgraph.runtime import Runtime
 
 from app.common.messages import get_dialogue_history, message_text
-from app.reasoning.retrieval_evidence import STATEFUL_TOOLS, add_retrieval_evidence, get_tool_call_key, ground_hypotheses_in_evidence, label_tool_evidence
+from app.reasoning.retrieval_evidence import add_retrieval_evidence, get_tool_call_key, ground_hypotheses_in_evidence, label_tool_evidence
 from app.reasoning.patient_fact_extractor import extract_facts, facts_text, get_facts_fingerprint, merge_facts
 from app.reasoning.structured_llm_calls import build_task_reminder, get_model_for_turn, get_model_retries, invoke_structured_with_retry
 from app.context.agent_context import AgentContext
@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 # Số vòng tra cứu tối đa mỗi lượt; hết thì `reflect` ép sang `answer` (không có trần thì model nhỏ cứ chọn tra cứu tiếp, mỗi vòng 30-60 giây).
 MAX_TOOL_ROUNDS = 3
+STATEFUL_TOOLS = {"query_patient_graph"}
 
 def _rounds_cap(ctx: AgentContext) -> int:
     return MAX_TOOL_ROUNDS if ctx.max_tool_rounds is None else ctx.max_tool_rounds

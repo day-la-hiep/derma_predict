@@ -49,6 +49,15 @@ class IntakeTest(unittest.TestCase):
         mocks["_load_history"].assert_not_called()  # không phải lượt đầu
         self.assertNotIn("recent_drugs", out)
 
+    def test_answer_extracted_with_last_question_only_after_ask(self):
+        q = {"node_id": "effect/phenotype:1945", "text": "Bé có bị sốt không?", "topic": "Fever", "kind": "discriminate"}
+        msgs = [HumanMessage(content="ngứa", id="m1"), AIMessage(content="Bé có bị sốt không?", id="a1"), HumanMessage(content="Không có.", id="m2")]
+        ctx = AgentContext(user_id="u", conversation_id="c")
+        _, mocks = run_intake({"messages": msgs, "facts_upto": 2, "question": q, "decision": "ask"}, ctx, [], [])
+        self.assertEqual(mocks["extract_slots"].call_args.args[3], "Bé có bị sốt không?")
+        _, mocks = run_intake({"messages": msgs, "facts_upto": 2, "question": q, "decision": "finalize"}, ctx, [], [])
+        self.assertEqual(mocks["extract_slots"].call_args.args[3], "")  # kết luận không gửi câu hỏi
+
     def test_history_loaded_on_first_turn(self):
         history = [{"label": "methotrexate", "object_type": "drug", "kg_node_id": "DB1", "present": True, "kind": "taking", "category": 5}]
         out, mocks = run_intake({"messages": [HumanMessage(content="chào", id="m1")]}, AgentContext(user_id="u", conversation_id="c", patient_profile_id="p1"),
@@ -87,6 +96,18 @@ class IntakeTest(unittest.TestCase):
         out, _ = run_intake({"messages": [HumanMessage(content="mảng đỏ", id="m1")]}, CTX_IMG, slots,
                             [Link("effect/phenotype:1", "Erythema", 1.0), Link("effect/phenotype:2", "Purpura", 1.0)], image=([slots[1]], None))
         self.assertTrue(all(Fact.model_validate(f).conflict for f in out["facts"]))
+
+    def test_same_color_group_not_conflict(self):
+        slots = [Slot(slot="color", text="đỏ"), Slot(slot="color", text="hồng ban", source="image", ref=1)]
+        out, _ = run_intake({"messages": [HumanMessage(content="mảng đỏ", id="m1")]}, CTX_IMG, slots,
+                            [Link("effect/phenotype:1", "Erythema", 1.0), Link("effect/phenotype:9", "Erythematous macule", 1.0)], image=([slots[1]], None))
+        self.assertFalse(any(Fact.model_validate(f).conflict for f in out["facts"]))
+
+    def test_morphology_difference_not_conflict(self):
+        slots = [Slot(slot="morphology", text="mảng"), Slot(slot="morphology", text="vảy", source="image", ref=1)]
+        out, _ = run_intake({"messages": [HumanMessage(content="nổi mảng", id="m1")]}, CTX_IMG, slots,
+                            [Link("effect/phenotype:1", "Skin plaque", 1.0), Link("effect/phenotype:2", "Scaling skin", 1.0)], image=([slots[1]], None))
+        self.assertFalse(any(Fact.model_validate(f).conflict for f in out["facts"]))
 
     def test_ambiguous_link_recorded(self):
         out, _ = run_intake({"messages": [HumanMessage(content="nổi bọng", id="m1")]}, AgentContext(user_id="u", conversation_id="c"),

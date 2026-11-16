@@ -49,9 +49,14 @@ class FinishTurnTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_done_turn_streams_event_then_saves_clinical_then_replies(self) -> None:
+    def test_done_turn_saves_clinical_and_reply_before_done_event(self) -> None:
         context = AgentContext(user_id="u", conversation_id="c1", patient_profile_id="pp-1")
         context.turn_hypotheses = [{"disease": "x"}]
+        async def check_before_done(*_: Any) -> None:
+            self.assertEqual(self.redis.events, [])
+            self.clinical.apply_turn.assert_awaited_once()
+
+        self.consultation.post_turn_result.side_effect = check_before_done
         asyncio.run(turn.finish_turn(make_request(), {"type": "message.done", "content": "ok"}, content="ok", context=context))
         self.assertEqual([e[0] for e in self.redis.events], ["conversation:events:c1"] * 2)
         self.assertEqual(self.redis.events[1][1], "[DONE]")
@@ -73,6 +78,13 @@ class FinishTurnTest(unittest.TestCase):
         self.assertEqual(profile_id, "pp-1")
         self.assertEqual((facts[0]["category"], facts[0]["lesion_id"], facts[0]["source_message_id"], facts[0]["label"]), (1, "L1", "m0", "ngứa"))
         self.assertTrue(facts[0]["observed_at"])
+
+    def test_callback_failure_still_finishes_stream(self) -> None:
+        self.consultation.post_turn_result.side_effect = RuntimeError("consultation offline")
+        with self.assertLogs("app.turn", level="ERROR"):
+            asyncio.run(turn.finish_turn(make_request(), {"type": "message.done", "content": "ok"}, content="ok"))
+        self.assertEqual(len(self.redis.events), 2)
+        self.assertEqual(self.redis.events[-1][1], "[DONE]")
 
     def test_knowledge_failure_or_skipped_facts_are_logged_and_answer_kept(self) -> None:
         context = AgentContext(user_id="u", conversation_id="c1", patient_profile_id="pp-1")

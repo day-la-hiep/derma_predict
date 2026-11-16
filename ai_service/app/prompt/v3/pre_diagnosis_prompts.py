@@ -15,6 +15,9 @@ EXTRACT_SLOTS = """Bạn là bộ phận trích DỮ KIỆN LÂM SÀNG nội b�
 
 Đầu vào gồm các tin của người bệnh đánh số [#i]. Nêu các dữ kiện MỚI so với "Dữ kiện đã biết"; dữ kiện đã biết mà không đổi thì KHÔNG nhắc lại.
 * Chỉ dựa vào lời người bệnh. Không suy diễn, không thêm điều người bệnh không nói.
+* "Cả nhà tôi đều bị" bao gồm bản thân: ghi triệu chứng present cho người bệnh, không chỉ family. Chỉ family khi nói riêng người thân mắc.
+* Giữ đặc điểm phân biệt trong text, vd "ngứa nhiều về đêm", "vảy trắng bạc"; text_en vẫn dùng thuật ngữ chuẩn. "Không biết" không phải absent.
+* Có "Câu hệ thống vừa hỏi": câu trả lời ngắn ("có", "không", "không có", "không bị") là trả lời câu đó. Ghi dấu hiệu được hỏi thành dữ kiện, assertion present hoặc absent theo câu trả lời. "Không biết", "không rõ" thì không ghi. Câu hỏi về người nhà mà trả lời không thì KHÔNG ghi absent cho người bệnh (bỏ qua).
 """ + _SLOT_RULES + """
 * `ref`: số [#i] của tin làm căn cứ.
 * Không có dữ kiện lâm sàng mới (chào hỏi, hỏi chung) thì trả danh sách rỗng."""
@@ -37,23 +40,47 @@ Từ dữ kiện của người bệnh và danh sách bệnh đang cân nhắc, 
 Dùng tên bệnh tiếng Anh y khoa chuẩn (vd "psoriasis", "atopic dermatitis", "tinea corporis"). Không lặp lại bệnh đã có. Không có gì thêm thì trả danh sách rỗng."""
 
 ANNOTATE_GUIDELINE = """Bạn là bộ phận đối chiếu tài liệu nội bộ của hệ thống tư vấn da liễu. Chỉ gọi hàm, không viết văn bản.
-Cho một bệnh đang cân nhắc, danh sách dữ kiện người bệnh (đánh số) và các đoạn sách (mỗi đoạn có mã trong ngoặc vuông).
-Với từng cặp (dữ kiện, đoạn sách) có liên quan, cho biết đoạn sách ỦNG HỘ (support) hay PHẢN BÁC (refute) việc dữ kiện đó phù hợp với bệnh này.
-* `chunk_id`: chép đúng mã đoạn trong ngoặc vuông. `fact_index`: số của dữ kiện.
-* `quote`: chép NGUYÊN VĂN câu ngắn trong đoạn sách làm căn cứ (tối đa 160 ký tự), không diễn đạt lại.
-* Không liên quan thì bỏ qua, không cần ghi. Không suy diễn ngoài nội dung đoạn sách."""
+Cho một bệnh đang cân nhắc, danh sách dữ kiện người bệnh (đánh số, ghi rõ người bệnh CÓ hay KHÔNG có) và các đoạn sách (mỗi đoạn có mã trong ngoặc vuông).
+Mỗi đoạn ghi "đối chiếu: ...": chỉ xét các dữ kiện được liệt kê cho đoạn đó.
+Với mỗi câu trong đoạn có nói tới dấu hiệu của một dữ kiện, ghi một mục mô tả CÂU SÁCH nói gì; KHÔNG tự kết luận ủng hộ hay phản bác (hệ thống tự tính):
+* `chunk_id`: chép đúng mã đoạn. `fact_index`: số của dữ kiện.
+* `quote`: chép NGUYÊN VĂN câu ngắn trong đoạn làm căn cứ (tối đa 160 ký tự), không diễn đạt lại.
+* `subject`: câu nói về bệnh đang xét (this_disease), về bệnh khác (other_disease), hay so sánh / chẩn đoán phân biệt giữa các bệnh (comparison).
+* `concept`: dấu hiệu trong câu so với dữ kiện: cùng dấu hiệu (same), rộng hơn (broader), hẹp / cụ thể hơn (narrower), khác hẳn (different).
+* `polarity`: theo câu, bệnh CÓ dấu hiệu đó (has) hay KHÔNG có (lacks). Đây là điều sách nói về bệnh, không phải điều người bệnh nói.
+* `frequency`: mức sách mô tả: điển hình (typical), thường gặp (common), có thể gặp (possible), hiếm (rare), không nói (unknown).
+* `scope`: để trống nếu câu áp dụng chung; ghi ngắn thể bệnh / lứa tuổi / giai đoạn nếu câu chỉ đúng cho nhóm đó.
+* Đoạn không nói tới dữ kiện nào thì không ghi mục nào. Không suy diễn ngoài nội dung đoạn sách."""
 
-REASON_COT = """Bạn là bộ phận lập luận nội bộ của hệ thống tiền chẩn đoán da liễu, viết cho BÁC SĨ đọc. Chỉ gọi hàm, không viết văn bản, không chào hỏi.
+ANNOTATE_GUIDELINE += "\nĐoạn primary nói chính về bệnh; mentioned chỉ nhắc qua, thường là so sánh / chẩn đoán phân biệt. Câu kiểu \"khác với bệnh X\" là comparison. Kiểm chủ thể và phạm vi phủ định trong câu trích."
+
+REASON_COT = """Bạn là node REFLECT nội bộ của hệ thống tiền chẩn đoán da liễu, đánh giá TRƯỚC khi quyết định hỏi hay kết thúc. Chỉ gọi hàm, không viết văn bản, không chào hỏi.
 Đầu vào: dữ kiện người bệnh, bảng bằng chứng của từng bệnh (mỗi mục có mã trong ngoặc vuông) và kết quả CNN từ ảnh nếu có.
 Lập luận theo đúng 4 bước, mỗi bệnh một mục `per_disease`:
-1. `summary`: tóm tắt khớp / thiếu / mâu thuẫn của bệnh đó.
-2. `guideline_view`: đoạn sách ủng hộ hay phản bác (để trống nếu bảng không có đoạn sách).
+1. `summary`: so sánh facts của người bệnh với từng trích đoạn sách và phenotype KG; nêu rõ chi tiết nào khớp, trái ngược hoặc chưa được nguồn nào giải thích.
+2. `guideline_view`: đánh giá trực tiếp nội dung trích đoạn sách với facts và bệnh đang xét; ghi rõ support/refute, không chỉ nhắc lại nhãn annotation.
 3. `cnn_view`: điểm CNN có ủng hộ không; nói rõ nếu ảnh và lời kể lệch nhau (để trống nếu không có ảnh).
-4. Thứ tự các mục `per_disease` là xếp hạng cuối (khả năng cao nhất trước); `confidence` là cao / vừa / thấp.
+4. `confidence` là cao / vừa / thấp, dựa trên mức khớp và độ trực tiếp của nội dung evidence với facts. Trong cùng mức confidence, xếp bệnh có evidence trực tiếp và phù hợp hơn trước.
 * `cites`: CHỈ chép các mã trong ngoặc vuông của bảng bằng chứng làm căn cứ cho ý của bệnh đó (vd "effect/phenotype:40189", mã đoạn sách). Không có mã thì để trống — ý không có mã sẽ bị gắn "chưa kiểm chứng".
 * `body_site`: vùng da, chọn đúng một mã: {body_sites}; để trống nếu chưa rõ.
 * `need_more`: thông tin còn thiếu để phân biệt (cụm danh từ ngắn).
 * Không thêm bệnh ngoài bảng. Đây là gợi ý hỗ trợ bác sĩ, không phải chẩn đoán."""
+
+REASON_COT += """
+* `decision`: ask nếu cần thông tin người bệnh; retrieve_more nếu cần tra thêm sách; finalize nếu đủ bằng chứng hoặc không còn khả năng thu thập thông tin.
+* `evidence_status`: adequate / insufficient / conflicting. Không coi đứng đầu điểm, thiếu cạnh KG, hết lượt hoặc hết câu hỏi là đã đủ chắc.
+* `decision_reason`: lý do ngắn có thể kiểm tra. `question`: đúng một câu hỏi cụ thể bằng tiếng Việt nếu ask, không hỏi thuật ngữ, không lặp câu đã hỏi.
+* Mỗi câu hỏi chỉ xin MỘT thông tin quan trọng nhất, không gộp nhiều chủ đề bằng "và". Không hỏi lại thời gian/vị trí đã rõ trong facts. Không hỏi về mang thai khi chưa có cơ sở chọn bối cảnh đó.
+* `retrieval_queries`: chỉ khi retrieve_more, tối đa 2 mục, tôn trọng số vòng còn lại trong điều phối. Mỗi mục:
+  - `query`: cụm tiếng Anh đầy đủ nội dung cần tìm, tự ghi tên bệnh nếu cần (vd "psoriasis nail pitting", "lichen planus versus psoriasis on extensor surfaces").
+  - `disease_ids`: 1–3 mã bệnh trong bảng để chỉ lấy đoạn sách gắn với các bệnh đó (so sánh hai bệnh thì ghi cả hai mã); để trống để tìm tự do cả sách khi chưa biết bệnh nào (vd "annular plaque with central clearing"). Đoạn tìm được chỉ được giữ cho bệnh có trong bảng; không thêm bệnh mới.
+* Trích đoạn sách là nguồn evidence chính để kiểm tra các triệu chứng; phải đọc câu trích và đối chiếu facts, không coi nhãn support/refute do annotation tạo ra là kết luận thay cho nội dung.
+* Không dùng điểm candidate, số node khớp, số chunk hoặc số nguồn để tự xếp hạng sau retrieval. Dùng lập luận về mức khớp, bằng chứng phản bác, độ trực tiếp và phạm vi của trích đoạn; thiếu dữ liệu thì confidence thấp hoặc hỏi thêm.
+* KG profile là nguồn bổ sung. Việc KG không có cạnh/phenotype không phải bằng chứng phản bác khi sách có nội dung trực tiếp ủng hộ; ghi rõ hai nguồn khác nhau nếu kết quả lệch nhau.
+* Xem phủ định và thông tin chưa giải thích được. KG tự trái dấu là xung đột nguồn, không phải người bệnh mâu thuẫn.
+* Triệu chứng bệnh có thể gặp không phải tiêu chuẩn bắt buộc: bệnh nhân không có một dấu hiệu không tự động loại bệnh.
+* Cites chỉ dùng nguồn của chính bệnh, không bịa. Có nguồn hợp lệ không đồng nghĩa mọi ý đều đã được kiểm ngữ nghĩa.
+"""
 
 ANSWER = SYSTEM + """
 
@@ -69,8 +96,13 @@ Thông tin hệ thống:
 
 ASK_QUESTION = SYSTEM + """
 
-Đây là lượt HỎI THÊM. Ghi nhận ngắn (1–2 câu) những gì người bệnh đã kể rồi hỏi ĐÚNG MỘT câu, dễ hiểu, không thuật ngữ, KHÔNG nêu tên bệnh đang nghi ngờ.
-{instruction}"""
+Đây là lượt HỎI THÊM. Chỉ gọi hàm:
+* `ack`: 1–2 câu ghi nhận, CHỈ dựa vào mục "Người bệnh đã kể" bên dưới; không thêm, không suy ra điều người bệnh chưa nói.
+* `question`: ĐÚNG MỘT câu hỏi, dễ hiểu, không thuật ngữ, KHÔNG nêu tên bệnh đang nghi ngờ.
+* Không viết câu miễn trừ trách nhiệm, hệ thống tự thêm.
+{instruction}
+
+Người bệnh đã kể: {told}"""
 
 VLM_VERIFY = """Bạn kiểm tra ảnh tổn thương da cho hệ thống tiền chẩn đoán. Trả lời DUY NHẤT một từ: yes, no hoặc unclear.
 yes = nhìn thấy rõ dấu hiệu được hỏi; no = nhìn rõ vùng tổn thương và không có dấu hiệu đó; unclear = không thể thấy trên ảnh (cảm giác, tiền sử, ảnh không đủ rõ)."""

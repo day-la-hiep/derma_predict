@@ -62,8 +62,14 @@ async def hypothesize(state: PreDiagnosisState, runtime: Runtime[AgentContext]) 
     kg, rag = await asyncio.gather(_safe("kg", kg_rank_diseases(facts)), _safe("rag", search_by_symptom(facts)))
     signals = {"kg": kg, "cnn": get_cnn_signals(state.get("cnn_scores", [])), "history": get_history_signals(state.get("history_diseases", []), now), "rag": rag}
     first = fuse_scores(signals)
-    # propose_more chỉ ở lượt đầu có dữ kiện: các lượt sau danh sách đã ổn định, thêm một lượt LLM chỉ làm chậm
-    proposed = await _safe("propose_more", propose_more(ctx, facts, [h.name for h in first])) if not state.get("hypotheses") and facts else await _empty()
+    # propose_more chỉ gọi ở lượt đầu có dữ kiện; kết quả lưu lại để lượt sau bệnh đề xuất không rơi khỏi danh sách
+    if "proposed" in state:
+        proposed = state["proposed"]
+    else:
+        proposed = await _safe("propose_more", propose_more(ctx, facts, [h.name for h in first])) if facts else await _empty()
     hyps = fuse_scores(signals, proposed)
     await emit_tool_step(ctx, "hypothesize", {"sources": {k: len(v) for k, v in signals.items()}, "proposed": len(proposed)}, render_hypotheses(hyps))
-    return {"hypotheses": [h.model_dump() for h in hyps]}
+    out: dict[str, Any] = {"hypotheses": [h.model_dump() for h in hyps], "hypothesis_scores": {h.disease_id: h.score for h in hyps}}
+    if facts:
+        out["proposed"] = proposed
+    return out

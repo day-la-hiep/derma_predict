@@ -9,6 +9,7 @@ from app.infra.text_clean import clean_text
 _BATCH = 32
 # Qwen3-Embedding được huấn luyện với query dạng "Instruct: ...\nQuery: ..." (đoạn văn thì để nguyên)
 _QUERY_INSTRUCTION = "Given a Vietnamese or English dermatology question, retrieve relevant textbook passages that answer it"
+_TERM_INSTRUCTION = "Given a Vietnamese or English description of a skin sign, symptom or disease, retrieve the medical term with the same meaning"
 
 
 class EmbeddingClient:
@@ -44,3 +45,7 @@ class EmbeddingClient:
 
     def embed_query(self, text: str) -> list[float]:
         return self._embed([f"Instruct: {_QUERY_INSTRUCTION}\nQuery: {text}"])[0]
+
+    def embed_term_queries(self, texts: list[str]) -> list[list[float]]:
+        """Câu tả của người bệnh → vector để tìm thuật ngữ cùng nghĩa trong `QDRANT_KG_TERMS_COLLECTION`."""
+        return self._embed([f"Instruct: {_TERM_INSTRUCTION}\nQuery: {t}" for t in texts])

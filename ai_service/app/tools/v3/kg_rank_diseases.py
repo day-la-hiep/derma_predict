@@ -11,5 +11,6 @@ async def kg_rank_diseases(facts: list[Fact], top_k: int = 12) -> list[dict[str,
     absent = [ref for f in facts if f.assertion == "absent" and f.node_id and (ref := to_node_ref(f.node_id))]
     if not present:
         return []
-    rows = await get_knowledge_client().rank_diseases(present, absent, top_k)
+    # chỉ bệnh da liễu (:Derma) và ưu tiên bệnh sách có nhắc: không lọc thì KG kéo bệnh ngoài da (gout) và hội chứng di truyền hiếm (ARCI) lên đầu
+    rows = await get_knowledge_client().rank_diseases(present, absent, top_k, derma_only=True, book_prior=True)
     return [{"disease_id": f"disease:{r['id']}", "name": r["name"], "score": r["score"], "why": r.get("why", [])} for r in rows if r.get("id")]

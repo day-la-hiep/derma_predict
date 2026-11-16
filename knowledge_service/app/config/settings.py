@@ -27,6 +27,8 @@ class Settings(SharedSettings):
     # v4: Qwen3-Embedding-8B (4096 chiều); collection cũ khác số chiều nên không dùng lại được
     QDRANT_DOCUMENT_COLLECTION: str = "derma_document_chunks_v4"
     QDRANT_FINALIZE_REPORT_COLLECTION: str = "derma_finalize_reports"
+    # Tên thuật ngữ (phenotype / DermO / bệnh da liễu) để link theo nghĩa; dựng bằng `make build-kg-terms`
+    QDRANT_KG_TERMS_COLLECTION: str = "derma_kg_terms"
 
     NEO4J_URL: str = "bolt://localhost:7687"
     NEO4J_USER: str = "neo4j"

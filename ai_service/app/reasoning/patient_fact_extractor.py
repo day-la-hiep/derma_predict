@@ -147,14 +147,15 @@ def validate_facts_evidence(raw_facts: list[dict[str, Any]], messages_content: l
         rf["present"] = bool(rf.get("present", True))
         rf["resolved"] = bool(rf.get("resolved", False))
         rf["onset_text"] = str(rf.get("onset_text", "")).strip()
-        rf["effect"] = rf.get("effect") if category == 4 and rf.get("effect") in _EFFECTS else ""
+        effect = str(rf.get("effect") or "")
+        rf["effect"] = effect if category == 4 and effect in _EFFECTS else ""
         if category == 2:
             rf["kind"] = "secondary" if kind == "secondary" else "primary"
         if category == 5:  # giá trị mặc định khớp cạnh trong graph để cùng khoá với fact đã lưu
             drug = rf["object_type"] == "drug"
             rf["of"] = "" if drug else ("family" if rf.get("of") == "family" else "self")  # `of` chỉ có ở tiền sử bệnh, không có ở thuốc
             rf["kind"] = ("allergy" if kind == "allergy" else "taking") if drug else ""
-        rf["fact_type"] = derive_fact_type(category, rf["object_type"], rf.get("kind", kind), rf["effect"], rf["scope"] == BODY_SCOPE)
+        rf["fact_type"] = derive_fact_type(category, rf["object_type"], rf.get("kind", kind), str(rf["effect"]), rf["scope"] == BODY_SCOPE)
         rf["kg_node_id"] = None
         rf["link_method"] = "none"
         valid_facts.append(rf)

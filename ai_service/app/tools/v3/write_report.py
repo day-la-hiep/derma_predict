@@ -22,7 +22,7 @@ def build_turn_hypotheses(ranked: list[DiseaseReasoning], hypotheses: list[Hypot
             if cite in notes:
                 evidence_items.append({"source": "sách", "text": f"{notes[cite].fact}: {notes[cite].quote}"[:500], "ref": cite})
             else:
-                kind = "khớp" if cite in row.matched else "mâu thuẫn"
+                kind = "khớp" if cite in row.matched else "khớp gần" if cite in row.related_matches else "mâu thuẫn"
                 evidence_items.append({"source": "đồ thị tri thức", "text": f"{kind}: {row.names.get(cite, cite)}", "ref": cite})
         out.append({
             "disease": name, "code": normalize_code("", name).value, "body_site": site.value if site else "",
@@ -35,6 +35,6 @@ def build_ranking(ranked: list[DiseaseReasoning], hypotheses: list[Hypothesis]) 
     by_id = {h.disease_id: h for h in hypotheses}
     return [
         {"disease_id": r.disease_id, "name": by_id[r.disease_id].name if r.disease_id in by_id else r.disease_id,
-         "score": by_id[r.disease_id].score if r.disease_id in by_id else 0.0, "confidence": r.confidence, "cites": r.cites}
+         "confidence": r.confidence, "cites": r.cites}
         for r in ranked
     ]

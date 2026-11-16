@@ -34,7 +34,9 @@ app.add_middleware(RequestLogMiddleware)
 
 
 @app.exception_handler(AppError)
-async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
+async def handle_app_error(_: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, AppError):
+        raise exc
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 

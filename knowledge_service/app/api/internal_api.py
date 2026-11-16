@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, LiteralString
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -32,6 +32,7 @@ class SearchInput(BaseModel):
     query: str
     limit: int = Field(default=10, ge=1, le=100)
     eq: dict[str, Any] = {}  # lọc bằng payload, ví dụ {"document_id": "..."}
+    any_of: dict[str, list[Any]] = {}  # trường mảng chứa ít nhất một giá trị, ví dụ {"primary_disease_ids": ["disease:5083", "disease:6592"]}
 
 
 class GraphSearchInput(BaseModel):
@@ -85,10 +86,16 @@ class RankDiseasesInput(BaseModel):
     present: list[NodeRef] = Field(max_length=50)
     absent: list[NodeRef] = Field(default_factory=lambda: list[NodeRef](), max_length=50)
     top_k: int = Field(default=12, ge=1, le=30)
+    derma_only: bool = False  # chỉ bệnh có label :Derma (agent v3)
+    book_prior: bool = False  # trừ điểm bệnh sách không nhắc tới (agent v3)
 
 
 class DiseaseIdsInput(BaseModel):
     names: list[str] = Field(max_length=10)
+
+
+class DiseaseInfoInput(BaseModel):
+    disease_ids: list[str] = Field(max_length=100)
 
 
 class DiseaseProfileInput(BaseModel):
@@ -105,14 +112,14 @@ class DrugNotesInput(BaseModel):
 async def search_semantic(body: SearchInput, retrieval: Retrieval) -> ApiResponse[list[dict[str, Any]]]:
     corpus = CORPORA[body.corpus]
     vector = await corpus.embed_query(body.query)
-    points = await retrieval.dense(corpus, vector=vector, limit=body.limit, filter=RetrievalFilter(eq=body.eq))
+    points = await retrieval.dense(corpus, vector=vector, limit=body.limit, filter=RetrievalFilter(eq=body.eq, any_of=body.any_of))
     return ApiResponse(data=[p.payload for p in points if p.payload])
 
 
 @router.post("/search/bm25", response_model=ApiResponse[list[dict[str, Any]]])
 async def search_bm25(body: SearchInput, retrieval: Retrieval) -> ApiResponse[list[dict[str, Any]]]:
     corpus = CORPORA[body.corpus]
-    points = await retrieval.sparse(corpus, query=body.query, limit=body.limit, filter=RetrievalFilter(eq=body.eq))
+    points = await retrieval.sparse(corpus, query=body.query, limit=body.limit, filter=RetrievalFilter(eq=body.eq, any_of=body.any_of))
     return ApiResponse(data=[p.payload for p in points if p.payload])
 
 
@@ -148,7 +155,7 @@ async def get_discriminating_questions(body: DiscriminatingQuestionsInput, kg: K
 
 @router.post("/kg/link-candidates", response_model=ApiResponse[list[dict[str, Any]]])
 async def get_link_candidates(body: LinkCandidatesInput, linker: Linker) -> ApiResponse[list[dict[str, Any]]]:
-    return ApiResponse(data=[await linker.find_link_candidates(m.text, m.text_en, m.object_type, body.limit) for m in body.mentions])
+    return ApiResponse(data=await linker.find_link_candidates_batch([m.model_dump() for m in body.mentions], body.limit))
 
 
 @router.post("/kg/rank-diseases", response_model=ApiResponse[list[dict[str, Any]]])
@@ -156,7 +163,7 @@ async def post_rank_diseases(body: RankDiseasesInput, kg: KnowledgeGraph) -> Api
     nodes = await resolve_node_pairs(kg, [n.model_dump() for n in [*body.present, *body.absent]])
     present = [nodes[(n.type, n.id)]["eid"] for n in body.present if (n.type, n.id) in nodes]
     absent = [nodes[(n.type, n.id)]["eid"] for n in body.absent if n.type == "effect/phenotype" and (n.type, n.id) in nodes]
-    return ApiResponse(data=await rank_diseases(kg, present, absent, body.top_k))
+    return ApiResponse(data=await rank_diseases(kg, present, absent, body.top_k, body.derma_only, body.book_prior))
 
 
 @router.post("/kg/disease-ids", response_model=ApiResponse[dict[str, list[str]]])
@@ -175,3 +182,16 @@ async def post_drug_notes(body: DrugNotesInput, kg: KnowledgeGraph) -> ApiRespon
     drugs = [nodes[(n.type, n.id)]["eid"] for n in body.drugs if (n.type, n.id) in nodes]
     symptoms = [nodes[(n.type, n.id)]["eid"] for n in body.symptoms if (n.type, n.id) in nodes]
     return ApiResponse(data=await get_drug_notes(kg, drugs, symptoms, body.disease_names))
+
+
+_DISEASE_INFO: LiteralString = """
+MATCH (d:Entity:Disease) WHERE d.id IN $ids
+RETURN d.id AS id, d.name AS name, d:Derma AS derma, coalesce(d.book_mentions, 0) AS book_mentions
+"""
+
+
+@router.post("/kg/disease-info", response_model=ApiResponse[dict[str, Any]])
+async def post_disease_info(body: DiseaseInfoInput, kg: KnowledgeGraph) -> ApiResponse[dict[str, Any]]:
+    """Tên, có phải bệnh da (`:Derma`) và số chunk sách nhắc tới — agent v3 dùng để lọc và cân điểm bệnh RAG tìm được."""
+    rows = await kg.run(_DISEASE_INFO, ids=body.disease_ids)
+    return ApiResponse(data={r["id"]: {"name": r["name"], "derma": bool(r["derma"]), "book_mentions": int(r["book_mentions"])} for r in rows})

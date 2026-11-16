@@ -2,8 +2,9 @@ from typing import Any
 
 from app.state.v3.diagnosis import Hypothesis
 
-# shortcut: trọng số chọn tay, chưa tune trên tập validation; ghi vào báo cáo.
-WEIGHTS = {"kg": 0.4, "cnn": 0.3, "rag": 0.2, "history": 0.1}
+# shortcut: trọng số chọn tay, chưa tune trên tập validation; ghi vào báo cáo. RAG > KG (đổi 2026-11-15 từ kg 0.4 / rag 0.2): KG thưa và lệch về
+# bệnh hiếm, RAG (sách) phản ánh bệnh thường gặp — đo ca vảy nến: cần RAG/KG > 1.6 thì psoriasis đứng đầu ngay lượt đầu (PRP hơn khi kg 0.4).
+WEIGHTS = {"kg": 0.2, "cnn": 0.3, "rag": 0.4, "history": 0.1}
 TOP_K = 6
 # Điểm cho bệnh do LLM đề xuất mà không nguồn nào có điểm.
 PROPOSED_BONUS = 0.05

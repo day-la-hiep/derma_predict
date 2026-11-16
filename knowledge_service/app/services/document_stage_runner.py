@@ -22,6 +22,7 @@ from app.services.document_service import DocumentService, get_local_pdf, read_p
 from app.services.file_store_service import FileStoreService
 from app.services.graph_schema_service import GraphSchemaService
 from app.pipeline.document_ingest import mapping
+from app.pipeline.document_ingest.graph_quality import BYT_DOCUMENT_ID
 from app.pipeline.document_ingest.graph_link import EntityLexicon, LexEntry
 from app.pipeline.document_ingest.graph_schema import CORE_SCHEMA, GraphSchema
 from app.pipeline.document_ingest.types import DoclingBlock, PageRow, TocAuto, TocDoc
@@ -232,6 +233,11 @@ class DocumentStageRunner:
             raise StageError("Chưa có đoạn nội dung nào — hãy làm bước Chia đoạn trước.")
         if self._embedding is None:
             raise StageError("Chưa cấu hình công cụ tạo vector (embedding).")
+        if document_id == BYT_DOCUMENT_ID:
+            tags = files.read_json("graph/chunk_diseases.json", {}) or {}
+            if any(tags.get(chunk["chunk_id"], {}).get("disease_tag_status") == "missing" or chunk["chunk_id"] not in tags for chunk in chunks):
+                raise StageError("Bộ Y tế cần chạy graph đầy đủ để gắn disease cho từng chunk trước khi index.")
+            chunks = [{**chunk, **tags[chunk["chunk_id"]]} for chunk in chunks]
         total = len(chunks) * 2
         extra: dict[str, Any] = {
             "document_title": self._repo.get_title(document_id),
@@ -264,6 +270,11 @@ class DocumentStageRunner:
             allow_new=run.profile.graph.allow_new_entities, chunks_per_call=run.profile.graph.chunks_per_call,
             limit_calls=get_call_limit(run.options.get("limit_calls")), on_progress=run.progress, on_log=run.log,
         )
+        if run.document_id == BYT_DOCUMENT_ID:
+            run.files.write_json("graph/chunk_diseases.json", stats.pop("chunk_diseases", {}))
+            run.files.write_json("graph/verification_rejected.json", stats.pop("verification_rejected", []))
+            if stats.get("llm_failed_calls"):
+                raise StageError("Có lô Bộ Y tế trích lỗi; chạy lại graph để dùng cache và hoàn thành phần thiếu trước khi nạp.")
         files.write_json("graph/units.json", units)
         files.write_json("graph/unmapped.json", unmapped)
         files.write_json("graph/stats.json", {**stats, "llm": llm.stats})

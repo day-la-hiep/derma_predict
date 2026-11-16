@@ -159,13 +159,18 @@ class KnowledgeGraphService:
 
     async def get_disease_profiles(self, disease_ids: list[str], edge_sources: list[str]) -> dict[str, dict[str, Any]]:
         """{id bệnh: {name, positive: [{id, name, weight}], negative: [...]}}; id không có trong đồ thị thì vắng mặt."""
+        from app.services.phenotype_hierarchy import get_phenotype_hierarchy
+
+        tree = await get_phenotype_hierarchy(self.run)
         profiles: dict[str, dict[str, Any]] = {}
         for r in await self.run(_DISEASE_PROFILE_QUERY, dids=disease_ids, edge_sources=edge_sources):
             profile = profiles.setdefault(r["did"], {"name": r["dname"], "positive": [], "negative": []})
             if r["pid"] is None:
                 continue
             side = "positive" if r["rel"] == "DISEASE_PHENOTYPE_POSITIVE" else "negative"
-            profile[side].append({"id": r["pid"], "name": r["pname"], "weight": round(3.0 / math.log(2.0 + r["degree"]), 3)})
+            # askable: người bệnh tự trả lời được (dưới nhánh da / móng / tóc / niêm mạc miệng); cha / con 1 bậc để khớp dấu hiệu chung hơn / cụ thể hơn
+            profile[side].append({"id": r["pid"], "name": r["pname"], "weight": round(3.0 / math.log(2.0 + r["degree"]), 3),
+                                  "askable": r["pid"] in tree.askable, **tree.get_relatives(r["pid"])})
         return profiles
 
     async def discriminating_questions(
@@ -195,6 +200,12 @@ class KnowledgeGraphService:
 
         if len(sets) < 2:
             return {"questions": [], "unresolved": unresolved, "note": "Không đủ bệnh khớp đồ thị để so sánh."}
+        if disease_ids:
+            # v3: chỉ hỏi dấu hiệu người bệnh tự trả lời được (đo thật: "Short stature", "Autosomal recessive inheritance" lọt vào câu hỏi)
+            from app.services.phenotype_hierarchy import get_phenotype_hierarchy
+
+            askable = (await get_phenotype_hierarchy(self.run)).askable
+            sets = {d: {p: n for p, n in ps.items() if p in askable} for d, ps in sets.items()}
 
         n = len(sets)
         pool = {pid: pname for phenos in sets.values() for pid, pname in phenos.items()}

@@ -1,0 +1,10 @@
+{
+  "_note": "Nhóm màu tổn thương loại trừ nhau, chọn tay. Ảnh và lời kể cùng tả slot color mà thuộc hai nhóm khác nhau (không chung nhóm nào) thì coi là mâu thuẫn. Khớp theo từ khoá trong text / text_en / node_name (chữ thường).",
+  "groups": {
+    "red": ["đỏ", "hồng", "ửng", "red", "pink", "erythema", "erythematous", "salmon"],
+    "white": ["trắng", "giảm sắc tố", "mất sắc tố", "bạc màu", "white", "hypopigment", "depigment", "achromic"],
+    "purple": ["tím", "xuất huyết", "purple", "violaceous", "purpura", "purpuric"],
+    "brown_black": ["nâu", "đen", "thâm", "tăng sắc tố", "brown", "black", "hyperpigment", "melan"],
+    "yellow": ["vàng", "yellow", "xanthoma", "xanthom"]
+  }
+}

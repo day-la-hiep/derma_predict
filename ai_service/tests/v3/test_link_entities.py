@@ -32,11 +32,14 @@ def exact(id_: str, name: str, xref: dict[str, str] | None = None) -> dict[str, 
     return {"exact": hit, "candidates": [hit], "xref": xref}
 
 
-def run(slots: list[Slot], kc: FakeKnowledge, choices: LinkChoices | Exception | None = None) -> list[module.Link]:
-    module._cache.clear()
+def run(slots: list[Slot], kc: FakeKnowledge, choices: LinkChoices | Exception | None = None, keep_cache: bool = False) -> list[module.Link]:
+    if not keep_cache:
+        module._cache.clear()
     llm = AsyncMock(side_effect=choices) if isinstance(choices, Exception) else AsyncMock(return_value=choices)
     with patch.object(module, "get_knowledge_client", return_value=kc), patch.object(module, "invoke_structured_with_retry", llm):
-        return asyncio.run(link_entities(CTX, slots))
+        out = asyncio.run(link_entities(CTX, slots))
+    run.llm = llm  # type: ignore[attr-defined]
+    return out
 
 
 class DecideLinkTest(unittest.TestCase):
@@ -45,11 +48,24 @@ class DecideLinkTest(unittest.TestCase):
         self.assertEqual((link.node_id, link.ambiguous), ("effect/phenotype:10", False))
 
     def test_below_threshold_is_nil(self):
-        self.assertIsNone(decide_link(CANDS, "effect/phenotype", "10", 0.6).node_id)
+        self.assertIsNone(decide_link(CANDS, "effect/phenotype", "10", 0.6).node_id)  # không có cha
+        self.assertIsNone(decide_link(CANDS, "effect/phenotype", "10", 0.3).node_id)
 
-    def test_close_top_scores_ambiguous(self):
+    def test_unsure_goes_to_parent(self):
+        cands = [{"type": "effect/phenotype", "id": "40190", "name": "White scaling skin", "score": 0.8,
+                  "parent": {"type": "effect/phenotype", "id": "40189", "name": "Scaling skin"}}]
+        link = decide_link(cands, "effect/phenotype", "40190", 0.55)
+        self.assertEqual((link.node_id, link.via_parent), ("effect/phenotype:40189", True))
+        self.assertEqual(decide_link(cands, "effect/phenotype", "40190", 0.3), module.NIL)
+
+    def test_candidate_type_overrides_mention_type(self):
+        cands = [{"type": "dermo", "id": "DERMO:7", "name": "plaque", "score": 0.8}]
+        self.assertEqual(decide_link(cands, "effect/phenotype", "DERMO:7", 0.9).node_id, "dermo:DERMO:7")
+
+    def test_close_top_scores_ambiguous_only_when_llm_unsure(self):
         link = decide_link(CLOSE, "effect/phenotype", "11", 0.8)
         self.assertEqual((link.node_id, link.ambiguous), ("effect/phenotype:11", True))
+        self.assertFalse(decide_link(CLOSE, "effect/phenotype", "11", 0.95).ambiguous)
 
     def test_id_outside_list_is_nil(self):
         self.assertIsNone(decide_link(CANDS, "effect/phenotype", "999", 0.95).node_id)
@@ -69,6 +85,7 @@ class LinkEntitiesTest(unittest.TestCase):
         choice = LinkChoices(items=[LinkChoice(mention_index=1, candidate_id="10", confidence=0.8)])
         links = run([Slot(slot="morphology", text="mụn nước", text_en="vesicle")], kc, choice)
         self.assertEqual((links[0].node_id, links[0].node_name), ("effect/phenotype:10", "Skin vesicle"))
+        self.assertEqual(run.llm.call_args.kwargs["temperature"], 0.0)  # type: ignore[attr-defined]
 
     def test_dermo_fallback_uses_hpo_xref(self):
         xref = {"type": "effect/phenotype", "id": "11138", "name": "Plaque"}
@@ -86,13 +103,10 @@ class LinkEntitiesTest(unittest.TestCase):
 
     def test_cache_by_text_and_slot_skips_http(self):
         kc = FakeKnowledge({"effect/phenotype": [exact("1", "Pruritus")]})
-        slot = Slot(slot="symptom", text="ngứa", text_en="Pruritus")
-        run([slot], kc)
-        with patch.object(module, "get_knowledge_client", return_value=kc):
-            again = asyncio.run(link_entities(CTX, [Slot(slot="symptom", text="ngứa nhiều", text_en="pruritus")]))
+        run([Slot(slot="symptom", text="ngứa", text_en="Pruritus")], kc)
+        again = run([Slot(slot="symptom", text="ngứa nhiều", text_en="pruritus")], kc, keep_cache=True)
         self.assertEqual(again[0].node_id, "effect/phenotype:1")
         self.assertEqual(len(kc.calls), 1)
-
 
 if __name__ == "__main__":
     unittest.main()

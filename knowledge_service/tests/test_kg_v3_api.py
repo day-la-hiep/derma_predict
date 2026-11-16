@@ -10,6 +10,7 @@ from app.api.exception_handler import register_exception_handlers
 from app.config.settings import settings
 from app.services import knowledge_graph_service as kgs
 from app.services import patient_graph_context_service as pgc
+from app.services import phenotype_hierarchy as ph
 from app.services.knowledge_graph_service import KnowledgeGraphService
 
 HEADERS = {"X-Internal-Key": settings.INTERNAL_API_KEY}
@@ -24,13 +25,20 @@ class FakeNeo4j:
         if query is pgc._RESOLVE_SEEDS:
             return [{"eid": f"e-{p['id']}", "type": p["type"], "id": p["id"], "name": p["id"]} for p in params["pairs"] if p["id"] != "mất"]
         if query is pgc._CANDIDATES:
-            return [{"id": "5083", "name": "psoriasis", "score": 3.0, "why": ["triệu chứng: x"]}, {"id": "1", "name": "B", "score": 1.5, "why": []}]
+            return [{"id": "5083", "name": "psoriasis", "score": 3.0, "why": ["triệu chứng: x"], "book_mentions": 244},
+                    {"id": "1", "name": "B", "score": 1.5, "why": []}, {"id": "9", "name": "rare syndrome", "score": 3.2, "why": [], "book_mentions": 0}]
         if query is pgc._ABSENT_PHENOTYPES:
             return [{"name": "B", "absent": ["Fever"]}]
         if query is pgc._DRUG_EFFECTS:
             return [{"drug": "Ibuprofen", "symptom": "Pruritus"}]
         if query is pgc._CONTRAINDICATIONS:
             return []
+        if query is internal_api._DISEASE_INFO:
+            return [{"id": "11438", "name": "acne (disease)", "derma": True, "book_mentions": 266}]
+        if query is ph._EDGES:
+            # cây nhỏ: 118 → 951 (da) ... 1574 → 962 (Hyperkeratosis) → 9620; 118 → 4322 (Short stature) — cạnh ghi cả hai chiều như Neo4j
+            pairs = [("118", "1574"), ("1574", "962"), ("962", "9620"), ("118", "4322"), ("1574", "1945")]
+            return [{"a": a, "b": b} for a, b in pairs] + [{"a": b, "b": a} for a, b in pairs]
         if query is kgs._DISEASE_PROFILE_QUERY:
             return [{"did": "5083", "dname": "psoriasis", "pid": "962", "pname": "Hyperkeratosis", "rel": "DISEASE_PHENOTYPE_POSITIVE", "degree": 1},
                     {"did": "5083", "dname": "psoriasis", "pid": "1945", "pname": "Fever", "rel": "DISEASE_PHENOTYPE_NEGATIVE", "degree": 100},
@@ -46,6 +54,7 @@ class KgV3ApiTest(unittest.TestCase):
         register_exception_handlers(app)
         app.include_router(internal_api.router)
         self.neo = FakeNeo4j()
+        ph._cache = None  # cây HPO giữ trong RAM theo process: dựng lại từ đồ thị giả cho từng test
         app.dependency_overrides[get_knowledge_graph_service] = lambda: KnowledgeGraphService(self.neo)  # type: ignore[arg-type]
         self.client = TestClient(app)
 
@@ -59,19 +68,32 @@ class KgV3ApiTest(unittest.TestCase):
             "present": [{"type": "effect/phenotype", "id": "989"}, {"type": "effect/phenotype", "id": "mất"}],
             "absent": [{"type": "effect/phenotype", "id": "1945"}],
         })
-        self.assertEqual([(d["id"], d["score"]) for d in data], [("5083", 3.0)])  # B: 1.5 - 2.0 < 0 → bỏ
+        self.assertEqual([(d["id"], d["score"]) for d in data], [("9", 3.2), ("5083", 3.0)])  # B: 1.5 - 2.0 < 0 → bỏ
         candidates = next(p for q, p in self.neo.calls if q is pgc._CANDIDATES)
-        self.assertEqual((candidates["seed_ids"], candidates["edge_sources"]), (["e-989"], ["KG", "DOC"]))
+        self.assertEqual((candidates["seed_ids"], candidates["edge_sources"], candidates["derma_only"]), (["e-989"], ["KG", "DOC"], False))
+
+    def test_book_prior_halves_unmentioned(self):
+        data = self.post("/internal/kg/rank-diseases", {"present": [{"type": "effect/phenotype", "id": "989"}], "book_prior": True})
+        self.assertEqual([(d["id"], d["score"]) for d in data], [("5083", 3.0), ("9", 1.6), ("1", 0.75)])
+        self.assertIn("sách nhắc tới ở 244 đoạn", data[0]["why"])
+
+    def test_rank_diseases_derma_only_passed(self):
+        self.post("/internal/kg/rank-diseases", {"present": [{"type": "effect/phenotype", "id": "989"}], "derma_only": True})
+        self.assertTrue(next(p for q, p in self.neo.calls if q is pgc._CANDIDATES)["derma_only"])
 
     def test_rank_diseases_without_resolved_nodes_is_empty(self):
         self.assertEqual(self.post("/internal/kg/rank-diseases", {"present": [{"type": "effect/phenotype", "id": "mất"}]}), [])
 
     def test_disease_profile_weights(self):
         data = self.post("/internal/kg/disease-profile", {"disease_ids": ["5083", "7", "999"]})
-        self.assertEqual(data["5083"]["positive"], [{"id": "962", "name": "Hyperkeratosis", "weight": 2.731}])
+        self.assertEqual(data["5083"]["positive"], [{"id": "962", "name": "Hyperkeratosis", "weight": 2.731, "askable": True, "parents": ["1574"], "children": ["9620"]}])
         self.assertEqual((data["5083"]["name"], data["5083"]["negative"][0]["id"]), ("psoriasis", "1945"))
         self.assertEqual(data["7"], {"name": "no edges", "positive": [], "negative": []})
         self.assertNotIn("999", data)
+
+    def test_disease_info(self):
+        data = self.post("/internal/kg/disease-info", {"disease_ids": ["11438", "999"]})
+        self.assertEqual(data, {"11438": {"name": "acne (disease)", "derma": True, "book_mentions": 266}})
 
     def test_drug_notes(self):
         data = self.post("/internal/kg/drug-notes", {"drugs": [{"type": "drug", "id": "DB1"}], "symptoms": [{"type": "effect/phenotype", "id": "989"}]})
@@ -86,3 +108,13 @@ class KgV3ApiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhenotypeHierarchyTest(unittest.TestCase):
+    def test_bidirectional_edges_resolved_by_depth(self):
+        pairs = [("118", "1574"), ("1574", "962"), ("962", "9620"), ("118", "4322"), ("4322", "962")]
+        tree = ph.PhenotypeHierarchy(pairs + [(b, a) for a, b in pairs])
+        self.assertEqual((tree.parents["9620"], tree.children["1574"]), (["962"], ["962"]))
+        self.assertIn("962", tree.askable)  # dưới 1574 (da / móng / tóc)
+        self.assertNotIn("4322", tree.askable)  # Short stature
+        self.assertIn("1945", tree.askable)  # danh sách thêm (sốt)

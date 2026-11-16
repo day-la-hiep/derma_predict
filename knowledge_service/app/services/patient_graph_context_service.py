@@ -21,6 +21,11 @@ POOL = 12  # số ứng viên lấy từ graph trước khi trừ điểm phủ 
 # Mỗi triệu chứng người bệnh nói KHÔNG có mà bệnh thường có thì trừ chừng này (bằng khoảng một triệu chứng đặc hiệu); trừ điểm chứ không loại hẳn
 # vì cạnh phủ định của đồ thị nền thưa.
 ABSENT_PENALTY = 2.0
+# Bệnh không được chunk sách nào nhắc tới (thường là hội chứng di truyền hiếm, đo: ARCI 1 chunk, psoriasis 244) bị nhân điểm này khi bật `book_prior`.
+# Trừ điểm chứ không loại vì gắn bệnh cho chunk theo tên vẫn có thể sót. shortcut: hệ số chọn tay; tune cùng trọng số fuse.
+BOOK_ABSENT_FACTOR = 0.5
+# Nhắc 1–2 đoạn thường chỉ là nhắc qua / gắn nhầm (đo: ARCI 1, PUPPP 1) nên chưa tính là "sách có nhắc".
+BOOK_MIN_MENTIONS = 3
 BOOK_EVIDENCE_PER_DISEASE = 3
 _PRIMEKG_TYPES = ("effect/phenotype", "disease", "drug", "exposure")
 # Mở rộng từ dữ kiện bệnh nhân luôn dùng cả cạnh trích từ sách (không phụ thuộc `KG_EDGE_SOURCES` toàn cục, mặc định chỉ "KG"): chỉ PrimeKG thì ứng viên
@@ -62,8 +67,8 @@ CALL (seeds) {
   RETURN d, 1.0 AS w, 'tiếp xúc: ' + s.name AS via
 }
 WITH d, seeds, sum(w) AS score, collect(DISTINCT via)[..4] AS why
-WHERE NOT d IN seeds
-RETURN d.id AS id, d.name AS name, score, why
+WHERE NOT d IN seeds AND (NOT $derma_only OR d:Derma)
+RETURN d.id AS id, d.name AS name, score, why, coalesce(d.book_mentions, 0) AS book_mentions
 ORDER BY score DESC
 LIMIT $pool
 """
@@ -96,20 +101,30 @@ async def resolve_node_pairs(kg: KnowledgeGraphService, pairs: list[dict[str, st
     return {(r["type"], r["id"]): r for r in rows}
 
 
-async def rank_diseases(kg: KnowledgeGraphService, positive_eids: list[str], absent_eids: list[str], top_k: int) -> list[dict[str, Any]]:
-    """Bệnh ứng viên từ nút đã khớp: điểm đặc hiệu `3 / ln(2 + degree)`, trừ `ABSENT_PENALTY` mỗi triệu chứng bị phủ định; dùng chung cho tab bác sĩ và agent v3."""
+async def rank_diseases(kg: KnowledgeGraphService, positive_eids: list[str], absent_eids: list[str], top_k: int,
+                        derma_only: bool = False, book_prior: bool = False) -> list[dict[str, Any]]:
+    """Bệnh ứng viên từ nút đã khớp: điểm đặc hiệu `3 / ln(2 + degree)`, trừ `ABSENT_PENALTY` mỗi triệu chứng bị phủ định; dùng chung cho tab bác sĩ và agent v3.
+    `derma_only`: chỉ bệnh có label `:Derma` (`make build-derma-ontology ARGS=--apply`); `book_prior`: ưu tiên bệnh sách có nhắc (`book_mentions`, `make tag-chunk-diseases`)."""
     if not positive_eids:
         return []
-    rows = await kg.run(_CANDIDATES, edge_sources=EDGE_SOURCES, seed_ids=positive_eids, pool=POOL)
+    rows = await kg.run(_CANDIDATES, edge_sources=EDGE_SOURCES, seed_ids=positive_eids, pool=POOL, derma_only=derma_only)
     absent_by_disease: dict[str, list[str]] = {}
     if absent_eids and rows:
         for r in await kg.run(_ABSENT_PHENOTYPES, edge_sources=EDGE_SOURCES, absent_ids=absent_eids, names=[r["name"] for r in rows]):
             absent_by_disease[r["name"]] = r["absent"]
-    scored = [
-        {"id": r.get("id"), "name": r["name"], "score": round(r["score"] - ABSENT_PENALTY * len(absent_by_disease.get(r["name"], [])), 3),
-         "why": r["why"], "absent": absent_by_disease.get(r["name"], [])}
-        for r in rows
-    ]
+    scored = []
+    for r in rows:
+        score = r["score"] - ABSENT_PENALTY * len(absent_by_disease.get(r["name"], []))
+        mentions = int(r.get("book_mentions") or 0)
+        why = list(r["why"])
+        if book_prior:
+            if mentions >= BOOK_MIN_MENTIONS:
+                why.append(f"sách nhắc tới ở {mentions} đoạn")
+            else:
+                score *= BOOK_ABSENT_FACTOR
+                why.append(f"sách gần như không nhắc tới ({mentions} đoạn, trừ điểm)")
+        scored.append({"id": r.get("id"), "name": r["name"], "score": round(score, 3), "why": why, "absent": absent_by_disease.get(r["name"], []),
+                       "book_mentions": mentions})
     return sorted((c for c in scored if c["score"] > 0), key=lambda c: c["score"], reverse=True)[:top_k]
 
 

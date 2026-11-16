@@ -9,13 +9,13 @@ from app.config.settings import settings
 
 
 
-def get_model(model: str | None = None) -> BaseChatModel:
-    """`model` rỗng/None -> dùng `settings.AGENT_MODEL` (fallback toàn hệ thống)."""
-    return _get_model_cached(model or settings.AGENT_MODEL)
+def get_model(model: str | None = None, temperature: float | None = None) -> BaseChatModel:
+    """`model` rỗng/None -> dùng `settings.AGENT_MODEL` (fallback toàn hệ thống); `temperature` None -> `settings.AGENT_TEMPERATURE`."""
+    return _get_model_cached(model or settings.AGENT_MODEL, settings.AGENT_TEMPERATURE if temperature is None else temperature)
 
 
 @lru_cache
-def _get_model_cached(model: str) -> BaseChatModel:
+def _get_model_cached(model: str, temperature: float) -> BaseChatModel:
     if ":" not in model:
         raise ValueError(
             f'model="{model}" thiếu tiền tố provider (openrouter, openai, google_genai, deepseek, '
@@ -29,7 +29,7 @@ def _get_model_cached(model: str) -> BaseChatModel:
         return init_chat_model(
             model.split(":", 1)[1],
             model_provider="openai",
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             base_url=settings.OPENROUTER_BASE_URL,
             api_key=settings.OPENROUTER_API_KEY,
         )
@@ -44,7 +44,7 @@ def _get_model_cached(model: str) -> BaseChatModel:
         return init_chat_model(
             model.split(":", 1)[1],
             model_provider="openai",
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             api_key=settings.OPENAI_API_KEY,
         )
 
@@ -54,7 +54,7 @@ def _get_model_cached(model: str) -> BaseChatModel:
         return init_chat_model(
             model.split(":", 1)[1],
             model_provider="openai",
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             base_url=settings.LOCAL_LLM_BASE_URL,
             api_key=settings.LOCAL_LLM_API_KEY,
             timeout=settings.LOCAL_LLM_TIMEOUT,
@@ -69,14 +69,14 @@ def _get_model_cached(model: str) -> BaseChatModel:
         # đáng tin cậy nên phải tắt thinking, đổi lấy mất phần suy luận sâu của DeepSeek.
         return init_chat_model(
             model,
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             api_key=settings.DEEPSEEK_API_KEY,
             extra_body={"thinking": {"type": "disabled"}},
         )
 
     return init_chat_model(
         model,
-        temperature=settings.AGENT_TEMPERATURE,
+        temperature=temperature,
         thinking_level=settings.AGENT_THINKING_LEVEL,
         # Bắt buộc để provider TRẢ VỀ nội dung "thinking" (Gemini tự tóm tắt suy nghĩ
         # thành các đoạn ngắn) — `thinking_level` chỉ bật suy luận nội bộ, không tự trả

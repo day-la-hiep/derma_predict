@@ -26,10 +26,12 @@ class Slots(BaseModel):
     items: list[Slot] = Field(default_factory=lambda: list[Slot]())
 
 
-async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str]) -> list[Slot]:
+async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str], question: str = "") -> list[Slot]:
     if not messages:
         return []
-    body = "\n".join(["Dữ kiện đã biết:\n" + ("\n".join(f"- {k}" for k in known) or "(chưa có)"), "", *(f"[#{i}] {m}" for i, m in enumerate(messages, 1))])
+    # câu vừa hỏi: không có thì trả lời ngắn ("không có") không biết phủ định dấu hiệu nào
+    asked = [f"Câu hệ thống vừa hỏi người bệnh: {question}", ""] if question else []
+    body = "\n".join([*asked, "Dữ kiện đã biết:\n" + ("\n".join(f"- {k}" for k in known) or "(chưa có)"), "", *(f"[#{i}] {m}" for i, m in enumerate(messages, 1))])
     result = await invoke_structured_with_retry(ctx, Slots, [SystemMessage(content=EXTRACT_SLOTS), HumanMessage(content=body)])
     # ref ngoài phạm vi = model bịa số; giữ dữ kiện nhưng không gắn nguồn sai
     return [
