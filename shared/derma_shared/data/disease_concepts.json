@@ -1,0 +1,4531 @@
+{
+ "_note": "Bảng bệnh chuẩn: concept_id = node PrimeKG đại diện; xem docs/notice/disease-concepts.md",
+ "concepts": [
+  {
+   "concept_id": "5982",
+   "slug": "tinea",
+   "kind": "group",
+   "parent": null,
+   "name_en": "tinea (dermatophytosis)",
+   "name_vi": "nấm da (bệnh da do nấm sợi)",
+   "members": [
+    "5982",
+    "4678_18335"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "tinea"
+   ],
+   "cnn_classes": [
+    "Tinea"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "4678 dermatophytosis is_a 5982 tinea infection (MONDO); con chỉ gồm nấm sợi (không gồm lang ben, tinea nigra, candida: SCIN có nhãn riêng)",
+   "mondo": [
+    "MONDO:0005982"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6570",
+   "slug": "lichen-group",
+   "kind": "group",
+   "parent": null,
+   "name_en": "lichen (group)",
+   "name_vi": "nhóm bệnh lichen",
+   "members": [
+    "6570"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Lichen"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "lớp CNN Lichen (DermNet: lichen planus và bệnh liên quan)",
+   "mondo": [
+    "MONDO:0006570"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6617",
+   "slug": "bullous-group",
+   "kind": "group",
+   "parent": null,
+   "name_en": "vesiculobullous skin disease",
+   "name_vi": "nhóm bệnh da bọng nước",
+   "members": [
+    "6617"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Bullous"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006617"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2531",
+   "slug": "benign-tumor-group",
+   "kind": "group",
+   "parent": null,
+   "name_en": "benign skin neoplasm (group)",
+   "name_vi": "nhóm u da lành tính",
+   "members": [
+    "2531"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Benign_tumors"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002531"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19293",
+   "slug": "vascular-tumor-group",
+   "kind": "group",
+   "parent": null,
+   "name_en": "skin vascular lesion (group)",
+   "name_vi": "nhóm u / dị dạng mạch máu da",
+   "members": [
+    "19293",
+    "24296"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Vascular_Tumors"
+   ],
+   "byt": null,
+   "confidence": "medium",
+   "note": "24296 vascular neoplasm không riêng cho da, gộp vì lớp CNN Vascular_Tumors bao cả hai",
+   "mondo": [
+    "MONDO:0019293"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2898",
+   "slug": "skin-cancer-group",
+   "kind": "group",
+   "parent": null,
+   "name_en": "skin cancer",
+   "name_vi": "nhóm ung thư da",
+   "members": [
+    "2898"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "SkinCancer"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002898"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "20576",
+   "slug": "cutaneous-vasculitis",
+   "kind": "group",
+   "parent": null,
+   "name_en": "cutaneous vasculitis",
+   "name_vi": "viêm mạch ở da",
+   "members": [
+    "20576"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Vasculitis"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0020576"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6597",
+   "slug": "photodermatoses",
+   "kind": "group",
+   "parent": null,
+   "name_en": "photodermatoses",
+   "name_vi": "bệnh da do ánh sáng",
+   "members": [
+    "6597"
+   ],
+   "synonyms_en": [
+    "photodermatosis",
+    "photodermatitis",
+    "photosensitivity disorder"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "photodermatoses",
+    "photodermatitis"
+   ],
+   "cnn_classes": [
+    "Sun_Sunlight_Damage"
+   ],
+   "byt": "benh_da_do_anh_sang",
+   "confidence": "medium",
+   "note": "synonym MONDO 6597: photodermatitis, photodermatosis; lớp CNN Sun_Sunlight_Damage gồm cả cháy nắng (con)",
+   "mondo": [
+    "MONDO:0006597"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "41182",
+   "slug": "polymorphic-light-eruption",
+   "kind": "disease",
+   "parent": "6597",
+   "name_en": "polymorphic light eruption",
+   "name_vi": "phát ban đa dạng do ánh sáng",
+   "members": [
+    "41182"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a 6597",
+   "mondo": [
+    "MONDO:0041182"
+   ],
+   "icd11": [
+    "EJ30.0 Polymorphic light eruption"
+   ]
+  },
+  {
+   "concept_id": "18025",
+   "slug": "chronic-actinic-dermatitis",
+   "kind": "disease",
+   "parent": "6597",
+   "name_en": "chronic actinic dermatitis",
+   "name_vi": "viêm da ánh sáng mạn tính",
+   "members": [
+    "18025"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0018025"
+   ],
+   "icd11": [
+    "EJ30.1 Chronic actinic dermatitis"
+   ]
+  },
+  {
+   "concept_id": "6596",
+   "slug": "photoallergic-dermatitis",
+   "kind": "disease",
+   "parent": "6597",
+   "name_en": "photoallergic dermatitis",
+   "name_vi": "viêm da dị ứng ánh sáng",
+   "members": [
+    "6596"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a 6597",
+   "mondo": [
+    "MONDO:0006596"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6598",
+   "slug": "phototoxic-dermatitis",
+   "kind": "disease",
+   "parent": "6597",
+   "name_en": "phototoxic dermatitis",
+   "name_vi": "viêm da nhiễm độc ánh sáng",
+   "members": [
+    "6598"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a 6597",
+   "mondo": [
+    "MONDO:0006598"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8273",
+   "slug": "actinic-prurigo",
+   "kind": "disease",
+   "parent": "6597",
+   "name_en": "actinic prurigo",
+   "name_vi": "sẩn ngứa ánh sáng",
+   "members": [
+    "8273"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0008273"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5326",
+   "slug": "sunburn",
+   "kind": "disease",
+   "parent": "6597",
+   "name_en": "sunburn",
+   "name_vi": "cháy nắng",
+   "members": [
+    "5326"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0005326"
+   ],
+   "icd11": [
+    "EJ40 Sunburn",
+    "EJ40.0 Sunburn erythema",
+    "EJ40.1 Sunburn with blisters or exudation"
+   ]
+  },
+  {
+   "concept_id": "17396",
+   "slug": "drug-eruption-group",
+   "kind": "group",
+   "parent": null,
+   "name_en": "drug eruption (toxic dermatosis)",
+   "name_vi": "phát ban do thuốc",
+   "members": [
+    "17396"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "DrugEruption"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "DRESS is_a 17396 toxic dermatosis (MONDO)",
+   "mondo": [
+    "MONDO:0017396"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2875",
+   "slug": "infestation-group",
+   "kind": "group",
+   "parent": null,
+   "name_en": "ectoparasitic infestation",
+   "name_vi": "bệnh da do ký sinh trùng / côn trùng",
+   "members": [
+    "2875"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Infestations_Bites"
+   ],
+   "byt": null,
+   "confidence": "medium",
+   "note": "không có node 'insect bite'; con: ghẻ, chấy rận, ve",
+   "mondo": [
+    "MONDO:0002875"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "4980",
+   "slug": "atopic-dermatitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "atopic dermatitis",
+   "name_vi": "viêm da cơ địa",
+   "members": [
+    "4980",
+    "11292",
+    "11596_11597_11598_11608_11609_13107_13294_13295"
+   ],
+   "synonyms_en": [
+    "atopic eczema",
+    "eczema",
+    "dermatitis, atopic"
+   ],
+   "synonyms_vi": [
+    "chàm thể tạng",
+    "chàm"
+   ],
+   "test_labels": [
+    "eczema",
+    "atopic dermatitis",
+    "atopic eczema"
+   ],
+   "cnn_classes": [
+    "Eczema"
+   ],
+   "byt": "viem_da_co_dia_pdf",
+   "confidence": "medium",
+   "note": "11292 obsolete → replaced_by 4980; nhóm 11596… là locus gen 'dermatitis, atopic, N' is_a 'susceptibility to atopic dermatitis'; MONDO 4980 synonym EXACT 'eczema'",
+   "mondo": [
+    "MONDO:0004980"
+   ],
+   "icd11": [
+    "9A06.70 Atopic eczema of eyelids",
+    "EA80 Atopic eczema",
+    "EA80.0 Infantile atopic eczema"
+   ]
+  },
+  {
+   "concept_id": "5480",
+   "slug": "contact-dermatitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "contact dermatitis",
+   "name_vi": "viêm da tiếp xúc",
+   "members": [
+    "5480"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "contact dermatitis",
+    "cd contact dermatitis",
+    "acute contact dermatitis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005480"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6525",
+   "slug": "allergic-contact-dermatitis",
+   "kind": "variant",
+   "parent": "5480",
+   "name_en": "allergic contact dermatitis",
+   "name_vi": "viêm da tiếp xúc dị ứng",
+   "members": [
+    "6525"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "allergic contact dermatitis"
+   ],
+   "cnn_classes": [],
+   "byt": "viem_da_tiep_xuc_di_ung",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006525"
+   ],
+   "icd11": [
+    "4A85.22 Allergic contact dermatitis due to food allergen",
+    "EG40.0 Allergic contact dermatitis of external ear",
+    "EK00 Allergic contact dermatitis"
+   ]
+  },
+  {
+   "concept_id": "6564",
+   "slug": "irritant-contact-dermatitis",
+   "kind": "variant",
+   "parent": "5480",
+   "name_en": "irritant contact dermatitis",
+   "name_vi": "viêm da tiếp xúc kích ứng",
+   "members": [
+    "6564"
+   ],
+   "synonyms_en": [
+    "irritant dermatitis"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "irritant contact dermatitis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006564"
+   ],
+   "icd11": [
+    "EK02 Irritant contact dermatitis",
+    "EK02.0 Irritant contact dermatitis from specified external agents",
+    "EK02.00 Irritant contact dermatitis due to wet work"
+   ]
+  },
+  {
+   "concept_id": "6616",
+   "slug": "toxicodendron-dermatitis",
+   "kind": "variant",
+   "parent": "6525",
+   "name_en": "toxicodendron dermatitis",
+   "name_vi": "viêm da do cây sơn độc",
+   "members": [
+    "6616"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "toxicodendron dermatitis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006616"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6608_6609",
+   "slug": "seborrheic-dermatitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "seborrheic dermatitis",
+   "name_vi": "viêm da dầu",
+   "members": [
+    "6608_6609"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [
+    "viêm da tiết bã"
+   ],
+   "test_labels": [
+    "seborrheic dermatitis"
+   ],
+   "cnn_classes": [],
+   "byt": "viem_da_dau",
+   "confidence": "high",
+   "note": "node gộp sẵn của PrimeKG: 6609 is_a 6608",
+   "mondo": [
+    "MONDO:0006608",
+    "MONDO:0006609"
+   ],
+   "icd11": [
+    "EA81 Seborrhoeic dermatitis and related conditions",
+    "EA81.0 Seborrhoeic dermatitis of face",
+    "EA81.1 Seborrhoeic dermatitis of the scalp"
+   ]
+  },
+  {
+   "concept_id": "26045",
+   "slug": "prurigo-nodularis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "prurigo nodularis",
+   "name_vi": "sẩn ngứa dạng nốt",
+   "members": [
+    "26045"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "prurigo nodularis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0026045"
+   ],
+   "icd11": [
+    "EC91.0 Nodular prurigo"
+   ]
+  },
+  {
+   "concept_id": "21739",
+   "slug": "prurigo",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "prurigo",
+   "name_vi": "sẩn ngứa",
+   "members": [
+    "21739"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "san_ngua",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0021739"
+   ],
+   "icd11": [
+    "EC91 Prurigo"
+   ]
+  },
+  {
+   "concept_id": "21340",
+   "slug": "intertrigo",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "intertrigo",
+   "name_vi": "hăm kẽ",
+   "members": [
+    "21340"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0021340"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "43233",
+   "slug": "erythroderma",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "exfoliative dermatitis",
+   "name_vi": "đỏ da toàn thân",
+   "members": [
+    "43233"
+   ],
+   "synonyms_en": [
+    "erythroderma"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "do_da_toan_than",
+   "confidence": "medium",
+   "note": "MONDO 43233 synonym RELATED 'erythroderma', EXACT ICD10 L26",
+   "mondo": [
+    "MONDO:0043233"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6521",
+   "slug": "acneiform-dermatitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "acneiform eruption",
+   "name_vi": "phát ban dạng trứng cá",
+   "members": [
+    "6521"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "tách khỏi Acne (MONDO: is_a dermatitis, không phải acne)",
+   "mondo": [
+    "MONDO:0006521"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5083",
+   "slug": "psoriasis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "psoriasis",
+   "name_vi": "vảy nến",
+   "members": [
+    "5083",
+    "11269"
+   ],
+   "synonyms_en": [
+    "psoriasis vulgaris"
+   ],
+   "synonyms_vi": [
+    "vẩy nến"
+   ],
+   "test_labels": [
+    "psoriasis"
+   ],
+   "cnn_classes": [
+    "Psoriasis"
+   ],
+   "byt": "vay_nen",
+   "confidence": "high",
+   "note": "11269 psoriasis 2 = locus gen CARD14, is_a 5083",
+   "mondo": [
+    "MONDO:0005083"
+   ],
+   "icd11": [
+    "EA90 Psoriasis",
+    "EA90.0 Plaque psoriasis",
+    "EA90.2 Unstable psoriasis"
+   ]
+  },
+  {
+   "concept_id": "23297",
+   "slug": "guttate-psoriasis",
+   "kind": "variant",
+   "parent": "5083",
+   "name_en": "guttate psoriasis",
+   "name_vi": "vảy nến thể giọt",
+   "members": [
+    "23297"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a 5083; ICD-11 EA90.1",
+   "mondo": [
+    "MONDO:0023297"
+   ],
+   "icd11": [
+    "EA90.1 Guttate psoriasis"
+   ]
+  },
+  {
+   "concept_id": "22205",
+   "slug": "pustular-psoriasis",
+   "kind": "variant",
+   "parent": "5083",
+   "name_en": "pustular psoriasis",
+   "name_vi": "vảy nến thể mủ",
+   "members": [
+    "22205"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a 5083; ICD-11 EA90.4",
+   "mondo": [
+    "MONDO:0022205"
+   ],
+   "icd11": [
+    "EA90.4 Pustular psoriasis"
+   ]
+  },
+  {
+   "concept_id": "16597",
+   "slug": "generalized-pustular-psoriasis",
+   "kind": "variant",
+   "parent": "22205",
+   "name_en": "generalized pustular psoriasis",
+   "name_vi": "vảy nến mủ toàn thân",
+   "members": [
+    "16597",
+    "13626"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "13626 'psoriasis 14, pustular' (IL36RN) is_a generalized pustular psoriasis",
+   "mondo": [
+    "MONDO:0013626"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6601",
+   "slug": "pityriasis-rosea",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "pityriasis rosea",
+   "name_vi": "vảy phấn hồng Gibert",
+   "members": [
+    "6601"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pityriasis rosea"
+   ],
+   "cnn_classes": [],
+   "byt": "vay_phan_hong",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006601"
+   ],
+   "icd11": [
+    "EA10 Pityriasis rosea"
+   ]
+  },
+  {
+   "concept_id": "8251",
+   "slug": "pityriasis-rubra-pilaris",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "pityriasis rubra pilaris",
+   "name_vi": "vảy phấn đỏ nang lông",
+   "members": [
+    "8251"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pityriasis rubra pilaris"
+   ],
+   "cnn_classes": [],
+   "byt": "vay_phan_do_nang_long",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0008251"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "24249",
+   "slug": "pityriasis-lichenoides",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "pityriasis lichenoides",
+   "name_vi": "vảy phấn dạng lichen",
+   "members": [
+    "24249"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pityriasis lichenoides",
+    "pityriasis lichenoides chronica",
+    "pityriasis lichenoides et varioliformis acuta"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "PLC / PLEVA không có node riêng → gán về bệnh gốc",
+   "mondo": [
+    "MONDO:0024249"
+   ],
+   "icd11": [
+    "EA93 Pityriasis lichenoides"
+   ]
+  },
+  {
+   "concept_id": "6592",
+   "slug": "parapsoriasis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "parapsoriasis",
+   "name_vi": "á vảy nến",
+   "members": [
+    "6592"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006592"
+   ],
+   "icd11": [
+    "EA95 Small plaque parapsoriasis",
+    "EK91.0 Large plaque parapsoriasis"
+   ]
+  },
+  {
+   "concept_id": "18056_6572_16767_43923_16769_16770",
+   "slug": "lichen-planus",
+   "kind": "disease",
+   "parent": "6570",
+   "name_en": "lichen planus",
+   "name_vi": "lichen phẳng",
+   "members": [
+    "18056_6572_16767_43923_16769_16770"
+   ],
+   "synonyms_en": [
+    "lichen ruber planus"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "lichen planus",
+    "lichen planus/lichenoid eruption"
+   ],
+   "cnn_classes": [],
+   "byt": "lichen_phang",
+   "confidence": "high",
+   "note": "node gộp sẵn của PrimeKG (gồm bullous LP …); 6572 is_a 6570",
+   "mondo": [
+    "MONDO:0006572",
+    "MONDO:0016767",
+    "MONDO:0016769",
+    "MONDO:0016770",
+    "MONDO:0018056",
+    "MONDO:0043923"
+   ],
+   "icd11": [
+    "EA91 Lichen planus",
+    "EA91.0 Acute eruptive lichen planus",
+    "EA91.2 Follicular lichen planus"
+   ]
+  },
+  {
+   "concept_id": "6585",
+   "slug": "lichen-simplex-chronicus",
+   "kind": "disease",
+   "parent": "6570",
+   "name_en": "lichen simplex chronicus",
+   "name_vi": "lichen đơn dạng mạn tính",
+   "members": [
+    "6585"
+   ],
+   "synonyms_en": [
+    "neurodermatitis"
+   ],
+   "synonyms_vi": [
+    "viêm da thần kinh"
+   ],
+   "test_labels": [
+    "lichen simplex chronicus",
+    "lichen simplex"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "tên node 'neurodermatitis'; cha = nhóm lichen của CNN",
+   "mondo": [
+    "MONDO:0006585"
+   ],
+   "icd11": [
+    "EA83.0 Lichen simplex",
+    "EA83.00 Lichen simplex of vulva",
+    "EA83.01 Lichen simplex of male genitalia"
+   ]
+  },
+  {
+   "concept_id": "6571",
+   "slug": "lichen-nitidus",
+   "kind": "disease",
+   "parent": "6570",
+   "name_en": "lichen nitidus",
+   "name_vi": "lichen nitidus",
+   "members": [
+    "6571"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "lichen nitidus"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "cha = nhóm lichen của CNN",
+   "mondo": [
+    "MONDO:0006571"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "7899",
+   "slug": "lichen-sclerosus",
+   "kind": "disease",
+   "parent": "6570",
+   "name_en": "lichen sclerosus",
+   "name_vi": "lichen xơ teo",
+   "members": [
+    "7899"
+   ],
+   "synonyms_en": [
+    "lichen sclerosus et atrophicus"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "lichen sclerosus et atrophicus"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "cha = nhóm lichen của CNN",
+   "mondo": [
+    "MONDO:0007899"
+   ],
+   "icd11": [
+    "EB60 Lichen sclerosus"
+   ]
+  },
+  {
+   "concept_id": "5492",
+   "slug": "urticaria",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "urticaria",
+   "name_vi": "mày đay",
+   "members": [
+    "5492",
+    "19945_6599"
+   ],
+   "synonyms_en": [
+    "hives"
+   ],
+   "synonyms_vi": [
+    "mề đay"
+   ],
+   "test_labels": [
+    "urticaria"
+   ],
+   "cnn_classes": [],
+   "byt": "may_day",
+   "confidence": "medium",
+   "note": "node gộp 19945_6599 mang tên 'urticaria' (solar + physical urticaria; 6599 is_a 5492) → gộp",
+   "mondo": [
+    "MONDO:0005492"
+   ],
+   "icd11": [
+    "EB01.0 Dermographism",
+    "EB01.3 Contact urticaria",
+    "EB05 Urticaria of unspecified type"
+   ]
+  },
+  {
+   "concept_id": "19509",
+   "slug": "leukocytoclastic-vasculitis",
+   "kind": "disease",
+   "parent": "20576",
+   "name_en": "cutaneous leukocytoclastic vasculitis",
+   "name_vi": "viêm mạch hủy bạch cầu ở da",
+   "members": [
+    "19509",
+    "6794"
+   ],
+   "synonyms_en": [
+    "leukocytoclastic vasculitis",
+    "hypersensitivity vasculitis"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "leukocytoclastic vasculitis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "6794 hypersensitivity vasculitis có synonym EXACT 'leukocytoclastic vasculitis'; 19509 synonym 'cutaneous hypersensitivity vasculitis'",
+   "mondo": [
+    "MONDO:0019509"
+   ],
+   "icd11": [
+    "EF40.1 Vasculitis affecting small cutaneous blood vessels"
+   ]
+  },
+  {
+   "concept_id": "18227",
+   "slug": "urticarial-vasculitis",
+   "kind": "disease",
+   "parent": "20576",
+   "name_en": "urticarial vasculitis",
+   "name_vi": "viêm mạch mày đay",
+   "members": [
+    "18227"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "urticarial vasculitis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "node là thể giảm bổ thể (hypocomplementemic); không có node chung",
+   "mondo": [
+    "MONDO:0018227"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19167",
+   "slug": "iga-vasculitis",
+   "kind": "disease",
+   "parent": "20576",
+   "name_en": "IgA vasculitis",
+   "name_vi": "viêm mạch IgA (Henoch-Schönlein)",
+   "members": [
+    "19167"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0019167"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2610",
+   "slug": "purpura",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "purpura",
+   "name_vi": "ban xuất huyết",
+   "members": [
+    "2610"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "purpura"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "bỏ 'purpura simplex' (8354, bệnh di truyền khác) khỏi nhãn cũ",
+   "mondo": [
+    "MONDO:0002610"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8248",
+   "slug": "pigmented-purpuric-eruption",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "pigmented purpuric dermatosis",
+   "name_vi": "ban xuất huyết sắc tố",
+   "members": [
+    "8248"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pigmented purpuric eruption"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0008248"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19180",
+   "slug": "hht",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "hereditary hemorrhagic telangiectasia",
+   "name_vi": "giãn mạch xuất huyết di truyền",
+   "members": [
+    "19180"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "hereditary hemorrhagic telangiectasia"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0019180"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6500_3096_2323",
+   "slug": "hemangioma",
+   "kind": "disease",
+   "parent": "19293",
+   "name_en": "hemangioma",
+   "name_vi": "u máu",
+   "members": [
+    "6500_3096_2323"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "hemangioma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0002323",
+    "MONDO:0003096",
+    "MONDO:0006500"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "22096",
+   "slug": "pyogenic-granuloma",
+   "kind": "disease",
+   "parent": "19293",
+   "name_en": "pyogenic granuloma",
+   "name_vi": "u hạt sinh mủ",
+   "members": [
+    "22096"
+   ],
+   "synonyms_en": [
+    "lobular capillary hemangioma"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pyogenic granuloma",
+    "granuloma pyogenic",
+    "lobular capillary hemangioma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "MONDO is_a capillary hemangioma; tên khác là lobular capillary hemangioma",
+   "mondo": [
+    "MONDO:0022096"
+   ],
+   "icd11": [
+    "2F26 Lobular capillary haemangioma"
+   ]
+  },
+  {
+   "concept_id": "2013",
+   "slug": "lymphangioma",
+   "kind": "disease",
+   "parent": "19293",
+   "name_en": "lymphangioma",
+   "name_vi": "u bạch mạch",
+   "members": [
+    "2013",
+    "19328_19329"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "lymphangioma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "19328 macrocystic lymphatic malformation is_a 2013 lymphangioma",
+   "mondo": [
+    "MONDO:0002013"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "3143",
+   "slug": "angiokeratoma",
+   "kind": "disease",
+   "parent": "19293",
+   "name_en": "angiokeratoma",
+   "name_vi": "u mạch sừng hóa",
+   "members": [
+    "3143"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "angiokeratoma of skin"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0003143"
+   ],
+   "icd11": [
+    "EF20.1 Angiokeratoma"
+   ]
+  },
+  {
+   "concept_id": "11438",
+   "slug": "acne",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "acne vulgaris",
+   "name_vi": "trứng cá",
+   "members": [
+    "11438"
+   ],
+   "synonyms_en": [
+    "acne"
+   ],
+   "synonyms_vi": [
+    "mụn trứng cá"
+   ],
+   "test_labels": [
+    "acne",
+    "acne vulgaris"
+   ],
+   "cnn_classes": [
+    "Acne"
+   ],
+   "byt": "mun_trung_ca_pdf",
+   "confidence": "high",
+   "note": "bỏ acne keloid, acneiform dermatitis khỏi nhãn cũ (MONDO: không phải con của acne)",
+   "mondo": [
+    "MONDO:0011438"
+   ],
+   "icd11": [
+    "ED80 Acne",
+    "ED80.0 Comedonal acne",
+    "ED80.1 Superficial mixed comedonal and papulopustular acne"
+   ]
+  },
+  {
+   "concept_id": "6604",
+   "slug": "rosacea",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "rosacea",
+   "name_vi": "trứng cá đỏ",
+   "members": [
+    "6604"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "rosacea"
+   ],
+   "cnn_classes": [
+    "Rosacea"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006604"
+   ],
+   "icd11": [
+    "ED90 Rosacea or related disorders",
+    "ED90.0 Rosacea",
+    "ED90.00 Erythematotelangiectatic rosacea"
+   ]
+  },
+  {
+   "concept_id": "6552",
+   "slug": "folliculitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "folliculitis",
+   "name_vi": "viêm nang lông",
+   "members": [
+    "6552"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "folliculitis"
+   ],
+   "cnn_classes": [],
+   "byt": "viem_nang_long_pdf",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006552"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "43468",
+   "slug": "acne-keloidalis",
+   "kind": "disease",
+   "parent": "6552",
+   "name_en": "acne keloidalis",
+   "name_vi": "trứng cá sẹo lồi (viêm nang lông sẹo lồi)",
+   "members": [
+    "43468"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a folliculitis, keloid",
+   "mondo": [
+    "MONDO:0043468"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6559",
+   "slug": "hidradenitis-suppurativa",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "hidradenitis suppurativa",
+   "name_vi": "viêm tuyến mồ hôi mủ",
+   "members": [
+    "6559"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "hidradenitis suppurativa"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006559"
+   ],
+   "icd11": [
+    "ED92.0 Hidradenitis suppurativa"
+   ]
+  },
+  {
+   "concept_id": "18855_21036",
+   "slug": "keratosis-pilaris",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "keratosis pilaris",
+   "name_vi": "dày sừng nang lông",
+   "members": [
+    "18855_21036"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "keratosis pilaris"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0018855",
+    "MONDO:0021036"
+   ],
+   "icd11": [
+    "ED56 Keratosis pilaris"
+   ]
+  },
+  {
+   "concept_id": "4592",
+   "slug": "impetigo",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "impetigo",
+   "name_vi": "chốc",
+   "members": [
+    "4592"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "impetigo"
+   ],
+   "cnn_classes": [],
+   "byt": "benh_choc",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0004592"
+   ],
+   "icd11": [
+    "1B72 Impetigo",
+    "1B72.1 Non-bullous impetigo",
+    "1B72.2 Secondary impetiginisation of the skin"
+   ]
+  },
+  {
+   "concept_id": "18182",
+   "slug": "bullous-impetigo",
+   "kind": "variant",
+   "parent": "4592",
+   "name_en": "bullous impetigo",
+   "name_vi": "chốc bọng nước",
+   "members": [
+    "18182"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "bullous impetigo"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "MONDO không nối is_a impetigo; Andrews mô tả là thể của chốc",
+   "mondo": [
+    "MONDO:0018182"
+   ],
+   "icd11": [
+    "1B72.0 Bullous impetigo"
+   ]
+  },
+  {
+   "concept_id": "18181",
+   "slug": "ssss",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "staphylococcal scalded skin syndrome",
+   "name_vi": "hội chứng bong vảy da do tụ cầu",
+   "members": [
+    "18181"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "hoi_chung_bong_vay_da_do_tu_cau",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0018181"
+   ],
+   "icd11": [
+    "EA50.2 Staphylococcal scalded skin syndrome"
+   ]
+  },
+  {
+   "concept_id": "2885",
+   "slug": "erythrasma",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "erythrasma",
+   "name_vi": "erythrasma",
+   "members": [
+    "2885"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "erythrasma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002885"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "21948",
+   "slug": "cutaneous-tuberculosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "cutaneous tuberculosis",
+   "name_vi": "lao da",
+   "members": [
+    "21948"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "lao_da",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0021948"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5124",
+   "slug": "leprosy",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "leprosy",
+   "name_vi": "bệnh phong",
+   "members": [
+    "5124"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "benh_phong",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005124"
+   ],
+   "icd11": [
+    "1B20 Leprosy",
+    "1B20.2 Leprosy reactions",
+    "1B20.20 Type I leprosy reaction"
+   ]
+  },
+  {
+   "concept_id": "4497_6718_5976_2897_2896",
+   "slug": "syphilis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "syphilis",
+   "name_vi": "giang mai",
+   "members": [
+    "4497_6718_5976_2897_2896"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "syphilis"
+   ],
+   "cnn_classes": [],
+   "byt": "giang_mai",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002896",
+    "MONDO:0002897",
+    "MONDO:0004497",
+    "MONDO:0005976",
+    "MONDO:0006718"
+   ],
+   "icd11": [
+    "1A62 Late syphilis",
+    "1A62.01 Symptomatic late neurosyphilis",
+    "1A62.2 Symptomatic late syphilis of other sites"
+   ]
+  },
+  {
+   "concept_id": "5834",
+   "slug": "lgv",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "lymphogranuloma venereum",
+   "name_vi": "bệnh hột xoài",
+   "members": [
+    "5834"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "lymphogranuloma venereum"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005834"
+   ],
+   "icd11": [
+    "1A80 Chlamydial lymphogranuloma"
+   ]
+  },
+  {
+   "concept_id": "4277",
+   "slug": "gonorrhea",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "gonorrhea",
+   "name_vi": "bệnh lậu",
+   "members": [
+    "4277"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "benh_lau",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0004277"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5701",
+   "slug": "chlamydia",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "chlamydia trachomatis infection",
+   "name_vi": "nhiễm Chlamydia trachomatis",
+   "members": [
+    "5701"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "chlamydia_sinh_duc",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005701"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2154",
+   "slug": "trichomoniasis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "trichomoniasis",
+   "name_vi": "nhiễm trùng roi",
+   "members": [
+    "2154"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "trichomoniasis",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002154"
+   ],
+   "icd11": [
+    "1A92 Trichomoniasis"
+   ]
+  },
+  {
+   "concept_id": "4609",
+   "slug": "herpes-simplex",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "herpes simplex",
+   "name_vi": "herpes simplex",
+   "members": [
+    "4609"
+   ],
+   "synonyms_en": [
+    "herpes simplex infection"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "herpes simplex"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "bỏ herpes simplex encephalitis khỏi nhãn cũ; ICD-11 1F00",
+   "mondo": [
+    "MONDO:0004609"
+   ],
+   "icd11": [
+    "1F00 Herpes simplex infections",
+    "1F00.0 Herpes simplex infection of skin or mucous membrane",
+    "1F00.00 Herpes simplex infection of skin"
+   ]
+  },
+  {
+   "concept_id": "4712",
+   "slug": "herpes-simplex-dermatitis",
+   "kind": "variant",
+   "parent": "4609",
+   "name_en": "herpes simplex of skin",
+   "name_vi": "herpes simplex ở da",
+   "members": [
+    "4712"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a 4609",
+   "mondo": [
+    "MONDO:0004712"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5770",
+   "slug": "genital-herpes",
+   "kind": "variant",
+   "parent": "4609",
+   "name_en": "genital herpes",
+   "name_vi": "herpes sinh dục",
+   "members": [
+    "5770"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "herpes_sinh_duc",
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0005770"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5609",
+   "slug": "herpes-zoster",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "herpes zoster",
+   "name_vi": "zona",
+   "members": [
+    "5609"
+   ],
+   "synonyms_en": [
+    "shingles"
+   ],
+   "synonyms_vi": [
+    "giời leo"
+   ],
+   "test_labels": [
+    "herpes zoster"
+   ],
+   "cnn_classes": [],
+   "byt": "zona_than_kinh",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005609"
+   ],
+   "icd11": [
+    "1E91 Zoster",
+    "1E91.0 Zoster without complications",
+    "1E91.1 Ophthalmic zoster"
+   ]
+  },
+  {
+   "concept_id": "5855",
+   "slug": "molluscum-contagiosum",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "molluscum contagiosum",
+   "name_vi": "u mềm lây",
+   "members": [
+    "5855"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "molluscum contagiosum"
+   ],
+   "cnn_classes": [],
+   "byt": "u_mem_lay",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005855"
+   ],
+   "icd11": [
+    "1E76 Molluscum contagiosum"
+   ]
+  },
+  {
+   "concept_id": "1209",
+   "slug": "common-wart",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "common wart",
+   "name_vi": "hạt cơm",
+   "members": [
+    "1209"
+   ],
+   "synonyms_en": [
+    "verruca vulgaris",
+    "wart",
+    "warts"
+   ],
+   "synonyms_vi": [
+    "mụn cóc"
+   ],
+   "test_labels": [
+    "verruca vulgaris"
+   ],
+   "cnn_classes": [
+    "Warts"
+   ],
+   "byt": "hat_com",
+   "confidence": "high",
+   "note": "MONDO synonym EXACT 'verruca vulgaris'",
+   "mondo": [
+    "MONDO:0001209"
+   ],
+   "icd11": [
+    "1E80 Common warts",
+    "1E80.0 Digital or periungual warts",
+    "1E80.1 Plantar warts"
+   ]
+  },
+  {
+   "concept_id": "1795",
+   "slug": "plantar-wart",
+   "kind": "variant",
+   "parent": "1209",
+   "name_en": "plantar wart",
+   "name_vi": "hạt cơm lòng bàn chân",
+   "members": [
+    "1795"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0001795"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5647",
+   "slug": "anogenital-warts",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "anogenital HPV infection (genital warts)",
+   "name_vi": "sùi mào gà",
+   "members": [
+    "5647"
+   ],
+   "synonyms_en": [
+    "genital warts",
+    "condyloma acuminatum"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "sui_mao_ga_sinh_duc",
+   "confidence": "medium",
+   "note": "MONDO synonym RELATED 'condyloma acuminatum'",
+   "mondo": [
+    "MONDO:0005647"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6619",
+   "slug": "viral-exanthem",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "viral exanthem",
+   "name_vi": "phát ban do virus",
+   "members": [
+    "6619"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "viral exanthem"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006619"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "1461",
+   "slug": "tinea-corporis",
+   "kind": "disease",
+   "parent": "5982",
+   "name_en": "tinea corporis",
+   "name_vi": "nấm da thân",
+   "members": [
+    "1461"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a dermatophytosis",
+   "mondo": [
+    "MONDO:0001461"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5984",
+   "slug": "tinea-pedis",
+   "kind": "disease",
+   "parent": "5982",
+   "name_en": "tinea pedis",
+   "name_vi": "nấm bàn chân",
+   "members": [
+    "5984"
+   ],
+   "synonyms_en": [
+    "athlete's foot"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005984"
+   ],
+   "icd11": [
+    "1F28.2 Dermatophytosis of foot"
+   ]
+  },
+  {
+   "concept_id": "1699",
+   "slug": "tinea-manuum",
+   "kind": "disease",
+   "parent": "5982",
+   "name_en": "tinea manuum",
+   "name_vi": "nấm bàn tay",
+   "members": [
+    "1699"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0001699"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "1628",
+   "slug": "onychomycosis",
+   "kind": "disease",
+   "parent": "5982",
+   "name_en": "onychomycosis",
+   "name_vi": "nấm móng",
+   "members": [
+    "1628"
+   ],
+   "synonyms_en": [
+    "tinea unguium"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "nam_mong_pdf",
+   "confidence": "medium",
+   "note": "onychomycosis gồm cả nấm không phải nấm sợi; MONDO 1628 synonym EXACT",
+   "mondo": [
+    "MONDO:0001628"
+   ],
+   "icd11": [
+    "1F28.1 Dermatophytosis of nail",
+    "EE12.1 Onychomycosis"
+   ]
+  },
+  {
+   "concept_id": "5915",
+   "slug": "pityriasis-versicolor",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "pityriasis versicolor",
+   "name_vi": "lang ben",
+   "members": [
+    "5915"
+   ],
+   "synonyms_en": [
+    "tinea versicolor"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "tinea versicolor"
+   ],
+   "cnn_classes": [],
+   "byt": "lang_ben_pdf",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005915"
+   ],
+   "icd11": [
+    "1F2D.0 Pityriasis versicolor"
+   ]
+  },
+  {
+   "concept_id": "4677",
+   "slug": "tinea-nigra",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "tinea nigra",
+   "name_vi": "nấm đen lòng bàn tay",
+   "members": [
+    "4677"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "tinea nigra"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0004677"
+   ],
+   "icd11": [
+    "1F2D.4 Tinea nigra"
+   ]
+  },
+  {
+   "concept_id": "2026",
+   "slug": "candidiasis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "candidiasis",
+   "name_vi": "bệnh nấm Candida",
+   "members": [
+    "2026"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Candidiasis"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002026"
+   ],
+   "icd11": [
+    "1F23 Candidosis",
+    "1F23.0 Candidosis of lips or oral mucous membranes",
+    "1F23.1 Candidosis of skin or mucous membranes"
+   ]
+  },
+  {
+   "concept_id": "879",
+   "slug": "cutaneous-candidiasis",
+   "kind": "variant",
+   "parent": "2026",
+   "name_en": "cutaneous candidiasis",
+   "name_vi": "nấm Candida ở da",
+   "members": [
+    "879"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "candida intertrigo"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "MONDO is_a candidiasis; định nghĩa gồm tổn thương kẽ (intertrigo)",
+   "mondo": [
+    "MONDO:0000879"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6014",
+   "slug": "vulvovaginal-candidiasis",
+   "kind": "variant",
+   "parent": "2026",
+   "name_en": "vulvovaginal candidiasis",
+   "name_vi": "viêm âm hộ – âm đạo do Candida",
+   "members": [
+    "6014"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "candida_sinh_duc",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006014"
+   ],
+   "icd11": [
+    "1F23.10 Vulvovaginal candidosis"
+   ]
+  },
+  {
+   "concept_id": "5672",
+   "slug": "blastomycosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "blastomycosis",
+   "name_vi": "bệnh nấm blastomyces",
+   "members": [
+    "5672"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "blastomycosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005672"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "11989_5446",
+   "slug": "leishmaniasis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "leishmaniasis",
+   "name_vi": "bệnh leishmania",
+   "members": [
+    "11989_5446"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "leishmaniasis",
+    "cutaneous leishmaniasis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "không có node 'cutaneous leishmaniasis' chung; nhãn cũ trỏ thể lan toả 43904 (quá hẹp)",
+   "mondo": [
+    "MONDO:0005446",
+    "MONDO:0011989"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "43904",
+   "slug": "diffuse-cutaneous-leishmaniasis",
+   "kind": "variant",
+   "parent": "11989_5446",
+   "name_en": "diffuse cutaneous leishmaniasis",
+   "name_vi": "leishmania da lan tỏa",
+   "members": [
+    "43904"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0043904"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "4525",
+   "slug": "scabies",
+   "kind": "disease",
+   "parent": "2875",
+   "name_en": "scabies",
+   "name_vi": "ghẻ",
+   "members": [
+    "4525"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "scabies"
+   ],
+   "cnn_classes": [],
+   "byt": "benh_ghe",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0004525"
+   ],
+   "icd11": [
+    "1G04 Scabies",
+    "1G04.0 Classical scabies",
+    "1G04.1 Crusted scabies"
+   ]
+  },
+  {
+   "concept_id": "3472",
+   "slug": "pediculosis",
+   "kind": "disease",
+   "parent": "2875",
+   "name_en": "lice infestation",
+   "name_vi": "chấy rận",
+   "members": [
+    "3472"
+   ],
+   "synonyms_en": [
+    "pediculosis"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pediculosis lids"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0003472"
+   ],
+   "icd11": [
+    "1G00 Pediculosis"
+   ]
+  },
+  {
+   "concept_id": "5980",
+   "slug": "tick-infestation",
+   "kind": "disease",
+   "parent": "2875",
+   "name_en": "tick infestation",
+   "name_vi": "ve đốt",
+   "members": [
+    "5980"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "tick bite"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005980"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "4670_5282_19561",
+   "slug": "lupus-erythematosus",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "lupus erythematosus",
+   "name_vi": "lupus ban đỏ",
+   "members": [
+    "4670_5282_19561"
+   ],
+   "synonyms_en": [
+    "lupus"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "lupus erythematosus"
+   ],
+   "cnn_classes": [
+    "Lupus"
+   ],
+   "byt": "lupus_ban_do",
+   "confidence": "high",
+   "note": "node gộp gồm cả cutaneous LE (5282); lớp CNN Lupus trước trỏ CCLE (quá hẹp)",
+   "mondo": [
+    "MONDO:0004670",
+    "MONDO:0005282",
+    "MONDO:0019561"
+   ],
+   "icd11": [
+    "4A40 Lupus erythematosus",
+    "Cutaneous lupus erythematosus"
+   ]
+  },
+  {
+   "concept_id": "7915",
+   "slug": "sle",
+   "kind": "variant",
+   "parent": "4670_5282_19561",
+   "name_en": "systemic lupus erythematosus",
+   "name_vi": "lupus ban đỏ hệ thống",
+   "members": [
+    "7915"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "systemic lupus erythematosus"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0007915"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "44113",
+   "slug": "bullous-sle",
+   "kind": "variant",
+   "parent": "7915",
+   "name_en": "bullous systemic lupus erythematosus",
+   "name_vi": "lupus ban đỏ hệ thống thể bọng nước",
+   "members": [
+    "44113"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0044113"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "15573",
+   "slug": "scle",
+   "kind": "variant",
+   "parent": "4670_5282_19561",
+   "name_en": "subacute cutaneous lupus erythematosus",
+   "name_vi": "lupus ban đỏ da bán cấp",
+   "members": [
+    "15573"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "subacute cutaneous lupus erythematosus",
+    "lupus subacute"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0015573"
+   ],
+   "icd11": [
+    "EB50 Subacute cutaneous lupus erythematosus"
+   ]
+  },
+  {
+   "concept_id": "15574",
+   "slug": "ccle",
+   "kind": "variant",
+   "parent": "4670_5282_19561",
+   "name_en": "chronic cutaneous lupus erythematosus",
+   "name_vi": "lupus ban đỏ da mạn tính",
+   "members": [
+    "15574"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0015574"
+   ],
+   "icd11": [
+    "EB51 Chronic cutaneous lupus erythematosus"
+   ]
+  },
+  {
+   "concept_id": "19558_4706",
+   "slug": "dle",
+   "kind": "variant",
+   "parent": "15574",
+   "name_en": "discoid lupus erythematosus",
+   "name_vi": "lupus ban đỏ dạng đĩa",
+   "members": [
+    "19558_4706"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "discoid lupus"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0004706",
+    "MONDO:0019558"
+   ],
+   "icd11": [
+    "EB51.0 Discoid lupus erythematosus"
+   ]
+  },
+  {
+   "concept_id": "8054_16367_1907",
+   "slug": "dermatomyositis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "dermatomyositis",
+   "name_vi": "viêm bì cơ",
+   "members": [
+    "8054_16367_1907"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "dermatomyositis"
+   ],
+   "cnn_classes": [],
+   "byt": "viem_bi_co",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0001907",
+    "MONDO:0008054",
+    "MONDO:0016367"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19340",
+   "slug": "scleroderma",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "scleroderma",
+   "name_vi": "xơ cứng bì",
+   "members": [
+    "19340"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "scleroderma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "nhãn cũ chỉ trỏ systemic sclerosis; nay gồm 2 thể con (systemic, localized)",
+   "mondo": [
+    "MONDO:0019340"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5100",
+   "slug": "systemic-sclerosis",
+   "kind": "variant",
+   "parent": "19340",
+   "name_en": "systemic sclerosis",
+   "name_vi": "xơ cứng bì hệ thống",
+   "members": [
+    "5100"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "systemic sclerosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005100"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19562",
+   "slug": "morphea",
+   "kind": "variant",
+   "parent": "19340",
+   "name_en": "localized scleroderma (morphea)",
+   "name_vi": "xơ cứng bì khu trú (morphea)",
+   "members": [
+    "19562"
+   ],
+   "synonyms_en": [
+    "morphea",
+    "morphoea"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "morphea"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO synonym EXACT 'morphea'; ICD-11 EB61 Morphoea; nhãn cũ trỏ nhầm morpheaform BCC",
+   "mondo": [
+    "MONDO:0019562"
+   ],
+   "icd11": [
+    "EB61 Morphoea",
+    "EB61.0 Plaque morphoea"
+   ]
+  },
+  {
+   "concept_id": "19338",
+   "slug": "sarcoidosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "sarcoidosis",
+   "name_vi": "sarcoidosis",
+   "members": [
+    "19338"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "sarcoidosis"
+   ],
+   "cnn_classes": [],
+   "byt": "sarcoidosis",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0019338"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6611",
+   "slug": "cutaneous-sarcoidosis",
+   "kind": "variant",
+   "parent": "19338",
+   "name_en": "cutaneous sarcoidosis",
+   "name_vi": "sarcoidosis da",
+   "members": [
+    "6611"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "cutaneous sarcoidosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006611"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "11959",
+   "slug": "sweet-syndrome",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "Sweet syndrome",
+   "name_vi": "hội chứng Sweet",
+   "members": [
+    "11959"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "sweet syndrome",
+    "neutrophilic dermatoses"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "không có node 'neutrophilic dermatosis' → nhãn rộng này trỏ 2 bệnh (Sweet, PG)",
+   "mondo": [
+    "MONDO:0011959"
+   ],
+   "icd11": [
+    "EB20 Acute febrile neutrophilic dermatosis"
+   ]
+  },
+  {
+   "concept_id": "18824",
+   "slug": "pyoderma-gangrenosum",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "pyoderma gangrenosum",
+   "name_vi": "viêm da mủ hoại thư",
+   "members": [
+    "18824"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "neutrophilic dermatoses"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0018824"
+   ],
+   "icd11": [
+    "EB21 Pyoderma gangrenosum"
+   ]
+  },
+  {
+   "concept_id": "8661",
+   "slug": "vitiligo",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "vitiligo",
+   "name_vi": "bạch biến",
+   "members": [
+    "8661"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "vitiligo"
+   ],
+   "cnn_classes": [
+    "Vitiligo"
+   ],
+   "byt": "bach_bien",
+   "confidence": "high",
+   "note": "lớp CNN Vitiligo trước để null",
+   "mondo": [
+    "MONDO:0008661"
+   ],
+   "icd11": [
+    "ED63.0 Vitiligo"
+   ]
+  },
+  {
+   "concept_id": "7082_12551_5340",
+   "slug": "alopecia-areata",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "alopecia areata",
+   "name_vi": "rụng tóc từng vùng",
+   "members": [
+    "7082_12551_5340"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "alopecia areata"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005340",
+    "MONDO:0007082",
+    "MONDO:0012551"
+   ],
+   "icd11": [
+    "ED70.2 Alopecia areata",
+    "ED70.20 Patchy alopecia areata of scalp"
+   ]
+  },
+  {
+   "concept_id": "7184_5339_10410_12899",
+   "slug": "androgenetic-alopecia",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "androgenetic alopecia",
+   "name_vi": "rụng tóc nội tiết",
+   "members": [
+    "7184_5339_10410_12899"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "androgenetic alopecia"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005339",
+    "MONDO:0007184",
+    "MONDO:0010410",
+    "MONDO:0012899"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2153",
+   "slug": "telogen-effluvium",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "telogen effluvium",
+   "name_vi": "rụng tóc kỳ nghỉ",
+   "members": [
+    "2153"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "telogen effluvium"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002153"
+   ],
+   "icd11": [
+    "ED70.3 Telogen effluvium",
+    "ED70.30 Acute telogen effluvium",
+    "ED70.31 Postpartum telogen effluvium"
+   ]
+  },
+  {
+   "concept_id": "6594",
+   "slug": "pemphigus",
+   "kind": "disease",
+   "parent": "6617",
+   "name_en": "pemphigus",
+   "name_vi": "pemphigus",
+   "members": [
+    "6594"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "pemphigus",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006594"
+   ],
+   "icd11": [
+    "EB40 Pemphigus",
+    "EB40.00 Oral pemphigus"
+   ]
+  },
+  {
+   "concept_id": "19322",
+   "slug": "pemphigus-vegetans",
+   "kind": "variant",
+   "parent": "6594",
+   "name_en": "pemphigus vegetans",
+   "name_vi": "pemphigus sùi",
+   "members": [
+    "19322"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pemphigus vegetans"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0019322"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19082",
+   "slug": "bullous-pemphigoid",
+   "kind": "disease",
+   "parent": "6617",
+   "name_en": "bullous pemphigoid",
+   "name_vi": "bọng nước dạng pemphigus",
+   "members": [
+    "19082"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "pemphigoid",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0019082"
+   ],
+   "icd11": [
+    "EB41.0 Bullous pemphigoid"
+   ]
+  },
+  {
+   "concept_id": "15614_6565",
+   "slug": "dermatitis-herpetiformis",
+   "kind": "disease",
+   "parent": "6617",
+   "name_en": "dermatitis herpetiformis",
+   "name_vi": "viêm da dạng herpes Duhring-Brocq",
+   "members": [
+    "15614_6565"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "benh_duhring",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006565",
+    "MONDO:0015614"
+   ],
+   "icd11": [
+    "EB44 Dermatitis herpetiformis"
+   ]
+  },
+  {
+   "concept_id": "6541",
+   "slug": "epidermolysis-bullosa",
+   "kind": "disease",
+   "parent": "6617",
+   "name_en": "epidermolysis bullosa",
+   "name_vi": "ly thượng bì bọng nước",
+   "members": [
+    "6541"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "epidermolysis bullosa"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006541"
+   ],
+   "icd11": [
+    "EC33 Syndromic epidermolysis bullosa"
+   ]
+  },
+  {
+   "concept_id": "7417",
+   "slug": "darier-disease",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "Darier disease",
+   "name_vi": "bệnh Darier",
+   "members": [
+    "7417"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "darier disease",
+    "dariers disease"
+   ],
+   "cnn_classes": [],
+   "byt": "di_sung_nang_long",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0007417"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8218",
+   "slug": "hailey-hailey",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "Hailey-Hailey disease",
+   "name_vi": "bệnh Hailey-Hailey",
+   "members": [
+    "8218"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "hailey hailey disease"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0008218"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "18229",
+   "slug": "sjs",
+   "kind": "disease",
+   "parent": "17396",
+   "name_en": "Stevens-Johnson syndrome",
+   "name_vi": "hội chứng Stevens-Johnson",
+   "members": [
+    "18229"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "hoi_chung_stevens_johnson",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0018229"
+   ],
+   "icd11": [
+    "DA01.13 Erythema multiforme with oral ulceration",
+    "EB13.0 Stevens-Johnson syndrome"
+   ]
+  },
+  {
+   "concept_id": "19810",
+   "slug": "ten",
+   "kind": "disease",
+   "parent": "17396",
+   "name_en": "toxic epidermal necrolysis",
+   "name_vi": "hội chứng Lyell (hoại tử thượng bì nhiễm độc)",
+   "members": [
+    "19810"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "hoi_chung_lyell",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0019810"
+   ],
+   "icd11": [
+    "EB13 Stevens-Johnson syndrome or toxic epidermal necrolysis",
+    "EB13.1 Toxic epidermal necrolysis"
+   ]
+  },
+  {
+   "concept_id": "15340",
+   "slug": "dress",
+   "kind": "disease",
+   "parent": "17396",
+   "name_en": "DRESS syndrome",
+   "name_vi": "hội chứng DRESS",
+   "members": [
+    "15340",
+    "44876"
+   ],
+   "synonyms_en": [
+    "drug reaction with eosinophilia and systemic symptoms"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "drug reaction with eosinophilia and systemic symptoms"
+   ],
+   "cnn_classes": [],
+   "byt": "dress",
+   "confidence": "high",
+   "note": "44876 obsolete → replaced_by 15340",
+   "mondo": [
+    "MONDO:0015340"
+   ],
+   "icd11": [
+    "EH65 DRESS syndrome"
+   ]
+  },
+  {
+   "concept_id": "17395",
+   "slug": "fixed-drug-eruption",
+   "kind": "disease",
+   "parent": "17396",
+   "name_en": "fixed drug eruption",
+   "name_vi": "hồng ban sắc tố cố định",
+   "members": [
+    "17395"
+   ],
+   "synonyms_en": [
+    "fixed pigmented erythema"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO synonym EXACT",
+   "mondo": [
+    "MONDO:0017395"
+   ],
+   "icd11": [
+    "EH66 Fixed drug eruption"
+   ]
+  },
+  {
+   "concept_id": "17384",
+   "slug": "agep",
+   "kind": "disease",
+   "parent": "17396",
+   "name_en": "acute generalized exanthematous pustulosis",
+   "name_vi": "mụn mủ ngoại ban toàn thân cấp",
+   "members": [
+    "17384"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "acute generalized exanthematous pustulosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0017384"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6545_44719",
+   "slug": "erythema-multiforme",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "erythema multiforme",
+   "name_vi": "hồng ban đa dạng",
+   "members": [
+    "6545_44719"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "erythema multiforme"
+   ],
+   "cnn_classes": [],
+   "byt": "hong_ban_da_dang",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006545",
+    "MONDO:0044719"
+   ],
+   "icd11": [
+    "DA01.13 Erythema multiforme with oral ulceration",
+    "EB12 Erythema multiforme",
+    "EB12.0 Cutaneous erythema multiforme"
+   ]
+  },
+  {
+   "concept_id": "5105_5012",
+   "slug": "melanoma",
+   "kind": "disease",
+   "parent": "2898",
+   "name_en": "melanoma",
+   "name_vi": "ung thư hắc tố (melanoma)",
+   "members": [
+    "5105_5012"
+   ],
+   "synonyms_en": [
+    "malignant melanoma"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "melanoma",
+    "superficial spreading melanoma ssm"
+   ],
+   "cnn_classes": [],
+   "byt": "ung_thu_hac_to",
+   "confidence": "high",
+   "note": "SSM không có node riêng → gán về melanoma",
+   "mondo": [
+    "MONDO:0005012",
+    "MONDO:0005105"
+   ],
+   "icd11": [
+    "2C30 Melanoma of skin",
+    "2C30.0 Superficial spreading melanoma, primary",
+    "2C30.1 Nodular melanoma, primary"
+   ]
+  },
+  {
+   "concept_id": "3865",
+   "slug": "acral-lentiginous-melanoma",
+   "kind": "variant",
+   "parent": "5105_5012",
+   "name_en": "acral lentiginous melanoma",
+   "name_vi": "melanoma đầu chi",
+   "members": [
+    "3865"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "acral lentiginous melanoma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a cutaneous melanoma",
+   "mondo": [
+    "MONDO:0003865"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "23619",
+   "slug": "lentigo-maligna-melanoma",
+   "kind": "variant",
+   "parent": "5105_5012",
+   "name_en": "lentigo maligna melanoma",
+   "name_vi": "melanoma nốt ruồi son ác tính",
+   "members": [
+    "23619"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0023619"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "20804",
+   "slug": "basal-cell-carcinoma",
+   "kind": "disease",
+   "parent": "2898",
+   "name_en": "basal cell carcinoma",
+   "name_vi": "ung thư tế bào đáy",
+   "members": [
+    "20804"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "basal cell carcinoma",
+    "solid cystic basal cell carcinoma"
+   ],
+   "cnn_classes": [],
+   "byt": "ung_thu_te_bao_day",
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0020804"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2949",
+   "slug": "morpheaform-bcc",
+   "kind": "variant",
+   "parent": "20804",
+   "name_en": "morpheaform basal cell carcinoma",
+   "name_vi": "ung thư tế bào đáy thể xơ",
+   "members": [
+    "2949"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "basal cell carcinoma morpheiform"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002949"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "10150_4958_5096_6082_500_514",
+   "slug": "squamous-cell-carcinoma",
+   "kind": "disease",
+   "parent": "2898",
+   "name_en": "squamous cell carcinoma",
+   "name_vi": "ung thư tế bào vảy",
+   "members": [
+    "10150_4958_5096_6082_500_514"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "squamous cell carcinoma",
+    "scc/sccis"
+   ],
+   "cnn_classes": [],
+   "byt": "ung_thu_te_bao_vay",
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0000500",
+    "MONDO:0000514",
+    "MONDO:0004958",
+    "MONDO:0005096",
+    "MONDO:0006082",
+    "MONDO:0010150"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5173",
+   "slug": "actinic-keratosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "actinic keratosis",
+   "name_vi": "dày sừng quang hóa",
+   "members": [
+    "5173"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [
+    "Actinic_Keratosis"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005173"
+   ],
+   "icd11": [
+    "EK90.0 Actinic keratosis",
+    "EK90.1 Diffuse actinic keratinocyte dysplasia",
+    "ME60.3 Keratosis of skin of uncertain or unspecified nature"
+   ]
+  },
+  {
+   "concept_id": "19212",
+   "slug": "dsap",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "disseminated superficial actinic porokeratosis",
+   "name_vi": "dày sừng lỗ chân lông quang hóa lan tỏa",
+   "members": [
+    "19212"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "porokeratosis actinic",
+    "disseminated actinic porokeratosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0019212"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "9691_15821_45071",
+   "slug": "mycosis-fungoides",
+   "kind": "disease",
+   "parent": "2898",
+   "name_en": "mycosis fungoides",
+   "name_vi": "u sùi dạng nấm (mycosis fungoides)",
+   "members": [
+    "9691_15821_45071"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "mycosis fungoides"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "cha = nhóm ung thư da (để revise không bỏ bệnh ác tính)",
+   "mondo": [
+    "MONDO:0009691",
+    "MONDO:0015821",
+    "MONDO:0045071"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "15808",
+   "slug": "folliculotropic-mf",
+   "kind": "variant",
+   "parent": "9691_15821_45071",
+   "name_en": "folliculotropic mycosis fungoides",
+   "name_vi": "mycosis fungoides hướng nang lông",
+   "members": [
+    "15808"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a MF variant",
+   "mondo": [
+    "MONDO:0015808"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8177",
+   "slug": "empd",
+   "kind": "disease",
+   "parent": "2898",
+   "name_en": "extramammary Paget disease",
+   "name_vi": "bệnh Paget ngoài vú",
+   "members": [
+    "8177"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "extramammary paget disease"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "cha = nhóm ung thư da (để revise không bỏ bệnh ác tính)",
+   "mondo": [
+    "MONDO:0008177"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "11934_23273",
+   "slug": "dfsp",
+   "kind": "disease",
+   "parent": "2898",
+   "name_en": "dermatofibrosarcoma protuberans",
+   "name_vi": "sarcoma xơ da lồi",
+   "members": [
+    "11934_23273"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "dermatofibrosarcoma protuberans"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "cha = nhóm ung thư da (để revise không bỏ bệnh ác tính)",
+   "mondo": [
+    "MONDO:0011934",
+    "MONDO:0023273"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "15531_17025_18310_17036_17029",
+   "slug": "lch",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "Langerhans cell histiocytosis",
+   "name_vi": "mô bào Langerhans",
+   "members": [
+    "15531_17025_18310_17036_17029"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "cutaneous langerhans cell histiocytosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0015531",
+    "MONDO:0017025",
+    "MONDO:0017029",
+    "MONDO:0017036",
+    "MONDO:0018310"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8420",
+   "slug": "seborrheic-keratosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "seborrheic keratosis",
+   "name_vi": "dày sừng tiết bã",
+   "members": [
+    "8420"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "sk/isk",
+    "seborrheic keratosis irritated"
+   ],
+   "cnn_classes": [
+    "Seborrh_Keratoses"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0008420"
+   ],
+   "icd11": [
+    "2F21.0 Seborrhoeic keratosis"
+   ]
+  },
+  {
+   "concept_id": "7446",
+   "slug": "dpn",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "dermatosis papulosa nigra",
+   "name_vi": "sẩn đen da (DPN)",
+   "members": [
+    "7446"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "dermatosis papulosa nigra"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0007446"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5073_44794",
+   "slug": "melanocytic-nevus",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "melanocytic nevus",
+   "name_vi": "nốt ruồi (bớt sắc tố)",
+   "members": [
+    "5073_44794"
+   ],
+   "synonyms_en": [
+    "mole"
+   ],
+   "synonyms_vi": [
+    "nốt ruồi"
+   ],
+   "test_labels": [
+    "melanocytic nevi",
+    "nevocytic nevus"
+   ],
+   "cnn_classes": [
+    "Moles"
+   ],
+   "byt": null,
+   "confidence": "high",
+   "note": "lớp CNN Moles trước trỏ 'melanocytic skin neoplasm' (b0)",
+   "mondo": [
+    "MONDO:0005073",
+    "MONDO:0044794"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6778",
+   "slug": "halo-nevus",
+   "kind": "variant",
+   "parent": "5073_44794",
+   "name_en": "halo nevus",
+   "name_vi": "nốt ruồi quầng",
+   "members": [
+    "6778"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "halo nevus"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0006778"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6680",
+   "slug": "blue-nevus",
+   "kind": "variant",
+   "parent": "5073_44794",
+   "name_en": "blue nevus",
+   "name_vi": "nốt ruồi xanh",
+   "members": [
+    "6680"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0006680"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "11500",
+   "slug": "becker-nevus",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "Becker nevus",
+   "name_vi": "bớt Becker",
+   "members": [
+    "11500"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "becker nevus"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "node 'Becker nevus syndrome'; không có node bớt Becker đơn thuần",
+   "mondo": [
+    "MONDO:0011500"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "14873",
+   "slug": "nevus-comedonicus",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "nevus comedonicus",
+   "name_vi": "bớt nhân trứng cá",
+   "members": [
+    "14873"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "nevus comedonicus",
+    "naevus comedonicus"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "node 'nevus comedonicus syndrome'",
+   "mondo": [
+    "MONDO:0014873"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6717",
+   "slug": "dermatofibroma",
+   "kind": "disease",
+   "parent": "2531",
+   "name_en": "dermatofibroma",
+   "name_vi": "u xơ da",
+   "members": [
+    "6717",
+    "2989_2990"
+   ],
+   "synonyms_en": [
+    "cutaneous fibrous histiocytoma"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [
+    "dermatofibroma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "6717 cutaneous fibrous histiocytoma is_a 2989 benign fibrous histiocytoma; bỏ 'histiocytoma' 5509 (quá rộng)",
+   "mondo": [
+    "MONDO:0006717"
+   ],
+   "icd11": [
+    "2F23.0 Dermatofibroma"
+   ]
+  },
+  {
+   "concept_id": "5348",
+   "slug": "keloid",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "keloid",
+   "name_vi": "sẹo lồi",
+   "members": [
+    "5348"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "keloid"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0005348"
+   ],
+   "icd11": [
+    "EE60.0 Keloid"
+   ]
+  },
+  {
+   "concept_id": "6787",
+   "slug": "hidrocystoma",
+   "kind": "disease",
+   "parent": "2531",
+   "name_en": "hidrocystoma",
+   "name_vi": "nang tuyến mồ hôi",
+   "members": [
+    "6787"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "hidrocystomas"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "bỏ cystadenoma (2369) khỏi nhãn cũ",
+   "mondo": [
+    "MONDO:0006787"
+   ],
+   "icd11": [
+    "EK70.3 Hidrocystoma"
+   ]
+  },
+  {
+   "concept_id": "12328",
+   "slug": "pilar-cyst",
+   "kind": "disease",
+   "parent": "2531",
+   "name_en": "trichilemmal (pilar) cyst",
+   "name_vi": "nang lông (nang trichilemmal)",
+   "members": [
+    "12328"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pilar cyst"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0012328"
+   ],
+   "icd11": [
+    "EK70.1 Trichilemmal cyst"
+   ]
+  },
+  {
+   "concept_id": "7547",
+   "slug": "epidermoid-cyst",
+   "kind": "disease",
+   "parent": "2531",
+   "name_en": "epidermoid cyst",
+   "name_vi": "nang thượng bì",
+   "members": [
+    "7547"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "epidermal cyst"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0007547"
+   ],
+   "icd11": [
+    "EK70.0 Epidermoid cyst",
+    "EK70.00 Infected epidermoid cyst"
+   ]
+  },
+  {
+   "concept_id": "3448",
+   "slug": "spiradenoma",
+   "kind": "disease",
+   "parent": "2531",
+   "name_en": "spiradenoma",
+   "name_vi": "u tuyến mồ hôi xoắn",
+   "members": [
+    "3448"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "spiradenoma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "bỏ thể vú và thể ác tính khỏi nhãn cũ",
+   "mondo": [
+    "MONDO:0003448"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "2191",
+   "slug": "syringoma",
+   "kind": "disease",
+   "parent": "2531",
+   "name_en": "syringoma",
+   "name_vi": "u ống tuyến mồ hôi",
+   "members": [
+    "2191"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "u_ong_tuyen_mo_hoi",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0002191"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "5106",
+   "slug": "lipoma",
+   "kind": "disease",
+   "parent": "2531",
+   "name_en": "lipoma",
+   "name_vi": "u mỡ",
+   "members": [
+    "5106"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0005106"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "3079",
+   "slug": "mastocytoma",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "mastocytoma",
+   "name_vi": "u tế bào mast",
+   "members": [
+    "3079"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "mastocytoma",
+    "solitary mastocytoma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0003079"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "3304",
+   "slug": "plexiform-neurofibroma",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "plexiform neurofibroma",
+   "name_vi": "u xơ thần kinh dạng đám rối",
+   "members": [
+    "3304"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "plexiform neurofibroma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0003304"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "7035",
+   "slug": "acanthosis-nigricans",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "acanthosis nigricans",
+   "name_vi": "bệnh gai đen",
+   "members": [
+    "7035"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "acanthosis nigricans"
+   ],
+   "cnn_classes": [],
+   "byt": "gai_den",
+   "confidence": "high",
+   "note": "bỏ Crouzon-AN syndrome khỏi nhãn cũ",
+   "mondo": [
+    "MONDO:0007035"
+   ],
+   "icd11": [
+    "ED51.0 Acanthosis nigricans",
+    "ED51.00 Benign acanthosis nigricans"
+   ]
+  },
+  {
+   "concept_id": "43003",
+   "slug": "familial-acanthosis-nigricans",
+   "kind": "variant",
+   "parent": "7035",
+   "name_en": "familial acanthosis nigricans",
+   "name_vi": "gai đen gia đình",
+   "members": [
+    "43003"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "MONDO is_a 7035",
+   "mondo": [
+    "MONDO:0043003"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8713",
+   "slug": "acrodermatitis-enteropathica",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "acrodermatitis enteropathica",
+   "name_vi": "viêm da đầu chi – ruột",
+   "members": [
+    "8713"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "acrodermatitis enteropathica"
+   ],
+   "cnn_classes": [],
+   "byt": "viem_da_dau_chi_ruot",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0008713"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19269",
+   "slug": "ichthyosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "ichthyosis",
+   "name_vi": "bệnh vảy cá",
+   "members": [
+    "19269"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "vay_ca",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0019269"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "24304",
+   "slug": "ichthyosis-vulgaris",
+   "kind": "variant",
+   "parent": "19269",
+   "name_en": "ichthyosis vulgaris",
+   "name_vi": "vảy cá thông thường",
+   "members": [
+    "24304"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "ichthyosis vulgaris"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0024304"
+   ],
+   "icd11": [
+    "EC20.00 Ichthyosis vulgaris"
+   ]
+  },
+  {
+   "concept_id": "16619_16535_15884",
+   "slug": "hed",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "hypohidrotic ectodermal dysplasia",
+   "name_vi": "loạn sản ngoại bì giảm tiết mồ hôi",
+   "members": [
+    "16619_16535_15884"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "hypohidrotic ectodermal dysplasia"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0015884",
+    "MONDO:0016535",
+    "MONDO:0016619"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "7039_7245_18975_21061_8075",
+   "slug": "neurofibromatosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "neurofibromatosis",
+   "name_vi": "u xơ thần kinh",
+   "members": [
+    "7039_7245_18975_21061_8075"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "neurofibromatosis type 1"
+   ],
+   "cnn_classes": [],
+   "byt": "u_xo_than_kinh",
+   "confidence": "medium",
+   "note": "không tách được NF1 khỏi node gộp",
+   "mondo": [
+    "MONDO:0007039",
+    "MONDO:0007245",
+    "MONDO:0008075",
+    "MONDO:0018975",
+    "MONDO:0021061"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8612_13199_19341_1734",
+   "slug": "tuberous-sclerosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "tuberous sclerosis complex",
+   "name_vi": "xơ cứng củ",
+   "members": [
+    "8612_13199_19341_1734"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "tuberous sclerosis complex"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0001734",
+    "MONDO:0008612",
+    "MONDO:0013199"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "10962_7758_14622_19272_6588_18865_17667_17673_17672_44663",
+   "slug": "palmoplantar-keratoderma",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "palmoplantar keratoderma",
+   "name_vi": "dày sừng lòng bàn tay – bàn chân",
+   "members": [
+    "10962_7758_14622_19272_6588_18865_17667_17673_17672_44663"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0007758",
+    "MONDO:0010962",
+    "MONDO:0014622",
+    "MONDO:0017667",
+    "MONDO:0017672",
+    "MONDO:0017673",
+    "MONDO:0018865",
+    "MONDO:0019272",
+    "MONDO:0044663"
+   ],
+   "icd11": [
+    "EC20.3 Hereditary palmoplantar keratodermas",
+    "EC20.31 Focal palmoplantar keratodermas"
+   ]
+  },
+  {
+   "concept_id": "19975",
+   "slug": "pellagra",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "pellagra",
+   "name_vi": "bệnh pellagra",
+   "members": [
+    "19975"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "pellagra"
+   ],
+   "cnn_classes": [],
+   "byt": "pellagra",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0019975"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "9902",
+   "slug": "cutaneous-porphyria",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "cutaneous porphyria",
+   "name_vi": "bệnh porphyrin da",
+   "members": [
+    "9902"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "porphyrin_da",
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0009902"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "19289",
+   "slug": "hyperpigmentation",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "hyperpigmentation of the skin",
+   "name_vi": "sạm da",
+   "members": [
+    "19289"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0019289"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "4845",
+   "slug": "aphthous-stomatitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "aphthous stomatitis",
+   "name_vi": "loét áp-tơ",
+   "members": [
+    "4845"
+   ],
+   "synonyms_en": [
+    "aphthosis"
+   ],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": "aphtose",
+   "confidence": "medium",
+   "note": "",
+   "mondo": [
+    "MONDO:0004845"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "8364",
+   "slug": "raynaud",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "Raynaud phenomenon",
+   "name_vi": "hội chứng Raynaud",
+   "members": [
+    "8364"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0008364"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "18856",
+   "slug": "lichen-amyloidosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "lichen amyloidosis",
+   "name_vi": "lichen dạng bột",
+   "members": [
+    "18856"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "lichen amyloidosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0018856"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "15303",
+   "slug": "macular-amyloidosis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "macular amyloidosis",
+   "name_vi": "bột dạng dát",
+   "members": [
+    "15303"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "macular amyloidosis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0015303"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6583",
+   "slug": "necrobiosis-lipoidica",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "necrobiosis lipoidica",
+   "name_vi": "hoại tử mỡ",
+   "members": [
+    "6583"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "necrobiosis lipoidica"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006583"
+   ],
+   "icd11": [
+    "EE80.1 Necrobiosis lipoidica"
+   ]
+  },
+  {
+   "concept_id": "15537",
+   "slug": "nxg",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "necrobiotic xanthogranuloma",
+   "name_vi": "u hạt vàng hoại tử",
+   "members": [
+    "15537"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "necrobiotic xanthogranuloma"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0015537"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "15665",
+   "slug": "scleromyxedema",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "scleromyxedema",
+   "name_vi": "phù niêm xơ cứng",
+   "members": [
+    "15665"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "scleromyxedema"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0015665"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "16449",
+   "slug": "mid-dermal-elastolysis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "mid-dermal elastolysis",
+   "name_vi": "tiêu sợi chun giữa trung bì",
+   "members": [
+    "16449"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "mid dermal elastolysis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0016449"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "1880",
+   "slug": "median-rhomboid-glossitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "median rhomboid glossitis",
+   "name_vi": "viêm lưỡi hình thoi giữa",
+   "members": [
+    "1880"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [
+    "median rhomboid glossitis"
+   ],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0001880"
+   ],
+   "icd11": []
+  },
+  {
+   "concept_id": "6554",
+   "slug": "granuloma-annulare",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "granuloma annulare",
+   "name_vi": "u hạt vòng",
+   "members": [
+    "6554"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006554"
+   ],
+   "icd11": [
+    "EE80.0 Granuloma annulare"
+   ]
+  },
+  {
+   "concept_id": "6591",
+   "slug": "panniculitis",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "panniculitis",
+   "name_vi": "viêm mô mỡ dưới da",
+   "members": [
+    "6591"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0006591"
+   ],
+   "icd11": [
+    "EF00 Panniculitis"
+   ]
+  },
+  {
+   "concept_id": "4907",
+   "slug": "alopecia",
+   "kind": "disease",
+   "parent": null,
+   "name_en": "alopecia",
+   "name_vi": "rụng tóc",
+   "members": [
+    "4907"
+   ],
+   "synonyms_en": [],
+   "synonyms_vi": [],
+   "test_labels": [],
+   "cnn_classes": [],
+   "byt": null,
+   "confidence": "high",
+   "note": "",
+   "mondo": [
+    "MONDO:0004907"
+   ],
+   "icd11": [
+    "ED70 Alopecia or hair loss"
+   ]
+  }
+ ]
+}

@@ -37,6 +37,10 @@ class FakeRetrieval:
     async def fetch(self, corpus: Any, ids: list[str]) -> list[dict[str, Any]]:
         return [{"chunk_id": i} for i in ids]
 
+    async def filtered(self, corpus: Any, *, limit: int, filter: Any) -> list[dict[str, Any]]:
+        self.calls.append(("filtered", {"corpus": corpus.name, "limit": limit, "any_of": filter.any_of}))
+        return [{"chunk_id": "c3"}]
+
 
 class FakeDocGraph:
     async def chunks_for_entities(self, names: list[str], limit: int) -> list[str]:
@@ -76,6 +80,16 @@ class InternalApiTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["data"], [{"chunk_id": "c1"}])
         self.assertEqual(self.retrieval.calls[0][1], {"corpus": "document", "vector": [0.1, 0.2], "limit": 5, "eq": {"document_id": "d1"}})
+
+    def test_filtered_returns_chunks_without_embedding(self) -> None:
+        body = {"limit": 21, "any_of": {"primary_disease_ids": ["disease:5083"]}}
+        r = self.client.post("/internal/search/filtered", json=body, headers=HEADERS)
+        self.assertEqual(r.json()["data"], [{"chunk_id": "c3"}])
+        self.assertEqual(self.retrieval.calls, [("filtered", {"corpus": "document", "limit": 21, "any_of": {"primary_disease_ids": ["disease:5083"]}})])
+
+    def test_filtered_requires_a_filter(self) -> None:
+        r = self.client.post("/internal/search/filtered", json={"limit": 5}, headers=HEADERS)
+        self.assertEqual(r.status_code, 422)
 
     def test_bm25_returns_payloads(self) -> None:
         r = self.client.post("/internal/search/bm25", json={"query": "vảy nến"}, headers=HEADERS)

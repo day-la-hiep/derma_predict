@@ -42,7 +42,11 @@ class FakeNeo4j:
         if query is kgs._DISEASE_PROFILE_QUERY:
             return [{"did": "5083", "dname": "psoriasis", "pid": "962", "pname": "Hyperkeratosis", "rel": "DISEASE_PHENOTYPE_POSITIVE", "degree": 1},
                     {"did": "5083", "dname": "psoriasis", "pid": "1945", "pname": "Fever", "rel": "DISEASE_PHENOTYPE_NEGATIVE", "degree": 100},
-                    {"did": "7", "dname": "no edges", "pid": None, "pname": None, "rel": None, "degree": 0}]
+                    {"did": "7", "dname": "no edges", "pid": None, "pname": None, "rel": None, "degree": 0}] + (
+                # 11269 "psoriasis 2" là member của bệnh chuẩn 5083 (bảng shared/derma_shared/data/disease_concepts.json)
+                [{"did": "11269", "dname": "psoriasis 2", "pid": "962", "pname": "Hyperkeratosis", "rel": "DISEASE_PHENOTYPE_POSITIVE", "degree": 1},
+                 {"did": "11269", "dname": "psoriasis 2", "pid": "555", "pname": "Pustule", "rel": "DISEASE_PHENOTYPE_POSITIVE", "degree": 5}]
+                if "11269" in params["dids"] else [])
         if query is kgs._DISEASE_PHENOTYPES_QUERY:
             return [{"did": d, "pid": "1945" if d == "5083" else "2", "pname": "Fever" if d == "5083" else "Other", "degree": 3} for d in params["dids"]]
         return []
@@ -86,10 +90,17 @@ class KgV3ApiTest(unittest.TestCase):
 
     def test_disease_profile_weights(self):
         data = self.post("/internal/kg/disease-profile", {"disease_ids": ["5083", "7", "999"]})
-        self.assertEqual(data["5083"]["positive"], [{"id": "962", "name": "Hyperkeratosis", "weight": 2.731, "askable": True, "parents": ["1574"], "children": ["9620"]}])
+        self.assertEqual(data["5083"]["positive"][0], {"id": "962", "name": "Hyperkeratosis", "weight": 2.731, "askable": True, "parents": ["1574"], "children": ["9620"]})
         self.assertEqual((data["5083"]["name"], data["5083"]["negative"][0]["id"]), ("psoriasis", "1945"))
         self.assertEqual(data["7"], {"name": "no edges", "positive": [], "negative": []})
         self.assertNotIn("999", data)
+
+    def test_disease_profile_merges_concept_members(self):
+        data = self.post("/internal/kg/disease-profile", {"disease_ids": ["5083"]})
+        # cạnh của node trùng nghĩa gộp vào bệnh chuẩn, không lặp phenotype, khoá vẫn là id được hỏi
+        self.assertEqual([x["id"] for x in data["5083"]["positive"]], ["962", "555"])
+        self.assertEqual(data["5083"]["name"], "psoriasis")
+        self.assertNotIn("11269", data)
 
     def test_disease_info(self):
         data = self.post("/internal/kg/disease-info", {"disease_ids": ["11438", "999"]})

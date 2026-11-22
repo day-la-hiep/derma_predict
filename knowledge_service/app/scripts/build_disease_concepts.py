@@ -1,0 +1,250 @@
+import argparse
+import asyncio
+import json
+import logging
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from app.infra.neo4j_client import Neo4jClient
+from app.scripts.build_derma_ontology import get_primekg_mondo, name_keys, parse_obo
+
+logger = logging.getLogger("build_disease_concepts")
+
+_ROOT = Path(__file__).resolve().parents[3]
+_DATA = _ROOT / "archive" / "core" / "data_ingest"
+_MONDO_OBO = _DATA / "derma_ontology" / "input" / "mondo" / "mondo.obo"
+_CROSSWALK = _DATA / "derma_ontology" / "output" / "crosswalk.jsonl"
+_ENTITY_MAPPING = _DATA / "primekg" / "output" / "entity_mapping.json"
+_BYT = _DATA / "byt" / "output" / "pdf_guideline_2015.json"
+_LABEL_MAP = _ROOT / "ai_service" / "data" / "evaluation" / "v3" / "testset" / "02_label_map.json"
+_TESTSET = _ROOT / "ai_service" / "data" / "evaluation" / "v3" / "testset" / "testset.jsonl"
+_OUT = _DATA / "derma_ontology" / "output" / "disease_concepts.draft.json"
+_TABLE = _ROOT / "shared" / "derma_shared" / "data" / "disease_concepts.json"
+_REPORT = _DATA / "derma_ontology" / "output" / "disease_concepts.report.md"
+TOP_BOOK_NODES = 30
+_NODES = "MATCH (d:Entity {type: 'disease'}) RETURN d.id AS id, d.name AS name, d:Derma AS derma, coalesce(d.book_mentions, 0) AS book"
+
+
+def load_defs(path: Path) -> dict[str, str]:
+    """Định nghĩa MONDO (parse_obo không giữ) để người kiểm đọc nghĩa thay vì đoán theo tên."""
+    defs: dict[str, str] = {}
+    cur = ""
+    with path.open(encoding="utf-8") as source:
+        for line in source:
+            if line.startswith("id: "):
+                cur = line[4:].strip()
+            elif line.startswith("def: ") and cur.startswith("MONDO:"):
+                defs[cur] = line[5:].split('" [')[0].strip('"')[:300]
+    return defs
+
+
+def load_icd11() -> dict[str, list[str]]:
+    out: dict[str, list[str]] = defaultdict(list)
+    for line in _CROSSWALK.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        if row["source"] == "icd11":
+            for mid in row["mondo"]:
+                out[mid].append(row["label"])
+    return out
+
+
+def get_seeds() -> list[dict[str, Any]]:
+    """Nhãn cần có trong bảng: nhãn đúng / phân biệt của bộ test, lớp CNN, bệnh BYT."""
+    label_map = json.loads(_LABEL_MAP.read_text(encoding="utf-8"))
+    roles: dict[str, set[str]] = defaultdict(set)
+    for line in _TESTSET.read_text(encoding="utf-8").splitlines():
+        gold = json.loads(line).get("gold") or {}
+        if gold.get("primary"):
+            roles[gold["primary"]["key"]].add("primary")
+        for item in gold.get("differential") or []:
+            roles[item["key"]].add("differential")
+    seeds = [{"source": "test", "label": key, "roles": sorted(r), "ids": label_map[key].get("ids", []),
+              "status": label_map[key]["status"]} for key, r in sorted(roles.items()) if label_map[key]["status"] != "excluded"]
+    # bảng map tay cnn_to_disease.json cũ đã gộp vào bảng (cnn_classes)
+    concepts = json.loads(_TABLE.read_text(encoding="utf-8"))["concepts"] if _TABLE.exists() else []
+    seeds += [{"source": "cnn", "label": cls, "ids": [c["concept_id"]]} for c in concepts for cls in c.get("cnn_classes", [])]
+    mapping = json.loads(_ENTITY_MAPPING.read_text(encoding="utf-8"))
+    mapped = {v["byt_name_en"].lower(): v for v in mapping.values()}
+    for row in json.loads(_BYT.read_text(encoding="utf-8")):
+        hit = mapped.get(row["english_name"].lower())
+        seeds.append({"source": "byt", "label": row["english_name"], "name_vi": row["name"], "byt_id": row["id"],
+                      "ids": [hit["primekg_node_id"]] if hit else []})
+    return seeds
+
+
+async def load_nodes() -> list[dict[str, Any]]:
+    neo4j = Neo4jClient.from_settings()
+    try:
+        return await neo4j.run(_NODES)
+    finally:
+        await neo4j.close()
+
+
+def build_draft(seeds: list[dict[str, Any]], nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    mondo = parse_obo(_MONDO_OBO, "MONDO:")
+    defs = load_defs(_MONDO_OBO)
+    icd11 = load_icd11()
+    by_id = {n["id"]: n for n in nodes}
+    node_mondo = {n["id"]: get_primekg_mondo(n["id"], mondo) for n in nodes}
+    by_mondo: dict[str, list[str]] = defaultdict(list)
+    by_name: dict[str, set[str]] = defaultdict(set)
+    for nid, mids in node_mondo.items():
+        for mid in mids:
+            by_mondo[mid].append(nid)
+            for name in [mondo[mid].name, *mondo[mid].synonyms]:
+                for key in name_keys(name):
+                    by_name[key].add(nid)
+        for key in name_keys(by_id[nid]["name"] or ""):
+            by_name[key].add(nid)
+    children: dict[str, list[str]] = defaultdict(list)
+    for mid, term in mondo.items():
+        for parent in term.parents:
+            children[parent].append(mid)
+
+    def describe(nid: str) -> dict[str, Any]:
+        mids = sorted(node_mondo.get(nid, set()))
+        node = by_id.get(nid, {})
+        # con trực tiếp theo MONDO mà là node da liễu có trong sách: ứng viên biến thể
+        kids = sorted({k for m in mids for c in children[m] for k in by_mondo.get(c, []) if by_id[k]["derma"]},
+                      key=lambda k: -by_id[k]["book"])[:12]
+        parents = sorted({k for m in mids for p in mondo[m].parents for k in by_mondo.get(p, [])})
+        return {"id": nid, "name": node.get("name"), "derma": node.get("derma"), "book": node.get("book"), "mondo": mids,
+                "def": " | ".join(defs.get(m, "") for m in mids)[:300], "synonyms": sorted({s for m in mids for s in mondo[m].synonyms})[:8],
+                "icd11": sorted({c for m in mids for c in icd11.get(m, [])})[:4],
+                "parents": [f"{p} {by_id[p]['name']}" for p in parents],
+                "children": [f"{k} {by_id[k]['name']} ({by_id[k]['book']})" for k in kids]}
+
+    seeds = seeds + [{"source": "book", "label": n["name"], "ids": [n["id"]]}
+                     for n in sorted((n for n in nodes if n["derma"]), key=lambda n: -n["book"])[:TOP_BOOK_NODES]]
+    draft = []
+    for seed in seeds:
+        by_label = {i for key in name_keys(seed["label"]) for i in by_name.get(key, set())}
+        candidates = sorted(set(seed["ids"]) | by_label)
+        draft.append({**seed, "candidates": [describe(c) for c in candidates if c in by_id]})
+    return draft
+
+
+def get_mondo_relation(a: set[str], b: set[str], mondo: dict[str, Any]) -> str:
+    """Quan hệ MONDO giữa hai tập id (member với node đại diện): bằng chứng cho quyết định gộp / biến thể."""
+    def ancestors(mid: str) -> set[str]:
+        seen: set[str] = set()
+        stack = [mid]
+        while stack:
+            for p in mondo[stack.pop()].parents:
+                if p in mondo and p not in seen:
+                    seen.add(p)
+                    stack.append(p)
+        return seen
+
+    if a & b:
+        return "cùng MONDO"
+    if any(mondo[m].obsolete and mondo[m].replaced_by in b for m in a if m in mondo):
+        return "obsolete → replaced_by"
+    if any(x in ancestors(y) for x in b for y in a if y in mondo):
+        return "is_a (con của đại diện)"
+    if any(x in ancestors(y) for x in a for y in b if y in mondo):
+        return "is_a (cha của đại diện)"
+    names_a = {k for m in a if m in mondo for n in [mondo[m].name, *mondo[m].synonyms] for k in name_keys(n)}
+    names_b = {k for m in b if m in mondo for n in [mondo[m].name, *mondo[m].synonyms] for k in name_keys(n)}
+    return "trùng tên / synonym" if names_a & names_b else "không có quan hệ MONDO"
+
+
+def check_table(nodes: list[dict[str, Any]]) -> list[str]:
+    """Kiểm bảng bệnh chuẩn với graph + MONDO, điền mã MONDO / ICD-11 / mã BYT, ghi báo cáo; trả về lỗi (rỗng = đạt)."""
+    mondo = parse_obo(_MONDO_OBO, "MONDO:")
+    icd11 = load_icd11()
+    table = json.loads(_TABLE.read_text(encoding="utf-8"))
+    concepts = table["concepts"]
+    by_id = {n["id"]: n for n in nodes}
+    byt = {row["english_name"].lower(): row["id"] for row in json.loads(_BYT.read_text(encoding="utf-8"))}
+    ids = {c["concept_id"] for c in concepts}
+    errors: list[str] = []
+    seen: dict[str, str] = {}
+    merges, parents, warnings = [], [], []
+    for c in concepts:
+        cid = c["concept_id"]
+        rep = get_primekg_mondo(cid, mondo)
+        c["mondo"] = sorted(rep)
+        c["icd11"] = sorted({code for m in rep for code in icd11.get(m, [])})[:3]
+        names = {c["name_en"].lower(), *(s.lower() for s in c["synonyms_en"])}
+        c["byt"] = next((byt[n] for n in names if n in byt), None) if c.get("byt") else None
+        if c.get("byt") is None and any(n in byt for n in names):
+            c["byt"] = next(byt[n] for n in names if n in byt)
+        for member in c["members"]:
+            if member not in by_id:
+                errors.append(f"{cid}: member {member} không có trong graph")
+                continue
+            if member in seen:
+                errors.append(f"node {member} thuộc 2 concept: {seen[member]}, {cid}")
+            seen[member] = cid
+            if not by_id[member]["derma"]:
+                warnings.append(f"{cid} {c['slug']}: member {member} {by_id[member]['name']} không mang :Derma")
+            if member != cid:
+                rel = get_mondo_relation(get_primekg_mondo(member, mondo), rep, mondo)
+                merges.append((c, member, rel))
+                if rel == "không có quan hệ MONDO":
+                    c["confidence"] = "medium" if c["confidence"] == "high" else c["confidence"]
+        if c["parent"]:
+            if c["parent"] not in ids:
+                errors.append(f"{cid}: parent {c['parent']} không có trong bảng")
+            else:
+                rel = get_mondo_relation(rep, get_primekg_mondo(c["parent"], mondo), mondo)
+                parents.append((c, rel))
+                # cha không có trong MONDO (nhóm theo lớp CNN / dataset, hoặc theo sách) thì không đủ 2 nguồn
+                if rel == "không có quan hệ MONDO" and c["confidence"] == "high":
+                    c["confidence"] = "medium"
+        if c["kind"] != "group" and not c["name_vi"]:
+            errors.append(f"{cid}: thiếu name_vi")
+    # vòng cha
+    parent_of = {c["concept_id"]: c["parent"] for c in concepts}
+    for cid in parent_of:
+        cur, path = cid, set()
+        while cur:
+            if cur in path:
+                errors.append(f"vòng cha tại {cid}")
+                break
+            path.add(cur)
+            cur = parent_of.get(cur)
+    _TABLE.write_text(json.dumps(table, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(concepts, merges, parents, warnings, errors)
+    return errors
+
+
+def write_report(concepts: list[dict[str, Any]], merges: list[Any], parents: list[Any], warnings: list[str], errors: list[str]) -> None:
+    from collections import Counter
+
+    lines = ["# Bảng bệnh chuẩn: báo cáo kiểm (sinh tự động bởi build_disease_concepts.py --check)", "",
+             f"- {len(concepts)} concept: " + ", ".join(f"{k} {v}" for k, v in Counter(c["kind"] for c in concepts).items()),
+             "- confidence: " + ", ".join(f"{k} {v}" for k, v in Counter(c["confidence"] for c in concepts).items()),
+             f"- lỗi: {len(errors)}, cảnh báo: {len(warnings)}", "",
+             "Bảng do AI kiểm theo MONDO, ICD-11 và sách trong KB, **chưa có bác sĩ duyệt**.", "",
+             "## Gộp node (member khác node đại diện)", "", "| concept | member | quan hệ MONDO | ghi chú |", "|---|---|---|---|"]
+    lines += [f"| {c['slug']} | {m} | {rel} | {c['note']} |" for c, m, rel in merges]
+    lines += ["", "## Quan hệ cha / con", "", "| con | cha | quan hệ MONDO | confidence |", "|---|---|---|---|"]
+    lines += [f"| {c['slug']} | {c['parent']} | {rel} | {c['confidence']} |" for c, rel in parents]
+    lines += ["", "## Concept confidence medium / low", ""]
+    lines += [f"- **{c['slug']}** ({c['confidence']}): {c['note']}" for c in concepts if c["confidence"] != "high"]
+    lines += ["", "## Cảnh báo", "", *[f"- {w}" for w in warnings], "", "## Lỗi", "", *[f"- {e}" for e in errors]]
+    _REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Bản nháp bảng bệnh chuẩn: nhãn test / CNN / BYT / bệnh nhiều trong sách + ứng viên node PrimeKG kèm MONDO, ICD-11.")
+    parser.add_argument("--out", type=Path, default=_OUT)
+    parser.add_argument("--check", action="store_true", help="kiểm bảng shared/derma_shared/data/disease_concepts.json, điền MONDO / ICD-11 / BYT, ghi báo cáo")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if args.check:
+        errors = check_table(asyncio.run(load_nodes()))
+        logger.info("kiểm bảng: %d lỗi → %s", len(errors), _REPORT)
+        for e in errors:
+            logger.error(e)
+        raise SystemExit(1 if errors else 0)
+    draft = build_draft(get_seeds(), asyncio.run(load_nodes()))
+    args.out.write_text(json.dumps(draft, ensure_ascii=False, indent=1), encoding="utf-8")
+    logger.info("%d nhãn nguồn → %s", len(draft), args.out)
+
+
+if __name__ == "__main__":
+    main()

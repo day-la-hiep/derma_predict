@@ -120,7 +120,8 @@ class HelpersTest(unittest.TestCase):
         out = merge_cnn_predictions([{"top": [{"disease": "Psoriasis", "confidence": 0.4}]},
                                      {"top": [{"disease": "Psoriasis", "confidence": 0.7}, {"disease": "Vitiligo", "confidence": 0.2}]}, None])
         self.assertEqual(out[0], {"label": "Psoriasis", "prob": 0.7, "disease_id": "disease:5083"})
-        self.assertIsNone(out[1]["disease_id"])
+        self.assertEqual(out[1]["disease_id"], "disease:8661")
+        self.assertIsNone(merge_cnn_predictions([{"top": [{"disease": "Unknown_Normal", "confidence": 0.9}]}])[0]["disease_id"])
 
     def test_parse_image_slots_from_text_with_noise(self):
         text = 'Đây: ```json\n{"items": [{"slot": "scale", "text": "vảy trắng", "text_en": "scaling", "assertion": "present"},' \

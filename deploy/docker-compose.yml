@@ -1,30 +1,16 @@
+
 name: derma-hospital
 
-# Infra cho backend (archive/core/): PostgreSQL + Redis (Pub/Sub) + RabbitMQ (queue) +
-# Qdrant (vector DB — long-term memory Agent, xem archive/core/app/agent/memory.py) + Neo4j
-# (knowledge graph da liễu từ PrimeKG, xem archive/core/data-ingest/primekg/ +
-# archive/core/app/agent/knowledge_graph.py) + MinIO (object storage — ảnh đính kèm tin nhắn
-# cho archive/core/app/agent/tools/skin_image_classifier.py, xem
-# archive/core/app/infra/file_storage.py).
-#
-# Nếu máy bạn ĐÃ có sẵn 1 MinIO khác chạy ngoài compose này (đụng cổng 9000/9001):
-# sửa thẳng cổng ở service `minio` bên dưới hoặc trỏ `MINIO_ENDPOINT`/`MINIO_ACCESS_KEY`/
-# `MINIO_SECRET_KEY` (archive/core/app/config/settings.py) vào instance đó, không cần khởi động
-# service `minio`.
-# App (core, agent worker, fe) vẫn chạy thủ công như hiện tại:
-#   docker compose up -d
-#   cd core && python main.py
-#   cd core && python -u -m agent.worker
-#   cd fe   && pnpm dev
-#
-# Mọi giá trị ở đây ghi thẳng (không đọc biến môi trường/.env) và khớp default trong
-# `archive/core/app/config/settings.py`. Muốn đổi thì sửa trực tiếp file này.
+# Infrastructure cho Derma Hospital
+# Khởi động thủ công: docker compose up -d
+# Dừng thủ công: docker compose stop
+# Không tự khởi động container khi bật máy.
 
 services:
   postgres:
     image: postgres:16-alpine
     container_name: derma-postgres
-    restart: unless-stopped
+    restart: "no"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -44,7 +30,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: derma-redis
-    restart: unless-stopped
+    restart: "no"
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
@@ -61,13 +47,13 @@ services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: derma-rabbitmq
-    restart: unless-stopped
+    restart: "no"
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
     ports:
-      - "5672:5672"     # AMQP
-      - "15672:15672"  # Management UI (guest/guest)
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # Management UI
     volumes:
       - derma-rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -81,12 +67,12 @@ services:
   qdrant:
     image: qdrant/qdrant:latest
     container_name: derma-qdrant
-    restart: unless-stopped
+    restart: "no"
     environment:
       QDRANT__SERVICE__API_KEY: derma_qdrant_2026
     ports:
-      - "6333:6333"      # REST
-      - "6334:6334" # gRPC
+      - "6333:6333"  # REST
+      - "6334:6334"  # gRPC
     volumes:
       - derma-qdrant_data:/qdrant/storage
     networks:
@@ -95,13 +81,13 @@ services:
   neo4j:
     image: neo4j:5-community
     container_name: derma-neo4j
-    restart: unless-stopped
+    restart: "no"
     environment:
       NEO4J_AUTH: neo4j/derma12345
       NEO4J_PLUGINS: '["apoc"]'
     ports:
       - "7474:7474"  # Browser UI
-      - "7687:7687"  # Bolt (driver, langchain-neo4j)
+      - "7687:7687"  # Bolt
     volumes:
       - derma-neo4j_data:/data
       - derma-neo4j_import:/import
@@ -116,14 +102,13 @@ services:
   minio:
     image: quay.io/minio/minio:latest
     container_name: derma-minio
-    restart: unless-stopped
+    restart: "no"
     environment:
-      # Khớp default `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` trong `archive/core/app/config/settings.py`.
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: minio123
     command: server /data --console-address ":9001"
     ports:
-      - "9000:9000"          # S3 API
+      - "9000:9000"  # S3 API
       - "9001:9001"  # Console UI
     volumes:
       - derma-minio_data:/data
@@ -135,13 +120,14 @@ services:
     networks:
       - derma-net
 
-  # TURN relay cho video call (WebRTC) khi hai bên không nối thẳng được (mạng di động, firewall).
-  # Dùng network_mode host vì relay cần dải cổng UDP lớn; khớp `TURN_SECRET` trong settings.
-  # Gọi khác mạng: thêm `--external-ip=<IP public>` và mở cổng 3478 + dải 49160-49200 (UDP).
+  # TURN relay cho WebRTC video call.
+  # Host network để hỗ trợ dải cổng UDP relay.
+  # Khi truy cập từ ngoài mạng LAN, cần cấu hình external-ip
+  # và mở cổng UDP 3478, 49160-49200.
   coturn:
     image: coturn/coturn:latest
     container_name: derma-coturn
-    restart: unless-stopped
+    restart: "no"
     network_mode: host
     command:
       - -n

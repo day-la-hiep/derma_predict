@@ -3,6 +3,8 @@ import math
 import re
 from typing import Any, LiteralString
 
+from derma_shared.disease_concepts import get_concept_table
+
 from app.config.settings import settings
 from app.infra.neo4j_client import Neo4jClient
 
@@ -162,12 +164,22 @@ class KnowledgeGraphService:
         from app.services.phenotype_hierarchy import get_phenotype_hierarchy
 
         tree = await get_phenotype_hierarchy(self.run)
+        # bệnh chuẩn gồm nhiều node trùng nghĩa: gộp cạnh của mọi member, kết quả vẫn khoá theo id được hỏi
+        table = get_concept_table()
+        asked_by_member = {m: did for did in disease_ids for m in table.get_members(did)}
         profiles: dict[str, dict[str, Any]] = {}
-        for r in await self.run(_DISEASE_PROFILE_QUERY, dids=disease_ids, edge_sources=edge_sources):
-            profile = profiles.setdefault(r["did"], {"name": r["dname"], "positive": [], "negative": []})
+        seen: set[tuple[str, str, str]] = set()
+        for r in await self.run(_DISEASE_PROFILE_QUERY, dids=list(asked_by_member), edge_sources=edge_sources):
+            did = asked_by_member.get(r["did"]) or str(r["did"])
+            profile = profiles.setdefault(did, {"name": r["dname"], "positive": [], "negative": []})
+            if r["did"] == did:
+                profile["name"] = r["dname"]
             if r["pid"] is None:
                 continue
             side = "positive" if r["rel"] == "DISEASE_PHENOTYPE_POSITIVE" else "negative"
+            if (did, side, r["pid"]) in seen:
+                continue
+            seen.add((did, side, r["pid"]))
             # askable: người bệnh tự trả lời được (dưới nhánh da / móng / tóc / niêm mạc miệng); cha / con 1 bậc để khớp dấu hiệu chung hơn / cụ thể hơn
             profile[side].append({"id": r["pid"], "name": r["pname"], "weight": round(3.0 / math.log(2.0 + r["degree"]), 3),
                                   "askable": r["pid"] in tree.askable, **tree.get_relatives(r["pid"])})

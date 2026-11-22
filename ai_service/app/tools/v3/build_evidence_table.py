@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from app.state.v3.diagnosis import BookState, EvidenceLink, EvidenceRow, FactCheck, GuidelineNote, Hypothesis, KgState, Verdict
@@ -185,16 +185,18 @@ _BOOK_TEXT = {"support": "Sách ủng hộ", "refute": "Sách phản bác", "mix
               "not_found": "Sách: đã tra riêng, không thấy"}
 
 
-def render_evidence_row(row: EvidenceRow, hyp: Hypothesis, with_ids: bool = False) -> str:
-    """Mỗi fact một dòng ghép KG + sách; `with_ids`: kèm mã trong ngoặc vuông để LLM trích dẫn được."""
+def render_evidence_row(row: EvidenceRow, hyp: Hypothesis, with_ids: bool = False, alias: Callable[[str], str] | None = None) -> str:
+    """Mỗi fact một dòng ghép KG + sách; `with_ids`: kèm mã trong ngoặc vuông để LLM trích dẫn được; `alias`: đổi mã thật sang mã ngắn."""
+    short = alias or (lambda code: code)
+
     def ref(code: str | None, label: str = "") -> str:
-        return f"{label} [{code}]".strip() if code and with_ids else label
+        return f"{label} [{short(code)}]".strip() if code and with_ids else label
 
     def names(ids: list[str]) -> str:
         return ", ".join(ref(i, row.names.get(i, i)) for i in ids) or "—"
 
     cov = row.coverage
-    lines = [f"[{hyp.name} | {hyp.disease_id}]  nguồn: KG {cov.get('kg_phenotypes', 0)} phenotype · sách {cov.get('chunks', 0)} đoạn "
+    lines = [f"[{hyp.name} | {short(hyp.disease_id)}]  nguồn: KG {cov.get('kg_phenotypes', 0)} phenotype · sách {cov.get('chunks', 0)} đoạn "
              f"({cov.get('chunks_used', 0)} đoạn có liên quan)"]
     for cell in row.cells:
         kg = _KG_TEXT[cell.kg] + (f" {ref(cell.kg_ref, row.names.get(cell.kg_ref or '', ''))}" if cell.kg_ref else "")

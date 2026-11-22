@@ -80,6 +80,13 @@ class QdrantVectorClient:
         by_id = {str(r.id): r.payload for r in records if r.payload}
         return [by_id[i] for i in point_ids if i in by_id]
 
+    async def scroll_payloads(self, name: str, *, limit: int, query_filter: Filter | None = None) -> list[dict[str, Any]]:
+        """Payload các point khớp filter, không xếp hạng (không cần vector query); tối đa `limit`, collection chưa có -> rỗng."""
+        if not await self.client.collection_exists(name):
+            return []
+        points, _ = await self.client.scroll(name, scroll_filter=query_filter, limit=limit, with_payload=True, with_vectors=False)
+        return [p.payload for p in points if p.payload]
+
     async def has_sparse_vector(self, name: str, vector_name: str) -> bool:
         params = await self._params(name)
         return params is not None and vector_name in (params.sparse_vectors or {})

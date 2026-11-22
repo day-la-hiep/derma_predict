@@ -4,7 +4,7 @@ import re
 from typing import Any, Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.context.agent_context import AgentContext
 from app.prompt.v3.pre_diagnosis_prompts import ANNOTATE_GUIDELINE
@@ -22,7 +22,8 @@ logger = logging.getLogger(__name__)
 RELEVANCE_MIN = 0.3
 CHUNK_CHARS = 1500
 # Gọi song song nhiều bệnh qua OpenRouter dễ bị giới hạn tốc độ.
-_CONCURRENCY = asyncio.Semaphore(3)
+# 6 = số ứng viên của một lượt (fuse_scores.TOP_K): lượt đầu đánh giá cả 6 bệnh trong một đợt thay vì 2 đợt nối tiếp
+_CONCURRENCY = asyncio.Semaphore(6)
 _COMMON = ("typical", "common")
 
 
@@ -36,6 +37,16 @@ class AnnotationItem(BaseModel):
     polarity: Literal["has", "lacks", "unknown"] = "has"
     frequency: Literal["typical", "common", "possible", "rare", "unknown"] = "unknown"
     scope: str = Field(default="", max_length=80, description="Trống nếu áp dụng chung; ghi thể / lứa tuổi / giai đoạn nếu câu bị giới hạn")
+
+    @field_validator("concept", "polarity", "frequency", mode="before")
+    @classmethod
+    def coerce_unknown(cls, value: Any, info: Any) -> Any:
+        # model hay điền nhầm giá trị của cột khác (đo thật: concept="lacks"); một mục sai không được làm hỏng parse cả bệnh
+        allowed = cls.model_fields[info.field_name].annotation.__args__  # pyright: ignore[reportOptionalMemberAccess, reportAttributeAccessIssue]
+        if value not in allowed:
+            logger.warning("annotate: %s=%r không hợp lệ, coi là unknown", info.field_name, value)
+            return "unknown"
+        return value
 
 
 class Annotations(BaseModel):
@@ -109,14 +120,15 @@ def validate_annotations(items: list[AnnotationItem], facts: list[Fact], chunks:
     return links
 
 
-def render_annotate_input(hyp: Hypothesis, facts: list[Fact], chunks: list[dict[str, Any]]) -> str:
+def render_annotate_input(hyp: Hypothesis, facts: list[Fact], chunks: list[dict[str, Any]], codes: dict[str, str] | None = None) -> str:
     def scope(chunk: dict[str, Any]) -> str:
         indexes = get_chunk_facts(chunk, facts)
         return "tất cả dữ kiện" if chunk.get("scope", "row") == "row" else "chỉ dữ kiện " + ", ".join(map(str, indexes))
 
     fact_lines = [f"{i}. {get_fact_label(f)}{' / ' + f.text if f.text != get_fact_label(f) else ''} · {f.slot} · "
                   f"{'người bệnh CÓ' if f.assertion == 'present' else 'người bệnh KHÔNG có'}" for i, f in enumerate(facts, 1)]
-    chunk_lines = [f"[{c['chunk_id']}] mục: {c.get('section') or '-'} · vai trò với bệnh: {c.get('disease_role', 'unknown')} · đối chiếu: {scope(c)}\n"
+    codes = codes or {}
+    chunk_lines = [f"[{codes.get(str(c['chunk_id']), c['chunk_id'])}] mục: {c.get('section') or '-'} · vai trò với bệnh: {c.get('disease_role', 'unknown')} · đối chiếu: {scope(c)}\n"
                    f"{str(c.get('text') or '')[:CHUNK_CHARS]}" for c in chunks]
     return "\n".join([f"Bệnh đang xét: {hyp.name}", "", "Dữ kiện:", *fact_lines, "", "Đoạn sách:", *chunk_lines])
 
@@ -125,10 +137,15 @@ async def annotate_guideline(ctx: AgentContext, hyp: Hypothesis, facts: list[Fac
     chunks = [c for c in chunks if get_chunk_facts(c, facts)]
     if not chunks or not facts:
         return []
+    # mã ngắn S1, S2… thay chunk_id thật (~45 ký tự): model phải chép mã vào từng mục, mã dài tốn token và hay chép sai
+    codes = {str(c["chunk_id"]): f"S{i}" for i, c in enumerate(chunks, 1)}
+    real = {code: chunk_id for chunk_id, code in codes.items()}
     async with _CONCURRENCY:
         result = await invoke_structured_with_retry(
-            ctx, Annotations, [SystemMessage(content=ANNOTATE_GUIDELINE), HumanMessage(content=render_annotate_input(hyp, facts, chunks))])
-    links = validate_annotations(result.items, facts, chunks, hyp.disease_id)
+            ctx, Annotations, [SystemMessage(content=ANNOTATE_GUIDELINE), HumanMessage(content=render_annotate_input(hyp, facts, chunks, codes))])
+    # mã lạ giữ nguyên để validate_annotations loại ("chunk_id lạ") như trước
+    items = [item.model_copy(update={"chunk_id": real.get(item.chunk_id.strip(" []"), item.chunk_id)}) for item in result.items]
+    links = validate_annotations(items, facts, chunks, hyp.disease_id)
     # chỉ chấm lại đoạn "mentioned" (dễ là câu về bệnh khác); đoạn primary đã có aspect `subject`, còn reranker chấm kém câu tiếng Việt
     # với tên bệnh tiếng Anh (đo thật: "Cơ năng: ngứa nhẹ" của bài á vảy nến được 0.00)
     mentioned = {str(c["chunk_id"]) for c in chunks if c.get("disease_role") == "mentioned"}

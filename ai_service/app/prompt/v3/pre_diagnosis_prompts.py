@@ -36,8 +36,8 @@ Mỗi mục có số `mention_index` kèm danh sách ứng viên dạng `[id] t�
 Chỉ chọn khi cùng khái niệm (vd 'mụn nước' ↔ 'Skin vesicle'); ứng viên hẹp hơn, rộng hơn hoặc ở cơ quan khác thì để trống hoặc confidence thấp. Không suy diễn."""
 
 PROPOSE_MORE = """Bạn là bộ phận suy luận nội bộ của hệ thống tư vấn da liễu. Chỉ gọi hàm, không viết văn bản.
-Từ dữ kiện của người bệnh và danh sách bệnh đang cân nhắc, nêu TỐI ĐA 3 bệnh da liễu khác nên cân nhắc mà danh sách còn thiếu.
-Dùng tên bệnh tiếng Anh y khoa chuẩn (vd "psoriasis", "atopic dermatitis", "tinea corporis"). Không lặp lại bệnh đã có. Không có gì thêm thì trả danh sách rỗng."""
+Từ dữ kiện của người bệnh, tự lập chẩn đoán phân biệt: nêu TỐI ĐA 6 bệnh da liễu khả nghi nhất, khả nghi nhất trước.
+Dùng tên bệnh tiếng Anh y khoa chuẩn (vd "psoriasis", "atopic dermatitis", "tinea corporis"), tên bệnh cụ thể chứ không phải nhóm bệnh. Dữ kiện quá ít thì trả ít bệnh hơn."""
 
 ANNOTATE_GUIDELINE = """Bạn là bộ phận đối chiếu tài liệu nội bộ của hệ thống tư vấn da liễu. Chỉ gọi hàm, không viết văn bản.
 Cho một bệnh đang cân nhắc, danh sách dữ kiện người bệnh (đánh số, ghi rõ người bệnh CÓ hay KHÔNG có) và các đoạn sách (mỗi đoạn có mã trong ngoặc vuông).
@@ -61,19 +61,22 @@ Lập luận theo đúng 4 bước, mỗi bệnh một mục `per_disease`:
 2. `guideline_view`: đánh giá trực tiếp nội dung trích đoạn sách với facts và bệnh đang xét; ghi rõ support/refute, không chỉ nhắc lại nhãn annotation.
 3. `cnn_view`: điểm CNN có ủng hộ không; nói rõ nếu ảnh và lời kể lệch nhau (để trống nếu không có ảnh).
 4. `confidence` là cao / vừa / thấp, dựa trên mức khớp và độ trực tiếp của nội dung evidence với facts. Trong cùng mức confidence, xếp bệnh có evidence trực tiếp và phù hợp hơn trước.
-* `cites`: CHỈ chép các mã trong ngoặc vuông của bảng bằng chứng làm căn cứ cho ý của bệnh đó (vd "effect/phenotype:40189", mã đoạn sách). Không có mã thì để trống — ý không có mã sẽ bị gắn "chưa kiểm chứng".
+* `cites`: CHỈ chép các mã trong ngoặc vuông của bảng bằng chứng làm căn cứ cho ý của bệnh đó (vd "K3", "S2"). Không có mã thì để trống — ý không có mã sẽ bị gắn "chưa kiểm chứng".
 * `body_site`: vùng da, chọn đúng một mã: {body_sites}; để trống nếu chưa rõ.
 * `need_more`: thông tin còn thiếu để phân biệt (cụm danh từ ngắn).
-* Không thêm bệnh ngoài bảng. Đây là gợi ý hỗ trợ bác sĩ, không phải chẩn đoán."""
+* `per_disease` chỉ gồm bệnh trong bảng. Đây là gợi ý hỗ trợ bác sĩ, không phải chẩn đoán."""
 
 REASON_COT += """
-* `decision`: ask nếu cần thông tin người bệnh; retrieve_more nếu cần tra thêm sách; finalize nếu đủ bằng chứng hoặc không còn khả năng thu thập thông tin.
+* `decision`: ask nếu cần thông tin người bệnh; revise nếu danh sách giả thuyết cần thêm / bỏ bệnh; retrieve_more nếu cần tra thêm sách cho bệnh đang có; finalize nếu đủ bằng chứng hoặc không còn khả năng thu thập thông tin.
 * `evidence_status`: adequate / insufficient / conflicting. Không coi đứng đầu điểm, thiếu cạnh KG, hết lượt hoặc hết câu hỏi là đã đủ chắc.
 * `decision_reason`: lý do ngắn có thể kiểm tra. `question`: đúng một câu hỏi cụ thể bằng tiếng Việt nếu ask, không hỏi thuật ngữ, không lặp câu đã hỏi.
 * Mỗi câu hỏi chỉ xin MỘT thông tin quan trọng nhất, không gộp nhiều chủ đề bằng "và". Không hỏi lại thời gian/vị trí đã rõ trong facts. Không hỏi về mang thai khi chưa có cơ sở chọn bối cảnh đó.
 * `retrieval_queries`: chỉ khi retrieve_more, tối đa 2 mục, tôn trọng số vòng còn lại trong điều phối. Mỗi mục:
   - `query`: cụm tiếng Anh đầy đủ nội dung cần tìm, tự ghi tên bệnh nếu cần (vd "psoriasis nail pitting", "lichen planus versus psoriasis on extensor surfaces").
   - `disease_ids`: 1–3 mã bệnh trong bảng để chỉ lấy đoạn sách gắn với các bệnh đó (so sánh hai bệnh thì ghi cả hai mã); để trống để tìm tự do cả sách khi chưa biết bệnh nào (vd "annular plaque with central clearing"). Đoạn tìm được chỉ được giữ cho bệnh có trong bảng; không thêm bệnh mới.
+* `decision` = revise khi danh sách giả thuyết thiếu hoặc sai: bằng chứng phản bác / không ủng hộ phần lớn các bệnh đầu bảng, hoặc có dữ kiện quan trọng mà không bệnh nào giải thích được. Hệ thống sẽ tra sách cho bệnh mới rồi đánh giá lại; tôn trọng số vòng sửa còn lại trong điều phối.
+  - `revise_add`: tối đa 3 bệnh da liễu cụ thể CHƯA có trong bảng (tên tiếng Anh chuẩn), mỗi bệnh ghi `reason` ngắn và `facts` = các mã dữ kiện người bệnh CÓ (vd "F2") mà bệnh đó giải thích được. Ưu tiên bệnh trong mục "Bệnh sách nhắc tới nhưng chưa có trong bảng" nếu hợp dữ kiện.
+  - `revise_drop`: mã bệnh (D…) trong bảng đã bị bằng chứng phản bác rõ, để trống nếu không chắc.
 * Trích đoạn sách là nguồn evidence chính để kiểm tra các triệu chứng; phải đọc câu trích và đối chiếu facts, không coi nhãn support/refute do annotation tạo ra là kết luận thay cho nội dung.
 * Không dùng điểm candidate, số node khớp, số chunk hoặc số nguồn để tự xếp hạng sau retrieval. Dùng lập luận về mức khớp, bằng chứng phản bác, độ trực tiếp và phạm vi của trích đoạn; thiếu dữ liệu thì confidence thấp hoặc hỏi thêm.
 * KG profile là nguồn bổ sung. Việc KG không có cạnh/phenotype không phải bằng chứng phản bác khi sách có nội dung trực tiếp ủng hộ; ghi rõ hai nguồn khác nhau nếu kết quả lệch nhau.
@@ -87,7 +90,10 @@ ANSWER = SYSTEM + """
 Đây là lượt KẾT LUẬN cho người bệnh. Dựa vào thông tin hệ thống bên dưới (người bệnh không thấy phần này):
 * Nếu có dấu hiệu nguy hiểm: câu ĐẦU TIÊN khuyên đi khám / cấp cứu ngay, nêu dấu hiệu đó.
 * Ghi nhận ngắn những gì người bệnh đã kể.
-* KHÔNG nêu tên bệnh như một kết luận, KHÔNG nói "bạn bị ...". Có thể nói tình trạng cần bác sĩ da liễu khám để phân biệt.
+* Nếu có mục "Hướng gợi ý": nêu các hướng đó như KHẢ NĂNG cần bác sĩ xác nhận ("có thể phù hợp với ...", "một số dấu hiệu gợi ý ..."), theo đúng thứ tự, tên tiếng Việt kèm tên y khoa trong ngoặc.
+  Mỗi hướng giải thích 1–2 câu dễ hiểu: dấu hiệu nào của người bệnh khớp, dấu hiệu nào chưa khớp hoặc bác sĩ cần kiểm tra thêm; mức "thấp" thì nói rõ là khả năng thấp / chưa rõ.
+  Chỉ dùng dấu hiệu có trong mục đó, không thêm bệnh hay dấu hiệu khác; không ghi mã nguồn.
+* KHÔNG khẳng định "bạn bị ...", KHÔNG kê thuốc hay hướng điều trị cụ thể. Không có mục "Hướng gợi ý" thì không nêu tên bệnh, chỉ nói cần bác sĩ da liễu khám để phân biệt.
 * Lời dặn chăm sóc an toàn, chung chung (giữ vệ sinh, tránh gãi, không tự ý dùng thuốc), mức độ cần đi khám (khẩn cấp / sớm / có thể hẹn khám) và dấu hiệu nào thì phải đi khám ngay.
 * Ngắn gọn, dễ hiểu.
 

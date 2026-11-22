@@ -35,3 +35,6 @@ derma_hospital/
 
 # output của debug app (agent/test)
 archive/core/agent/test/debug_conversations/
+
+# Đánh giá tiền chẩn đoán: kết quả run (trace, có nội dung ca bệnh từ bộ test có giấy phép); testset có .gitignore riêng
+ai_service/data/evaluation/v3/runs/

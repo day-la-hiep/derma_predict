@@ -3,6 +3,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
+from derma_shared.disease_concepts import PREFIX, get_concept_table
 from langgraph.runtime import Runtime
 
 from app.context.agent_context import AgentContext
@@ -16,6 +17,9 @@ from app.tools.v3.kg_rank_diseases import kg_rank_diseases
 from app.tools.v3.propose_more import propose_more
 
 logger = logging.getLogger(__name__)
+
+CNN_GROUP_CHILDREN = 4
+CNN_GROUP_WEIGHT = 0.5
 
 
 async def _safe(name: str, coro: Any) -> list[dict[str, Any]]:
@@ -44,8 +48,20 @@ def get_history_signals(history: list[dict[str, Any]], now: datetime) -> list[di
 
 
 def get_cnn_signals(cnn: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Lớp CNN → điểm bệnh; lớp thô ứng với nhóm (Lichen, Tinea…) chia điểm cho vài bệnh con vì nhóm không phải chẩn đoán."""
     # nhãn chưa map sang node bệnh thì không vào xếp hạng, vẫn hiện ở bước intake
-    return [{"disease_id": c["disease_id"], "name": c["label"], "score": c["prob"]} for c in cnn if c.get("disease_id")]
+    table = get_concept_table()
+    out: list[dict[str, Any]] = []
+    for c in cnn:
+        if not c.get("disease_id"):
+            continue
+        if not table.is_group(c["disease_id"]):
+            out.append({"disease_id": c["disease_id"], "name": c["label"], "score": c["prob"]})
+            continue
+        # shortcut: con lấy theo thứ tự trong bảng (bệnh hay gặp xếp trước), trọng số 0.5 chọn tay, chưa đo; đo lại khi chạy run mới
+        children = [cid for cid in table.get_children(c["disease_id"]) if not table.is_group(cid)][:CNN_GROUP_CHILDREN]
+        out += [{"disease_id": f"{PREFIX}{cid}", "name": table.concepts[cid].name_en, "score": c["prob"] * CNN_GROUP_WEIGHT} for cid in children]
+    return out
 
 
 def render_hypotheses(hyps: list[Hypothesis]) -> str:
@@ -59,15 +75,16 @@ async def hypothesize(state: PreDiagnosisState, runtime: Runtime[AgentContext]) 
     ctx = runtime.context
     now = datetime.now(timezone.utc)
     facts = [Fact.model_validate(x) for x in state.get("facts", [])]
-    kg, rag = await asyncio.gather(_safe("kg", kg_rank_diseases(facts)), _safe("rag", search_by_symptom(facts)))
+    # propose_more chỉ gọi ở lượt đầu có dữ kiện; kết quả lưu lại để lượt sau bệnh đề xuất (kể cả bệnh revise thêm) không rơi khỏi danh sách.
+    # Đề xuất độc lập với KG / RAG nên chạy song song.
+    need_propose = "proposed" not in state and bool(facts)
+    kg, rag, fresh = await asyncio.gather(_safe("kg", kg_rank_diseases(facts)), _safe("rag", search_by_symptom(facts)),
+                                          _safe("propose_more", propose_more(ctx, facts)) if need_propose else _empty())
+    proposed = list(state.get("proposed", [])) if not need_propose else fresh
     signals = {"kg": kg, "cnn": get_cnn_signals(state.get("cnn_scores", [])), "history": get_history_signals(state.get("history_diseases", []), now), "rag": rag}
-    first = fuse_scores(signals)
-    # propose_more chỉ gọi ở lượt đầu có dữ kiện; kết quả lưu lại để lượt sau bệnh đề xuất không rơi khỏi danh sách
-    if "proposed" in state:
-        proposed = state["proposed"]
-    else:
-        proposed = await _safe("propose_more", propose_more(ctx, facts, [h.name for h in first])) if facts else await _empty()
-    hyps = fuse_scores(signals, proposed)
+    # bệnh reflect đã loại (revise) không quay lại ở lượt sau
+    dropped = set(state.get("dropped", []))
+    hyps = [h for h in fuse_scores(signals, proposed) if h.disease_id not in dropped]
     await emit_tool_step(ctx, "hypothesize", {"sources": {k: len(v) for k, v in signals.items()}, "proposed": len(proposed)}, render_hypotheses(hyps))
     out: dict[str, Any] = {"hypotheses": [h.model_dump() for h in hyps], "hypothesis_scores": {h.disease_id: h.score for h in hyps}}
     if facts:

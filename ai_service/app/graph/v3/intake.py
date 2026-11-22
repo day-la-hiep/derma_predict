@@ -145,6 +145,8 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
         await emit_tool_step(ctx, "intake", {"new": len(new), "images": len(keys)}, "\n".join([render_facts(new), *extra, *image_issues]))
     out: dict[str, Any] = {
         "retrieval_attempts": 0,
+        "revisions": 0,
+        "outside_mentions": [],
         "reflection": {},
         "ranking": [],
         "claims": [],

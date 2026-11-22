@@ -1,7 +1,7 @@
 from typing import Annotated, Any, Literal, LiteralString
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.api.deps import (
     get_document_graph_service,
@@ -114,6 +114,26 @@ async def search_semantic(body: SearchInput, retrieval: Retrieval) -> ApiRespons
     vector = await corpus.embed_query(body.query)
     points = await retrieval.dense(corpus, vector=vector, limit=body.limit, filter=RetrievalFilter(eq=body.eq, any_of=body.any_of))
     return ApiResponse(data=[p.payload for p in points if p.payload])
+
+
+class FilteredSearchInput(BaseModel):
+    corpus: Literal["document", "finalize_report"] = "document"
+    limit: int = Field(default=21, ge=1, le=100)
+    eq: dict[str, Any] = {}
+    any_of: dict[str, list[Any]] = {}
+
+    @model_validator(mode="after")
+    def require_filter(self) -> "FilteredSearchInput":
+        # không lọc gì thì là quét cả kho: bắt buộc có filter để endpoint không bị dùng thay tìm kiếm
+        if not self.eq and not self.any_of:
+            raise ValueError("search/filtered cần eq hoặc any_of")
+        return self
+
+
+@router.post("/search/filtered", response_model=ApiResponse[list[dict[str, Any]]])
+async def search_filtered(body: FilteredSearchInput, retrieval: Retrieval) -> ApiResponse[list[dict[str, Any]]]:
+    corpus = CORPORA[body.corpus]
+    return ApiResponse(data=await retrieval.filtered(corpus, limit=body.limit, filter=RetrievalFilter(eq=body.eq, any_of=body.any_of)))
 
 
 @router.post("/search/bm25", response_model=ApiResponse[list[dict[str, Any]]])

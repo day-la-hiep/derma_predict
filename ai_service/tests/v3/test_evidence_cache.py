@@ -58,6 +58,23 @@ class EvidenceCacheTest(unittest.TestCase):
             self.run_node(state)
             self.assertEqual(annotate.await_count, 2)
 
+    def test_new_fact_only_sends_new_pairs_and_keeps_old_notes(self):
+        state = self.state()
+        note = EvidenceLink(disease_id="disease:5083", fact_key="symptom:ngứa", source_type="chunk", source_ref="shared", stance="support", quote="itch")
+        with patch("app.graph.v3.evidence.annotate_guideline", AsyncMock(return_value=[note])) as annotate:
+            state.update(self.run_node(state))
+            moment = datetime(2026, 11, 15, tzinfo=timezone.utc)
+            state["facts"].append(Fact(slot="color", text="đỏ", source="text", time=moment).model_dump())
+            annotate.return_value = []
+            state.update(self.run_node(state))
+            self.assertEqual(annotate.await_count, 2)
+            _, _, facts, chunks = annotate.await_args.args
+            # lượt 2 chỉ gửi dấu hiệu mới, đoạn được thu về "ô" của dấu hiệu đó
+            self.assertEqual([f.text for f in facts], ["đỏ"])
+            self.assertEqual(chunks[0]["fact_keys"], ["color:đỏ"])
+        kept = [link for link in state["evidence_links"] if link["source_type"] == "chunk" and link["stance"] == "support"]
+        self.assertEqual([link["fact_key"] for link in kept], ["symptom:ngứa"])
+
     def test_repeated_fact_uses_strongest_weight_independent_of_order(self):
         moment = datetime(2026, 11, 15, tzinfo=timezone.utc)
         text = Fact(slot="symptom", text="ngứa", node_id="effect/phenotype:989", source="text", time=moment)

@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from derma_shared.disease_concepts import get_concept_table
 from qdrant_client import QdrantClient
 from qdrant_client.models import PayloadSchemaType
 
@@ -21,7 +22,10 @@ logger = logging.getLogger("tag_chunk_diseases")
 FIELDS = ("primary_disease_ids", "mentioned_disease_ids")
 BATCH = 256
 MIN_NAME_CHARS = 4
+MIN_VI_WORDS = 3
 MAX_NGRAM = 6
+# shortcut: đoạn bàn nhiều bệnh (vd chẩn đoán phân biệt) có nhiều chủ thể triple; giữ tối đa 3 bệnh nhiều triple nhất làm primary
+MAX_TRIPLE_PRIMARY = 3
 # Node bệnh PrimeKG mang tên nhóm (khớp ở rất nhiều chunk nhưng không chỉ một bệnh cụ thể); lọc theo tần suất thì loại nhầm bệnh thật như psoriasis.
 GENERIC_NAMES = frozenset({
     "disease", "syndrome", "infection", "injury", "cancer", "carcinoma", "sarcoma", "neoplasm", "tumor", "dermatitis", "keratosis",
@@ -80,16 +84,53 @@ def match_heading(toc_path: list[str], names: dict[str, list[str]]) -> list[str]
     return []
 
 
-def build_tags(chunks: list[dict[str, Any]], names: dict[str, list[str]]) -> dict[str, dict[str, list[str]]]:
+def resolve_triple_node(node: dict[str, Any], names: dict[str, list[str]]) -> list[str]:
+    """Đầu triple → id bệnh PrimeKG: node bệnh PrimeKG dùng thẳng id; node DermO / chưa link thì khớp tên tiếng Anh với bảng tên (không LLM)."""
+    if node.get("kg") == "primekg" and node.get("type") == "disease" and node.get("node_id"):
+        return [f"disease:{node['node_id']}"]
+    for raw in (node.get("en"), node.get("name")):
+        name = " ".join(tokenize(str(raw or "")))
+        if name in names and name not in GENERIC_NAMES:
+            return names[name]
+    return []
+
+
+def get_triple_diseases(triples: list[dict[str, Any]], names: dict[str, list[str]]) -> dict[str, dict[str, Counter[str]]]:
+    """chunk_id → bệnh là chủ thể (ứng viên primary, đếm số triple) và bệnh ở đầu kia (mentioned) theo triple bước graph đã trích."""
+    out: dict[str, dict[str, Counter[str]]] = {}
+    for t in triples:
+        subjects = resolve_triple_node(t.get("subject") or {}, names)
+        objects = resolve_triple_node(t.get("object") or {}, names)
+        for chunk_id in t.get("chunk_ids") or []:
+            entry = out.setdefault(chunk_id, {"subject": Counter(), "object": Counter()})
+            entry["subject"].update(subjects)
+            entry["object"].update(objects)
+    return out
+
+
+def to_concept_tags(primary: list[str], mentioned: list[str]) -> dict[str, list[str]]:
+    """Node → bệnh chuẩn (node trùng nghĩa gộp một); nhóm (lichen, tinea…) không phải chẩn đoán nên không làm primary, chuyển sang mentioned."""
+    table = get_concept_table()
+    primary_ids = {table.resolve(i) for i in primary}
+    groups = {i for i in primary_ids if table.is_group(i)}
+    primary_ids -= groups
+    return {"primary_disease_ids": sorted(primary_ids), "mentioned_disease_ids": sorted(({table.resolve(i) for i in mentioned} | groups) - primary_ids)}
+
+
+def build_tags(chunks: list[dict[str, Any]], names: dict[str, list[str]],
+               triple_diseases: dict[str, dict[str, Counter[str]]] | None = None) -> dict[str, dict[str, list[str]]]:
     mentions = {c["chunk_id"]: find_names(str(c.get("text") or ""), names) for c in chunks}
+    triple_diseases = triple_diseases or {}
     tags: dict[str, dict[str, list[str]]] = {}
     for c in chunks:
         if c.get("document_id") == BYT_DOCUMENT_ID and c.get("disease_tag_status") == "reviewed_by_extractor":
-            tags[c["chunk_id"]] = {field: list(c.get(field) or []) for field in FIELDS}
+            tags[c["chunk_id"]] = to_concept_tags(list(c.get("primary_disease_ids") or []), list(c.get("mentioned_disease_ids") or []))
             continue
-        primary = match_heading(c.get("toc_path") or [], names)
-        mentioned = sorted({i for n in mentions[c["chunk_id"]] for i in names[n]} - set(primary))
-        tags[c["chunk_id"]] = {"primary_disease_ids": primary, "mentioned_disease_ids": mentioned}
+        found = triple_diseases.get(c["chunk_id"], {"subject": Counter(), "object": Counter()})
+        # mục lục không có tiêu đề trùng tên bệnh (Andrews chỉ 39 chương, sách tiếng Việt) thì lấy chủ thể triple của đoạn
+        primary = match_heading(c.get("toc_path") or [], names) or sorted(d for d, _ in found["subject"].most_common(MAX_TRIPLE_PRIMARY))
+        mentioned = sorted(({i for n in mentions[c["chunk_id"]] for i in names[n]} | set(found["subject"]) | set(found["object"])) - set(primary))
+        tags[c["chunk_id"]] = to_concept_tags(primary, mentioned)
     return tags
 
 
@@ -118,6 +159,12 @@ async def load_disease_names(mondo_obo: Path = _MONDO_OBO) -> dict[str, list[str
             name = " ".join(tokenize(v))
             if len(name) >= MIN_NAME_CHARS and node not in names.setdefault(name, []):
                 names[name].append(node)
+    for concept in get_concept_table().concepts.values():
+        vi = [" ".join(tokenize(v)) for v in (concept.name_vi, *concept.synonyms_vi)]
+        # tên tiếng Việt bỏ dấu ngắn trùng từ thường ("chàm" → "cham" = "chậm", "vảy nến" → "vậy nên"): chỉ nhận cụm ≥ 3 từ
+        for name in [" ".join(tokenize(v)) for v in (concept.name_en, *concept.synonyms_en)] + [n for n in vi if len(n.split()) >= MIN_VI_WORDS]:
+            if len(name) >= MIN_NAME_CHARS and name not in GENERIC_NAMES:
+                names[name] = [f"disease:{concept.concept_id}"]
     return names
 
 
@@ -151,6 +198,20 @@ def scroll_chunks(client: QdrantClient, collection: str) -> list[dict[str, Any]]
             return chunks
 
 
+def load_triples(document_ids: set[str]) -> list[dict[str, Any]]:
+    """Triple bước graph (cả ok lẫn unlinked: đầu bệnh vẫn khớp được theo tên) của các tài liệu, đọc từ kho file."""
+    from app.api.deps import get_document_repository
+
+    repo = get_document_repository()
+    triples: list[dict[str, Any]] = []
+    for doc in sorted(document_ids):
+        rows = repo.files_for(doc).read_jsonl("triples.jsonl")
+        if not rows:
+            logger.warning("tài liệu %s chưa có triples.jsonl: chỉ gắn nhãn theo mục lục / tên trong đoạn", doc)
+        triples += rows
+    return triples
+
+
 def write_sample(chunks: list[dict[str, Any]], tags: dict[str, dict[str, list[str]]], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as f:
@@ -173,13 +234,20 @@ def main() -> None:
     client = QdrantClient(url=settings.QDRANT_URL, api_key=settings.QDRANT_API_KEY or None)
     names = asyncio.run(load_disease_names())
     chunks = [c for c in scroll_chunks(client, collection) if c.get("chunk_id")]
-    tags = build_tags(chunks, names)
+    triple_diseases = get_triple_diseases(load_triples({str(c["document_id"]) for c in chunks if c.get("document_id") and c["document_id"] != BYT_DOCUMENT_ID}), names)
+    tags = build_tags(chunks, names, triple_diseases)
     total = max(len(chunks), 1)
     with_primary = sum(1 for t in tags.values() if t["primary_disease_ids"])
     with_mentioned = sum(1 for t in tags.values() if t["mentioned_disease_ids"])
     none = sum(1 for t in tags.values() if not t["primary_disease_ids"] and not t["mentioned_disease_ids"])
     logger.info("%s: %d chunk, %d tên bệnh | có primary %.1f%% · có mentioned %.1f%% · không có gì %.1f%%",
                 collection, len(chunks), len(names), 100 * with_primary / total, 100 * with_mentioned / total, 100 * none / total)
+    for doc in sorted({str(c.get("document_id")) for c in chunks}):
+        mine = [c for c in chunks if str(c.get("document_id")) == doc]
+        logger.info("  %s: %d chunk · primary %d · chỉ mentioned %d · không có gì %d", doc[:8], len(mine),
+                    sum(1 for c in mine if tags[c["chunk_id"]]["primary_disease_ids"]),
+                    sum(1 for c in mine if not tags[c["chunk_id"]]["primary_disease_ids"] and tags[c["chunk_id"]]["mentioned_disease_ids"]),
+                    sum(1 for c in mine if not tags[c["chunk_id"]]["primary_disease_ids"] and not tags[c["chunk_id"]]["mentioned_disease_ids"]))
     write_sample(chunks, tags, Path(args.sample))
     logger.info("mẫu 50 chunk: %s", args.sample)
     counts = count_mentions(tags)

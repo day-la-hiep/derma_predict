@@ -17,15 +17,14 @@ from app.tools.v3.ids import split_node_id
 
 logger = logging.getLogger(__name__)
 
-MAX_CACHED = 10
+# 6 top + ≤ 6 LLM đề xuất + ≤ 3 × 2 vòng revise
+MAX_CACHED = 20
 # retrieve_more: số đoạn mỗi query, và trần đoạn mỗi bệnh sau khi gộp
 MORE_TOP = 6
 # tổng quan (≤ 8) + theo ô (≤ 2 mỗi fact, đã lọc độ liên quan) + retrieve_more
 MAX_CHUNKS_PER_DISEASE = 20
-# Tra theo ô (bệnh, fact) chỉ cho các bệnh đầu bảng: 5 bệnh × ~6 fact ≈ 30 lần tìm ở lượt đầu, lượt sau chỉ tra fact mới.
-# shortcut: bệnh LLM đề xuất (nằm cuối danh sách) chỉ có đoạn tổng quan; tăng nếu thấy chúng thiếu bằng chứng.
-FACT_SEARCH_DISEASES = 5
-_FACT_SEARCH_CONCURRENCY = asyncio.Semaphore(6)
+# mỗi ô một lời gọi rerank qua OpenRouter (chờ mạng, không tốn CPU); 6 thì ~70 ô xếp hàng ~12 đợt. Chưa gặp 429 ở 16.
+_FACT_SEARCH_CONCURRENCY = asyncio.Semaphore(16)
 
 
 def merge_chunks(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -67,7 +66,9 @@ async def retrieve(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> 
         chunks[hyp.disease_id] = found
     facts = get_evidence_facts([Fact.model_validate(x) for x in state.get("facts", [])])
     searched = {key for key in state.get("searched", []) if key.split("|", 1)[0] in keep}
-    targets = [(h, f) for h in hyps[:FACT_SEARCH_DISEASES] for f in facts if f"{h.disease_id}|{get_fact_id(f)}" not in searched]
+    # tra theo ô mọi bệnh trong bảng nhưng chỉ fact "có": sách hiếm khi viết "<bệnh> không gây sốt", tra fact phủ định gần như toàn "không nói tới";
+    # fact phủ định vẫn đối chiếu với đoạn tổng quan (cả hàng). Trước đây chỉ 5 bệnh đầu: bệnh đúng hạng 6–8 thiếu bằng chứng, khó leo lên.
+    targets = [(h, f) for h in hyps for f in facts if f.assertion == "present" and f"{h.disease_id}|{get_fact_id(f)}" not in searched]
     found_by_cell = await asyncio.gather(*(_fact_chunks(h, f) for h, f in targets))
     for (hyp, fact), found in zip(targets, found_by_cell, strict=True):
         if found is None:
@@ -131,14 +132,17 @@ async def retrieve_more(state: PreDiagnosisState, runtime: Runtime[AgentContext]
             return []
 
     chunks = dict(state.get("chunks", {}))
+    outside: list[str] = list(state.get("outside_mentions", []))
     added = 0
     for (query, ids), found in zip(plans, await asyncio.gather(*(search(q, ids) for q, ids in plans)), strict=True):
         assigned = assign_chunks(found, [by_id[i] for i in ids] if ids else hypotheses, query)
         if found and not assigned:
             logger.info("retrieve_more: '%s' ra %d đoạn nhưng không đoạn nào gắn bệnh trong bảng", query, len(found))
+        # bệnh chính của mọi đoạn tìm được: reflect có thể đề nghị thêm làm giả thuyết (revise)
+        outside += [i for chunk in found for i in chunk.get("primary_disease_ids") or []]
         for disease_id, items in assigned.items():
             before = {chunk["chunk_id"] for chunk in chunks.get(disease_id, [])}
             chunks[disease_id] = merge_chunks(chunks.get(disease_id, []), items)
             added += len({chunk["chunk_id"] for chunk in chunks[disease_id]} - before)
     await emit_tool_step(runtime.context, "retrieve_more", {"queries": [{"query": q, "disease_ids": ids} for q, ids in plans]}, f"thêm {added} đoạn sách")
-    return {"chunks": chunks, "retrieval_attempts": attempts + 1}
+    return {"chunks": chunks, "retrieval_attempts": attempts + 1, "outside_mentions": sorted(set(outside))}

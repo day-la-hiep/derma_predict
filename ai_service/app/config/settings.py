@@ -25,7 +25,8 @@ class Settings(SharedSettings):
     # Ảnh đính kèm tin nhắn nằm ở bucket này; agent chỉ đọc (phân loại ảnh, tạo URL ca bệnh)
     MINIO_BUCKET: str = "derma-attachments"
 
-    RERANKER_MODEL: str = "qwen/qwen3-reranker-8b"
+    # rẻ hơn qwen3-reranker-8b ~10 lần (2026-11-22: $0.02 so với $0.20 / 1 triệu token); đổi model thì đo lại ngưỡng trong tools/v3/guideline_search.py
+    RERANKER_MODEL: str = "mongodb/rerank-2.5-lite"
     AGENT_MODEL: str = "openrouter:google/gemma-4-26b-a4b-it"
     AGENT_TEMPERATURE: float = 0.3
     AGENT_MODEL_CHOICES: dict[str, str] = {
@@ -46,6 +47,8 @@ class Settings(SharedSettings):
     AGENT_THINKING_LEVEL: str = "medium"
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
+    # nhà cung cấp OpenRouter cố định cho AGENT_MODEL (model khác không ghim), thứ tự ưu tiên, phẩy ngăn cách (vd "Google,CoreWeave"); rỗng = OpenRouter tự chọn
+    OPENROUTER_PROVIDERS: str = ""
     OPENAI_API_KEY: str = ""
     DEEPSEEK_API_KEY: str = ""
     LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"

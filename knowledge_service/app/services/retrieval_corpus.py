@@ -1,15 +1,12 @@
-import asyncio
-
 from app.config.settings import settings
 from app.infra.embedding_client import EmbeddingClient
 from app.services.retrieval_service import RetrievalCorpus
-
 
 _embedding = EmbeddingClient()
 
 
 async def embed_query(query: str) -> list[float]:
-    return await asyncio.to_thread(_embedding.embed_query, query)
+    return await _embedding.aembed_query(query)
 
 
 DOCUMENT_CORPUS = RetrievalCorpus(

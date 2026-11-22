@@ -2,6 +2,8 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 import psycopg
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
@@ -22,6 +24,14 @@ async def postgres_persistence() -> AsyncIterator[BaseCheckpointSaver[str]]:
         await conn.execute("CREATE SCHEMA IF NOT EXISTS langgraph")
     sep = "&" if "?" in url else "?"
     scoped = f"{url}{sep}options=-csearch_path%3Dlanggraph"
-    async with _Saver.from_conn_string(scoped) as saver:
+    # Dùng pool có `check` thay vì 1 connection: Postgres restart thì connection cũ chết, pool tự thay bằng connection mới.
+    async with AsyncConnectionPool(
+        scoped,
+        max_size=10,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        check=AsyncConnectionPool.check_connection,
+        open=False,
+    ) as pool:
+        saver = _Saver(pool)  # pyright: ignore[reportArgumentType]
         await saver.setup()
         yield saver

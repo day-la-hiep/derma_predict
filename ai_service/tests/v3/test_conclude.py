@@ -10,7 +10,7 @@ from app.context.agent_context import AgentContext
 from app.graph.v3 import ask as ask_module
 from app.graph.v3 import conclude as conclude_module
 from app.graph.v3 import reflect as reflect_module
-from app.state.v3.diagnosis import EvidenceRow, GuidelineNote, Hypothesis
+from app.state.v3.diagnosis import EvidenceRow, FactCheck, GuidelineNote, Hypothesis
 from app.tools.v3.phrase_question import build_ask_prompt
 from app.tools.v3.reason_cot import DiseaseReasoning, Reasoning
 from app.tools.v3.verify_claims import cap_confidence, has_enough_support, verify_claims
@@ -110,6 +110,14 @@ class ReasonNodeTest(unittest.TestCase):
         self.assertIn("nghi SJS/TEN", text)
         self.assertNotIn("psoriasis", text)
         self.assertIn("(chưa rõ)", text)
+
+    def test_answer_context_lists_suggestions_with_matched_signs(self):
+        cell = FactCheck(fact_key="k", fact="da đầu có vảy", slot="scale", assertion="present", verdict="consistent")
+        row = ROW.model_copy(update={"cells": [cell]})
+        state: dict[str, Any] = {"messages": [], "urgency": "routine", "facts": [], "evidence": [row.model_dump()],
+                                 "ranking": [{"disease_id": PSO, "name": "psoriasis", "confidence": "vừa"}]}
+        text = conclude_module.build_answer_context(state)  # type: ignore[arg-type]
+        self.assertIn("- psoriasis (mức vừa): khớp: da đầu có vảy; không khớp: —; cần kiểm tra thêm: Nail pitting", text)
 
 
 class AskNodeTest(unittest.TestCase):

@@ -11,8 +11,8 @@ from app.middleware.tool_step_events import emit_tool_step
 from app.state.v3.diagnosis import EvidenceLink, Hypothesis
 from app.state.v3.facts import Fact
 from app.state.v3.pre_diagnosis_state import PreDiagnosisState
-from app.tools.v3.annotate_guideline import annotate_guideline
-from app.tools.v3.build_evidence_table import build_evidence_rows, build_kg_links, get_evidence_facts, render_evidence_row
+from app.tools.v3.annotate_guideline import annotate_guideline, get_chunk_facts
+from app.tools.v3.build_evidence_table import build_evidence_rows, build_kg_links, get_evidence_facts, get_fact_id, render_evidence_row
 
 logger = logging.getLogger(__name__)
 
@@ -25,11 +25,26 @@ async def _annotate(ctx: AgentContext, hyp: Hypothesis, facts: list[Fact], chunk
         return None
 
 
-def annotation_key(hyp: Hypothesis, facts: list[Fact], chunks: list[dict[str, Any]]) -> str:
-    payload = {"disease": hyp.model_dump(include={"disease_id", "name"}),
-               "facts": [fact.model_dump(mode="json") for fact in facts], "chunks": chunks}
-    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    return f"v3:{hyp.disease_id}:{digest}"
+def get_pair_key(disease_id: str, chunk: dict[str, Any], fact: Fact) -> str:
+    # một ô (bệnh, đoạn sách, dấu hiệu) đã đánh giá; nội dung đoạn đổi hoặc người bệnh đổi có / không thì là ô mới
+    content = hashlib.sha256(json.dumps(chunk.get("text") or "", ensure_ascii=False).encode()).hexdigest()[:12]
+    return f"{disease_id}|{chunk['chunk_id']}|{content}|{get_fact_id(fact)}|{fact.assertion}"
+
+
+def split_pending(disease_id: str, facts: list[Fact], chunks: list[dict[str, Any]], done: set[str]) -> tuple[list[Fact], list[dict[str, Any]], list[str]]:
+    """Chỉ phần chưa đánh giá: đoạn còn ô mới, mỗi đoạn chỉ kèm dấu hiệu mới; trả (fact cần gửi, đoạn cần gửi, khoá ô sẽ đánh giá)."""
+    pending_chunks: list[dict[str, Any]] = []
+    keys: list[str] = []
+    needed: dict[str, Fact] = {}
+    for chunk in chunks:
+        fresh = [facts[i - 1] for i in get_chunk_facts(chunk, facts) if get_pair_key(disease_id, chunk, facts[i - 1]) not in done]
+        if not fresh:
+            continue
+        # đánh dấu đoạn là "ô": LLM chỉ đối chiếu các dấu hiệu mới, kết quả các dấu hiệu cũ của đoạn giữ nguyên
+        pending_chunks.append({**chunk, "scope": "cell", "fact_keys": [get_fact_id(f) for f in fresh]})
+        keys += [get_pair_key(disease_id, chunk, f) for f in fresh]
+        needed.update({get_fact_id(f): f for f in fresh})
+    return list(needed.values()), pending_chunks, keys
 
 
 async def build_evidence(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
@@ -39,23 +54,31 @@ async def build_evidence(state: PreDiagnosisState, runtime: Runtime[AgentContext
     chunks = state.get("chunks", {})
     evidence_facts = get_evidence_facts(facts)
 
-    annotated = set(state.get("annotated", []))
-    old_links: dict[str, list[EvidenceLink]] = {}
+    done = set(state.get("annotated", []))
+    fact_by_id = {get_fact_id(f): f for f in evidence_facts}
+    chunk_by_ref = {(h.disease_id, str(c["chunk_id"])): c for h in hyps for c in chunks.get(h.disease_id, [])}
+    # giữ kết quả cũ của ô còn hiệu lực (bệnh còn ứng viên, đoạn còn đó và chưa đổi nội dung, dấu hiệu còn và chưa đổi có / không)
+    chunk_links: list[EvidenceLink] = []
+    current_keys: set[str] = set()
     for item in state.get("evidence_links", []):
         link = EvidenceLink.model_validate(item)
-        if link.source_type == "chunk":
-            old_links.setdefault(link.disease_id, []).append(link)
+        chunk = chunk_by_ref.get((link.disease_id, link.source_ref))
+        fact = fact_by_id.get(link.fact_key)
+        if link.source_type != "chunk" or chunk is None or fact is None:
+            continue
+        key = get_pair_key(link.disease_id, chunk, fact)
+        if key in done:
+            chunk_links.append(link)
+            current_keys.add(key)
     # mọi ứng viên đều được đối chiếu sách: cắt theo score thì điểm lại quyết định bệnh nào được đánh giá bằng tài liệu
-    keys = {h.disease_id: annotation_key(h, evidence_facts, chunks.get(h.disease_id, [])) for h in hyps}
-    cached = {h.disease_id for h in hyps if keys[h.disease_id] in annotated}
-    pending = [h for h in hyps if h.disease_id not in cached]
-    results = await asyncio.gather(*(_annotate(ctx, h, evidence_facts, chunks.get(h.disease_id, [])) for h in pending))
-    chunk_links = [link for disease_id in cached for link in old_links.get(disease_id, [])]
-    current_keys = {keys[disease_id] for disease_id in cached}
+    plans = {h.disease_id: split_pending(h.disease_id, evidence_facts, chunks.get(h.disease_id, []), done) for h in hyps}
+    pending = [h for h in hyps if plans[h.disease_id][1]]
+    results = await asyncio.gather(*(_annotate(ctx, h, plans[h.disease_id][0], plans[h.disease_id][1]) for h in pending))
     for hyp, links in zip(pending, results, strict=True):
+        # lỗi thì không đánh dấu ô đã xong: lượt sau thử lại
         if links is not None:
             chunk_links += links
-            current_keys.add(keys[hyp.disease_id])
+            current_keys.update(plans[hyp.disease_id][2])
 
     links = [*build_kg_links(evidence_facts, state.get("profiles", {}), hyps), *chunk_links]
     rows = build_evidence_rows(facts, state.get("profiles", {}), hyps, state.get("asked", []), links, chunks, state.get("searched", []))

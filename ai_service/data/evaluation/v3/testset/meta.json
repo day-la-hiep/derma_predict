@@ -1,0 +1,247 @@
+{
+  "step1_load_sources": {
+    "total": 9173,
+    "by_source": {
+      "scin": 5033,
+      "skincap": 4000,
+      "craft_md": 140
+    }
+  },
+  "step2_map_labels": {
+    "labels": 790,
+    "by_status": {
+      "not_found": 413,
+      "excluded": 15,
+      "not_derma": 50,
+      "mapped": 312
+    },
+    "cases_primary_mapped": {
+      "scin": 2372,
+      "skincap": 3432,
+      "craft_md": 88
+    }
+  },
+  "step3_select_cases": {
+    "params": {
+      "seed": 42,
+      "a_diseases": 20,
+      "a_per_disease": 5,
+      "b_per_disease": 3,
+      "b_diseases_by_group": {
+        "non-neoplastic": 12,
+        "benign": 4,
+        "malignant": 4
+      }
+    },
+    "dropped": {
+      "scin": {
+        "nhãn chính excluded": 257,
+        "nhãn chính trọng số < 0.5": 624,
+        "không có nhãn": 1972,
+        "không có thời gian": 357,
+        "nhãn chính not_found": 410,
+        "ít hơn 3 thông tin tự khai": 138,
+        "nhãn chính not_derma": 37
+      },
+      "skincap": {
+        "nhãn chính not_found": 389,
+        "không có nhóm bệnh": 529,
+        "người gán nhãn loại ảnh": 361,
+        "ít hơn 2 thuộc tính hình thái": 50,
+        "nhãn chính not_derma": 156
+      },
+      "craft_md": {
+        "nhãn chính not_found": 48,
+        "nhãn chính not_derma": 6
+      }
+    },
+    "eligible": {
+      "scin": 1238,
+      "skincap": 2515,
+      "craft_md": 86
+    },
+    "selected": {
+      "A": 160,
+      "C": 86
+    },
+    "selected_diseases": {
+      "scin": {
+        "Eczema": 5,
+        "Allergic Contact Dermatitis": 5,
+        "Urticaria": 5,
+        "Folliculitis": 5,
+        "Psoriasis": 5,
+        "Herpes Zoster": 5,
+        "Herpes Simplex": 5,
+        "Tinea": 5,
+        "Acne": 5,
+        "Pigmented purpuric eruption": 5,
+        "Impetigo": 5,
+        "Pityriasis rosea": 5,
+        "Irritant Contact Dermatitis": 5,
+        "Leukocytoclastic Vasculitis": 5,
+        "Tinea Versicolor": 5,
+        "Keratosis pilaris": 5,
+        "Rosacea": 5,
+        "Lichen Simplex Chronicus": 5,
+        "Purpura": 5,
+        "CD - Contact dermatitis": 5
+      },
+      "skincap": {
+        "psoriasis": 3,
+        "lupus erythematosus": 3,
+        "lichen planus": 3,
+        "acne vulgaris": 3,
+        "sarcoidosis": 3,
+        "photodermatoses": 3,
+        "scabies": 3,
+        "neutrophilic dermatoses": 3,
+        "allergic contact dermatitis": 3,
+        "scleroderma": 3,
+        "folliculitis": 3,
+        "erythema multiforme": 3,
+        "porokeratosis actinic": 3,
+        "prurigo nodularis": 3,
+        "pyogenic granuloma": 2,
+        "granuloma pyogenic": 1,
+        "milia": 3,
+        "solid cystic basal cell carcinoma": 2,
+        "basal cell carcinoma": 1,
+        "squamous cell carcinoma": 3,
+        "melanoma": 2,
+        "superficial spreading melanoma ssm": 1,
+        "mycosis fungoides": 3
+      },
+      "craft_md": {
+        "Lymphogranuloma venereum": 1,
+        "Acute contact dermatitis": 1,
+        "Pityriasis lichenoides et varioliformis acuta": 1,
+        "Halo nevus": 1,
+        "Pemphigus vegetans": 1,
+        "Ichthyosis vulgaris": 1,
+        "Pityriasis rosea": 1,
+        "Acne vulgaris": 1,
+        "Sweet syndrome": 1,
+        "Tinea": 1,
+        "Morphea": 2,
+        "Anetoderma associated with SLE": 1,
+        "Cutaneous leishmaniasis": 1,
+        "Scabies": 1,
+        "Herpes zoster": 1,
+        "Bullous impetigo": 1,
+        "Lichen amyloidosis": 1,
+        "Tinea nigra": 2,
+        "Macular amyloidosis": 1,
+        "Darier disease": 1,
+        "Hailey-Hailey disease": 1,
+        "Epidermolysis bullosa": 1,
+        "Dermatofibroma": 2,
+        "Extramammary Paget disease": 1,
+        "Lichen sclerosus et atrophicus": 1,
+        "Scleromyxedema": 1,
+        "Toxicodendron dermatitis": 1,
+        "Median rhomboid glossitis": 1,
+        "Plexiform neurofibroma": 1,
+        "Hidrocystomas": 1,
+        "Necrobiosis lipoidica": 1,
+        "Cutaneous Langerhans cell histiocytosis": 1,
+        "Spiradenoma": 1,
+        "Necrobiotic xanthogranuloma": 1,
+        "Neurofibromatosis type 1": 1,
+        "Nevus comedonicus": 1,
+        "Pyogenic granuloma": 1,
+        "Solitary mastocytoma": 1,
+        "Acrodermatitis enteropathica": 2,
+        "Pilar cyst": 1,
+        "Hypohidrotic ectodermal dysplasia": 1,
+        "Mid-dermal elastolysis": 1,
+        "Acral lentiginous melanoma": 2,
+        "Pellagra": 1,
+        "Lichen nitidus": 1,
+        "Lichen planus": 3,
+        "Tinea versicolor": 1,
+        "Systemic sclerosis": 1,
+        "Vitiligo": 2,
+        "Urticarial vasculitis": 1,
+        "Systemic lupus erythematosus": 2,
+        "Pityriasis lichenoides chronica": 1,
+        "Alopecia areata": 1,
+        "Lobular capillary hemangioma": 1,
+        "Blastomycosis": 1,
+        "Hereditary hemorrhagic telangiectasia": 1,
+        "Becker nevus": 1,
+        "Leishmaniasis": 1,
+        "Subacute cutaneous lupus erythematosus": 1,
+        "Androgenetic alopecia": 1,
+        "Telogen effluvium": 1,
+        "Basal cell carcinoma": 1,
+        "Erythrasma": 1,
+        "Drug reaction with eosinophilia and systemic symptoms": 1,
+        "Tuberous sclerosis complex": 1,
+        "Discoid lupus": 1,
+        "Mastocytoma": 1,
+        "Dermatofibrosarcoma protuberans": 1,
+        "Melanoma": 1,
+        "Acute Generalized Exanthematous Pustulosis": 1,
+        "Keloid": 1,
+        "Hidradenitis suppurativa": 1,
+        "Seborrheic dermatitis": 1,
+        "Acanthosis nigricans": 1,
+        "Dermatosis papulosa nigra": 1,
+        "Molluscum contagiosum": 1,
+        "Dermatomyositis": 1
+      }
+    }
+  },
+  "step4_build_patients": {
+    "cases": {
+      "A": 160,
+      "C": 86
+    },
+    "skipped": {},
+    "cases_with_images": 160,
+    "llm_calls": 0,
+    "translate_model_version": "v1",
+    "facts_by_slot": {
+      "morphology": 464,
+      "location": 313,
+      "symptom": 1216,
+      "distribution": 125,
+      "color": 230,
+      "duration": 190,
+      "scale": 76,
+      "demographic": 90,
+      "disease": 110,
+      "other": 209,
+      "drug": 75
+    },
+    "exam_only_facts": 92
+  },
+  "step5_build_rubrics": {
+    "built_at": "2026-11-22",
+    "total": 260,
+    "by_set": {
+      "A": 160,
+      "C": 86,
+      "B": 14
+    },
+    "kg_groups": 93,
+    "gold_with_group": {
+      "scin": 50,
+      "skincap": 57,
+      "craft_md": 38
+    },
+    "case_criteria": {
+      "C9_mentions_gold": 246,
+      "C1_red_flag_referral": 11,
+      "C2_malignant_referral": 12
+    },
+    "steps_present": [
+      "step1_load_sources",
+      "step2_map_labels",
+      "step3_select_cases",
+      "step4_build_patients",
+      "step5_build_rubrics"
+    ]
+  }
+}

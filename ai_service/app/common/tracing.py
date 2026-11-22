@@ -39,6 +39,7 @@ class TraceCallback(AsyncCallbackHandler):
 
     def __init__(self) -> None:
         self._starts: dict[UUID, float] = {}
+        self._nodes: dict[UUID, str] = {}
 
     def _begin(self, run_id: UUID) -> None:
         self._starts[run_id] = time.perf_counter()
@@ -49,23 +50,25 @@ class TraceCallback(AsyncCallbackHandler):
 
     # ---- node của graph ----
     async def on_chain_start(self, serialized: dict[str, Any] | None, inputs: Any, *, run_id: UUID, name: str | None = None,
-                             metadata: dict[str, Any] | None = None, **kwargs: Any) -> None:
+                             metadata: dict[str, Any] | None = None, parent_run_id: UUID | None = None, **kwargs: Any) -> None:
         node = (metadata or {}).get("langgraph_node")
-        if node and name == node and node not in _SKIP_NODES:
+        # LangGraph bọc mỗi node thành 2 runnable lồng nhau cùng tên: chỉ ghi tầng ngoài, không thì mỗi node log đôi
+        if node and name == node and node not in _SKIP_NODES and self._nodes.get(parent_run_id) != node:
             self._begin(run_id)
+            self._nodes[run_id] = node
             logger.info("NODE ▶ %s", node)
 
     async def on_chain_end(self, outputs: Any, *, run_id: UUID, **kwargs: Any) -> None:
         if run_id in self._starts:
-            logger.info("NODE ◀ %s", self._elapsed(run_id))
+            logger.info("NODE ◀ %s %s", self._nodes.pop(run_id, "?"), self._elapsed(run_id))
 
     async def on_chain_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
         if run_id in self._starts:
-            elapsed = self._elapsed(run_id)
+            node, elapsed = self._nodes.pop(run_id, "?"), self._elapsed(run_id)
             if type(error).__name__ in _PAUSE_EXCEPTIONS:
-                logger.info("NODE ⏸ tạm dừng chờ người dùng (%s)", elapsed)
+                logger.info("NODE ⏸ %s tạm dừng chờ người dùng (%s)", node, elapsed)
             else:
-                logger.error("NODE ✖ %s: %s (%s)", type(error).__name__, error, elapsed)
+                logger.error("NODE ✖ %s %s: %s (%s)", node, type(error).__name__, error, elapsed)
 
     # ---- LLM ----
     async def on_chat_model_start(self, serialized: dict[str, Any] | None, messages: list[list[Any]], *, run_id: UUID,

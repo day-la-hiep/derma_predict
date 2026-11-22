@@ -58,6 +58,10 @@ class KnowledgeClient:
                             any_of: dict[str, list[Any]] | None = None) -> list[dict[str, Any]]:
         return await self._post("/internal/search/bm25", {"corpus": corpus, "query": query, "limit": limit, "eq": eq or {}, "any_of": any_of or {}})
 
+    async def search_filtered(self, any_of: dict[str, list[Any]], limit: int, *, corpus: str = "document") -> list[dict[str, Any]]:
+        """Chunk khớp filter, không xếp hạng và không gọi embedding (tối đa `limit`)."""
+        return await self._post("/internal/search/filtered", {"corpus": corpus, "limit": limit, "any_of": any_of})
+
     async def search_by_graph(self, names: list[str], limit: int) -> list[dict[str, Any]]:
         return await self._post("/internal/search/graph", {"names": names, "limit": limit})
 

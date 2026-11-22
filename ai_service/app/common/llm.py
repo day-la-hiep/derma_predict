@@ -1,6 +1,7 @@
 """Model LLM cho agent"""
 
 from functools import lru_cache
+from typing import Any
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
@@ -12,6 +13,16 @@ from app.config.settings import settings
 def get_model(model: str | None = None, temperature: float | None = None) -> BaseChatModel:
     """`model` rỗng/None -> dùng `settings.AGENT_MODEL` (fallback toàn hệ thống); `temperature` None -> `settings.AGENT_TEMPERATURE`."""
     return _get_model_cached(model or settings.AGENT_MODEL, settings.AGENT_TEMPERATURE if temperature is None else temperature)
+
+
+def get_openrouter_provider() -> dict[str, Any] | None:
+    # không ghim thì OpenRouter chia request cho nhiều nhà cung cấp, tốc độ dao động ~4 lần giữa các lần chạy
+    order = [p.strip() for p in settings.OPENROUTER_PROVIDERS.split(",") if p.strip()]
+    if not order:
+        return None
+    # không bật require_parameters: langchain gửi kèm parallel_tool_calls (structured output kiểu function_calling)
+    # mà Google / CoreWeave không khai báo hỗ trợ, OpenRouter sẽ trả 404; cả hai đều hỗ trợ structured output
+    return {"provider": {"order": order, "allow_fallbacks": False}}
 
 
 @lru_cache
@@ -32,6 +43,8 @@ def _get_model_cached(model: str, temperature: float) -> BaseChatModel:
             temperature=temperature,
             base_url=settings.OPENROUTER_BASE_URL,
             api_key=settings.OPENROUTER_API_KEY,
+            # chỉ ghim cho AGENT_MODEL: model khác (vd triage gemma-3-12b) không có trên các nhà cung cấp đã chọn
+            extra_body=get_openrouter_provider() if model == settings.AGENT_MODEL else None,
         )
 
     if provider == "openai":

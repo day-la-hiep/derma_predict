@@ -189,7 +189,8 @@ class GraphControlTest(unittest.TestCase):
     def test_retrieve_searches_each_cell_once_and_retries_failures(self):
         facts = [Fact(slot="symptom", text="ngứa", text_en="pruritus", node_id="effect/phenotype:989", source="text", time=NOW).model_dump(),
                  Fact(slot="location", text="khuỷu tay", source="text", time=NOW).model_dump(),
-                 Fact(slot="disease", text="vảy nến", assertion="family", source="text", time=NOW).model_dump()]
+                 Fact(slot="disease", text="vảy nến", assertion="family", source="text", time=NOW).model_dump(),
+                 Fact(slot="symptom", text="sốt", text_en="fever", assertion="absent", source="text", time=NOW).model_dump()]
         state: dict[str, Any] = {"facts": facts, "hypotheses": [{"disease_id": DISEASE, "name": "psoriasis", "score": 0.5}]}
         overview = [{"chunk_id": "a", "text": "t", "scope": "row", "fact_keys": []}]
 
@@ -204,7 +205,7 @@ class GraphControlTest(unittest.TestCase):
                 patch.object(retrieval, "search_by_fact", AsyncMock(side_effect=by_fact)) as search, \
                 self.assertLogs("app.graph.v3.retrieval", level="WARNING"):
             result = asyncio.run(retrieval.retrieve(state, Runtime(context=AgentContext(user_id="u", conversation_id=""))))  # type: ignore[arg-type]
-            self.assertEqual([c.args[3] for c in search.await_args_list], ["pruritus", "khuỷu tay"])  # fact gia đình không tra
+            self.assertEqual([c.args[3] for c in search.await_args_list], ["pruritus", "khuỷu tay"])  # fact gia đình, phủ định không tra
             self.assertEqual(result["searched"], [f"{DISEASE}|symptom:effect/phenotype:989"])  # ô lỗi không đánh dấu, lượt sau tra lại
             chunks = {c["chunk_id"]: c for c in result["chunks"][DISEASE]}
             self.assertEqual((chunks["a"]["scope"], chunks["a"]["fact_keys"]), ("row", ["symptom:effect/phenotype:989"]))  # vừa tổng quan vừa theo ô → cả hàng
@@ -212,6 +213,17 @@ class GraphControlTest(unittest.TestCase):
             state.update(result)
             asyncio.run(retrieval.retrieve(state, Runtime(context=AgentContext(user_id="u", conversation_id=""))))  # type: ignore[arg-type]
         self.assertEqual([c.args[3] for c in search.await_args_list[2:]], ["khuỷu tay"])
+
+    def test_retrieve_searches_cells_for_every_hypothesis(self):
+        facts = [Fact(slot="symptom", text="ngứa", text_en="pruritus", node_id="effect/phenotype:989", source="text", time=NOW).model_dump()]
+        hyps = [{"disease_id": f"disease:{i}", "name": f"d{i}", "score": 0.5 - i / 100} for i in range(8)]
+        kc = AsyncMock()
+        kc.get_disease_profiles.return_value = {}
+        with patch.object(retrieval, "get_knowledge_client", return_value=kc), \
+                patch.object(retrieval, "search_by_disease", AsyncMock(return_value=[])), \
+                patch.object(retrieval, "search_by_fact", AsyncMock(return_value=[])) as search:
+            asyncio.run(retrieval.retrieve({"facts": facts, "hypotheses": hyps}, Runtime(context=AgentContext(user_id="u", conversation_id=""))))  # type: ignore[arg-type]
+        self.assertEqual(sorted(c.args[0] for c in search.await_args_list), sorted(h["disease_id"] for h in hyps))
 
     def test_free_search_keeps_only_chunks_tagged_with_table_diseases(self):
         other = "disease:6592"

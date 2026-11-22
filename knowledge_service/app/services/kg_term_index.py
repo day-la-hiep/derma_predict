@@ -15,7 +15,7 @@ class KgTermIndex:
         """Mỗi query → `[{type, id, name, score}]` (cosine), chỉ trong các loại node cho phép; nhiều tên cùng node giữ điểm cao nhất."""
         if not queries:
             return []
-        vectors = await asyncio.to_thread(self._embedding.embed_term_queries, queries)
+        vectors = await self._embedding.aembed_term_queries(queries)
         results = await asyncio.gather(*(
             self._qdrant.search(self._collection, vector, limit=limit * 3, query_filter=build_filter({}, {"type": allowed}))
             for vector, allowed in zip(vectors, types, strict=True)

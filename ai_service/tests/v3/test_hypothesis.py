@@ -52,6 +52,27 @@ class FuseScoresTest(unittest.TestCase):
         self.assertEqual([(h.disease_id, h.score) for h in hyps], [("disease:a", 0.2), ("disease:z", PROPOSED_BONUS)])
 
 
+class ConceptFuseTest(unittest.TestCase):
+    """Gộp theo bảng bệnh chuẩn thật: node trùng nghĩa là một giả thuyết, nhóm không vào danh sách."""
+
+    def test_synonymous_nodes_merge_and_group_dropped(self) -> None:
+        hyps = fuse_scores({
+            "kg": [{"disease_id": "disease:11292", "name": "dermatitis, atopic", "score": 1.0}, {"disease_id": "disease:6570", "name": "lichen", "score": 0.9}],
+            "rag": [{"disease_id": "disease:4980", "name": "atopic eczema", "score": 1.0}],
+        })
+        self.assertEqual([h.disease_id for h in hyps], ["disease:4980"])
+        self.assertEqual(set(hyps[0].signals), {"kg", "rag"})
+
+    def test_cnn_group_split_to_children(self) -> None:
+        from app.graph.v3.hypothesis import CNN_GROUP_CHILDREN, CNN_GROUP_WEIGHT, get_cnn_signals
+
+        out = get_cnn_signals([{"label": "Lichen", "prob": 0.8, "disease_id": "disease:6570"}, {"label": "Psoriasis", "prob": 0.1, "disease_id": "disease:5083"}])
+        children = [o for o in out if o["disease_id"] != "disease:5083"]
+        self.assertTrue(0 < len(children) <= CNN_GROUP_CHILDREN)
+        self.assertIn("disease:18056_6572_16767_43923_16769_16770", [c["disease_id"] for c in children])
+        self.assertAlmostEqual(children[0]["score"], 0.8 * CNN_GROUP_WEIGHT)
+
+
 class HypothesizeProposedTest(unittest.TestCase):
     def run_node(self, state: dict[str, Any], propose: AsyncMock) -> dict[str, Any]:
         from langgraph.runtime import Runtime
@@ -87,21 +108,85 @@ class KgRankTest(unittest.TestCase):
 
 
 class GuidelineSearchTest(unittest.TestCase):
+    def setUp(self) -> None:
+        gs.clear_search_cache()
+
     def test_primary_and_mentioned_overlap_is_counted_once(self):
         out = aggregate_by_disease([{"chunk_id": "c", "primary_disease_ids": ["disease:a", "disease:a"],
                                      "mentioned_disease_ids": ["disease:a"]}])
         self.assertEqual(out[0]["score"], round(1 / 61, 5))
         self.assertEqual(out[0]["why"], ["c"])
 
-    def test_complete_primary_pool_does_not_query_mentioned(self):
+    def test_both_pools_reranked_once_primary_first(self):
         kc = AsyncMock()
-        result = HybridResult(bm25_query="q", ranked=[{"_id": f"c{index}", "text": "primary", "primary_disease_ids": ["disease:5083"]} for index in range(4)])
-        with patch.object(gs, "run_hybrid", AsyncMock(return_value=result)) as run, patch.object(gs, "get_knowledge_client", return_value=kc):
-            chunks = asyncio.run(search_by_disease("disease:5083", "psoriasis", aspects=("diagnosis",)))
-            asyncio.run(run.call_args.kwargs["semantic_fn"]("q", 4))
+        # tập lọc lớn hơn POOL: vẫn lọc rồi hybrid (chỉ chọn ứng viên), rồi rerank gộp một lần
+        kc.search_filtered.return_value = [{"chunk_id": f"p{i}"} for i in range(gs.POOL + 1)]
+        primary = HybridResult(bm25_query="q", candidates=[{"_id": "p1", "_passage": "a"}, {"_id": "both", "_passage": "b"}])
+        mentioned = HybridResult(bm25_query="q", candidates=[{"_id": "m1", "_passage": "c"}, {"_id": "both", "_passage": "b"}])
+        scored = [{"_id": "m1", "score": 0.9}, {"_id": "p1", "score": 0.5}, {"_id": "both", "score": 0.1}]
+        with patch.object(gs, "run_hybrid", AsyncMock(side_effect=[primary, mentioned])) as run, \
+                patch.object(gs, "rank_candidates", AsyncMock(return_value=scored)) as rank, patch.object(gs, "get_knowledge_client", return_value=kc):
+            found = asyncio.run(gs.search_guideline("psoriasis pruritus", ["disease:5083"], top=2, min_score=0.3))
+            asyncio.run(run.await_args_list[0].kwargs["semantic_fn"]("q", 4))
+            self.assertEqual(kc.search_semantic.call_args.kwargs["any_of"], {"primary_disease_ids": ["disease:5083"]})
+            asyncio.run(run.await_args_list[1].kwargs["semantic_fn"]("q", 4))
+            self.assertEqual(kc.search_semantic.call_args.kwargs["any_of"], {"mentioned_disease_ids": ["disease:5083"]})
+        self.assertIsNone(asyncio.run(run.await_args_list[0].kwargs["rerank_fn"]("q", ["a"])))  # hybrid không tự rerank
+        rank.assert_awaited_once()
+        self.assertEqual([c["_id"] for c in rank.await_args_list[0].args[1]], ["p1", "both", "m1"])  # hợp hai tập, đoạn trùng lấy một lần
+        self.assertEqual([c["_id"] for c in found], ["p1", "m1"])  # bệnh chính trước; "both" dưới ngưỡng bị bỏ
+
+    def test_small_filtered_pool_goes_straight_to_rerank_without_embedding(self):
+        kc = AsyncMock()
+        pool = [{"chunk_id": "c1", "text": "t1"}, {"chunk_id": "c2", "text": "t2"}]
+        kc.search_filtered.side_effect = lambda any_of, limit: pool if "primary_disease_ids" in any_of else []
+        result = HybridResult(bm25_query="q", candidates=[{"_id": "c1", "_passage": "t1"}])
+        with patch.object(gs, "run_hybrid", AsyncMock(return_value=result)) as run, \
+                patch.object(gs, "rank_candidates", AsyncMock(return_value=[{"_id": "c1", "score": 0.8}])), patch.object(gs, "get_knowledge_client", return_value=kc):
+            asyncio.run(gs.search_guideline("psoriasis diagnosis", ["disease:5083"]))
+            kwargs = run.call_args.kwargs
+            self.assertEqual(asyncio.run(kwargs["semantic_fn"]("q", 20)), pool)
+            self.assertEqual(asyncio.run(kwargs["bm25_fn"]("q", 20)), [])
+        kc.search_semantic.assert_not_awaited()
+        kc.search_bm25.assert_not_awaited()
+        # tập "mentioned" rỗng: không gọi hybrid cho nó
         run.assert_awaited_once()
-        self.assertEqual(kc.search_semantic.call_args.kwargs["any_of"], {"primary_disease_ids": ["disease:5083"]})
-        self.assertTrue(all(chunk["disease_role"] == "primary" for chunk in chunks))
+
+    def test_cell_search_caps_candidates_per_pool(self):
+        kc = AsyncMock()
+        kc.search_filtered.side_effect = lambda any_of, limit: [{"chunk_id": f"c{i}"} for i in range(15)] if "primary_disease_ids" in any_of else []
+        result = HybridResult(bm25_query="q", candidates=[{"_id": f"c{i}", "_passage": "t"} for i in range(15)])
+        with patch.object(gs, "run_hybrid", AsyncMock(return_value=result)) as run, \
+                patch.object(gs, "rank_candidates", AsyncMock(return_value=[])) as rank, patch.object(gs, "get_knowledge_client", return_value=kc):
+            asyncio.run(gs.search_by_fact("disease:5083", "psoriasis", "symptom:x", "pruritus"))
+            # lời gọi đầu là tra có lọc (lời gọi sau là đường dự phòng theo tên vì rerank trả rỗng)
+            asyncio.run(run.call_args_list[0].kwargs["semantic_fn"]("q", 20))
+        kc.search_semantic.assert_awaited_once()  # 15 đoạn > 10 ứng viên: lọc rồi hybrid chọn 10, không đưa thẳng cả tập
+        self.assertEqual(len(rank.await_args_list[0].args[1]), gs.FACT_CANDIDATES)
+
+    def test_cell_fallback_keeps_only_chunks_naming_the_disease(self):
+        kc = AsyncMock()
+        kc.search_filtered.return_value = []
+        result = HybridResult(bm25_query="q", candidates=[{"_id": "a", "_passage": "Guttate psoriasis is itchy", "text": "Guttate psoriasis is itchy"},
+                                                          {"_id": "b", "_passage": "Lichen planus is itchy", "text": "Lichen planus is itchy"}])
+        with patch.object(gs, "run_hybrid", AsyncMock(return_value=result)), \
+                patch.object(gs, "rank_candidates", AsyncMock(side_effect=lambda q, c: [{**x, "score": 0.9} for x in c])) as rank, \
+                patch.object(gs, "get_knowledge_client", return_value=kc):
+            found = asyncio.run(gs.search_by_fact("disease:5083", "psoriasis", "symptom:x", "itch"))
+        self.assertEqual([c["chunk_id"] for c in found], ["a"])
+        self.assertEqual([c["_id"] for c in rank.await_args_list[0].args[1]], ["a"])  # chỉ rerank đoạn có tên bệnh
+
+    def test_cache_reuses_filtered_pool_and_results(self):
+        kc = AsyncMock()
+        kc.search_filtered.return_value = [{"chunk_id": "c1", "text": "t1"}]
+        result = HybridResult(bm25_query="q", candidates=[{"_id": "c1", "_passage": "t1"}])
+        with patch.object(gs, "run_hybrid", AsyncMock(return_value=result)) as run, \
+                patch.object(gs, "rank_candidates", AsyncMock(return_value=[{"_id": "c1", "score": 0.8}])), patch.object(gs, "get_knowledge_client", return_value=kc):
+            asyncio.run(gs.search_guideline("psoriasis pruritus", ["disease:5083"]))
+            asyncio.run(gs.search_guideline("psoriasis scale", ["disease:5083"]))
+            asyncio.run(gs.search_guideline("psoriasis pruritus", ["disease:5083"]))
+        self.assertEqual(kc.search_filtered.await_count, 2)  # mỗi trường (primary, mentioned) một lần cho mọi query của bệnh
+        self.assertEqual(run.await_count, 4)  # query lặp lại lấy từ cache, không chạy lại
 
     def test_symptom_query_uses_standard_names_then_raw_text(self):
         facts = [fact("ngứa", "effect/phenotype:989", "Pruritus"), fact("vảy", text_en="scaling"), fact("đỏ rực"), fact("sốt", assertion="absent", text_en="fever")]
@@ -127,23 +212,20 @@ class GuidelineSearchTest(unittest.TestCase):
     def test_disease_mode_filters_payload_and_dedups(self):
         calls: list[dict[str, Any]] = []
 
-        class Result:
-            ranked = [{"_id": "c1", "text": "t1"}, {"_id": "c2", "text": "t2"}]
-
-        async def fake_run(query: str, **kw: Any) -> Result:
+        async def fake_run(query: str, **kw: Any) -> HybridResult:
             calls.append({"query": query, **kw})
-            return Result()
+            return HybridResult(bm25_query=query, candidates=[{"_id": "c1", "_passage": "t1"}, {"_id": "c2", "_passage": "t2"}])
+
+        async def fake_rank(query: str, candidates: list[dict[str, Any]], *_: Any) -> list[dict[str, Any]]:
+            return [{**c, "text": c["_passage"], "score": 0.5} for c in candidates]
 
         kc = AsyncMock()
-        with patch.object(gs, "run_hybrid", fake_run), patch.object(gs, "get_knowledge_client", return_value=kc):
+        kc.search_filtered.return_value = [{"chunk_id": f"p{i}"} for i in range(gs.POOL + 1)]
+        with patch.object(gs, "run_hybrid", fake_run), patch.object(gs, "rank_candidates", fake_rank), patch.object(gs, "get_knowledge_client", return_value=kc):
             chunks = asyncio.run(search_by_disease("disease:5083", "psoriasis"))
-            asyncio.run(calls[0]["semantic_fn"]("q", 5))
-            self.assertEqual(kc.search_semantic.call_args.kwargs["any_of"], {"primary_disease_ids": ["disease:5083"]})
-            asyncio.run(calls[1]["semantic_fn"]("q", 5))
         self.assertEqual([c["chunk_id"] for c in chunks], ["c1", "c2"])
         self.assertEqual(chunks[0]["disease_id"], "disease:5083")
-        self.assertEqual([c["query"] for c in calls], ["psoriasis diagnosis"] * 2 + ["psoriasis differential diagnosis"] * 2)
-        self.assertEqual(kc.search_semantic.call_args.kwargs["any_of"], {"mentioned_disease_ids": ["disease:5083"]})
+        self.assertEqual(sorted(c["query"] for c in calls), ["psoriasis diagnosis"] * 2 + ["psoriasis differential diagnosis"] * 2)
 
     def test_symptom_search_uses_metadata_to_filter_and_name_diseases(self):
         kc = AsyncMock()

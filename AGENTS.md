@@ -111,6 +111,8 @@ Các bước theo thứ tự, mỗi bước phải được người duyệt **a
 - Lỗi người dùng sửa được → `StageError` / `InvalidError` (hiển thị nguyên văn trên UI).
 - Tên và comment: Python dùng snake_case; docstring và comment **tiếng Việt**, giải thích **vì sao**,
   không mô tả **cái gì** đã rõ trong code. Không viết docstring nhiều đoạn.
+- Trong file Python có một class/schema chính, đặt class chính trước các class phụ trợ; giữ import ở đầu file.
+  Nếu class chính tham chiếu kiểu được khai báo phía dưới, dùng forward reference phù hợp.
 
 ## 5. Kỹ năng & quy ước thư mục
 

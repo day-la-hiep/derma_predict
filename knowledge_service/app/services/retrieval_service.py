@@ -71,6 +71,13 @@ class RetrievalService:
             )
         return sorted(points, key=lambda p: p.score, reverse=True)[:limit]
 
+    async def filtered(self, corpus: RetrievalCorpus, *, limit: int, filter: RetrievalFilter | None = None) -> list[dict[str, Any]]:
+        """Mọi chunk khớp filter (tối đa `limit`, không xếp hạng): tập đã lọc nhỏ thì bên gọi đưa thẳng cho reranker, khỏi gọi embedding."""
+        payloads: list[dict[str, Any]] = []
+        for name in corpus.collections():
+            payloads += await self._qdrant.scroll_payloads(name, limit=limit, query_filter=_qdrant_filter(corpus.base_filter, filter))
+        return payloads[:limit]
+
     async def fetch(self, corpus: RetrievalCorpus, ids: list[str]) -> list[dict[str, Any]]:
         """Payload theo `corpus.id_key` (point id = uuid5 của id, như lúc index), giữ thứ tự `ids`; id không thấy thì bỏ."""
         point_ids = {i: get_point_id(i) for i in ids}

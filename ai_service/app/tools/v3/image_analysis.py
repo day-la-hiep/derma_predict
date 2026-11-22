@@ -1,9 +1,9 @@
 import asyncio
 import json
 import logging
-from functools import cache
-from pathlib import Path
 from typing import Any
+
+from derma_shared.disease_concepts import PREFIX, get_concept_table
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
@@ -18,24 +18,18 @@ from app.tools.v3.extract_slots import Slot, Slots
 
 logger = logging.getLogger(__name__)
 
-_CNN_MAP_PATH = Path(__file__).resolve().parents[3] / "data" / "v3" / "cnn_to_disease.json"
 _IMAGE_SLOTS = ("morphology", "color", "scale", "location", "distribution")
 
 
-@cache
-def load_cnn_map() -> dict[str, str | None]:
-    return {k: v for k, v in json.loads(_CNN_MAP_PATH.read_text(encoding="utf-8")).items() if not k.startswith("_")}
-
-
 def merge_cnn_predictions(results: list[dict[str, Any] | None]) -> list[dict[str, Any]]:
-    """Nhiều ảnh: mỗi nhãn lấy xác suất cao nhất; gắn disease_id theo bảng map (None nếu chưa map)."""
+    """Nhiều ảnh: mỗi nhãn lấy xác suất cao nhất; gắn concept của bảng bệnh chuẩn (None nếu lớp không ứng với bệnh, vd Unknown_Normal)."""
     best: dict[str, float] = {}
     for result in results:
         for item in (result or {}).get("top", []):
             best[item["disease"]] = max(best.get(item["disease"], 0.0), float(item["confidence"]))
-    mapping = load_cnn_map()
+    table = get_concept_table()
     return [
-        {"label": label, "prob": round(prob, 4), "disease_id": mapping.get(label)}
+        {"label": label, "prob": round(prob, 4), "disease_id": f"{PREFIX}{cid}" if (cid := table.find_by_cnn(label)) else None}
         for label, prob in sorted(best.items(), key=lambda x: x[1], reverse=True)
     ]
 
