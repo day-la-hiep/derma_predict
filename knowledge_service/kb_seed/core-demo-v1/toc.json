@@ -1,0 +1,26 @@
+{
+  "document_id": "byt-75-2015-core-demo-v1",
+  "title": "Hướng dẫn chẩn đoán và điều trị bệnh da liễu",
+  "edition": "75/QĐ-BYT (2015)",
+  "original_pages": [
+    9,
+    41,
+    42
+  ],
+  "sections": [
+    {
+      "id": "choc",
+      "title": "Bệnh chốc",
+      "disease_id": "disease:4592",
+      "start_page": 1,
+      "end_page": 1
+    },
+    {
+      "id": "ghe",
+      "title": "Bệnh ghẻ",
+      "disease_id": "disease:4525",
+      "start_page": 2,
+      "end_page": 3
+    }
+  ]
+}

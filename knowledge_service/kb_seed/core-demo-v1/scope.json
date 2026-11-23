@@ -1,0 +1,7 @@
+{
+  "version": "core-demo-v1",
+  "disease_ids": [
+    "disease:4592",
+    "disease:4525"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "approved_by": "technical-ontology-crosswalk",
+  "scope_sha256": "76edac50a9c345f06c0212aac958f54b5293654f6a5d17b31a72763ac0609564",
+  "vocabulary_sha256": "84546892c28187cc2e2a306b55fd16b2ed25bb0403644d4a31dc9fceccfb1687",
+  "values": {
+    "disease:4592": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0004592"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "disease:4525": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0004525"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "KB:Lesion:macule": {
+      "mapping": "standard",
+      "standard_ids": [
+        "HP:0012733"
+      ],
+      "reference": "https://purl.obolibrary.org/obo/hp.obo (hp/releases/2026-09-01)"
+    },
+    "KB:Lesion:vesicle": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "ILDS 2016, Bảng 1 (doi:10.1111/bjd.14419)"
+    },
+    "KB:Color:red": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Từ vựng nội bộ: màu đỏ được quan sát tại tổn thương"
+    },
+    "KB:Distribution:scattered": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Từ vựng nội bộ: các tổn thương nằm rời ở nhiều điểm"
+    },
+    "HP:0000989": {
+      "mapping": "standard",
+      "standard_ids": [
+        "HP:0000989"
+      ],
+      "reference": "https://purl.obolibrary.org/obo/hp.obo (hp/releases/2026-09-01)"
+    },
+    "HP:0001945": {
+      "mapping": "standard",
+      "standard_ids": [
+        "HP:0001945"
+      ],
+      "reference": "https://purl.obolibrary.org/obo/hp.obo (hp/releases/2026-09-01)"
+    },
+    "KB:Pathogen:staphylococcus-aureus": {
+      "mapping": "standard",
+      "standard_ids": [
+        "NCBITaxon:1280"
+      ],
+      "reference": "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=1280"
+    }
+  }
+}

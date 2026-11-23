@@ -1,0 +1,12 @@
+{
+  "version": "core-demo-v2",
+  "disease_ids": [
+    "disease:4592",
+    "disease:4525",
+    "disease:5915",
+    "disease:15340",
+    "disease:17384",
+    "disease:5083",
+    "disease:5105_5012"
+  ]
+}

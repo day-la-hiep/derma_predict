@@ -1,0 +1,147 @@
+{
+  "approved_by": "technical-ontology-crosswalk",
+  "scope_sha256": "cd9984ae51f61899f2ca247e01d613a28e74f84b82409b8b0457f17573c810c0",
+  "vocabulary_sha256": "08ad27169654c02e916d933447ea07c2eb518badf5de33083d5c3a950be5bab7",
+  "values": {
+    "disease:4592": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0004592"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "disease:4525": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0004525"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "KB:Lesion:macule": {
+      "mapping": "standard",
+      "standard_ids": [
+        "HP:0012733"
+      ],
+      "reference": "https://purl.obolibrary.org/obo/hp.obo (hp/releases/2026-09-01)"
+    },
+    "KB:Lesion:vesicle": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "ILDS 2016, Bảng 1 (doi:10.1111/bjd.14419)"
+    },
+    "KB:Color:red": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Từ vựng nội bộ: màu đỏ được quan sát tại tổn thương"
+    },
+    "KB:Distribution:scattered": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Từ vựng nội bộ: các tổn thương nằm rời ở nhiều điểm"
+    },
+    "HP:0000989": {
+      "mapping": "standard",
+      "standard_ids": [
+        "HP:0000989"
+      ],
+      "reference": "https://purl.obolibrary.org/obo/hp.obo (hp/releases/2026-09-01)"
+    },
+    "HP:0001945": {
+      "mapping": "standard",
+      "standard_ids": [
+        "HP:0001945"
+      ],
+      "reference": "https://purl.obolibrary.org/obo/hp.obo (hp/releases/2026-09-01)"
+    },
+    "KB:Pathogen:staphylococcus-aureus": {
+      "mapping": "standard",
+      "standard_ids": [
+        "NCBITaxon:1280"
+      ],
+      "reference": "https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=1280"
+    },
+    "disease:5915": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0005915"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "disease:15340": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0015340"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "disease:17384": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0017384"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "disease:5083": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0005083"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "disease:5105_5012": {
+      "mapping": "standard",
+      "standard_ids": [
+        "MONDO:0005105"
+      ],
+      "reference": "releases/2026-11-03 https://purl.obolibrary.org/obo/mondo.obo"
+    },
+    "KB:BodySite:palm": {
+      "mapping": "standard",
+      "standard_ids": [
+        "UBERON:0008878"
+      ],
+      "reference": "uberon/releases/2026-11-05/uberon-basic.owl https://purl.obolibrary.org/obo/uberon/basic.obo"
+    },
+    "KB:BodySite:sole": {
+      "mapping": "standard",
+      "standard_ids": [
+        "UBERON:0008338"
+      ],
+      "reference": "uberon/releases/2026-11-05/uberon-basic.owl https://purl.obolibrary.org/obo/uberon/basic.obo"
+    },
+    "KB:ClinicalSign:auspitz": {
+      "mapping": "standard",
+      "standard_ids": [
+        "HP:6000724"
+      ],
+      "reference": "hp/releases/2026-09-01 https://purl.obolibrary.org/obo/hp.obo"
+    },
+    "KB:Drug:allopurinol": {
+      "mapping": "standard",
+      "standard_ids": [
+        "ATC:M04AA01"
+      ],
+      "reference": "ATC/DDD 2026 https://atcddd.fhi.no/atc_ddd_index/?code=M04AA01"
+    },
+    "KB:Configuration:round": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Bộ Y tế 75/QĐ-BYT (2015), trang PDF 44. Định nghĩa nội bộ: Hình dạng tròn của biểu hiện."
+    },
+    "KB:Test:lesion-microscopy": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Bộ Y tế 75/QĐ-BYT (2015), trang PDF 42. Định nghĩa nội bộ: Soi bệnh phẩm lấy ở tổn thương."
+    },
+    "KB:ClinicalSign:subungual-pigmentation": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Bộ Y tế 75/QĐ-BYT (2015), trang PDF 235. Định nghĩa nội bộ: Sắc tố tăng dưới móng."
+    },
+    "KB:CareLevel:clinical-exam": {
+      "mapping": "internal",
+      "standard_ids": [],
+      "reference": "Bộ Y tế 75/QĐ-BYT (2015), trang PDF 235. Định nghĩa nội bộ: Cần khám lâm sàng để đánh giá tổn thương."
+    }
+  }
+}
