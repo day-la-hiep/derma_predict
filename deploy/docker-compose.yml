@@ -99,6 +99,31 @@ services:
     networks:
       - derma-net
 
+  # graph duy nhất (tri thức đã duyệt + graph bệnh nhân), knowledge đọc qua NEO4J_URL=bolt://127.0.0.1:17688.
+  # NEO4J_AUTH chỉ áp lúc khởi tạo volume mới; volume có sẵn giữ mật khẩu cũ (NEO4J_PASSWORD trong knowledge_service/.env).
+  neo4j-kb:
+    image: neo4j:5-community
+    container_name: derma-neo4j-kb-business
+    restart: "no"
+    environment:
+      NEO4J_AUTH: neo4j/derma12345
+      NEO4J_server_bolt_advertised__address: localhost:17688
+      NEO4J_server_memory_heap_initial__size: 192m
+      NEO4J_server_memory_heap_max__size: 256m
+      NEO4J_server_memory_pagecache_size: 128m
+    ports:
+      - "127.0.0.1:17475:7474"  # Browser UI
+      - "127.0.0.1:17688:7687"  # Bolt
+    volumes:
+      - derma-neo4j-kb-business-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - derma-net
+
   minio:
     image: quay.io/minio/minio:latest
     container_name: derma-minio
@@ -149,6 +174,8 @@ volumes:
   derma-neo4j_data:
   derma-neo4j_import:
   derma-minio_data:
+  derma-neo4j-kb-business-data:
+    name: derma-neo4j-kb-business-data
 
 networks:
   derma-net:

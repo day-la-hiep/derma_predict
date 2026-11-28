@@ -20,7 +20,7 @@
 #
 # ── Chạy ─────────────────────────────────────────────────────────────────────────────
 #   docker compose -f deploy/docker-compose.prod.yml up -d --build
-#   ./reset-and-gen-data.sh          (nạp/reset Qdrant KB + Neo4j PrimeKG/DermO — xem file đó)
+#   ./reset-and-gen-data.sh          (nạp/reset Qdrant graph + Neo4j PrimeKG/DermO — xem file đó)
 #
 # ── Kết nối nội bộ (core-api/agent-worker override từ archive/core/.env) ────────────────────
 # Container gọi nhau bằng TÊN SERVICE (DNS nội bộ Docker network), không phải

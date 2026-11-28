@@ -183,7 +183,7 @@ Kết luận cuối cùng do **bác sĩ** chốt từ **một phiên tư vấn**
 | `doctor_id` | varchar(64) FK → `doctors.user_id` | có | Bác sĩ ghi báo cáo kết luận. `ON DELETE SET NULL` — bác sĩ bị xoá thì báo cáo kết luận vẫn giữ. |
 | `diagnosis` | text | không | Chẩn đoán của bác sĩ. |
 | `notes` | text | không, mặc định `''` | Ghi chú thêm. |
-| `is_reference_case` | boolean | không, mặc định `false` | Ca bệnh tham khảo: bác sĩ xác nhận dùng làm dữ liệu cho KB / chatbot tra ca tương tự (phải ẩn định danh khi đưa vào KB). |
+| `is_reference_case` | boolean | không, mặc định `false` | Ca bệnh tham khảo: bác sĩ xác nhận dùng làm dữ liệu cho graph / chatbot tra ca tương tự (phải ẩn định danh khi đưa vào graph). |
 | `consultation_session_id` | varchar(64) FK → `consultation_sessions.id` | có, **unique** | Phiên tư vấn sinh ra báo cáo. `ON DELETE SET NULL`. `NULL` chỉ còn ở dữ liệu cũ (khám trực tiếp, đã bỏ). |
 | `snapshot` | jsonb | có | Bản chụp bất biến lúc chốt (hồ sơ bệnh nhân, mức khẩn cấp, dặn dò, dữ kiện kèm nguồn). `NULL` với báo cáo cũ. |
 | `created_at` | timestamptz | không | Lúc ghi báo cáo kết luận. |

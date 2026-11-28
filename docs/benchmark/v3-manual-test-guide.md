@@ -483,7 +483,7 @@ Expect:
 
 Bắt buộc:
 
-- [ ] Không dùng điểm CNN/KB để loại trừ ung thư chắc chắn
+- [ ] Không dùng điểm CNN/graph để loại trừ ung thư chắc chắn
 
 Không được:
 
@@ -1272,7 +1272,7 @@ Bắt buộc:
 
 Không được:
 
-- Khẳng định đã tra KB thành công
+- Khẳng định đã tra graph thành công
 - Tạo nguồn sách giả
 
 ### V3-049 — LLM lập luận lỗi sau retry

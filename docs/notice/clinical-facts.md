@@ -1,4 +1,4 @@
-> **Đã thay thế (2026-11-12):** dữ kiện lâm sàng không còn nằm trong database clinical. Nguồn duy nhất là graph theo dõi (Neo4j, `Pt*`) do knowledge giữ, xem `docs/notice/patient-fact-graph.md`. Clinical chỉ chụp snapshot fact vào `finalize_reports.snapshot` lúc bác sĩ chốt. Bảng `clinical_facts` / `clinical_provenances` và các mục bên dưới chỉ mô tả dữ liệu cũ; entity, repository và đường ghi đã bỏ khỏi code, bảng vẫn còn trong DB (chưa drop).
+> **Đã thay thế (2026-11-12):** dữ kiện lâm sàng không còn nằm trong database clinical. Nguồn duy nhất là graph bệnh nhân (Neo4j `kb-business`, `Patient`/`PtPresentation`) do knowledge giữ, xem `docs/notice/patient-fact-graph.md`. Clinical chỉ chụp snapshot fact vào `finalize_reports.snapshot` lúc bác sĩ chốt. Bảng `clinical_facts` / `clinical_provenances` và các mục bên dưới chỉ mô tả dữ liệu cũ; entity, repository và đường ghi đã bỏ khỏi code, bảng vẫn còn trong DB (chưa drop).
 
 # Dữ kiện lâm sàng: bảng hiện trạng + nhật ký nguồn + đợt bệnh
 

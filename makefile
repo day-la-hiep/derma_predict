@@ -1,7 +1,7 @@
 .PHONY: infra infra-down services-db services-up services-down services-build test \
         identity consultation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
         identity-test consultation-test clinical-test gateway-test knowledge-test ai-test shared-test \
-        reindex-cases tag-chunk-diseases build-kg-terms build-derma-ontology data-export data-restore reseed-users
+        reindex-cases build-derma-ontology data-export data-restore reseed-users
 
 # ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
 infra:
@@ -58,14 +58,6 @@ frontend:
 # nạp lại Qdrant + đồ thị bệnh nhân từ báo cáo kết luận đã chốt ở clinical (knowledge phải đang chạy)
 reindex-cases:
 	curl -sS -X POST http://localhost:3054/internal/cases/reindex -H "X-Internal-Key: $${INTERNAL_API_KEY:-derma-internal-key-change-in-production}"
-
-# gắn primary/mentioned_disease_ids cho chunk sách trong Qdrant (chạy lại sau mỗi lần index sách); ARGS=--dry-run để chỉ xem thống kê
-tag-chunk-diseases:
-	cd knowledge_service && uv run python -m app.scripts.tag_chunk_diseases $(ARGS)
-
-# dựng collection tên thuật ngữ (phenotype / DermO / bệnh da liễu) để link theo nghĩa cho agent v3; ARGS=--recreate để dựng lại, --dry-run để chỉ đếm
-build-kg-terms:
-	cd knowledge_service && uv run python -m app.scripts.build_kg_terms $(ARGS)
 
 # liên kết ICD-11 / DermO / DermLex với PrimeKG qua MONDO (dry-run: xuất crosswalk + tập bệnh da + báo cáo vào data_ingest/derma_ontology/output, chưa ghi Neo4j)
 build-derma-ontology:

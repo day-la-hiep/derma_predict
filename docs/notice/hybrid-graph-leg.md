@@ -1,12 +1,13 @@
 # Nhánh graph của `hybrid_retrieval`
 
-- **Là gì:** nhánh thứ ba cạnh semantic và BM25 (`agent/tools/hybrid_retrieval/graph.py`). Thực thể trích từ câu hỏi →
-  cạnh `source='DOC'` trong Neo4j → `chunk_ids` của cạnh → chunk sách lấy từ Qdrant → trộn RRF → rerank.
-  Kết quả vẫn là đoạn sách (`source="book"`), chunk do đồ thị đề xuất có thêm `via_graph: true`.
-- **Luôn chạy** với sách (không có công tắc, để benchmark đo trực tiếp); corpus ca bệnh trả rỗng. `run_hybrid` luôn có `graph_fn`.
-- **Phụ thuộc:** sách đã chạy bước `graph_index`. Chưa có cạnh DOC thì nhánh rỗng, hybrid chạy như cũ.
-- **Dễ sai:** `chunk_ids` trên cạnh là id lúc trích quan hệ. Chunk lại hoặc index lại sách mà không chạy lại graph thì
-  id lệch; `RetrievalService.fetch` bỏ id không thấy và ghi warning.
-- **Khớp tên:** chính xác (tên/synonym, không phân biệt hoa thường) trước, chỉ khi không có mới khớp chứa. Entity tiếng Việt
-  chỉ khớp nếu đồ thị có tên/synonym tiếng Việt; thường khớp qua tên tiếng Anh do LLM dịch.
-- `knowledge_graph_query` (template PrimeKG/DermO) và `query_document_graph` không đổi; nhánh này độc lập với chúng.
+- **Là gì (từ 2026-11-25, theo graph business):** nhánh thứ ba cạnh semantic và BM25. Tên thực thể của query (Việt/Anh) → node graph
+  cùng tên/đồng nghĩa (`normalize_name`, mọi nhãn `graph*`) → đoạn trích `doan_trich` trên các cạnh tri thức chạm node đó →
+  BM25 theo chính câu trích lấy 5 chunk ứng viên → giữ chunk **chứa nguyên văn** câu trích (bỏ dấu câu, khoảng trắng, lỗi OCR "ƣ")
+  → trộn RRF với hai nhánh kia. Code: `core_prediction_service.get_quotes_for_names` + `find_quote_chunks`, route
+  `POST /internal/search/graph`. Chunk do nhánh này gợi ý mang `via_graph: true` (AI giữ cờ này trong `BOOK_FIELDS`).
+- **Ý nghĩa:** chunk "do đồ thị gợi ý" luôn là đoạn sách đã có người duyệt làm căn cứ cho tri thức graph; một graph duy nhất cho cả
+  xếp hạng và tìm kiếm.
+- **Giới hạn:** chỉ có kết quả với thực thể có trong graph (graph nhỏ, vd "eczema" → rỗng). Câu trích vắt qua hai chunk, hoặc sách chưa
+  index trong collection hiện tại, thì không khớp (log `[graph] ... không khớp nguyên văn`).
+- Neo4j `:7687` vẫn lưu cạnh `source='DOC'` cũ. Route `graph/document-query` đã gỡ khi chuyển hybrid search sang graph.
+- Đo trace `text` 25/11: 7/8 lần tra sách có ≥ 1 chunk `via_graph`, đúng mục của ứng viên (chốc tr.8, ghẻ tr.40–41, lang ben tr.43).

@@ -3,7 +3,7 @@
 Code: `knowledge_service/app/infra/embedding_client.py` (`aembed_query`, `aembed_term_queries`).
 
 ## Quy tắc
-- Đường tra cứu của lượt chat (`/internal/search/semantic`, `/internal/kg/link-candidates`) dùng bản **async**: `httpx.AsyncClient` dùng chung, không còn `httpx.post` đồng bộ chạy trong thread pool.
+- Đường tra cứu của lượt chat (`/internal/search/semantic`) dùng bản **async**: `httpx.AsyncClient` dùng chung, không còn `httpx.post` đồng bộ chạy trong thread pool.
 - Câu tra đến trong cùng cửa sổ **20 ms** được gộp, gửi thành các request **8 câu** song song; câu trùng nhau trong cùng đợt chỉ gửi một lần.
 - Pipeline nạp sách, script dựng thuật ngữ, index ca bệnh vẫn dùng bản **đồng bộ** `embed()` (lô 32), không đổi.
 

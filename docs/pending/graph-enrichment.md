@@ -1,11 +1,11 @@
 # [Pending] Làm giàu Knowledge Base cùng chatbot
 
 Requirement M4.4 (xem [requirements.md](../overview/requirements.md)): bác sĩ phối hợp với chatbot để tra cứu và làm
-giàu KB. Chưa làm, chưa có entity trong `dto/base`. Tài liệu này ghi lại ý tưởng để chốt luồng trước khi làm.
+giàu graph. Chưa làm, chưa có entity trong `dto/base`. Tài liệu này ghi lại ý tưởng để chốt luồng trước khi làm.
 
 ## 1. Vấn đề
 
-KB hiện chỉ được bổ sung theo 2 cách, đều là nạp nguyên lô:
+graph hiện chỉ được bổ sung theo 2 cách, đều là nạp nguyên lô:
 - Script nạp guideline / KG (`archive/core/data_ingest/`).
 - Pipeline số hoá sách (`/admin/documents`).
 
@@ -20,17 +20,17 @@ Chưa có cách bổ sung **từng mẩu tri thức nhỏ** phát hiện trong l
 Nguồn đề xuất                      Duyệt                      Nạp
 ─────────────                      ─────                      ───
 Chatbot (khi phải dùng web /  ─┐
-  KB không trả lời được)       ├─▶ KnowledgeSuggestion ─▶ bác sĩ duyệt / sửa ─▶ nạp Qdrant (collection guideline
+  graph không trả lời được)       ├─▶ KnowledgeSuggestion ─▶ bác sĩ duyệt / sửa ─▶ nạp Qdrant (collection guideline
 Bác sĩ (từ một câu trả lời    ─┤     status = pending        status = approved      hoặc collection riêng)
   hoặc tự nhập)                │                          ─▶ từ chối: rejected
 Ca bệnh tham khảo             ─┘
 ```
 
 1. **Tạo đề xuất**:
-   - Chatbot gọi một tool (ví dụ `suggest_knowledge`) khi phải dựa vào web hoặc KB không có thông tin.
+   - Chatbot gọi một tool (ví dụ `suggest_knowledge`) khi phải dựa vào web hoặc graph không có thông tin.
    - Bác sĩ bấm "đề xuất bổ sung" trên một câu trả lời, hoặc tự nhập.
 2. **Duyệt**: bác sĩ xem danh sách đề xuất `pending`, sửa nội dung, rồi duyệt hoặc từ chối. Chỉ nội dung đã duyệt mới
-   vào KB, vì tri thức y khoa sai sẽ lan sang mọi câu trả lời sau.
+   vào graph, vì tri thức y khoa sai sẽ lan sang mọi câu trả lời sau.
 3. **Nạp**: embedding + upsert Qdrant, payload ghi rõ nguồn là "đề xuất đã duyệt" và người duyệt, để chatbot trích dẫn
    và có thể gỡ khi cần.
 
@@ -66,4 +66,4 @@ Bảng `knowledge_suggestions` tương ứng: FK `origin_message_id` → `messag
 ## 5. Phụ thuộc
 
 - M1 (đăng nhập + vai trò) để biết ai đề xuất / ai duyệt.
-- M4.3 (chatbot tra được tài liệu đã nạp) nên làm trước, để đo được KB đang thiếu gì.
+- M4.3 (chatbot tra được tài liệu đã nạp) nên làm trước, để đo được graph đang thiếu gì.

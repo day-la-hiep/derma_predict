@@ -10,7 +10,7 @@
 Khác plan gốc:
 - `describe_morphology` có bước LLM chuẩn hoá mô tả -> thuật ngữ HPO tiếng Anh trước khi embed: MiniLM
   chỉ khớp bề mặt chữ (đo thực tế: "ngứa" -> Pustule 0.92, "itching" không ra Pruritus). Ngưỡng 0.7.
-- `generate_differential` cộng `_KB_BONUS` cho ứng viên có guideline (như `expand_entity_context`), loại
+- `generate_differential` cộng `_GRAPH_BONUS` cho ứng viên có guideline (như `expand_entity_context`), loại
   bệnh "obsolete", dedupe nút trùng tên.
 - `next_best_question` hoà điểm cân bằng thì ưu tiên phenotype phổ biến (dễ hỏi hơn phenotype hiếm).
 - E `suggest_workup` KHÔNG làm: `pdf_guideline_2015.json` không có trường xét nghiệm/tiêu chí chẩn đoán
@@ -25,7 +25,7 @@ Khác plan gốc:
 
 Agent hiện có tool tra cứu (KG, guideline, DermO, CNN ảnh) nhưng **chưa có luồng chẩn đoán phân biệt**:
 mô tả triệu chứng → chuẩn hóa phenotype → xếp hạng bệnh → hỏi thêm → kiểm chứng guideline. Kế hoạch này
-thêm các tool cho luồng đó, dựa trên dữ liệu đã nạp (Neo4j PrimeKG `:Entity`, `:DermoTerm`, Qdrant KB).
+thêm các tool cho luồng đó, dựa trên dữ liệu đã nạp (Neo4j PrimeKG `:Entity`, `:DermoTerm`, Qdrant graph).
 
 ### Tool đã có (`core/agent/tools/`)
 
@@ -35,7 +35,7 @@ thêm các tool cho luồng đó, dựa trên dữ liệu đã nạp (Neo4j Prim
 | `expand_entity_context` | Neo4j | mở rộng ngữ cảnh quanh thực thể |
 | `query_dermatology_kg` | Neo4j, Text2Cypher | câu hỏi mở |
 | `lookup_dermo_term` | Neo4j `:DermoTerm` | từ điển thuật ngữ DermO |
-| `search_disease_guidelines`, `get_disease_guideline_profile` | Qdrant KB | chunk `overview/symptoms/differential/advice/risk` |
+| `search_disease_guidelines`, `get_disease_guideline_profile` | Qdrant graph | chunk `overview/symptoms/differential/advice/risk` |
 | `classify_skin_image` | CNN | phân loại ảnh |
 | `ask_user`, `make_plan`, `save_memory`, `search_memories` | – | điều phối, bộ nhớ |
 
@@ -74,7 +74,7 @@ Tất cả đọc Neo4j bằng **Cypher cố định** (như `lookup_dermo_term`
   **IDF** (phenotype hiếm nặng điểm hơn — "erythema" xuất hiện ở quá nhiều bệnh); trừ điểm bệnh có
   `PHENOTYPE_ABSENT` với phenotype bệnh nhân có.
 - Kiểm chứng: top-N bệnh map sang `disease_id` (qua `entity_mapping.json` / `find_disease_id_by_dermo_id`),
-  lấy chunk `symptoms` + `differential` để xác nhận. Bệnh không có trong KB → gắn cờ
+  lấy chunk `symptoms` + `differential` để xác nhận. Bệnh không có trong graph → gắn cờ
   "chưa kiểm chứng guideline".
 - Output: `[{disease, score, matched, missing_common, guideline_ok}]`.
 - Chồng lấn với `expand_entity_context`: cần đọc `expand_context.py` để quyết định thay thế hay bổ sung.
@@ -93,14 +93,14 @@ Tạm thời bỏ qua (xem ghi chú phạm vi ở trên).
 ### E. `suggest_workup(disease_id)` + `search_knowledge`
 
 - `search_knowledge` **đã có** (`search_disease_guidelines`, `get_disease_guideline_profile`) — không tạo mới.
-- KB hiện chỉ có 5 `chunk_type`, chưa có xét nghiệm/tiêu chuẩn chẩn đoán. Kiểm tra
+- graph hiện chỉ có 5 `chunk_type`, chưa có xét nghiệm/tiêu chuẩn chẩn đoán. Kiểm tra
   `pdf_guideline_2015.json` có trường tương ứng không:
   - Có → thêm `chunk_type` `workup` (và `diagnostic_criteria`) vào `load_knowledge_base.py`, nạp lại `--reset`.
   - Không → wrapper mỏng trên `search_disease_guidelines`.
 
 ### F. `search_trusted_web(query, top_k=5)` — tra cứu web từ nguồn uy tín
 
-Bổ sung cho KB guideline (chỉ 65 bệnh BYT + WHO/MedlinePlus) khi bệnh/câu hỏi nằm ngoài KB hoặc cần
+Bổ sung cho graph guideline (chỉ 65 bệnh BYT + WHO/MedlinePlus) khi bệnh/câu hỏi nằm ngoài graph hoặc cần
 thông tin cập nhật.
 
 - **Allowlist domain (cố định trong code, không do LLM chọn):** `aad.org`, `dermnetnz.org`,
@@ -126,8 +126,8 @@ thông tin cập nhật.
   ngữ y khoa, **không gửi dữ liệu định danh** của người dùng (tên, SĐT, ảnh) ra dịch vụ ngoài.
 - **Giới hạn:** cache theo query (Redis, TTL 24h), timeout ngắn, tối đa 2 lần gọi/lượt, lỗi mạng trả
   `ToolMessage` báo lỗi (đã có xử lý trong `emit_tool_result`).
-- **Khi nào gọi:** guideline KB không có bệnh (`search_disease_guidelines` điểm thấp <0.5 hoặc
-  `kb_disease_id` null) hoặc câu hỏi cần thông tin mới; KHÔNG gọi khi KB đã đủ.
+- **Khi nào gọi:** guideline graph không có bệnh (`search_disease_guidelines` điểm thấp <0.5 hoặc
+  `graph_disease_id` null) hoặc câu hỏi cần thông tin mới; KHÔNG gọi khi graph đã đủ.
 
 ## Thứ tự triển khai
 
