@@ -10,7 +10,6 @@ from qdrant_client.models import (
     FieldCondition,
     Filter,
     FilterSelector,
-    MatchAny,
     MatchValue,
     Modifier,
     PayloadSchemaType,
@@ -34,10 +33,9 @@ def eq_filter(key: str, value: Any) -> Filter:
     return Filter(must=[FieldCondition(key=key, match=MatchValue(value=value))])
 
 
-def build_filter(eq: dict[str, Any], any_of: dict[str, list[Any]]) -> Filter | None:
-    """AND của các điều kiện `key == value` và `key ∈ values`; `None` khi không có điều kiện nào."""
+def build_filter(eq: dict[str, Any]) -> Filter | None:
+    """AND của các điều kiện `key == value`; `None` khi không có điều kiện nào."""
     must: list[Condition] = [FieldCondition(key=k, match=MatchValue(value=v)) for k, v in eq.items()]
-    must += [FieldCondition(key=k, match=MatchAny(any=vs)) for k, vs in any_of.items()]
     return Filter(must=must) if must else None
 
 
@@ -79,6 +77,13 @@ class QdrantVectorClient:
         records = await self.client.retrieve(name, ids=point_ids, with_payload=True, with_vectors=False)
         by_id = {str(r.id): r.payload for r in records if r.payload}
         return [by_id[i] for i in point_ids if i in by_id]
+
+    async def scroll_payloads(self, name: str, *, limit: int, query_filter: Filter | None = None) -> list[dict[str, Any]]:
+        """Payload các point khớp filter, không xếp hạng (không cần vector query); tối đa `limit`, collection chưa có -> rỗng."""
+        if not await self.client.collection_exists(name):
+            return []
+        points, _ = await self.client.scroll(name, scroll_filter=query_filter, limit=limit, with_payload=True, with_vectors=False)
+        return [p.payload for p in points if p.payload]
 
     async def has_sparse_vector(self, name: str, vector_name: str) -> bool:
         params = await self._params(name)

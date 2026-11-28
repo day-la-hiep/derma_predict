@@ -1,0 +1,374 @@
+{
+  "10150_4958_5096_6082_500_514": {
+    "group9": "malignant epidermal",
+    "group3": "malignant"
+  },
+  "10214_10215_10216_10210_10211_12531_10212_10213_19600": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "10631": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "10988": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "11438": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "11500": {
+    "group9": "benign dermal",
+    "group3": "benign"
+  },
+  "11959": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "12328": {
+    "group9": "benign dermal",
+    "group3": "benign"
+  },
+  "14873": {
+    "group9": "benign epidermal",
+    "group3": "benign"
+  },
+  "15531_17025_18310_17036_17029": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "15534_24617_4385": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "15554": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "15555": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "15556": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "15573": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "15665": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "18056_6572_16767_43923_16769_16770": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "18229": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "18824": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "18855_21036": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "18856": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "19141": {
+    "group9": "benign epidermal",
+    "group3": "benign"
+  },
+  "19147": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "19212": {
+    "group9": "benign epidermal",
+    "group3": "benign"
+  },
+  "19318": {
+    "group9": "benign epidermal",
+    "group3": "benign"
+  },
+  "19338": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "19340": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "19498": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "19526": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "2013": {
+    "group9": "benign dermal",
+    "group3": "benign"
+  },
+  "20804": {
+    "group9": "malignant epidermal",
+    "group3": "malignant"
+  },
+  "21653": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "21654": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "21907": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "2191": {
+    "group9": "benign dermal",
+    "group3": "benign"
+  },
+  "22096": {
+    "group9": "benign dermal",
+    "group3": "benign"
+  },
+  "22205": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "2260": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "22772_23067": {
+    "group9": "malignant dermal",
+    "group3": "malignant"
+  },
+  "23235": {
+    "group9": "benign melanocyte",
+    "group3": "benign"
+  },
+  "23619": {
+    "group9": "malignant melanoma",
+    "group3": "malignant"
+  },
+  "24249": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "24304": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "2523": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "26045": {
+    "group9": "benign epidermal",
+    "group3": "benign"
+  },
+  "2949": {
+    "group9": "malignant epidermal",
+    "group3": "malignant"
+  },
+  "3472": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "37939": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "43777": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "44037": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "4525": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "4670_5282_19561": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "4980": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "5073_44794": {
+    "group9": "benign melanocyte",
+    "group3": "benign"
+  },
+  "5083": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "5105_5012": {
+    "group9": "malignant melanoma",
+    "group3": "malignant"
+  },
+  "5173": {
+    "group9": "malignant epidermal",
+    "group3": "malignant"
+  },
+  "5348": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "5492": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "5898": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "5980": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6525": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6540": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6541": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "6545_44719": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6552": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6554": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6558": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6583": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6585": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6586": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6597": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6601": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6604": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6608_6609": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "6717": {
+    "group9": "benign dermal",
+    "group3": "benign"
+  },
+  "6778": {
+    "group9": "benign melanocyte",
+    "group3": "benign"
+  },
+  "7035": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "7039_7245_18975_21061_8075": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "7145_21908": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "7191": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "7417": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "7564": {
+    "group9": "benign dermal",
+    "group3": "benign"
+  },
+  "7842_20066_20521_20522": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "8054_16367_1907": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "8093": {
+    "group9": "benign epidermal",
+    "group3": "benign"
+  },
+  "8218": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "8251": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "8420": {
+    "group9": "benign epidermal",
+    "group3": "benign"
+  },
+  "8612_13199_19341_1734": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "8661": {
+    "group9": "inflammatory",
+    "group3": "non-neoplastic"
+  },
+  "8713": {
+    "group9": "genodermatoses",
+    "group3": "non-neoplastic"
+  },
+  "9691_15821_45071": {
+    "group9": "malignant cutaneous lymphoma",
+    "group3": "malignant"
+  }
+}

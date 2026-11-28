@@ -2,6 +2,7 @@
 
 import logging
 from pathlib import Path
+from typing import Literal
 
 from derma_shared.settings import SharedSettings
 
@@ -18,13 +19,15 @@ class Settings(SharedSettings):
     CLINICAL_URL: str = "http://localhost:3053"
     KNOWLEDGE_URL: str = "http://localhost:3054"
 
-    # DB riêng của ai: chỉ chứa schema `langgraph` (memory dài hạn + checkpoint hội thoại)
+    # DB riêng của ai: chỉ chứa schema `langgraph` (checkpoint hội thoại)
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/ai"
 
     # Ảnh đính kèm tin nhắn nằm ở bucket này; agent chỉ đọc (phân loại ảnh, tạo URL ca bệnh)
     MINIO_BUCKET: str = "derma-attachments"
 
-    RERANKER_MODEL: str = "qwen/qwen3-reranker-8b"
+    # rẻ hơn qwen3-reranker-8b ~10 lần (2026-11-22: $0.02 so với $0.20 / 1 triệu token); đổi model thì đo lại ngưỡng trong tools/v3/guideline_search.py
+    # rỗng = tắt rerank, giữ thứ tự RRF
+    RERANKER_MODEL: str = "mongodb/rerank-2.5-lite"
     AGENT_MODEL: str = "openrouter:google/gemma-4-26b-a4b-it"
     AGENT_TEMPERATURE: float = 0.3
     AGENT_MODEL_CHOICES: dict[str, str] = {
@@ -34,15 +37,16 @@ class Settings(SharedSettings):
     }
     AGENT_DEFAULT_MODEL_ID: str = "gemma4-26b"
     AGENT_TRIAGE_ENABLED: bool = True
+    # Phiên bản graph tiền chẩn đoán; v2 giữ lại để đối chiếu (`app/graph/registry.py`).
+    AGENT_PRE_DIAGNOSIS_VERSION: Literal["v3"] = "v3"
+    # Rỗng = không ghi; có giá trị thì ghi kết quả từng node ra `<dir>/<conversation_id>.jsonl` (chứa dữ liệu y tế, để trong /tmp của repo).
+    AGENT_STEP_LOG_DIR: str = ""
     AGENT_TRIAGE_MODEL: str = ""
     AGENT_FINALIZE_REPORT_SEARCH_ENABLED: bool = True
-    AGENT_MEMORY_BATCH_INTERVAL_MIN: int = 60
-    AGENT_MEMORY_BATCH_MAX_PENDING: int = 20
-    AGENT_MEMORY_CONSOLIDATE_AT: int = 15
-    AGENT_MEMORY_CONSOLIDATE_DAYS: int = 7
-    AGENT_THINKING_LEVEL: str = "medium"
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
+    # nhà cung cấp OpenRouter cố định cho AGENT_MODEL (model khác không ghim), thứ tự ưu tiên, phẩy ngăn cách (vd "Google,CoreWeave"); rỗng = OpenRouter tự chọn
+    OPENROUTER_PROVIDERS: str = ""
     OPENAI_API_KEY: str = ""
     DEEPSEEK_API_KEY: str = ""
     LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"

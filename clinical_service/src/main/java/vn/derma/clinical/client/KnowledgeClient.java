@@ -22,7 +22,8 @@ public class KnowledgeClient {
     public record HistoryHints(List<String> conditions, List<String> advice) {
     }
 
-    public record IntentResult(List<Map<String, String>> facts, List<String> notes) {
+    /** Bệnh trong graph có biểu hiện cùng tên với triệu chứng của ca; `matched` là tên giá trị graph đã khớp. */
+    public record DiseaseHint(String diseaseId, String name, List<String> matched) {
     }
 
 
@@ -48,12 +49,12 @@ public class KnowledgeClient {
         return body == null ? new HistoryHints(List.of(), List.of()) : body.data();
     }
 
-    public IntentResult runIntent(String intent, List<String> entities, int limit) {
-        ApiResponse<IntentResult> body = http.post().uri("/internal/kg/intent")
-                .body(Map.of("intent", intent, "entities", entities, "limit", limit, "translate", false)).retrieve()
-                .body(new ParameterizedTypeReference<ApiResponse<IntentResult>>() {
+    public List<DiseaseHint> findDiseasesByNames(List<String> names, int limit) {
+        ApiResponse<List<DiseaseHint>> body = http.post().uri("/internal/graph/diseases-by-names")
+                .body(Map.of("names", names, "limit", limit)).retrieve()
+                .body(new ParameterizedTypeReference<ApiResponse<List<DiseaseHint>>>() {
                 });
-        return body == null ? new IntentResult(List.of(), List.of()) : body.data();
+        return body == null ? List.of() : body.data();
     }
 
     /** Đồ thị hành trình bệnh nhân, chuyển nguyên cho FE. */

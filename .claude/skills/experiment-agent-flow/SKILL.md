@@ -13,7 +13,7 @@ tool sequences across variants. For the full stack over HTTP/SSE use `/run-core`
 
 ## Prerequisites
 
-- Neo4j, Qdrant (with the KB loaded — see `/run-core` gotchas) and `.env` with the LLM key:
+- Neo4j, Qdrant (with the graph loaded — see `/run-core` gotchas) and `.env` with the LLM key:
   `docker compose -f ../docker-compose.yml up -d` (Postgres/RabbitMQ/Redis/MinIO are NOT needed).
 - `uv sync`. Run every command from `archive/core/` with `uv run python` (first import loads the local
   embedding model, ~10 s).
@@ -88,5 +88,5 @@ uv run python $E/experiment.py --cases $E/examples/cases.json --variants $E/exam
 - `KeyError: 'deepseek-v4-x'` from `resolve_model` → not in `AGENT_MODEL_CHOICES`; use a listed id
   or a full `provider:model`.
 - `tool không tồn tại: [...]` → a name in `--tools` doesn't match `ALL_TOOLS`; the message lists valid names.
-- Tool results starting `Lỗi khi gọi công cụ ... 401` on KB tools → `QDRANT_API_KEY` missing in `.env`
+- Tool results starting `Lỗi khi gọi công cụ ... 401` on graph tools → `QDRANT_API_KEY` missing in `.env`
   (see `/run-core`).

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, PanelRightOpen, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
@@ -10,15 +11,16 @@ import { Topbar } from "@/components/layout/sidebar-shell";
 import { EmptyState, StateBadge } from "@/features/document-pipeline/components/bits";
 import { errorMessage, documentApi } from "@/features/document-pipeline/api";
 import { ChunkBrowser } from "@/features/document-pipeline/components/ChunkBrowser";
+import { DocumentGraphPanel } from "@/features/document-pipeline/components/DocumentGraphPanel";
 import { FigureBrowser } from "@/features/document-pipeline/components/FigureBrowser";
 import { PagePreview } from "@/features/document-pipeline/components/PagePreview";
 import { hasRunOptions, RunDialog } from "@/features/document-pipeline/components/RunDialog";
 import { SettingsDialog } from "@/features/document-pipeline/components/SettingsDialog";
 import { StagePanel } from "@/features/document-pipeline/components/StagePanel";
 import { TocEditor } from "@/features/document-pipeline/components/TocEditor";
-import { TripleBrowser } from "@/features/document-pipeline/components/TripleBrowser";
 import { STEP_INFO, STEP_ORDER } from "@/features/document-pipeline/constants";
 import { useDocument, useData, useStageActions } from "@/features/document-pipeline/hooks";
+import { locateQuote, type QuoteSource } from "@/features/document-pipeline/quote-location";
 import type { Document, Stage, StepId, TocEntry } from "@/features/document-pipeline/types";
 
 const HAS_RESULT = ["pending_review", "approved", "stale"];
@@ -31,8 +33,6 @@ function stepLine(stage: Stage): string {
   if (stage.stage_id === "ingest") return `${s.pages ?? "?"} trang`;
   if (stage.stage_id === "toc") return `${s.entries ?? "?"} mục`;
   if (stage.stage_id === "chunks") return `${s.chunks ?? "?"} đoạn`;
-  if (stage.stage_id === "graph") return `${s.ok ?? "?"}/${s.triples ?? "?"} quan hệ đã khớp`;
-  if (stage.stage_id === "graph_index") return `${s.edges ?? "?"} cạnh đã lưu`;
   return `${s.points ?? "?"} đoạn đã lưu`;
 }
 
@@ -73,23 +73,19 @@ function StepButton({ id, doc, step, onPick }: { id: StepId; doc: Document; step
   );
 }
 
-// ô lưới (cột, hàng) của từng bước: ingest/toc song song -> chunks -> index/graph song song -> graph_index
+// ô lưới (cột, hàng) của từng bước: ingest/toc song song -> chunks -> index
 const FLOW_CELLS: Record<StepId, string> = {
   ingest: "col-start-1 row-start-1",
   toc: "col-start-1 row-start-2",
   chunks: "col-start-2 row-span-2 row-start-1 self-center",
-  index: "col-start-3 row-start-1",
-  graph: "col-start-3 row-start-2",
-  graph_index: "col-start-4 row-start-2",
+  index: "col-start-3 row-span-2 row-start-1 self-center",
 };
 
-// cạnh phụ thuộc, toạ độ % theo tâm ô (4 cột, 2 hàng); khớp `deps` ở `app/models/document_stage.py`
+// cạnh phụ thuộc, toạ độ % theo tâm ô (3 cột, 2 hàng); khớp `deps` ở `app/models/document_stage.py`
 const FLOW_EDGES = [
-  "M12.5 25 C25 25 25 50 37.5 50",
-  "M12.5 75 C25 75 25 50 37.5 50",
-  "M37.5 50 C50 50 50 25 62.5 25",
-  "M37.5 50 C50 50 50 75 62.5 75",
-  "M62.5 75 L87.5 75",
+  "M16.7 25 C33.3 25 33.3 50 50 50",
+  "M16.7 75 C33.3 75 33.3 50 50 50",
+  "M50 50 L83.3 50",
 ];
 
 function Stepper({ doc, step, onPick }: { doc: Document; step: StepId; onPick: (s: StepId) => void }) {
@@ -101,7 +97,7 @@ function Stepper({ doc, step, onPick }: { doc: Document; step: StepId; onPick: (
             <path key={d} d={d} fill="none" stroke="currentColor" strokeWidth={2} vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
-        <ol className="relative grid grid-cols-4 grid-rows-2">
+        <ol className="relative grid grid-cols-3 grid-rows-2">
           {STEP_ORDER.map((id) => (
             <li key={id} className={cn("px-4 py-1.5", FLOW_CELLS[id])}>
               <StepButton id={id} doc={doc} step={step} onPick={onPick} />
@@ -125,12 +121,27 @@ function defaultStep(doc: Document): StepId {
   return STEP_ORDER.find((id) => doc.stages.find((s) => s.stage_id === id)?.state !== "approved") ?? "chunks";
 }
 
-export default function TocDocumentPage({ params }: { params: Promise<{ documentId: string }> }) {
+export default function TocDocumentPage({ params, searchParams }: {
+  params: Promise<{ documentId: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
   const { documentId } = use(params);
+  const graphView = use(searchParams).view === "graph";
   const documentQuery = useDocument(documentId);
   const { run, cancel, approve } = useStageActions(documentId);
   const [picked, setPicked] = useState<StepId | null>(null);
   const [previewPage, setPreviewPage] = useState<number | null>(null);
+  const [previewView, setPreviewView] = useState<"image" | "text">("image");
+  const [quoteSource, setQuoteSource] = useState<QuoteSource | null>(null);
+  const activeQuote = graphView ? quoteSource : null;
+  const queryClient = useQueryClient();
+  const quoteLocation = useQuery({
+    queryKey: ["toc", documentId, "quote-location", activeQuote],
+    enabled: !!activeQuote,
+    queryFn: ({ signal }) => activeQuote ? locateQuote(queryClient, documentId, activeQuote, signal) : [],
+    staleTime: 60_000,
+    retry: false,
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [runOpen, setRunOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -179,9 +190,10 @@ export default function TocDocumentPage({ params }: { params: Promise<{ document
   const nextStep = STEP_ORDER[STEP_ORDER.indexOf(step) + 1];
 
   const selected = toc.data?.entries.find((e) => e.id === selectedId) ?? null;
-  const page = previewPage ?? selected?.page ?? (step === "toc" ? toc.data?.toc_pages[0] : undefined) ?? 1;
+  const page = previewPage ?? quoteLocation.data?.[0]?.page ?? activeQuote?.page ?? selected?.page
+    ?? (step === "toc" ? toc.data?.toc_pages[0] : undefined) ?? 1;
   const caption =
-    step === "toc" && selected ? (
+    !graphView && step === "toc" && selected ? (
       <>
         <span className="font-medium text-foreground">{selected.title}</span> · trang in {selected.page_printed ?? "—"}
         {selected.page != null && selected.page === page && (
@@ -190,7 +202,7 @@ export default function TocDocumentPage({ params }: { params: Promise<{ document
           </>
         )}
       </>
-    ) : step === "toc" && toc.data?.toc_pages.includes(page) ? (
+    ) : !graphView && step === "toc" && toc.data?.toc_pages.includes(page) ? (
       "Trang mục lục"
     ) : undefined;
 
@@ -203,6 +215,15 @@ export default function TocDocumentPage({ params }: { params: Promise<{ document
     setPreviewPage(e.page ?? null);
   };
   const startRun = () => (hasRunOptions(step) ? setRunOpen(true) : run.mutate({ stage: step }));
+  const onLocateQuote = (source: QuoteSource) => {
+    setQuoteSource(source);
+    setPreviewPage(null);
+    setPreviewView("text");
+    setPreviewCollapsed(false);
+  };
+  const quoteFeedback = activeQuote && (quoteLocation.isPending ? "Đang tìm đoạn trích…"
+    : quoteLocation.isError ? `Không tìm được đoạn trích. ${errorMessage(quoteLocation.error)}`
+    : quoteLocation.data?.length === 0 ? "Không tìm thấy đoạn trích trong văn bản trang nguồn." : undefined);
 
   return (
     <div className="space-y-5">
@@ -229,10 +250,25 @@ export default function TocDocumentPage({ params }: { params: Promise<{ document
         </Button>
       </Topbar>
 
-      <Stepper doc={data} step={step} onPick={pick} />
+      <nav className="flex gap-2" aria-label="Xử lý tài liệu">
+        <Button size="sm" asChild variant={graphView ? "ghost" : "secondary"}>
+          <Link href={`/admin/documents/${encodeURIComponent(documentId)}`} aria-current={!graphView ? "page" : undefined}>Tài liệu</Link>
+        </Button>
+        <Button size="sm" asChild variant={graphView ? "secondary" : "ghost"}>
+          <Link href={`/admin/documents/${encodeURIComponent(documentId)}?view=graph`} aria-current={graphView ? "page" : undefined}>Graph</Link>
+        </Button>
+      </nav>
+      {!graphView && <Stepper doc={data} step={step} onPick={pick} />}
 
       <div className={cn("grid items-start gap-5", previewCollapsed ? "xl:grid-cols-[minmax(0,1fr)_3rem]" : "xl:grid-cols-[minmax(0,1fr)_26rem]")}>
         <div className="min-w-0 space-y-4">
+          {graphView ? <DocumentGraphPanel
+            documentId={documentId}
+            chunksReady={data.stages.some((entry) => entry.stage_id === "chunks" && entry.state === "approved")}
+            previewPage={page}
+            onPreview={(p) => { setQuoteSource(null); setPreviewPage(p); setPreviewCollapsed(false); }}
+            onLocateQuote={onLocateQuote}
+          /> : <>
           <StagePanel
             stage={stage}
             busy={busy}
@@ -261,15 +297,6 @@ export default function TocDocumentPage({ params }: { params: Promise<{ document
               hint="Làm sau khi đã xác nhận Chia đoạn."
             />
           )}
-          {step === "graph" &&
-            (hasResult ? (
-              <TripleBrowser documentId={documentId} onPreview={(p) => setPreviewPage(p)} />
-            ) : (
-              stage.state !== "running" && <EmptyState title="Chưa trích quan hệ" hint="Làm sau khi đã xác nhận Chia đoạn." />
-            ))}
-          {step === "graph_index" && !hasResult && stage.state !== "running" && (
-            <EmptyState title="Chưa lưu vào đồ thị" hint="Làm sau khi đã xác nhận Trích quan hệ." />
-          )}
           {step === "chunks" &&
             (hasResult ? (
               <ChunkBrowser documentId={documentId} toc={toc.data} previewPage={page} onPreview={(p) => setPreviewPage(p)} />
@@ -278,6 +305,7 @@ export default function TocDocumentPage({ params }: { params: Promise<{ document
                 <EmptyState title="Chưa có đoạn nội dung" hint="Làm sau khi đã xác nhận Đọc nội dung và Mục lục." />
               )
             ))}
+          </>}
         </div>
 
         {data.source_file &&
@@ -299,7 +327,12 @@ export default function TocDocumentPage({ params }: { params: Promise<{ document
                 page={page}
                 total={data.pdf_pages}
                 caption={caption}
-                highlightLine={selected && selected.page === page && selected.anchored ? selected.anchor_line : null}
+                highlightLine={!graphView && selected && selected.page === page && selected.anchored ? selected.anchor_line : null}
+                quoteSource={activeQuote}
+                quoteRange={quoteLocation.data?.find((range) => range.page === page)}
+                quoteFeedback={quoteFeedback || undefined}
+                view={previewView}
+                onView={setPreviewView}
                 onPage={setPreviewPage}
                 onCollapse={() => setPreviewCollapsed(true)}
               />

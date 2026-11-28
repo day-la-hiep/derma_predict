@@ -3,6 +3,10 @@ import { api } from "@/services/client";
 import type {
   Document,
   DocumentSummary,
+  DocumentGraph,
+  GraphAction,
+  GraphJob,
+  GraphTermChoice,
   FigureList,
   ChunkList,
   Settings,
@@ -10,8 +14,6 @@ import type {
   StepId,
   TocDoc,
   TocUpdate,
-  TripleList,
-  TripleUpdate,
 } from "./types";
 
 /** Thông báo lỗi hiển thị cho người dùng: ưu tiên `detail` của FastAPI. */
@@ -38,11 +40,10 @@ const base = (documentId: string) => `${root}/documents/${encodeURIComponent(doc
 export const documentApi = {
   listDocuments: () => unwrap<DocumentSummary[]>(api.get(`${root}/documents`)),
 
-  createDocument: (form: { file: File; title: string; engine?: string }) => {
+  createDocument: (form: { file: File; title: string }) => {
     const fd = new FormData();
     fd.append("file", form.file);
     fd.append("title", form.title);
-    if (form.engine) fd.append("engine", form.engine);
     // PDF vài trăm MB: bỏ timeout mặc định; để axios tự đặt boundary multipart
     return unwrap<Document>(api.post(`${root}/documents`, fd, { timeout: 0, headers: { "Content-Type": undefined } }));
   },
@@ -50,6 +51,12 @@ export const documentApi = {
   deleteDocument: async (documentId: string) => {
     await api.delete(base(documentId));
   },
+
+  getGraph: (documentId: string) => unwrap<DocumentGraph>(api.get(`${base(documentId)}/graph`)),
+  runGraph: (documentId: string, action: Exclude<GraphAction, "apply">) =>
+    unwrap<GraphJob>(api.post(`${base(documentId)}/graph/${action}`)),
+  applyGraphTerms: (documentId: string, suggestionId: string, choices: GraphTermChoice[]) =>
+    unwrap<GraphJob>(api.post(`${base(documentId)}/graph/apply`, { suggestion_id: suggestionId, choices })),
 
   getSettings: (documentId: string) => unwrap<Settings>(api.get(`${base(documentId)}/settings`)),
   saveSettings: (documentId: string, body: Settings) => unwrap<Settings>(api.put(`${base(documentId)}/settings`, body)),
@@ -85,13 +92,6 @@ export const documentApi = {
     const blob = (await api.get(`${base(documentId)}/figures/${encodeURIComponent(figureId)}/image`, { responseType: "blob", timeout: 0 })).data as Blob;
     return URL.createObjectURL(blob);
   },
-  triples: (documentId: string, p: { q?: string; status?: string; relation?: string; page: number; pageSize: number }) =>
-    unwrap<TripleList>(
-      api.get(`${base(documentId)}/triples`, {
-        params: { q: p.q || undefined, status: p.status || undefined, relation: p.relation || undefined, page: p.page, page_size: p.pageSize },
-      })
-    ),
-  updateTriples: (documentId: string, body: TripleUpdate) => unwrap<Document>(api.patch(`${base(documentId)}/triples`, body)),
   exportChunks: async (documentId: string) =>
     (await api.get(`${base(documentId)}/chunks/export`, { responseType: "blob", timeout: 0 })).data as Blob,
 };

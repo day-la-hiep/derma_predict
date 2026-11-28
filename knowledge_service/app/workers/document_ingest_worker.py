@@ -8,6 +8,7 @@ from aio_pika.abc import AbstractIncomingMessage
 
 from app.api.deps import (
     close_clients,
+    get_document_graph_service,
     get_document_ingest_pipeline_service,
     get_document_service,
     get_rabbitmq_client,
@@ -32,13 +33,24 @@ async def _on_message(message: AbstractIncomingMessage) -> None:
     async with message.process():
         try:
             payload = json.loads(message.body.decode("utf-8"))
-            document_id, stage_id = payload["document_id"], payload["stage_id"]
+            document_id = payload["document_id"]
+            graph_job_id = payload.get("graph_job_id")
+            stage_id = payload.get("stage_id")
             options = payload.get("options") or {}
         except Exception as exc:  # noqa: BLE001
             logger.warning("message không hợp lệ: %s", exc)
             return
 
         async with _one_at_a_time:
+            if graph_job_id:
+                try:
+                    await asyncio.to_thread(get_document_graph_service().execute, document_id, graph_job_id, options)
+                except Exception:
+                    logger.exception("Job graph %s không ghi được kết quả", graph_job_id)
+                return
+            if not stage_id:
+                logger.warning("Job tài liệu thiếu stage_id")
+                return
             cancel = threading.Event()
             _cancels[(document_id, stage_id)] = cancel
             try:
@@ -48,8 +60,9 @@ async def _on_message(message: AbstractIncomingMessage) -> None:
                     cancel.set()
                 logger.info("chạy bước %s của %s", stage_id, document_id)
                 svc = get_document_ingest_pipeline_service()
-                # execute đã ghi failed/cancelled + nhật ký vào DB trước khi ném lỗi
-                await asyncio.to_thread(svc.execute, document_id, stage_id, options, cancel=cancel)
+                # execute đã ghi failed/cancelled + nhật ký vào DB trước khi ném lỗi; chạy thẳng trên event loop vì
+                # phần chờ (Mistral OCR, embedding) là async, phần CPU/thư viện đồng bộ đã tự đẩy ra thread
+                await svc.execute(document_id, stage_id, options, cancel=cancel)
                 logger.info("xong bước %s của %s", stage_id, document_id)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("bước %s của %s kết thúc không thành công: %s", stage_id, document_id, exc)
@@ -77,6 +90,7 @@ async def main() -> None:
     queue = await rabbit.declare_queue(DOCUMENT_INGEST_QUEUE)
     await queue.purge()
     failed = await asyncio.to_thread(get_document_service().fail_orphaned_runs)
+    await asyncio.to_thread(get_document_graph_service().fail_orphaned_jobs)
     if failed:
         logger.warning("đánh dấu failed %d bước bị bỏ dở từ lần chạy trước", failed)
     cancel_task = asyncio.create_task(_listen_cancel())

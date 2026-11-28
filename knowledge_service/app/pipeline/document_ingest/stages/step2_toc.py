@@ -5,12 +5,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from app.infra.docling_client import DoclingClient
 from app.infra.llm_client import LLMClient, LLMError
-from app.models.document_profile import ExtractionConfig
 
 from .. import mapping
-from ..textutil import BODY_LABELS, parse_page_ranges, pdftotext_pages
+from ..textutil import parse_page_ranges
 from ..types import PageRow, TocAuto, TocDoc, TocEntry, TocMeta
 from . import StageError
 
@@ -58,48 +56,21 @@ def count_pages(rows: list[PageRow], pdf: Callable[[], Path]) -> int:
         raise StageError(f"Không đọc được PDF: {e}") from e
 
 
-def read_pdftotext_pages(pdf: Path, first: int, last: int) -> dict[int, str]:
-    try:
-        out = pdftotext_pages(pdf, True, first, last)
-    except RuntimeError as e:
-        logger.warning("pdftotext thất bại với %s: %s", pdf, e)
-        raise StageError(str(e)) from e
-    return {first + i: t for i, t in enumerate(out[: last - first + 1])}
-
-
 def build_digests(rows: list[PageRow], total: int, pdf: Callable[[], Path]) -> list[dict[str, Any]]:
     wanted = sorted(set(range(1, min(total, DIGEST_HEAD_PAGES) + 1)) | set(range(max(1, total - DIGEST_TAIL_PAGES + 1), total + 1)))
     texts = {r.page: r.text for r in rows}
     if not texts:
-        texts = read_pdftotext_pages(pdf(), 1, total)  # chưa ingest: lớp text ẩn của PDF (có thể kém) đủ để nhận ra trang mục lục
+        raise StageError("Chưa có chữ của sách — hãy làm bước Đọc nội dung trước.")
     return [{"page": n, "chars": len(texts.get(n, "")), "head": " ".join(texts.get(n, "").split())[:220]} for n in wanted]
 
 
-def get_page_texts(pages: list[int], rows: list[PageRow], ext: ExtractionConfig, pdf: Callable[[], Path],
-               docling: DoclingClient | None, on_progress: OnProgress) -> dict[int, str]:
-    """Chữ các trang mục lục: lấy từ `pages.jsonl` nếu có, không thì đọc thẳng từ PDF."""
+def get_page_texts(pages: list[int], rows: list[PageRow]) -> dict[int, str]:
+    """Chữ các trang mục lục, lấy từ `pages.jsonl`."""
     have = {r.page: r.text for r in rows}
-    if all(p in have for p in pages):
-        return {p: have[p] for p in pages}
-    if ext.engine == "docling":
-        if docling is None:
-            raise StageError("Chưa cấu hình công cụ nhận dạng chữ (Docling).")
-        out: dict[int, str] = {}
-        runs: list[list[int]] = []
-        for p in sorted(pages):
-            if runs and p == runs[-1][-1] + 1:
-                runs[-1].append(p)
-            else:
-                runs.append([p])
-        for run in runs:
-            on_progress(0, 1, f"Docling OCR trang mục lục {run[0]}-{run[-1]}")
-            blocks = docling.convert_pages(pdf(), run[0], run[-1], ocr=True, force_ocr=ext.docling_force_ocr, tables=True)
-            for b in blocks:
-                if b["label"] in BODY_LABELS:
-                    out[b["page"]] = (out.get(b["page"], "") + "\n" + " ".join(b["text"].split())).strip("\n")
-        return {p: out.get(p, "") for p in pages}
-    got = read_pdftotext_pages(pdf(), min(pages), max(pages))
-    return {p: got.get(p, "") for p in pages}
+    missing = [p for p in pages if p not in have]
+    if missing:
+        raise StageError(f"Bước Đọc nội dung chưa đọc các trang {missing[0]}-{missing[-1]} — hãy chạy lại bước đó với khoảng trang có mục lục.")
+    return {p: have[p] for p in pages}
 
 
 # ---------------------------------------------------------------- LLM
@@ -222,8 +193,7 @@ def _locate_toc_pages(llm: LLMClient, rows: list[PageRow], total: int, pages_opt
     return pages, "llm", reason
 
 
-def read_toc(pdf: Callable[[], Path], rows: list[PageRow], ext: ExtractionConfig, llm: LLMClient,
-             docling: DoclingClient | None, pages_opt: object = None, on_progress: OnProgress = lambda *_: None,
+def read_toc(pdf: Callable[[], Path], rows: list[PageRow], llm: LLMClient, pages_opt: object = None, on_progress: OnProgress = lambda *_: None,
              on_log: OnLog = lambda _msg: None) -> TocAuto:
     """Trang mục lục + chữ trang -> kết quả máy `toc.auto.json` (chưa áp override/độ lệch)."""
     total = count_pages(rows, pdf)
@@ -233,9 +203,9 @@ def read_toc(pdf: Callable[[], Path], rows: list[PageRow], ext: ExtractionConfig
     on_log(f"trang mục lục ({source}): {pages[0]}-{pages[-1]} ({len(pages)} trang) — {reason}")
     # Bước 2: lấy chữ các trang mục lục
     on_progress(1, 3, "đọc chữ các trang mục lục")
-    texts = get_page_texts(pages, rows, ext, pdf, docling, on_progress)
+    texts = get_page_texts(pages, rows)
     if not any(t.strip() for t in texts.values()):
-        raise StageError("Các trang mục lục không có chữ — hãy kiểm tra lại số trang, hoặc chọn cách đọc “nhận dạng chữ từ ảnh” trong Cài đặt.")
+        raise StageError("Các trang mục lục không có chữ — hãy kiểm tra lại số trang mục lục.")
     # Bước 3: LLM chuyển chữ thành cây mục
     entries, warnings = parse_entries(llm, texts, on_progress, on_log)
     if not entries:

@@ -1,8 +1,8 @@
 """DTO của API: envelope, request và response. Entity nghiệp vụ nằm ở `app/dto/base/`."""
 from datetime import date, datetime
-from typing import Any, Generic, Literal, TypeVar
+from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 from app.dto.base.shared import File
 
@@ -37,7 +37,6 @@ class DocumentSettings(BaseModel):
     """Phần cấu hình của tài liệu sửa được trên giao diện; các tuỳ chọn khác lấy mặc định trong `Profile`."""
 
     title: str = Field(min_length=1)
-    engine: Literal["pdftotext", "docling"]
 
 
 class TocItem(BaseModel):
@@ -62,48 +61,6 @@ class TocUpdate(BaseModel):
     deleted: list[str] = []  # mục máy đọc thì ẩn đi (lấy lại bằng cách chạy lại bước `toc`); mục thêm tay thì xoá hẳn
     added: list[TocNew] = []
     offset: int | None = None  # trang PDF = trang in + offset; đặt tay thì thắng độ lệch tự suy
-
-
-class TripleUpdate(BaseModel):
-    rejected: list[str] = []
-    restored: list[str] = []  # hoàn tác loại
-
-
-# -------------------- Request: danh mục loại thực thể / quan hệ của bước graph
-
-
-class EntityTypeCreate(BaseModel):
-    id: str
-    label: str
-    title: str = Field(min_length=1, max_length=100)
-    hint: str = Field(min_length=1, max_length=300)
-    case_sensitive: bool = False
-
-
-class EntityTypeUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=100)
-    hint: str | None = Field(default=None, min_length=1, max_length=300)
-    case_sensitive: bool | None = None
-
-
-class RelationCreate(BaseModel):
-    relation_type: str
-    topic: Literal["disease", "drug"]
-    object_type: str
-    topic_is_head: bool = True
-    title: str = Field(min_length=1, max_length=100)
-    display: str = Field(default="", max_length=100)  # rỗng = dùng `title`
-    hint: str = Field(min_length=1, max_length=300)
-    entity_hint: str = Field(default="", max_length=300)
-    enabled: bool = True
-
-
-class RelationUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=100)
-    display: str | None = Field(default=None, min_length=1, max_length=100)
-    hint: str | None = Field(default=None, min_length=1, max_length=300)
-    entity_hint: str | None = Field(default=None, max_length=300)
-    enabled: bool | None = None
 
 
 # -------------------- Request: ca bệnh clinical gửi sang
@@ -137,6 +94,12 @@ class CaseFact(BaseModel):
     fact_type: str = "symptom"
     label: str = ""
     detail: str = ""
+    site_text: str | None = None
+    onset_text: str | None = None
+    # id node giá trị graph; snapshot chốt trước 2026-11-24 ghi tên cũ `kg_node_id`
+    graph_id: str | None = Field(default=None, validation_alias=AliasChoices("graph_id", "kg_node_id"))
+    present: bool | None = None
+    provenances: list[dict[str, Any]] | None = None
 
 
 class CaseSnapshot(BaseModel):
@@ -164,7 +127,7 @@ class CaseInput(BaseModel):
 
     @property
     def visit_id(self) -> str:
-        """Id nút phiên trong đồ thị: lần khám, hoặc phiên tư vấn của dữ liệu cũ."""
+        """Tham chiếu nguồn của lần khám, hoặc phiên tư vấn của dữ liệu cũ."""
         return self.encounter_id or self.consultation_session_id or self.report_id
 
 
@@ -307,46 +270,12 @@ class ChunkListOutput(BaseModel):
     counts: dict[str, Any] = {}
 
 
-class GraphNodeRefOutput(BaseModel):
-    """Field khớp `GraphNodeRef`."""
-
-    kg: str
-    type: str
-    text: str
-    en: str = ""
-    node_id: str | None = None
-    name: str = ""
-    link_method: str = ""
-
-
-class TripleOutput(BaseModel):
-    """Một quan hệ trích từ sách — nguồn: `pipeline/document_ingest/stages/step5_graph.py` (`triples.jsonl`)."""
-
-    triple_id: str
-    slot: str
-    relation: str
-    subject: GraphNodeRefOutput
-    object: GraphNodeRefOutput
-    evidence: str
-    chunk_ids: list[str]
-    pages: list[int]
-    status: str
-
-
-class TripleListOutput(BaseModel):
-    items: list[TripleOutput]
-    total: int
-    page: int
-    page_size: int
-    counts: dict[str, Any] = {}
-
-
 # -------------------- Response: đồ thị hành trình bệnh nhân
 
 
 class GraphNodeOutput(BaseModel):
     id: str = Field(..., description="ID định danh duy nhất của Node")
-    label: str = Field(..., description="Nhãn chính của Node (Patient, ConsultationSession, Symptom, v.v.)")
+    label: str = Field(..., description="Nhãn chính của Node (Patient, PtPresentation, Symptom, v.v.)")
     name: str = Field(..., description="Tên hiển thị trực quan trên đồ thị")
     properties: dict[str, Any] = Field(default_factory=dict, description="Các thuộc tính chi tiết của Node")
 
@@ -355,7 +284,7 @@ class GraphEdgeOutput(BaseModel):
     id: str = Field(..., description="ID định danh duy nhất của quan hệ")
     source: str = Field(..., description="ID của Node nguồn")
     target: str = Field(..., description="ID của Node đích")
-    type: str = Field(..., description="Loại quan hệ (HAD_SESSION, NEXT, REPORTED_SYMPTOM, v.v.)")
+    type: str = Field(..., description="Loại quan hệ (HAS_PRESENTATION, DIAGNOSED_AS, v.v.)")
     properties: dict[str, Any] = Field(default_factory=dict, description="Thuộc tính của cạnh (nếu có)")
 
 

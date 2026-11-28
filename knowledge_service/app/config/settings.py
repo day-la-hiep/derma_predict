@@ -1,11 +1,9 @@
 """Cấu hình service knowledge: kế thừa phần dùng chung từ `derma_shared`, thêm Postgres/Qdrant/Neo4j/LLM của riêng nó."""
 
 import logging
-from pathlib import Path
 
 from derma_shared.settings import SharedSettings
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+from pydantic import Field
 
 
 class Settings(SharedSettings):
@@ -28,21 +26,30 @@ class Settings(SharedSettings):
     QDRANT_DOCUMENT_COLLECTION: str = "derma_document_chunks_v4"
     QDRANT_FINALIZE_REPORT_COLLECTION: str = "derma_finalize_reports"
 
-    NEO4J_URL: str = "bolt://localhost:7687"
+    NEO4J_URL: str = ""
     NEO4J_USER: str = "neo4j"
-    NEO4J_PASSWORD: str = "derma12345"
-    # "KG" = cạnh PrimeKG/DermO gốc, "DOC" = cạnh trích từ sách (bước graph_index)
-    KG_EDGE_SOURCES: list[str] = ["KG"]
-    # Từ điển khớp thực thể cho bước đồ thị: đọc dữ liệu đã build của `archive/core/graph_base` (chỉ đọc, không sao chép 220MB)
-    GRAPH_LEXICON_DIR: str = str(_REPO_ROOT / "archive" / "core" / "graph_base" / "data" / "build")
+    NEO4J_PASSWORD: str = ""
+
+    # Chỉ các script tạo ontology và kiểm bảng bệnh đọc đồ thị PrimeKG/DermO.
+    PRIMEKG_NEO4J_URL: str = "bolt://localhost:7687"
+    PRIMEKG_NEO4J_USER: str = "neo4j"
+    PRIMEKG_NEO4J_PASSWORD: str = "derma12345"
 
     MINIO_DOCUMENTS_BUCKET: str = "derma-documents"
+
+    # engine "mistral" của bước đọc nội dung sách (OCR qua API, tính tiền theo trang)
+    MISTRAL_API_KEY: str = ""
+    MISTRAL_OCR_MODEL: str = "mistral-ocr-latest"
 
     # Provider LLM và embedding (OpenRouter), dùng cho bước đọc mục lục và bước index
     EMBEDDING_MODEL: str = "qwen/qwen3-embedding-8b"
     EMBEDDING_DIM: int = 4096
     AGENT_MODEL: str = "openrouter:google/gemma-4-26b-a4b-it"
     AGENT_TEMPERATURE: float = 0.3
+    # Request LLM treo (mạng hoặc model sinh lặp) không được chặn worker mãi; quá hạn thì LLMClient thử lại
+    LLM_TIMEOUT_SECONDS: float = 300
+    GRAPH_LLM_CONCURRENCY: int = Field(default=8, ge=1, le=32)
+    GRAPH_LLM_TIMEOUT_SECONDS: float = Field(default=75, gt=0)
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
 
@@ -56,5 +63,5 @@ def log_startup_infra() -> None:
     logger.info("Redis      -> %s:%s/db%s", settings.REDIS_HOST, settings.REDIS_PORT, settings.REDIS_DB)
     logger.info("RabbitMQ   -> %s", settings.RABBITMQ_URL.split("@")[-1])
     logger.info("Qdrant     -> %s (chunk sách: %s)", settings.QDRANT_URL, settings.QDRANT_DOCUMENT_COLLECTION)
-    logger.info("Neo4j      -> %s (user=%s)", settings.NEO4J_URL, settings.NEO4J_USER)
+    logger.info("graph Neo4j   -> %s", settings.NEO4J_URL or "chưa cấu hình")
     logger.info("MinIO      -> %s (bucket=%s)", settings.MINIO_ENDPOINT, settings.MINIO_DOCUMENTS_BUCKET)

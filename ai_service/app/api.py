@@ -34,21 +34,17 @@ def start_turn(req: TurnRequest) -> None:
 async def run_turn(req: TurnRequest) -> None:
     request_id_var.set(req.message_id[:8])  # mọi dòng log của turn (kể cả trace LLM/tool) mang cùng mã này
     async with _conversation_locks[req.conversation_id]:
+        logger.info("turn bắt đầu: type=%s conversation=%s", req.type, req.conversation_id)
         # task riêng để Dừng chỉ huỷ task này
-        task = asyncio.create_task(_dispatch(req))
+        task = asyncio.create_task(handle_turn(req))
         _running[req.message_id] = task
         try:
             await task
+            logger.info("turn kết thúc")
         except Exception:  # noqa: BLE001
             logger.exception("turn %s lỗi", req.conversation_id)
         finally:
             _running.pop(req.message_id, None)
-
-
-async def _dispatch(req: TurnRequest) -> None:
-    logger.info("turn bắt đầu: type=%s conversation=%s", req.type, req.conversation_id)
-    await handle_turn(req)
-    logger.info("turn kết thúc")
 
 
 def cancel_turn(message_id: str) -> bool:
@@ -86,12 +82,11 @@ class KnownFact(BaseModel):
 
 class DescriptionFactsRequest(BaseModel):
     description: str
-    body_site: str = ""
     known_facts: list[KnownFact] = []
 
 
 @router.post("/extract-facts-from-description")
 async def extract_facts_from_doctor_description(body: DescriptionFactsRequest) -> dict[str, dict[str, list[dict[str, str]]]]:
-    """Clinical gọi lúc bác sĩ chốt kết luận: mô tả của bác sĩ → dữ kiện (lỗi LLM thì 502 để không chốt thiếu dữ kiện)."""
+    """Clinical gọi lúc bác sĩ chốt kết luận: mô tả của bác sĩ → dữ kiện kèm vị trí/khởi phát nếu bác sĩ viết rõ (lỗi LLM thì 502 để không chốt thiếu dữ kiện)."""
     known = [{"fact_type": k.fact_type, "template_label": k.label, "detail": k.detail} for k in body.known_facts]
     return {"data": {"facts": await extract_facts_from_description(body.description, known)}}

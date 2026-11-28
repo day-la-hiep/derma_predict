@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tối ưu tốc độ v3</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6370;--line:#e3e0d8;--head:#f1eee6;--accent:#2f6f5e;--code:#efece4;--ok:#2f6f5e;--todo:#9a5b13}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e6e6e3;--muted:#a0a6ad;--line:#2d3138;--head:#20242a;--accent:#7cc4ad;--code:#262a31;--ok:#7cc4ad;--todo:#e0a85a}}
+:root[data-theme="dark"]{--bg:#16181c;--fg:#e6e6e3;--muted:#a0a6ad;--line:#2d3138;--head:#20242a;--accent:#7cc4ad;--code:#262a31;--ok:#7cc4ad;--todo:#e0a85a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.7rem;margin:0 0 .3rem}
+h2{font-size:1.3rem;margin:2.2rem 0 .6rem;padding-top:.6rem;border-top:1px solid var(--line);color:var(--accent)}
+h3{font-size:1.05rem;margin:1.4rem 0 .4rem}
+p,li{color:var(--fg)} ul{padding-left:1.2rem}
+.muted{color:var(--muted)}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.88em;word-break:break-word}
+.tw{overflow-x:auto;margin:.6rem 0 1rem;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--head);font-weight:600} tr:last-child td{border-bottom:0}
+.ok{color:var(--ok);font-weight:600}.todo{color:var(--todo);font-weight:600}
+nav{font-size:.88rem;margin:.8rem 0 0} nav a{color:var(--accent);text-decoration:none;margin-right:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Tối ưu tốc độ luồng tiền chẩn đoán v3</h1>
+<p class="muted">Ngày 2026-11-21. Đo bằng harness bộ test (<code>ai_service/evaluation/runner/</code>). Mọi thay đổi dưới đây <strong>chưa commit</strong>.</p>
+<nav><a href="#ket-qua">Kết quả</a><a href="#da-lam">Đã làm</a><a href="#harness">Sửa harness</a><a href="#test">Test &amp; tài liệu</a><a href="#chua-lam">Chưa làm</a><a href="#ghi-chu">Ghi chú đo</a></nav>
+
+<h2 id="ket-qua">Kết quả tổng</h2>
+<div class="tw"><table>
+<thead><tr><th>Chỉ số</th><th>Trước</th><th>Sau</th></tr></thead>
+<tbody>
+<tr><td>Ca A chuẩn (<code>A-scin--5122446773279036270</code>), chạy một mình</td><td>398–660 s</td><td class="ok">119 s</td></tr>
+<tr><td>10 ca (5 A + 5 D), 4 song song, trung bình / ca</td><td>255–344 s</td><td class="ok">129 s (cả run 6,4 phút)</td></tr>
+<tr><td>Một lượt chat, p50 / p95</td><td>41 / 176 s</td><td class="ok">25 / 76 s</td></tr>
+<tr><td>Lượt đầu (nặng nhất), trung bình</td><td>130–176 s</td><td class="ok">52 s</td></tr>
+<tr><td>Semantic search / 10 ca</td><td>700–800 lần, p95 10–41 s</td><td class="ok">44 lần, p95 8,2 s</td></tr>
+<tr><td>Token đầu ra LLM / ca A chuẩn</td><td>16.677</td><td class="ok">10.683 (−36%)</td></tr>
+<tr><td>Toàn bộ bộ test (284 ca), ước tính</td><td>~15–25 giờ</td><td class="ok">~2,7 giờ</td></tr>
+</tbody></table></div>
+<p>Ranking của ca A chuẩn giữ nguyên qua các lần đo. Vài ca khác đổi kết quả giữa các lần chạy do <code>intake</code> gắn node KG khác nhau (dao động của LLM), không do tối ưu.</p>
+
+<h3>Ca A chuẩn qua từng bước tối ưu (chạy một mình)</h3>
+<div class="tw"><table>
+<thead><tr><th>Phiên bản</th><th>Cả ca</th><th>Từng lượt</th><th>retrieve</th><th>build_evidence</th><th>reflect</th></tr></thead>
+<tbody>
+<tr><td>Trước tối ưu (<code>m2a</code>)</td><td>398 s</td><td>261 / 41 / 67 / 26 s</td><td>144 s</td><td>98 s</td><td>98 s</td></tr>
+<tr><td>+ embedding async + gộp</td><td>223 s</td><td>118 / 17 / 67 / 19 s</td><td>94 s</td><td>41 s</td><td>39 s</td></tr>
+<tr><td>+ cache theo ô + mã ngắn</td><td>186 s</td><td>52 / 71 / 36 / 23 s</td><td>35 s</td><td>27 s</td><td>70 s</td></tr>
+<tr><td>+ tra có lọc tự chọn cách</td><td class="ok">119 s</td><td>41 / 30 / 28 / 17 s</td><td>8 s</td><td>14 s</td><td>46 s</td></tr>
+</tbody></table></div>
+
+<h2 id="da-lam">Các thay đổi đã làm</h2>
+
+<h3>1. Embedding câu tra (knowledge service)</h3>
+<ul>
+<li><strong>File:</strong> <code>knowledge_service/app/infra/embedding_client.py</code>, <code>app/services/retrieval_corpus.py</code>, <code>app/services/kg_term_index.py</code>.</li>
+<li>Đường tra cứu dùng <code>httpx.AsyncClient</code> dùng chung (trước: <code>httpx.post</code> đồng bộ trong thread pool, tối đa 20 luồng, mở kết nối mới mỗi lần).</li>
+<li>Gộp câu tra đến trong 20 ms thành request 8 câu gửi song song; câu trùng chỉ gửi một lần. Lô 8 nhanh nhất khi đo (lô 16 / 32 chậm gấp đôi).</li>
+<li>Pipeline nạp sách, script, index ca bệnh vẫn dùng bản đồng bộ.</li>
+<li><strong>Hiệu quả:</strong> 40 câu đồng thời 45 s → 8,6 s (median 4 lần).</li>
+</ul>
+
+<h3>2. <code>build_evidence</code> (LLM đọc sách)</h3>
+<ul>
+<li><strong>File:</strong> <code>ai_service/app/tools/v3/annotate_guideline.py</code>, <code>app/graph/v3/evidence.py</code>.</li>
+<li>Song song 6 bệnh (trước 3): lượt đầu 6 bệnh chạy một đợt thay vì hai.</li>
+<li>Cache theo ô <code>bệnh|chunk_id|băm nội dung|fact_id|assertion</code>: lượt sau chỉ gửi LLM ô chưa có (dấu hiệu mới × đoạn cũ, đoạn mới × dấu hiệu liên quan). Nội dung đoạn đổi hoặc người bệnh đổi có / không thì đánh giá lại. Lỗi LLM không đánh dấu ô đã xong.</li>
+<li><strong>Hiệu quả:</strong> lượt đầu 58 → 17 s, lượt giữa 12 → 3 s, lượt cuối 18 → 5 s (10 ca song song).</li>
+</ul>
+
+<h3>3. Mã ngắn khi gửi LLM</h3>
+<ul>
+<li><strong>File:</strong> <code>annotate_guideline.py</code>, <code>app/tools/v3/reason_cot.py</code> (lớp <code>ShortCodes</code>), <code>build_evidence_table.py</code> (<code>render_evidence_row</code> nhận <code>alias</code>), prompt <code>REASON_COT</code>, <code>RETRY_HINT</code>.</li>
+<li>Đoạn sách <code>S1…</code> (thay <code>742d810f-…:c00265</code>, 45 ký tự), bệnh <code>D1…</code> (thay <code>disease:18056_6572_…</code>), node KG <code>K…</code>.</li>
+<li>Code đổi ngược về mã thật trước <code>validate_annotations</code> / <code>verify_claims</code> / <code>fix_disease_ids</code>; mã lạ giữ nguyên để các bước kiểm loại như cũ. State, trace, tab bác sĩ vẫn dùng mã thật.</li>
+<li><strong>Hiệu quả:</strong> token đầu ra −36%; <code>reflect</code> không còn gọi LLM lần 2.</li>
+</ul>
+
+<h3>4. Tra sách có lọc theo bệnh, tự chọn cách</h3>
+<ul>
+<li><strong>File:</strong> knowledge: <code>app/api/internal_api.py</code> (<code>POST /internal/search/filtered</code>), <code>app/services/retrieval_service.py</code> (<code>filtered</code>), <code>app/infra/qdrant_client.py</code> (<code>scroll_payloads</code>); ai: <code>app/clients.py</code> (<code>search_filtered</code>), <code>app/tools/v3/guideline_search.py</code>.</li>
+<li>Lấy trước tập đã lọc (tối đa 21 đoạn, không embedding): ≤ 20 đoạn thì đưa thẳng cho rerank; &gt; 20 thì lọc rồi hybrid như cũ; rỗng thì bỏ qua.</li>
+<li>Lý do: kho 361 đoạn, mỗi bệnh ≤ 10 đoạn chính → semantic / BM25 trong tập lọc chỉ trả lại đúng tập đó, tốn một lời gọi embedding vô ích.</li>
+<li>Vẫn hybrid trên cả kho: <code>search_by_symptom</code> (<code>hypothesize</code>) và <code>retrieve_more</code> tìm tự do.</li>
+<li><strong>Hiệu quả:</strong> semantic search / 10 ca 700–800 → 44 lần; <code>retrieve</code> ca A chuẩn 35 → 8 s; hết log báo động giả "reranker không dùng được".</li>
+</ul>
+
+<h2 id="harness">Sửa ở harness bộ test</h2>
+<ul>
+<li><code>runner/recorder.py</code>: gọi lại lớp cha ở <code>on_llm_end</code> để log <code>LLM ◀</code> (thời gian, token từng lời gọi) có lại.</li>
+<li><code>runner/run.py</code>: chọn mẫu xoay vòng theo bệnh (trước: <code>--limit 5</code> ra 5 ca cùng bệnh); log lỗi ghi rõ loại lỗi; cờ <code>--a-images</code>.</li>
+<li>Mới: <code>runner/inspect_run.py</code> (thời gian từng lượt / node, kiểm bệnh nhân mô phỏng); <code>dataset/fetch_scin_images.py</code> (199 ảnh cho bộ A).</li>
+</ul>
+
+<h2 id="test">Test và tài liệu</h2>
+<ul>
+<li><strong>ai_service:</strong> 200 test, chỉ còn 1 lỗi có từ trước (<code>test_only_book_quotes_are_evidence</code>). Mới: <code>tests/v3/test_short_codes.py</code>, thêm test cache theo ô (<code>test_evidence_cache.py</code>), test tra có lọc (<code>test_hypothesis.py</code>), <code>tests/evaluation/</code> (12 test harness / pipeline).</li>
+<li><strong>knowledge_service:</strong> thêm <code>tests/test_embedding_gather.py</code> (4 test) và 2 test endpoint <code>filtered</code>; toàn bộ chỉ còn 2 lỗi <code>graph_schema</code> có từ trước.</li>
+<li><strong>Tài liệu:</strong> <code>docs/notice/embedding-query-batching.md</code>, <code>docs/notice/agent-graph-versions.md</code> (cache evidence, mã ngắn, tra có lọc), <code>docs/pending/pre-diagnosis-v3-latency.md</code>, <code>tmp/plan/eval-v3/04-harness.md</code> mục 9–12.</li>
+</ul>
+
+<h2 id="chua-lam">Chưa làm (ghi trong <code>docs/pending/pre-diagnosis-v3-latency.md</code>)</h2>
+<div class="tw"><table>
+<thead><tr><th>Việc</th><th>Lợi ích dự kiến</th><th>Lưu ý</th></tr></thead>
+<tbody>
+<tr><td class="todo">Chuẩn hoá chữ OCR <code>ƣ</code> → <code>ư</code> trước khi gửi LLM</td><td>Giảm token input, câu trích khớp hơn</td><td>Hiện chỉ đổi khi so câu trích</td></tr>
+<tr><td class="todo">Rút gọn output <code>reason_cot</code> (3 trường văn bản tự do / bệnh)</td><td>Phần đầu ra dài nhất của <code>reflect</code></td><td>Kiểm trường nào tab bác sĩ / câu trả lời thật sự dùng</td></tr>
+<tr><td class="todo">Giới hạn <code>quote</code> 160 → ~100 ký tự</td><td>Ít token output ở <code>build_evidence</code></td><td>Vẫn đủ để kiểm câu trích</td></tr>
+<tr><td class="todo">Gộp rerank (OpenRouter) phía ai_service</td><td>Ít request hơn</td><td>Rerank giờ là phần còn lại của <code>retrieve</code></td></tr>
+<tr><td class="todo">Cố định nhà cung cấp trên OpenRouter</td><td>Giảm dao động tốc độ (đo 16–189 token/s)</td><td>Đổi cấu hình request, không đổi logic</td></tr>
+<tr><td class="todo">Cache embedding giữa các lượt / hội thoại</td><td>Bỏ lời gọi lặp</td><td>Ít cần sau tối ưu 4; báo cáo T12 phải ghi rõ nếu bật</td></tr>
+<tr><td class="todo">Lấy hết đoạn của bệnh, hoặc thêm hướng "warning signs"</td><td>Đủ bằng chứng hơn</td><td>Đổi kết quả dự đoán; quyết sau phân tích lỗi T7</td></tr>
+<tr><td class="todo">Đổi kích thước đoạn sách</td><td>Tuỳ hướng (nhỏ: trích sát; lớn: giữ trọn mục)</td><td>Hiện ~1.366 ký tự, vừa giới hạn; phải nạp lại sách + gắn lại bệnh</td></tr>
+<tr><td class="todo">Gộp / bỏ 12 đoạn vụn &lt; 300 ký tự</td><td>Ít nhiễu</td><td>Việc nhỏ</td></tr>
+<tr><td class="todo">Embedding chạy local</td><td>Bỏ phụ thuộc OpenRouter ở tra cứu</td><td>Không hiệu quả trên máy hiện tại (không GPU, RAM thiếu cho model 8B)</td></tr>
+</tbody></table></div>
+
+<h2 id="ghi-chu">Ghi chú khi đọc số đo</h2>
+<ul>
+<li>Thời gian còn lại gần như toàn bộ là chờ LLM (gemma-4-26b qua OpenRouter): <code>reflect</code>, <code>build_evidence</code>, <code>hypothesize</code>.</li>
+<li>Tốc độ sinh token của OpenRouter dao động 4–10 lần giữa các lời gọi cùng cỡ → chỉ số vận hành (T12) phải lấy p50 / p95 trên nhiều ca, không so từng ca.</li>
+<li>Cùng code, chạy lại cùng ca có thể ra ranking khác (vd <code>D-craft_md-2</code>) → độ ổn định (T11) cần chạy lặp; so hai phiên bản trên 10 ca bị dao động này lấn át.</li>
+<li>Run dùng để đo: <code>m2a</code>, <code>m2b</code>, <code>m2b-opt</code>, <code>m2b-filtered</code>, <code>after-embed-batch</code>, <code>single-opt</code>, <code>single-filtered</code> trong <code>ai_service/data/evaluation/v3/runs/</code>.</li>
+</ul>
+</main>
+</body>
+</html>

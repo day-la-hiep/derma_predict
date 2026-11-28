@@ -111,6 +111,8 @@ Các bước theo thứ tự, mỗi bước phải được người duyệt **a
 - Lỗi người dùng sửa được → `StageError` / `InvalidError` (hiển thị nguyên văn trên UI).
 - Tên và comment: Python dùng snake_case; docstring và comment **tiếng Việt**, giải thích **vì sao**,
   không mô tả **cái gì** đã rõ trong code. Không viết docstring nhiều đoạn.
+- Trong file Python có một class/schema chính, đặt class chính trước các class phụ trợ; giữ import ở đầu file.
+  Nếu class chính tham chiếu kiểu được khai báo phía dưới, dùng forward reference phù hợp.
 
 ## 5. Kỹ năng & quy ước thư mục
 
@@ -153,7 +155,7 @@ Quy tắc dùng chung:
   mô tả thay đổi, trừ khi được yêu cầu.
 - **Ghi ý tưởng / hướng mở rộng vào `docs/pending/`**: khi phát sinh ý tưởng, hướng mở rộng hoặc việc cố ý chưa
   làm (ví dụ cắt vùng tổn thương trước khi cho CNN), ghi vào một file theo chủ đề trong `docs/pending/` thay vì
-  cài đặt luôn hay để mất. Tiêu đề `# [Pending] ...`; mẫu: `kb-enrichment.md` (vấn đề, luồng đề xuất, câu hỏi cần
+  cài đặt luôn hay để mất. Tiêu đề `# [Pending] ...`; mẫu: `graph-enrichment.md` (vấn đề, luồng đề xuất, câu hỏi cần
   chốt, phụ thuộc). File đã có thì cập nhật, không tạo trùng. Đây là ghi chú, không phải cam kết; không tự làm
   theo nếu chưa được yêu cầu. Khác `docs/notice/`: notice = điều dễ hiểu nhầm của hệ thống hiện tại, pending =
   thứ chưa có.

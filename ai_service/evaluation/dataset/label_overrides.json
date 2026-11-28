@@ -1,0 +1,31 @@
+{
+  "_note": "Viết tay. Nguồn chính map nhãn là bảng bệnh chuẩn shared/derma_shared/data/disease_concepts.json (test_labels); alias ở đây chỉ cho nhãn chưa có trong bảng. exclude: nhãn không phải một bệnh cụ thể (chấn thương, mô tả chung, NOS), hoặc KG không có node đúng (milia: chỉ có miliaria là bệnh khác; anetoderma do SLE: chỉ có primary anetoderma = không kèm bệnh khác; Drug Rash → DRESS). Nhãn KG không có node thì để not_found, không ép sang bệnh gần.",
+  "exclude": [
+    "Inflicted skin lesions",
+    "Abrasion, scrape, or scab",
+    "Superficial wound of body region",
+    "Scar Condition",
+    "O/E - ecchymoses present",
+    "Acute dermatitis, NOS",
+    "Chronic dermatitis, NOS",
+    "Acute and chronic dermatitis",
+    "Hypersensitivity",
+    "Post-Inflammatory hyperpigmentation",
+    "Skin and soft tissue atypical mycobacterial infection",
+    "Other",
+    "Drug Rash",
+    "Chemical burn",
+    "milia",
+    "Anetoderma associated with SLE"
+  ],
+  "alias": {
+    "juvenile xanthogranuloma": "xanthogranuloma",
+    "papilomatosis confluentes and reticulate": "papillomatosis, confluent and reticulated",
+    "confluent and reticulate papillomatosis": "papillomatosis, confluent and reticulated",
+    "dyshidrotic eczema": "dyshidrosis",
+    "acquired autoimmune bullous diseaseherpes gestationis": "pemphigoid gestationis",
+    "neurotic excoriations": "neurotic excoriation",
+    "behcets disease": "Behcet disease",
+    "squamous cell carcinoma keratoacanthoma": "keratoacanthoma"
+  }
+}

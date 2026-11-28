@@ -147,21 +147,22 @@ class ResNet18Variant(nn.Module):
 
 def build_resnet50(num_classes: int) -> nn.Module:
     model = models.resnet50(weights=None)
-    model.fc = standard_head(model.fc.in_features, num_classes)
+    # stub torchvision khai báo head là Linear; thay bằng Sequential là có chủ ý
+    model.fc = standard_head(model.fc.in_features, num_classes)  # pyright: ignore[reportAttributeAccessIssue]
     return model
 
 
 def build_efficientnet_b0(num_classes: int) -> nn.Module:
     model = models.efficientnet_b0(weights=None)
     model.classifier = standard_head(
-        model.classifier[1].in_features, num_classes
+        model.classifier[1].in_features, num_classes  # pyright: ignore[reportArgumentType]  # Linear.in_features là int lúc chạy
     )
     return model
 
 
 def build_densenet121(num_classes: int) -> nn.Module:
     model = models.densenet121(weights=None)
-    model.classifier = standard_head(
+    model.classifier = standard_head(  # pyright: ignore[reportAttributeAccessIssue]
         model.classifier.in_features, num_classes
     )
     return model

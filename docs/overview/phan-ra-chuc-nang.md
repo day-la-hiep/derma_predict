@@ -46,8 +46,8 @@ Cấp 1 số `n` tương ứng module `Mn` trong [requirements.md](requirements.
 |  | 3.2 Tổng hợp thông tin lâm sàng | 3.2.1 Trích xuất clinical fact | Từ hội thoại với chatbot, hệ thống trích các dữ kiện lâm sàng có cấu trúc: triệu chứng, vị trí, thời gian khởi phát, tiến triển, tiền sử, thuốc, dị ứng, kết quả phân loại ảnh. |
 |  |  | 3.2.2 Liên kết tin nhắn nguồn | Mỗi clinical fact lưu kèm các tin nhắn gốc làm bằng chứng để bác sĩ kiểm chứng. |
 |  |  | 3.2.3 Cập nhật clinical fact | Khi bệnh nhân bổ sung hoặc đính chính thông tin, fact cũ được cập nhật hoặc đánh dấu thay thế, không xoá lịch sử. |
-|  |  | 3.2.4 Sinh báo cáo tổng hợp | Khi bệnh nhân yêu cầu tư vấn bác sĩ, hệ thống tổng hợp clinical fact, giả thuyết chẩn đoán phân biệt và nguồn KB thành một báo cáo ngắn. |
-|  |  | 3.2.5 Xem báo cáo | Bác sĩ xem báo cáo trước khi nhận ca, mở từng kết luận để xem nguồn lập luận từ KB và tin nhắn nguồn. |
+|  |  | 3.2.4 Sinh báo cáo tổng hợp | Khi bệnh nhân yêu cầu tư vấn bác sĩ, hệ thống tổng hợp clinical fact, giả thuyết chẩn đoán phân biệt và nguồn graph thành một báo cáo ngắn. |
+|  |  | 3.2.5 Xem báo cáo | Bác sĩ xem báo cáo trước khi nhận ca, mở từng kết luận để xem nguồn lập luận từ graph và tin nhắn nguồn. |
 |  | 3.3 Tiếp nhận ca | 3.3.1 Xem hàng đợi yêu cầu | Bác sĩ xem danh sách yêu cầu đang chờ kèm lý do và báo cáo tóm tắt. |
 |  |  | 3.3.2 Nhận ca | Bác sĩ nhận một yêu cầu; phiên chuyển sang đang tư vấn, bệnh nhân được thông báo. |
 |  |  | 3.3.3 Kết thúc ca | Bác sĩ đánh dấu đã xử lý xong; phiên đóng, có tin mốc kết thúc trong luồng chat. |
@@ -61,7 +61,7 @@ Cấp 1 số `n` tương ứng module `Mn` trong [requirements.md](requirements.
 |  | 3.6 Đồ thị hành trình bệnh nhân | 3.6.1 Xem đồ thị hành trình | Bác sĩ xem đồ thị cá nhân của bệnh nhân qua các phiên tư vấn (triệu chứng, bệnh, thuốc, kết luận, ảnh). |
 |  |  | 3.6.2 Tương tác với đồ thị | Phóng to, lọc theo loại quan hệ, bấm vào nút để xem chi tiết thực thể và guideline liên quan. |
 | **4. Kho tri thức: số hoá tài liệu** | 4.1 Tài liệu | 4.1.1 Tải lên tài liệu | Bác sĩ tải lên giáo trình / guideline dạng PDF (tối đa 500 MB), đặt tiêu đề và cách đọc chữ (lớp text có sẵn hoặc OCR). |
-|  |  | 4.1.2 Xem danh sách / xoá tài liệu | Xem các tài liệu kèm trạng thái xử lý; xoá tài liệu sẽ xoá cả file và dữ liệu đã nạp vào KB. |
+|  |  | 4.1.2 Xem danh sách / xoá tài liệu | Xem các tài liệu kèm trạng thái xử lý; xoá tài liệu sẽ xoá cả file và dữ liệu đã nạp vào graph. |
 |  |  | 4.1.3 Cấu hình xử lý | Chỉnh tham số xử lý của từng tài liệu (engine đọc chữ, độ dài đoạn, cấp mục làm ranh giới). |
 |  | 4.2 Số hoá tài liệu | 4.2.1 Đọc nội dung | Chuyển PDF thành chữ theo từng trang, tách header và số trang in; có thể dừng và chạy tiếp. |
 |  |  | 4.2.2 Đọc mục lục | AI đọc các trang mục lục thành cây phần – chương – mục kèm số trang, tự gắn vào trang thật và đánh dấu các mục nghi ngờ. |
@@ -70,8 +70,8 @@ Cấp 1 số `n` tương ứng module `Mn` trong [requirements.md](requirements.
 |  |  | 4.2.5 Nạp vào kho tri thức | Tạo embedding cho từng đoạn và nạp vào cơ sở dữ liệu vector; chạy lại sẽ thay toàn bộ dữ liệu cũ của tài liệu. |
 |  |  | 4.2.6 Theo dõi và duyệt từng bước | Mỗi bước chạy nền, hiển thị tiến độ và nhật ký; phải được duyệt thì bước sau mới chạy, chạy lại một bước làm các bước sau phải chạy lại. |
 |  |  | 4.2.7 Nạp lại kho tri thức | Dựng lại điểm Qdrant từ MinIO / Postgres khi đổi model embedding hoặc mất collection, không đổi trạng thái các bước. |
-|  | 4.3 Khai thác KB | 4.3.1 Chatbot tra tài liệu đã nạp | Chatbot tìm các đoạn liên quan trong tài liệu đã nạp và trích dẫn đúng sách / mục / trang. |
-|  |  | 4.3.2 Làm giàu KB cùng chatbot | Bác sĩ dùng chatbot để tra cứu, phát hiện thiếu sót và đề xuất bổ sung tri thức vào KB; nội dung bổ sung phải được bác sĩ duyệt. |
+|  | 4.3 Khai thác graph | 4.3.1 Chatbot tra tài liệu đã nạp | Chatbot tìm các đoạn liên quan trong tài liệu đã nạp và trích dẫn đúng sách / mục / trang. |
+|  |  | 4.3.2 Làm giàu graph cùng chatbot | Bác sĩ dùng chatbot để tra cứu, phát hiện thiếu sót và đề xuất bổ sung tri thức vào graph; nội dung bổ sung phải được bác sĩ duyệt. |
 | **5. Đồ thị tri thức** | 5.1 Đồ thị nền | 5.1.1 Dựng đồ thị nền | Tải PrimeKG và DermO từ nguồn gốc, dựng, nạp Neo4j và kiểm tra số liệu. |
 |  |  | 5.1.2 Truy vấn KG | Chatbot hỏi đáp quan hệ bệnh – triệu chứng – thuốc – gen trên PrimeKG (lọc da liễu). |
 |  |  | 5.1.3 Chuẩn hoá thuật ngữ | Ánh xạ thuật ngữ bệnh nhân dùng sang thuật ngữ chuẩn của ontology DermO. |
@@ -82,7 +82,7 @@ Cấp 1 số `n` tương ứng module `Mn` trong [requirements.md](requirements.
 |  | 5.3 Schema đồ thị | 5.3.1 Quản lý loại thực thể | Admin thêm / sửa / xoá loại thực thể dùng cho bước trích quan hệ. |
 |  |  | 5.3.2 Quản lý quan hệ | Admin thêm / sửa / bật tắt các ô quan hệ (chủ thể, đối tượng, gợi ý cho LLM). |
 | **6. Ca bệnh & dữ liệu ảnh** | 6.1 Ca bệnh | 6.1.1 Lưu ca bệnh | Bác sĩ lưu một ca đã xác nhận gồm chẩn đoán, mô tả lâm sàng và ảnh. |
-|  |  | 6.1.2 Đưa ca bệnh vào KB | Ca bệnh đã xác nhận được nạp vào kho tri thức để chatbot tra cứu ca tương tự. |
+|  |  | 6.1.2 Đưa ca bệnh vào graph | Ca bệnh đã xác nhận được nạp vào kho tri thức để chatbot tra cứu ca tương tự. |
 |  | 6.2 Dữ liệu ảnh | 6.2.1 Xác nhận nhãn ảnh | Bác sĩ xác nhận hoặc sửa nhãn bệnh của ảnh (theo danh mục lớp của CNN). |
 |  |  | 6.2.2 Xuất bộ dữ liệu huấn luyện | Xuất các ảnh đã xác nhận nhãn thành bộ dữ liệu phục vụ huấn luyện lại mô hình CNN. |
 | **7. Đặt lịch khám** | 7.1 Lịch bác sĩ | 7.1.1 Khai báo lịch làm việc | Bác sĩ khai báo các khung giờ có thể khám. |

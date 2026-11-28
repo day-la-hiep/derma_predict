@@ -1,4 +1,3 @@
-import asyncio
 import unittest
 from datetime import UTC, date, datetime
 from typing import Any
@@ -57,18 +56,6 @@ class FakeQdrant:
         self.points += points
 
 
-class FakeNeo4j:
-    def __init__(self, rows: list[dict[str, Any]] | None = None) -> None:
-        self.statements: list[tuple[str, dict[str, Any]]] = []
-        self.rows = rows or []
-
-    def write_sync(self, statements: list[tuple[str, dict[str, Any]]]) -> None:
-        self.statements = statements
-
-    async def run(self, query: str, **params: Any) -> list[dict[str, Any]]:
-        return self.rows
-
-
 class CaseIndexTest(unittest.TestCase):
     def test_payload_is_anonymous_and_has_labels_from_images(self) -> None:
         payload = build_case_payload(make_case())
@@ -88,35 +75,20 @@ class CaseIndexTest(unittest.TestCase):
         self.assertEqual(qdrant.points[0].payload["diagnosis"], "Eczema")
 
 
-class PatientJourneyTest(unittest.TestCase):
-    def test_sync_case_runs_all_statements_in_one_write(self) -> None:
-        neo4j = FakeNeo4j()
-        asyncio.run(PatientJourneyService(neo4j).sync_case(make_case()))  # type: ignore[arg-type]
-        self.assertEqual(len(neo4j.statements), 5)  # phiên, fact, chốt, lời khuyên, ảnh
-        self.assertEqual(neo4j.statements[1][1]["facts"][0]["id"], "e1:0")
+class PatientJourneyTest(unittest.IsolatedAsyncioTestCase):
+    async def test_reports_keep_visit_provenance_and_confirmed_diagnosis(self) -> None:
+        from unittest.mock import AsyncMock
+        from app.dto.patient_fact import PatientFactsOutput
 
-    def test_sync_case_skips_empty_parts(self) -> None:
-        case = make_case(snapshot={"patient_profile": {}, "assessment": {}}, images=[])
-        neo4j = FakeNeo4j()
-        asyncio.run(PatientJourneyService(neo4j).sync_case(case))  # type: ignore[arg-type]
-        self.assertEqual(len(neo4j.statements), 2)  # chỉ phiên + chốt
-
-    def test_history_hints_dedupes_and_keeps_order(self) -> None:
-        rows = [{"conditions": ["A", "B"], "advice": ["x"]}, {"conditions": ["B", "C"], "advice": ["x", "y"]}]
-        conditions, advice = asyncio.run(PatientJourneyService(FakeNeo4j(rows)).get_history_hints("pp-1"))  # type: ignore[arg-type]
-        self.assertEqual((conditions, advice), (["A", "B", "C"], ["x", "y"]))
-
-    def test_journey_graph_links_same_body_site_in_next_session(self) -> None:
-        base = dict.fromkeys(["p", "s", "s_next", "f", "d", "c", "a", "img", "img_fact", "img_cond"])
-        s1, s2 = {"id": "s1", "date": "2026-01-01"}, {"id": "s2", "date": "2026-02-01"}
-        rows = [
-            {**base, "p": {"id": "pp-1"}, "s": s1, "s_next": s2, "img": {"id": "i1", "body_site": "Tay"}},
-            {**base, "p": {"id": "pp-1"}, "s": s2, "img": {"id": "i2", "body_site": "tay "}},
-        ]
-        graph = asyncio.run(PatientJourneyService(FakeNeo4j(rows)).get_journey_graph("pp-1"))  # type: ignore[arg-type]
-        follows = [e for e in graph.edges if e.type == "FOLLOWS"]
-        self.assertEqual([(e.source, e.target) for e in follows], [("i1", "i2")])
-        self.assertEqual(next(n.name for n in graph.nodes if n.id == "s1"), "Phiên 2026-01-01")
+        facts = AsyncMock()
+        facts.get_current_facts.return_value = PatientFactsOutput(lesions=[], facts=[])
+        await PatientJourneyService(facts).sync_case(make_case())
+        args = facts.apply_facts.await_args
+        self.assertEqual(args.args[0], "pp-1")
+        self.assertEqual(args.kwargs, {"source_kind": "visit", "source_ref": "e1", "doctor_id": "d1"})
+        symptom, diagnosis = args.args[1]
+        self.assertEqual((symptom.role, diagnosis.role), ("WITH_SYMPTOM", "DIAGNOSIS"))
+        self.assertEqual(symptom.lesion_id, diagnosis.lesion_id)
 
 
 class FakeIndex:

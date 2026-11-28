@@ -28,7 +28,6 @@ x-python-env: &python-env
   CLINICAL_URL: http://clinical:3053
   KNOWLEDGE_URL: http://knowledge:3054
   QDRANT_URL: http://qdrant:6333
-  NEO4J_URL: bolt://neo4j:7687
   # OPENROUTER_API_KEY lấy từ shell/.env của người chạy, không ghi vào file
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
   QDRANT_API_KEY: ${QDRANT_API_KEY:-}
@@ -68,6 +67,9 @@ services:
     environment:
       <<: *python-env
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/knowledge
+      NEO4J_URL: ${NEO4J_URL:-}
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
     ports: ["3054:3054"]
     networks: [derma-net]
 
@@ -77,6 +79,9 @@ services:
     environment:
       <<: *python-env
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/knowledge
+      NEO4J_URL: ${NEO4J_URL:-}
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
     depends_on: [knowledge]
     networks: [derma-net]
 

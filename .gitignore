@@ -32,6 +32,20 @@ derma_hospital/
 
 # Thư mục tạm ở gốc repo
 /tmp/
+temp
 
 # output của debug app (agent/test)
 archive/core/agent/test/debug_conversations/
+
+# Đánh giá tiền chẩn đoán: kết quả run (trace, có nội dung ca bệnh từ bộ test có giấy phép); testset có .gitignore riêng
+ai_service/data/evaluation/v3/runs/
+
+# agent handoff files (agent-handoff skill)
+/temp/handoffs/
+
+# Nguồn tải về của bộ value graph: file lớn / có license riêng không commit; snapshot nhỏ + manifest + README thì giữ
+knowledge_service/graph_seed/sources/*
+!knowledge_service/graph_seed/sources/README.md
+!knowledge_service/graph_seed/sources/manifest.json
+!knowledge_service/graph_seed/sources/ncbi-taxonomy.json
+!knowledge_service/graph_seed/sources/drugbank-drugs.csv

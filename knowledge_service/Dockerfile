@@ -5,10 +5,6 @@ FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /uvx /usr/local/bin/
 
-# libgomp1: runtime của torch/docling (OpenMP) trên slim image
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app/knowledge_service
 COPY shared /app/shared
 COPY knowledge_service .

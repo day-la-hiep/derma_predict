@@ -1,6 +1,6 @@
 # [Lưu ý] Khu admin tách khỏi khu bác sĩ
 
-Nhập sách (`/admin/documents`) và cấu hình đồ thị tri thức (`/admin/graph-schema`) chỉ dành cho **admin**; bác sĩ chỉ có `/doctor` (ca tư vấn, lịch sử khám).
+Nhập sách (`/admin/documents`) chỉ dành cho **admin**; bác sĩ chỉ có `/doctor` (ca tư vấn, lịch sử khám).
 
 ## Quy tắc
 

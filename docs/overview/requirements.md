@@ -19,8 +19,8 @@ Trạng thái được đối chiếu với code ngày **2026-10-31** (nhánh `d
 | Tác nhân | Mô tả | Hiện trạng trong code |
 |---|---|---|
 | **Người dùng** | người đã đăng ký và đăng nhập; quản lý tài khoản của mình, đăng xuất | đã có đăng ký / đăng nhập / đăng xuất / làm mới token / sửa thông tin (JWT, `/auth/*`). Chat, hồ sơ bệnh nhân, tư vấn, video call buộc có token; API `/admin/*` (tài liệu, schema đồ thị) yêu cầu vai trò admin |
-| **Bệnh nhân** | dùng hệ thống để tiền chẩn đoán và trao đổi về bệnh da liễu: chat với chatbot (gửi ảnh, mô tả triệu chứng), tra cứu bệnh và ca bệnh từ KB, đặt lịch khám, quản lý báo cáo kết luận / lịch sử khám / ảnh, trao đổi với bác sĩ qua chat hoặc video call (bác sĩ chưa tiếp nhận thì tiếp tục hỏi chatbot). Cuộc trò chuyện được tổng hợp thành clinical fact và báo cáo cho bác sĩ | bảng `patient_profiles` (một user có nhiều hồ sơ). Phần chat với chatbot đã chạy |
-| **Bác sĩ** | xem báo cáo tổng hợp, clinical fact, nguồn lập luận từ KB, lịch sử và hồ sơ bệnh nhân; cập nhật hồ sơ sau khám; lưu ca bệnh và ảnh đã xác nhận (làm dữ liệu tham khảo, huấn luyện CNN); chat / video call với bệnh nhân và truy xuất tin nhắn nguồn làm bằng chứng; trực quan hoá Knowledge Graph; tải giáo trình / guideline lên để bổ sung KB | bảng `doctors`, seed `doctor-1`. Có màn hình riêng ở `/doctor` (hàng đợi ca, chat, báo cáo, lịch sử khám) |
+| **Bệnh nhân** | dùng hệ thống để tiền chẩn đoán và trao đổi về bệnh da liễu: chat với chatbot (gửi ảnh, mô tả triệu chứng), tra cứu bệnh và ca bệnh từ graph, đặt lịch khám, quản lý báo cáo kết luận / lịch sử khám / ảnh, trao đổi với bác sĩ qua chat hoặc video call (bác sĩ chưa tiếp nhận thì tiếp tục hỏi chatbot). Cuộc trò chuyện được tổng hợp thành clinical fact và báo cáo cho bác sĩ | bảng `patient_profiles` (một user có nhiều hồ sơ). Phần chat với chatbot đã chạy |
+| **Bác sĩ** | xem báo cáo tổng hợp, clinical fact, nguồn lập luận từ graph, lịch sử và hồ sơ bệnh nhân; cập nhật hồ sơ sau khám; lưu ca bệnh và ảnh đã xác nhận (làm dữ liệu tham khảo, huấn luyện CNN); chat / video call với bệnh nhân và truy xuất tin nhắn nguồn làm bằng chứng; trực quan hoá Knowledge Graph; tải giáo trình / guideline lên để bổ sung graph | bảng `doctors`, seed `doctor-1`. Có màn hình riêng ở `/doctor` (hàng đợi ca, chat, báo cáo, lịch sử khám) |
 | *(Admin — có trong code, không có trong yêu cầu)* | người dùng khu `/admin` (nhập sách ở `/admin/documents`, schema đồ thị ở `/admin/graph-schema`) | bảng `admins` (seed `admin-1`). Đã tách khỏi khu bác sĩ; API `/admin/*` yêu cầu vai trò admin. Theo yêu cầu thì việc tải tài liệu là của **bác sĩ**, cần thống nhất lại vai trò |
 
 ## 2. Tổng quan theo module
@@ -34,7 +34,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | M3 | Tư vấn với bác sĩ (báo cáo tiền tư vấn, chat, video, báo cáo kết luận, đồ thị hành trình) | Bệnh nhân, Bác sĩ | ✅ luồng chính, 🟡 một số phần phụ | [doctor-consultation.md](../module/doctor-consultation.md), [patient-journey-graph.md](../module/patient-journey-graph.md) |
 | M4 | Kho tri thức: số hoá tài liệu | Bác sĩ (hiện là Admin) | ✅ pipeline sách → Qdrant, chatbot tra được | [book-ingest-pipeline.md](../module/book-ingest-pipeline.md) |
 | M5 | Đồ thị tri thức (nền, cạnh trích từ sách, schema admin) | Bác sĩ (Admin), Chatbot | ✅ dựng, trích, truy vấn; 🟡 dữ liệu sách còn thưa | [knowledge-graph.md](../module/knowledge-graph.md), [knowledge-graph-flow.md](../module/knowledge-graph-flow.md) |
-| M6 | Ca bệnh & dữ liệu ảnh (CNN) | Bác sĩ | 🟡 nạp ca vào KB xong; nhãn ảnh / xuất dataset chưa | — |
+| M6 | Ca bệnh & dữ liệu ảnh (CNN) | Bác sĩ | 🟡 nạp ca vào graph xong; nhãn ảnh / xuất dataset chưa | — |
 | M7 | Đặt lịch khám | Bệnh nhân, Bác sĩ | ⏸ hoãn (ngoài scope hiện tại) | — |
 
 ## 3. Chi tiết chức năng
@@ -60,7 +60,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | M2.4 | Mô tả triệu chứng → gợi ý chẩn đoán phân biệt | ✅ | bệnh ứng viên từ `knowledge_graph_query` (intent `diseases_with_symptom` / `differential`) (cùng triệu chứng, bệnh liên quan) + gợi ý câu hỏi phân biệt trong `record_reasoning`; đường xếp hạng theo phenotype (`describe_morphology`, `generate_differential`) đã bỏ |
 | M2.5 | Chatbot hỏi lại khi thiếu thông tin | ✅ | v1: tool `ask_user` + `interrupt()`, trả lời qua `/questions/{id}/answer`; v2 đặt câu hỏi ở cuối câu trả lời |
 | M2.6 | Hiển thị các bước lập luận / tool đã dùng | ✅ | event `message.thinking`, `message.tool_result`, lưu `metadata.reasoning` |
-| M2.7 | Tra cứu thông tin bệnh lý từ KB | ✅ | chunk sách giáo khoa (Qdrant, `hybrid_retrieval` / `semantic_search` / `keyword_search`), đồ thị trích từ sách (`query_document_graph`), PrimeKG + DermO (`knowledge_graph_query`) |
+| M2.7 | Tra cứu thông tin bệnh lý từ graph | ✅ | chunk sách giáo khoa (Qdrant, `hybrid_retrieval` / `semantic_search` / `keyword_search`), đồ thị trích từ sách (`query_document_graph`), PrimeKG + DermO (`knowledge_graph_query`) |
 | M2.8 | Tra cứu **ca bệnh liên quan** | ✅ | tool `search_finalize_report` / `search_finalize_report_by_image` tìm trong kho báo cáo kết luận (Qdrant `derma_finalize_reports`) |
 | M2.9 | Chọn model LLM cho hội thoại | ✅ | `/models`, `PATCH /conversations/{id}/model` |
 | M2.10 | Ghi nhớ thông tin bệnh nhân giữa các hội thoại | 🟡 | Memory theo hồ sơ lưu Postgres (schema `langgraph`), ghi theo batch ở nền; checkpoint hội thoại cũng lưu Postgres; chưa có chính sách xoá / dọn khi xoá hồ sơ hay hội thoại |
@@ -84,7 +84,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | M3.8 | Sinh **báo cáo tổng hợp** trước khi bác sĩ tư vấn | 🟡 | đã có schema: `ConsultationSession.report` → bảng `pre_consultation_reports`. Sinh khi bệnh nhân yêu cầu tư vấn (M4.1) qua `agent/handler/consultation_report.py` (Worker); sinh lại được, khác báo cáo kết luận của bác sĩ |
 | M3.9 | Trích **clinical fact** có cấu trúc từ hội thoại (triệu chứng, thời gian, vị trí, tiền sử, thuốc, dị ứng...) | 🟡 | đã có schema: `PatientProfile.clinical_facts` → bảng `clinical_facts` (`template_id` trỏ `clinical_fact_templates` giữ loại / nhãn / `ontology_id`; fact giữ chi tiết, trạng thái thay thế). Trích xuất chạy khi bệnh nhân yêu cầu tư vấn: Worker xử lý turn `consultation_report` (`agent/handler/consultation_report.py`, `agent/common/fact_extractor.py`); v2 còn trích dữ kiện mỗi lượt vào `diag.facts` (chưa lưu bền vào `clinical_facts`, xem [persistent-clinical-facts](../pending/persistent-clinical-facts.md)) |
 | M3.10 | Mỗi clinical fact liên kết tới **tin nhắn nguồn** | 🟡 | đã có schema: `ClinicalFact.provenances[].message` (`ClinicalProvenance`) → bảng `clinical_provenances` |
-| M3.11 | Bác sĩ xem clinical fact, nguồn lập luận từ KB, mở tin nhắn nguồn | 🟡 | FE `features/doctor/` (`ClinicalFactList`, `FactSources`, `AiSummaryView`, `ReportPanel`); nguồn lập luận từ KB chưa hiển thị đủ |
+| M3.11 | Bác sĩ xem clinical fact, nguồn lập luận từ graph, mở tin nhắn nguồn | 🟡 | FE `features/doctor/` (`ClinicalFactList`, `FactSources`, `AiSummaryView`, `ReportPanel`); nguồn lập luận từ graph chưa hiển thị đủ |
 | M3.12 | Bác sĩ xem hồ sơ + lịch sử báo cáo kết luận của bệnh nhân | ✅ | `ConsultationSessionOutput.patient` có thêm quan hệ/SĐT/dị ứng/tiền sử; `GET /doctor/consultations/{id}/finalize-reports` trả lịch sử báo cáo kết luận của bệnh nhân thuộc phiên. UI: `PatientInfoCard` hiện quan hệ + cảnh báo dị ứng, panel "Báo cáo kết luận" trong `ReportPanel` |
 | M3.13 | Bác sĩ cập nhật hồ sơ / báo cáo kết luận sau mỗi lượt khám | 🟡 | bác sĩ **chốt** báo cáo kết luận khi bấm "Đóng ca": form điền sẵn dữ kiện đang hiệu lực kèm nguồn (`GET /doctor/consultations/{id}/finalize-draft`), chốt + đóng ca trong một request (`POST .../finalize`); hoặc đóng ca không ghi báo cáo kết luận. Form chốt có khối **gợi ý từ đồ thị** (nhận định/lời khuyên các phiên trước từ PJKG, bệnh ứng viên và cờ đỏ từ KG) để bác sĩ bấm chọn; không còn luồng khám trực tiếp. Phiếu đã chốt không sửa. Hồ sơ (dị ứng/tiền sử/SĐT) vẫn chỉ bệnh nhân tự sửa. Hạn chế: bác sĩ tìm được mọi hồ sơ bệnh nhân (chưa phân quyền theo bệnh nhân phụ trách) |
 | M3.14 | Báo cáo kết luận / lịch sử khám | 🟡 | bệnh nhân xem báo cáo kết luận của từng hồ sơ (chỉ đọc, `GET /patient-profiles/{id}/finalize-reports`, tab "Báo cáo kết luận": nhận định + ghi chú). Bác sĩ có màn **Lịch sử khám** (`/doctor/records`): bảng phiếu do mình chốt (lọc thời gian / mức khẩn cấp, tìm kiếm), chi tiết 3 tab Tóm tắt / Dữ kiện / Hội thoại và ảnh, Xuất PDF (in trình duyệt), Mở ca gốc. Mỗi phiếu có cột `snapshot` (JSONB) — bản chụp bất biến lúc chốt: hồ sơ bệnh nhân, cơ sở nhận định, mức khẩn cấp, dặn dò, dữ kiện kèm `origin` và tin nhắn nguồn. Ảnh bệnh trong `patient_images` chưa có API. Hạn chế: dữ kiện sinh trước khi ghi `clinical_provenances` không có nguồn; báo cáo kết luận cũ (`snapshot = null`) chỉ hiện nhận định/ghi chú |
@@ -98,7 +98,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | M4.1 | Tải lên giáo trình PDF, số hoá theo mục lục, nạp Qdrant | ✅ | `/admin/documents`, các bước `ingest → toc → chunks → index`, có người duyệt, chạy ở Ingest Worker (`make ingest-worker`) |
 | M4.2 | Tải lên guideline / tài liệu y khoa dạng khác | 🟡 | guideline hiện nạp bằng script (`data_ingest/`); pipeline chỉ nhận `type="book"` |
 | M4.3 | Chatbot tra cứu tài liệu đã nạp | ✅ | `hybrid_retrieval`, `semantic_search`, `keyword_search` (Qdrant `derma_document_chunks_v4`), `query_document_graph` (cạnh `DOC` trong Neo4j) |
-| M4.4 | Phối hợp chatbot để làm giàu KB (gợi ý / bổ sung tri thức) | ⏸ | chưa chốt luồng — đề xuất ở [docs/pending/kb-enrichment.md](../pending/kb-enrichment.md) |
+| M4.4 | Phối hợp chatbot để làm giàu graph (gợi ý / bổ sung tri thức) | ⏸ | chưa chốt luồng — đề xuất ở [docs/pending/graph-enrichment.md](../pending/graph-enrichment.md) |
 | M4.5 | Quyền tải tài liệu dành cho bác sĩ | 🟡 | đã có `documents.uploaded_by_id` → `doctors`; `uploaded_by_id` vẫn FK tới `doctors` nhưng chưa được ghi (admin upload) |
 | M4.6 | Nạp lại Qdrant (đổi model embedding, mất collection) | ✅ | `make reindex-qdrant`, xem [qdrant-reindex](../notice/qdrant-reindex.md) |
 
@@ -119,7 +119,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | Mã | Chức năng | Trạng thái | Hiện trạng / việc cần làm |
 |---|---|---|---|
 | M6.1 | Bác sĩ lưu ca bệnh (chẩn đoán đã xác nhận + ảnh + mô tả) | ✅ | lưu cùng báo cáo kết luận ([doctor-consultation](../module/doctor-consultation.md)); cờ `is_reference_case` hiện chỉ là metadata trong payload Qdrant, chưa có luồng "ca tham khảo" riêng |
-| M6.2 | Ca bệnh đã xác nhận được nạp vào KB để chatbot tra (cho M2.8) | ✅ | chốt báo cáo kết luận thì `FinalizeReportIndexService.index_report` nạp Qdrant `derma_finalize_reports` (kèm ảnh); lỗi nạp chỉ ghi warning, bù bằng `make reindex-qdrant` |
+| M6.2 | Ca bệnh đã xác nhận được nạp vào graph để chatbot tra (cho M2.8) | ✅ | chốt báo cáo kết luận thì `FinalizeReportIndexService.index_report` nạp Qdrant `derma_finalize_reports` (kèm ảnh); lỗi nạp chỉ ghi warning, bù bằng `make reindex-qdrant` |
 | M6.3 | Xác nhận / gán nhãn ảnh để làm dữ liệu huấn luyện CNN | 🟡 | ghi được `patient_images.confirmed_label` khi chốt báo cáo; chưa có màn xác nhận / sửa riêng; nhãn nên khớp 22 lớp của CNN |
 | M6.4 | Xuất bộ dữ liệu huấn luyện lại CNN | 🔲 | chưa có endpoint hay script export |
 
@@ -141,7 +141,7 @@ Các module có phụ thuộc, nên làm theo thứ tự sau để mỗi bước
 | 2 | **M2** (chat) và **M4** + **M5** (kho tri thức, đồ thị) | agent cần dữ liệu để tra cứu; M2.11 (sources) công sức thấp |
 | 3 | **M3.1–M3.11** (yêu cầu, nhận ca, chat, báo cáo tiền tư vấn) | luồng chính bệnh nhân ↔ bác sĩ |
 | 4 | **M3.12–M3.15** (hồ sơ, báo cáo kết luận, đồ thị hành trình), **M6** | cần bác sĩ đã dùng được hệ thống |
-| 5 | **M3.5** (video call), **M4.4** (làm giàu KB), **M6.3–M6.4** | tính năng mở rộng |
+| 5 | **M3.5** (video call), **M4.4** (làm giàu graph), **M6.3–M6.4** | tính năng mở rộng |
 | — | **M7** (đặt lịch) | hoãn, ngoài scope đồ án hiện tại |
 
 Có thể giao song song theo 3 nhánh ít đụng nhau:

@@ -26,8 +26,7 @@ export function SuggestionPanel({
   const groups = [
     { title: "Nhận định ở các phiên trước (bấm để dùng làm nhận định)", items: s.previousConditions, pick: (t: string) => onPick((p) => ({ ...p, diagnosis: t })) },
     { title: "Lời khuyên đã dùng trước đây (bấm để thêm vào dặn dò)", items: s.previousAdvice, pick: (t: string) => onPick((p) => ({ ...p, instructions: p.instructions.includes(t) ? p.instructions : [...p.instructions, t] })) },
-    { title: "Bệnh ứng viên theo đồ thị tri thức", items: s.candidateDiseases },
-    { title: "Dấu hiệu cảnh báo (cờ đỏ) cần lưu ý", items: s.redFlags },
+    { title: "Bệnh trong graph có biểu hiện khớp", items: s.candidateDiseases },
   ].filter((g) => g.items.length > 0);
   if (groups.length === 0 && s.notes.length === 0) return null;
   return (

@@ -27,7 +27,7 @@ Các file sau **phải có** trước khi build, kiểm tra kỹ vì có file kh
 |---|---|---|
 | `archive/core/data-ingest/01_normalize/output/kg/primekg/derma_nodes.csv`, `derma_edges.csv` | Có (sau khi sửa `.gitignore`) | ~3MB, nạp Neo4j |
 | `archive/core/data-ingest/01_normalize/output/kg/dermo/dermo_kg.json` | Có | Nạp Neo4j |
-| `archive/core/data-ingest/01_normalize/output/diseases/*.json` | Có | Dữ liệu 87 bệnh đã chuẩn hoá; hiện chưa có script nạp nào đọc (guideline KB cũ đã bỏ) |
+| `archive/core/data-ingest/01_normalize/output/diseases/*.json` | Có | Dữ liệu 87 bệnh đã chuẩn hoá; hiện chưa có script nạp nào đọc (guideline graph cũ đã bỏ) |
 | `ml/model/model_output/AdaptiveCNN_SkinDisease_v5_best.pth` | **Chưa** (44MB) | Nếu thiếu, `docker build` core lỗi ở bước `COPY`. Commit hoặc copy tay lên server |
 | `fe/pnpm-workspace.yaml` | Có | Bắt buộc, thiếu thì `pnpm install` lỗi |
 | `.env`, `archive/core/.env` | **Không** (ignore) | Tạo ở bước 2.2 và 2.3 |

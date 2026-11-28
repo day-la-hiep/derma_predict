@@ -1,0 +1,9328 @@
+{
+  "abrasion and/or friction burn of lower limb without infection": {
+    "query": [
+      "Abrasion and/or friction burn of lower limb without infection",
+      "abrasion and/or friction burn of lower limb without infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "abrasion and/or friction burn of thigh without infection": {
+    "query": [
+      "Abrasion and/or friction burn of thigh without infection",
+      "abrasion and/or friction burn of thigh without infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "abrasion of wrist": {
+    "query": [
+      "Abrasion of wrist",
+      "abrasion of wrist"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "abrasion, scrape, or scab": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "abrasions ulcerations and physical injuries": {
+    "query": [
+      "abrasions ulcerations and physical injuries",
+      "abrasions-ulcerations-and-physical-injuries"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "abscess": {
+    "query": [
+      "Abscess",
+      "abscess"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "abscesses": {
+    "query": [
+      "Abscesses",
+      "abscesses"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acanthoma fissuratum": {
+    "query": [
+      "Acanthoma fissuratum",
+      "acanthoma fissuratum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acanthosis nigricans": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7035"
+    ],
+    "kg_names": [
+      "acanthosis nigricans"
+    ],
+    "book_mentions": 43
+  },
+  "acne": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11438"
+    ],
+    "kg_names": [
+      "acne vulgaris"
+    ],
+    "book_mentions": 281
+  },
+  "acne cystic": {
+    "query": [
+      "acne cystic",
+      "acne-cystic"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acne keloidalis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "43468"
+    ],
+    "kg_names": [
+      "acne keloidalis"
+    ],
+    "book_mentions": 3
+  },
+  "acne rosacea": {
+    "query": [
+      "Acne rosacea",
+      "acne rosacea"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acne urticata": {
+    "query": [
+      "Acne urticata",
+      "acne urticata"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acne vulgaris": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11438"
+    ],
+    "kg_names": [
+      "acne vulgaris"
+    ],
+    "book_mentions": 281
+  },
+  "acneiform eruption": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6521"
+    ],
+    "kg_names": [
+      "acneiform eruption"
+    ],
+    "book_mentions": 3
+  },
+  "acquired autoimmune bullous diseaseherpes gestationis": {
+    "query": "pemphigoid gestationis",
+    "via": "alias",
+    "status": "mapped",
+    "ids": [
+      "6558"
+    ],
+    "kg_names": [
+      "pemphigoid gestationis"
+    ],
+    "book_mentions": 15
+  },
+  "acquired digital fibrokeratoma": {
+    "query": [
+      "Acquired digital fibrokeratoma",
+      "acquired digital fibrokeratoma",
+      "acquired-digital-fibrokeratoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acquired digital fibrokeratoma (adfk)": {
+    "query": [
+      "Acquired digital fibrokeratoma (ADFK)",
+      "acquired digital fibrokeratoma (adfk)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acquired poikiloderma": {
+    "query": [
+      "Acquired poikiloderma",
+      "acquired poikiloderma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acral erythema": {
+    "query": [
+      "Acral erythema",
+      "acral erythema"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18586"
+    ],
+    "kg_names": [
+      "zinc-responsive necrolytic acral erythema"
+    ],
+    "book_mentions": 6
+  },
+  "acral lentiginous melanoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "3865"
+    ],
+    "kg_names": [
+      "acral lentiginous melanoma"
+    ],
+    "book_mentions": 9
+  },
+  "acral melanoma": {
+    "query": [
+      "Acral melanoma",
+      "acral melanoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acral melanotic macule": {
+    "query": [
+      "acral melanotic macule",
+      "acral-melanotic-macule"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acral nevi": {
+    "query": [
+      "Acral nevi",
+      "acral nevi"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acral persistent papular mucinosis": {
+    "query": [
+      "Acral persistent papular mucinosis",
+      "acral persistent papular mucinosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19581"
+    ],
+    "kg_names": [
+      "acral persistent papular mucinosis"
+    ],
+    "book_mentions": 4
+  },
+  "acrochordon": {
+    "query": [
+      "Acrochordon",
+      "acrochordon"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "4026",
+      "60765"
+    ],
+    "kg_names": [
+      "fibroepithelial polyp",
+      "skin tag"
+    ],
+    "book_mentions": 6
+  },
+  "acrodermatitis continua of hallopeau": {
+    "query": [
+      "Acrodermatitis continua of Hallopeau",
+      "acrodermatitis continua of hallopeau"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acrodermatitis continua supperativa": {
+    "query": [
+      "Acrodermatitis continua supperativa",
+      "acrodermatitis continua supperativa"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acrodermatitis enteropathica": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8713"
+    ],
+    "kg_names": [
+      "acrodermatitis enteropathica"
+    ],
+    "book_mentions": 12
+  },
+  "acrodermatitis enteropathica like eruption (aele)": {
+    "query": [
+      "Acrodermatitis enteropathica-like eruption (AELE)",
+      "acrodermatitis enteropathica like eruption (aele)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "actinic granuloma": {
+    "query": [
+      "Actinic granuloma",
+      "actinic granuloma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "actinic keratosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5173"
+    ],
+    "kg_names": [
+      "actinic keratosis"
+    ],
+    "book_mentions": 38
+  },
+  "acute and chronic dermatitis": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "acute constitutional eczema": {
+    "query": [
+      "Acute constitutional eczema",
+      "acute constitutional eczema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acute contact dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5480"
+    ],
+    "kg_names": [
+      "contact dermatitis"
+    ],
+    "book_mentions": 123
+  },
+  "acute dermatitis": {
+    "query": [
+      "Acute dermatitis",
+      "acute dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acute dermatitis, nos": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "acute generalised exanthematous pustulosis": {
+    "query": [
+      "Acute generalised exanthematous pustulosis",
+      "acute generalised exanthematous pustulosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acute generalized exanthematous pustulosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "17384"
+    ],
+    "kg_names": [
+      "acute generalized exanthematous pustulosis"
+    ],
+    "book_mentions": 18
+  },
+  "acute on chronic dyshidrotic eczema of hands": {
+    "query": [
+      "Acute-on-chronic dyshidrotic eczema of hands",
+      "acute on chronic dyshidrotic eczema of hands"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acute ulcer of skin": {
+    "query": [
+      "Acute ulcer of skin",
+      "acute ulcer of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "acute vesicular dermatitis": {
+    "query": [
+      "Acute vesicular dermatitis",
+      "acute vesicular dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "addison disease": {
+    "query": [
+      "Addison disease",
+      "addison disease"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "adnexal neoplasm": {
+    "query": [
+      "Adnexal neoplasm",
+      "adnexal neoplasm"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "adult onset asthma with periocular xanthogranuloma": {
+    "query": [
+      "Adult-onset asthma with periocular xanthogranuloma",
+      "adult onset asthma with periocular xanthogranuloma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "adult onset xanthogranuloma": {
+    "query": [
+      "Adult-onset xanthogranuloma",
+      "adult onset xanthogranuloma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "aele unrelated to zinc deficiency": {
+    "query": [
+      "AELE unrelated to zinc deficiency",
+      "aele unrelated to zinc deficiency"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "agminate folliculitis": {
+    "query": [
+      "Agminate folliculitis",
+      "agminate folliculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "akv acrokeratosis verruciformis": {
+    "query": [
+      "AKV - Acrokeratosis verruciformis",
+      "akv acrokeratosis verruciformis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "allergic contact dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6525"
+    ],
+    "kg_names": [
+      "allergic contact dermatitis"
+    ],
+    "book_mentions": 143
+  },
+  "allergic contact dermatitis caused by allergenic hapten derived from plant": {
+    "query": [
+      "Allergic contact dermatitis caused by allergenic hapten derived from plant",
+      "allergic contact dermatitis caused by allergenic hapten derived from plant"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "alopecia": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4907"
+    ],
+    "kg_names": [
+      "alopecia"
+    ],
+    "book_mentions": 222
+  },
+  "alopecia areata": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7082_12551_5340"
+    ],
+    "kg_names": [
+      "alopecia areata"
+    ],
+    "book_mentions": 47
+  },
+  "amelanotic melanoma": {
+    "query": [
+      "Amelanotic melanoma",
+      "amelanotic melanoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "amyloidosis cutis dyschromica": {
+    "query": [
+      "Amyloidosis cutis dyschromica",
+      "amyloidosis cutis dyschromica"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "amyloidosis of skin": {
+    "query": [
+      "Amyloidosis of skin",
+      "amyloidosis of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "androgenetic alopecia": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7184_5339_10410_12899"
+    ],
+    "kg_names": [
+      "androgenetic alopecia"
+    ],
+    "book_mentions": 14
+  },
+  "anetoderma": {
+    "query": [
+      "Anetoderma",
+      "anetoderma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "16444",
+      "16445"
+    ],
+    "kg_names": [
+      "familial anetoderma",
+      "primary anetoderma"
+    ],
+    "book_mentions": 2
+  },
+  "anetoderma associated with sle": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "angiokeratoma of skin": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "3143"
+    ],
+    "kg_names": [
+      "angiokeratoma"
+    ],
+    "book_mentions": 14
+  },
+  "angioleiomyoma": {
+    "query": [
+      "angioleiomyoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6646"
+    ],
+    "kg_names": [
+      "angioleiomyoma"
+    ],
+    "book_mentions": 6
+  },
+  "angiolipoma": {
+    "query": [
+      "Angiolipoma",
+      "angiolipoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6085"
+    ],
+    "kg_names": [
+      "angiolipoma"
+    ],
+    "book_mentions": 2
+  },
+  "angioma": {
+    "query": [
+      "angioma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "2013",
+      "6500_3096_2323"
+    ],
+    "kg_names": [
+      "hemangioma",
+      "lymphangioma"
+    ],
+    "book_mentions": 42
+  },
+  "angiosarcoma of skin": {
+    "query": [
+      "Angiosarcoma of skin",
+      "angiosarcoma of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "animal bite wound": {
+    "query": [
+      "Animal bite - wound",
+      "animal bite wound"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "animal pox infection": {
+    "query": [
+      "Animal pox infection",
+      "animal pox infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "annular erythema": {
+    "query": [
+      "Annular erythema",
+      "annular erythema"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7128"
+    ],
+    "kg_names": [
+      "annular erythema"
+    ],
+    "book_mentions": 16
+  },
+  "aplasia cutis": {
+    "query": [
+      "aplasia cutis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "10988",
+      "21907",
+      "7145_21908"
+    ],
+    "kg_names": [
+      "aplasia cutis autosomal recessive",
+      "aplasia cutis congenita",
+      "aplasia cutis-myopia syndrome"
+    ],
+    "book_mentions": 9
+  },
+  "arsenical keratosis": {
+    "query": [
+      "Arsenical keratosis",
+      "arsenical keratosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "arterial ulcer": {
+    "query": [
+      "Arterial ulcer",
+      "arterial ulcer"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "arteriovenous hemangioma": {
+    "query": [
+      "arteriovenous hemangioma",
+      "arteriovenous-hemangioma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "1256"
+    ],
+    "kg_names": [
+      "arteriovenous hemangioma/malformation"
+    ],
+    "book_mentions": 1
+  },
+  "ataxia telangiectasia": {
+    "query": [
+      "Ataxia-telangiectasia",
+      "ataxia telangiectasia"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8840"
+    ],
+    "kg_names": [
+      "ataxia telangiectasia"
+    ],
+    "book_mentions": 8
+  },
+  "atopic dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4980"
+    ],
+    "kg_names": [
+      "atopic dermatitis"
+    ],
+    "book_mentions": 303
+  },
+  "atrophic glossitis": {
+    "query": [
+      "Atrophic glossitis",
+      "atrophic glossitis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "atypical fibroxanthoma": {
+    "query": [
+      "Atypical fibroxanthoma",
+      "atypical fibroxanthoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "atypical nevus": {
+    "query": [
+      "Atypical Nevus",
+      "atypical nevus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "atypical spindle cell nevus of reed": {
+    "query": [
+      "atypical spindle cell nevus of reed",
+      "atypical-spindle-cell-nevus-of-reed"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "autoimmune bullous dermatoses": {
+    "query": [
+      "Autoimmune bullous dermatoses",
+      "autoimmune bullous dermatoses"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "autoimmune diseases affecting skin": {
+    "query": [
+      "Autoimmune diseases affecting skin",
+      "autoimmune diseases affecting skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "b cell cutaneous lymphoma": {
+    "query": [
+      "B-Cell Cutaneous Lymphoma",
+      "b cell cutaneous lymphoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bacillary angiomatosis": {
+    "query": [
+      "Bacillary angiomatosis",
+      "bacillary angiomatosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "758"
+    ],
+    "kg_names": [
+      "bacillary angiomatosis"
+    ],
+    "book_mentions": 16
+  },
+  "bacterial endocarditis": {
+    "query": [
+      "Bacterial endocarditis",
+      "bacterial endocarditis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bacterial pyoderma": {
+    "query": [
+      "Bacterial pyoderma",
+      "bacterial pyoderma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bacterial sepsis": {
+    "query": [
+      "Bacterial sepsis",
+      "bacterial sepsis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bandler syndrome": {
+    "query": [
+      "Bandler syndrome",
+      "bandler syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "basal cell carcinoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "20804"
+    ],
+    "kg_names": [
+      "basal cell carcinoma"
+    ],
+    "book_mentions": 91
+  },
+  "basal cell carcinoma morpheiform": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "2949"
+    ],
+    "kg_names": [
+      "morpheaform basal cell carcinoma"
+    ],
+    "book_mentions": 5
+  },
+  "basal cell carcinoma nodular": {
+    "query": [
+      "basal cell carcinoma nodular",
+      "basal-cell-carcinoma-nodular"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "basal cell carcinoma superficial": {
+    "query": [
+      "basal cell carcinoma superficial",
+      "basal-cell-carcinoma-superficial"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bazex dupre christol syndrome": {
+    "query": [
+      "Bazex-Dupre-Christol syndrome",
+      "bazex dupre christol syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "10535"
+    ],
+    "kg_names": [
+      "Bazex-Dupre-Christol syndrome"
+    ],
+    "book_mentions": 10
+  },
+  "becker nevus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11500"
+    ],
+    "kg_names": [
+      "Becker nevus"
+    ],
+    "book_mentions": 4
+  },
+  "behcets disease": {
+    "query": "Behcet disease",
+    "via": "alias",
+    "status": "mapped",
+    "ids": [
+      "7191"
+    ],
+    "kg_names": [
+      "Behcet disease"
+    ],
+    "book_mentions": 32
+  },
+  "benign cutaneous vascular tumor": {
+    "query": [
+      "Benign cutaneous vascular tumor",
+      "benign cutaneous vascular tumor"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "benign keratosis": {
+    "query": [
+      "benign keratosis",
+      "benign-keratosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "benign tumor of dermis": {
+    "query": [
+      "Benign tumor of dermis",
+      "benign tumor of dermis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "berloque dermatitis": {
+    "query": [
+      "Berloque dermatitis",
+      "berloque dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "birt hogg dube syndrome": {
+    "query": [
+      "Birt-Hogg-Dube syndrome",
+      "birt hogg dube syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "blastic plasmacytoid dendritic cell neoplasm": {
+    "query": [
+      "blastic plasmacytoid dendritic cell neoplasm",
+      "blastic-plasmacytoid-dendritic-cell-neoplasm"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19467"
+    ],
+    "kg_names": [
+      "CD4+/CD56+ hematodermic neoplasm"
+    ],
+    "book_mentions": 5
+  },
+  "blastomycosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5672"
+    ],
+    "kg_names": [
+      "blastomycosis"
+    ],
+    "book_mentions": 39
+  },
+  "blister": {
+    "query": [
+      "Blister",
+      "blister"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "14327"
+    ],
+    "kg_names": [
+      "autosomal dominant focal non-epidermolytic palmoplantar keratoderma with plantar blistering"
+    ],
+    "book_mentions": 0
+  },
+  "blood blister": {
+    "query": [
+      "Blood blister",
+      "blood blister"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bloom syndrome": {
+    "query": [
+      "Bloom syndrome",
+      "bloom syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8876"
+    ],
+    "kg_names": [
+      "Bloom syndrome"
+    ],
+    "book_mentions": 7
+  },
+  "blue nevus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6680"
+    ],
+    "kg_names": [
+      "blue nevus"
+    ],
+    "book_mentions": 22
+  },
+  "bowen’s disease": {
+    "query": [
+      "Bowen’s disease",
+      "bowen’s disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "brittle nails": {
+    "query": [
+      "Brittle nails",
+      "brittle nails"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullosis diabeticorum": {
+    "query": [
+      "Bullosis diabeticorum",
+      "bullosis diabeticorum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous arthropod assault": {
+    "query": [
+      "Bullous arthropod assault",
+      "bullous arthropod assault"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous arthropod bites": {
+    "query": [
+      "Bullous arthropod bites",
+      "bullous arthropod bites"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous dermatitis": {
+    "query": [
+      "Bullous dermatitis",
+      "bullous dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous dermatitis, nos": {
+    "query": [
+      "Bullous dermatitis, NOS",
+      "bullous dermatitis, nos"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous dermatosis": {
+    "query": [
+      "Bullous dermatosis",
+      "bullous dermatosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous erythema multiforme": {
+    "query": [
+      "Bullous erythema multiforme",
+      "bullous erythema multiforme"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous impetigo": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18182"
+    ],
+    "kg_names": [
+      "bullous impetigo"
+    ],
+    "book_mentions": 7
+  },
+  "bullous leukocytoclastic vasculitis": {
+    "query": [
+      "Bullous leukocytoclastic vasculitis",
+      "bullous leukocytoclastic vasculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "bullous pemphigoid": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19082"
+    ],
+    "kg_names": [
+      "bullous pemphigoid"
+    ],
+    "book_mentions": 59
+  },
+  "burn erythema of abdominal wall": {
+    "query": [
+      "Burn erythema of abdominal wall",
+      "burn erythema of abdominal wall"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "burn erythema of back of hand": {
+    "query": [
+      "Burn erythema of back of hand",
+      "burn erythema of back of hand"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "burn erythema of lower leg": {
+    "query": [
+      "Burn erythema of lower leg",
+      "burn erythema of lower leg"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "burn erythema of neck": {
+    "query": [
+      "Burn erythema of neck",
+      "burn erythema of neck"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "burn of forearm": {
+    "query": [
+      "Burn of forearm",
+      "burn of forearm"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "burn of skin": {
+    "query": [
+      "Burn of skin",
+      "burn of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "café au lait macules": {
+    "query": [
+      "Café au lait macules",
+      "café au lait macules"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "calcinosis cutis": {
+    "query": [
+      "Calcinosis cutis",
+      "calcinosis cutis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "calciphylaxis cutis": {
+    "query": [
+      "Calciphylaxis cutis",
+      "calciphylaxis cutis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "17216"
+    ],
+    "kg_names": [
+      "calciphylaxis cutis"
+    ],
+    "book_mentions": 1
+  },
+  "calluses": {
+    "query": [
+      "Calluses",
+      "calluses"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "candida": {
+    "query": [
+      "Candida",
+      "candida"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "candida infection of flexural skin": {
+    "query": [
+      "Candida infection of flexural skin",
+      "candida infection of flexural skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "candida intertrigo": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "879"
+    ],
+    "kg_names": [
+      "cutaneous candidiasis"
+    ],
+    "book_mentions": 4
+  },
+  "candidal intertrigo": {
+    "query": [
+      "Candidal intertrigo",
+      "candidal intertrigo"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cat scratch disease": {
+    "query": [
+      "Cat scratch disease",
+      "cat scratch disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cat scratch injury": {
+    "query": [
+      "Cat scratch injury",
+      "cat scratch injury"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cd contact dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5480"
+    ],
+    "kg_names": [
+      "contact dermatitis"
+    ],
+    "book_mentions": 123
+  },
+  "cellular neurothekeoma": {
+    "query": [
+      "cellular neurothekeoma",
+      "cellular-neurothekeoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cellulitis": {
+    "query": [
+      "Cellulitis",
+      "cellulitis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "24414",
+      "5230",
+      "6881"
+    ],
+    "kg_names": [
+      "anaerobic cellulitis",
+      "cellulitis (disease)",
+      "orbital cellulitis"
+    ],
+    "book_mentions": 73
+  },
+  "cellulitis of hand excluding finger": {
+    "query": [
+      "Cellulitis of hand excluding finger",
+      "cellulitis of hand excluding finger"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "central centrifugal cicatricial alopecia": {
+    "query": [
+      "Central centrifugal cicatricial alopecia",
+      "central centrifugal cicatricial alopecia"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "22113"
+    ],
+    "kg_names": [
+      "central centrifugal cicatricial alopecia"
+    ],
+    "book_mentions": 4
+  },
+  "chancroid": {
+    "query": [
+      "Chancroid",
+      "chancroid"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "1797"
+    ],
+    "kg_names": [
+      "chancroid"
+    ],
+    "book_mentions": 22
+  },
+  "cheilitis": {
+    "query": [
+      "Cheilitis",
+      "cheilitis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chemical burn": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "chemical leukoderma": {
+    "query": [
+      "Chemical leukoderma",
+      "chemical leukoderma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chicken pox exanthem": {
+    "query": [
+      "Chicken pox exanthem",
+      "chicken pox exanthem"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chilblain": {
+    "query": [
+      "Chilblain",
+      "chilblain"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "12500_13739_19557",
+      "18827"
+    ],
+    "kg_names": [
+      "chilblain lupus",
+      "familial chilblain lupus"
+    ],
+    "book_mentions": 5
+  },
+  "chilblains": {
+    "query": [
+      "Chilblains",
+      "chilblains"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cholestatic pruritus": {
+    "query": [
+      "Cholestatic pruritus",
+      "cholestatic pruritus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chondrodermatitis nodularis helicis": {
+    "query": [
+      "Chondrodermatitis nodularis helicis",
+      "chondrodermatitis nodularis helicis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chondroid syringoma": {
+    "query": [
+      "chondroid syringoma",
+      "chondroid-syringoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chromomycosis": {
+    "query": [
+      "Chromomycosis",
+      "chromomycosis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chronic dermatitis": {
+    "query": [
+      "Chronic dermatitis",
+      "chronic dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chronic dermatitis, nos": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "chronic eczema": {
+    "query": [
+      "Chronic eczema",
+      "chronic eczema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chronic liver disease": {
+    "query": [
+      "Chronic liver disease",
+      "chronic liver disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chronic myelomonocytic leukemia": {
+    "query": [
+      "Chronic myelomonocytic leukemia",
+      "chronic myelomonocytic leukemia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chronic paronychia": {
+    "query": [
+      "Chronic paronychia",
+      "chronic paronychia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "chronic ulcer of skin": {
+    "query": [
+      "Chronic ulcer of skin",
+      "chronic ulcer of skin"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "4605"
+    ],
+    "kg_names": [
+      "chronic ulcer of skin"
+    ],
+    "book_mentions": 1
+  },
+  "clavus": {
+    "query": [
+      "Clavus",
+      "clavus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "clear cell acanthoma": {
+    "query": [
+      "clear cell acanthoma",
+      "clear-cell-acanthoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "2086"
+    ],
+    "kg_names": [
+      "clear cell acanthoma"
+    ],
+    "book_mentions": 7
+  },
+  "clinical neurofibromatosis": {
+    "query": [
+      "Clinical neurofibromatosis",
+      "clinical neurofibromatosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "coccidioidomycosis": {
+    "query": [
+      "coccidioidomycosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "5706"
+    ],
+    "kg_names": [
+      "coccidioidomycosis"
+    ],
+    "book_mentions": 30
+  },
+  "collagenoma": {
+    "query": [
+      "Collagenoma",
+      "collagenoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7271"
+    ],
+    "kg_names": [
+      "familial cutaneous collagenoma"
+    ],
+    "book_mentions": 2
+  },
+  "comedone": {
+    "query": [
+      "Comedone",
+      "comedone"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "condyloma accuminatum": {
+    "query": [
+      "condyloma accuminatum",
+      "condyloma-accuminatum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "condyloma acuminatum": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5647"
+    ],
+    "kg_names": [
+      "anogenital HPV infection (genital warts)"
+    ],
+    "book_mentions": 1
+  },
+  "confluent and reticulate papillomatosis": {
+    "query": "papillomatosis, confluent and reticulated",
+    "via": "alias",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "confluent and reticulated papillomatosis": {
+    "query": [
+      "Confluent and reticulated papillomatosis",
+      "Confluent and reticulated papillomatosis  ",
+      "confluent and reticulated papillomatosis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "congenital melanocytic nevi": {
+    "query": [
+      "Congenital melanocytic nevi",
+      "congenital melanocytic nevi"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "congenital melanocytic nevus": {
+    "query": [
+      "Congenital melanocytic nevus",
+      "congenital melanocytic nevus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "44792"
+    ],
+    "kg_names": [
+      "large congenital melanocytic nevus"
+    ],
+    "book_mentions": 14
+  },
+  "congenital nevus": {
+    "query": [
+      "congenital nevus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "23235"
+    ],
+    "kg_names": [
+      "giant congenital nevus"
+    ],
+    "book_mentions": 14
+  },
+  "congenital nipple inversion": {
+    "query": [
+      "Congenital nipple inversion",
+      "congenital nipple inversion"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "congenital smooth muscle hamartomas": {
+    "query": [
+      "Congenital smooth muscle hamartomas",
+      "congenital smooth muscle hamartomas"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "conradi hünermann happle syndrome": {
+    "query": [
+      "Conradi-Hünermann-Happle syndrome",
+      "conradi hünermann happle syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "contact burn of skin": {
+    "query": [
+      "Contact burn of skin",
+      "contact burn of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "contact dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5480"
+    ],
+    "kg_names": [
+      "contact dermatitis"
+    ],
+    "book_mentions": 123
+  },
+  "contact dermatitis caused by rhus diversiloba": {
+    "query": [
+      "Contact dermatitis caused by Rhus diversiloba",
+      "contact dermatitis caused by rhus diversiloba"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "contact dermatitis, nos": {
+    "query": [
+      "Contact dermatitis, NOS",
+      "contact dermatitis, nos"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "contact purpura": {
+    "query": [
+      "Contact purpura",
+      "contact purpura"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "corticosteroid induced atrophy": {
+    "query": [
+      "Corticosteroid-induced atrophy",
+      "corticosteroid induced atrophy"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "crohn disease of skin": {
+    "query": [
+      "Crohn disease of skin",
+      "crohn disease of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "crusted eczematous dermatitis": {
+    "query": [
+      "Crusted eczematous dermatitis",
+      "crusted eczematous dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cryoglobulinemia,": {
+    "query": [
+      "Cryoglobulinemia,",
+      "cryoglobulinemia,"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cutaneous anthrax": {
+    "query": [
+      "Cutaneous anthrax",
+      "cutaneous anthrax"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "4215"
+    ],
+    "kg_names": [
+      "cutaneous anthrax"
+    ],
+    "book_mentions": 4
+  },
+  "cutaneous horn": {
+    "query": [
+      "Cutaneous horn",
+      "cutaneous horn"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cutaneous langerhans cell histiocytosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15531_17025_18310_17036_17029"
+    ],
+    "kg_names": [
+      "Langerhans cell histiocytosis"
+    ],
+    "book_mentions": 40
+  },
+  "cutaneous larva migrans": {
+    "query": [
+      "Cutaneous larva migrans",
+      "cutaneous larva migrans"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cutaneous leishmaniasis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11989_5446"
+    ],
+    "kg_names": [
+      "leishmaniasis"
+    ],
+    "book_mentions": 52
+  },
+  "cutaneous lupus": {
+    "query": [
+      "Cutaneous lupus",
+      "cutaneous lupus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "15573",
+      "15574",
+      "18887"
+    ],
+    "kg_names": [
+      "chronic cutaneous lupus erythematosus",
+      "obsolete rare cutaneous lupus erythematosus",
+      "subacute cutaneous lupus erythematosus"
+    ],
+    "book_mentions": 16
+  },
+  "cutaneous lupus erythematosus": {
+    "query": [
+      "Cutaneous lupus erythematosus",
+      "cutaneous lupus erythematosus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "15573",
+      "15574",
+      "18887"
+    ],
+    "kg_names": [
+      "chronic cutaneous lupus erythematosus",
+      "obsolete rare cutaneous lupus erythematosus",
+      "subacute cutaneous lupus erythematosus"
+    ],
+    "book_mentions": 16
+  },
+  "cutaneous lyme disease": {
+    "query": [
+      "Cutaneous lyme disease",
+      "cutaneous lyme disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cutaneous metastasis": {
+    "query": [
+      "Cutaneous metastasis",
+      "cutaneous metastasis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cutaneous polyarteritis nodosa": {
+    "query": [
+      "Cutaneous polyarteritis nodosa",
+      "cutaneous polyarteritis nodosa"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cutaneous sarcoidosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6611"
+    ],
+    "kg_names": [
+      "cutaneous sarcoidosis"
+    ],
+    "book_mentions": 24
+  },
+  "cutaneous t cell lymphoma": {
+    "query": [
+      "Cutaneous T Cell Lymphoma",
+      "cutaneous t cell lymphoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cutis laxa": {
+    "query": [
+      "Cutis laxa",
+      "cutis laxa"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "16175"
+    ],
+    "kg_names": [
+      "cutis laxa"
+    ],
+    "book_mentions": 16
+  },
+  "cyst": {
+    "query": [
+      "Cyst",
+      "cyst"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "cystic pleomorphic adenomas": {
+    "query": [
+      "Cystic pleomorphic adenomas",
+      "cystic pleomorphic adenomas"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "darier disease": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7417"
+    ],
+    "kg_names": [
+      "Darier disease"
+    ],
+    "book_mentions": 34
+  },
+  "darier's disease": {
+    "query": [
+      "Darier's disease",
+      "darier's disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dariers disease": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7417"
+    ],
+    "kg_names": [
+      "Darier disease"
+    ],
+    "book_mentions": 34
+  },
+  "deep fungal infection": {
+    "query": [
+      "Deep fungal infection",
+      "deep fungal infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "deep vein thrombosis": {
+    "query": [
+      "deep vein thrombosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dehiscence": {
+    "query": [
+      "Dehiscence",
+      "dehiscence"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dermatitis": {
+    "query": [
+      "Dermatitis",
+      "dermatitis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "2406"
+    ],
+    "kg_names": [
+      "dermatitis"
+    ],
+    "book_mentions": 37
+  },
+  "dermatitis herpetiformis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15614_6565"
+    ],
+    "kg_names": [
+      "dermatitis herpetiformis"
+    ],
+    "book_mentions": 39
+  },
+  "dermatofibroma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6717"
+    ],
+    "kg_names": [
+      "dermatofibroma"
+    ],
+    "book_mentions": 11
+  },
+  "dermatofibrosarcoma protuberans": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11934_23273"
+    ],
+    "kg_names": [
+      "dermatofibrosarcoma protuberans"
+    ],
+    "book_mentions": 11
+  },
+  "dermatomyositis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8054_16367_1907"
+    ],
+    "kg_names": [
+      "dermatomyositis"
+    ],
+    "book_mentions": 93
+  },
+  "dermatosis caused by lice": {
+    "query": [
+      "Dermatosis caused by lice",
+      "dermatosis caused by lice"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dermatosis due to flea": {
+    "query": [
+      "Dermatosis due to flea",
+      "dermatosis due to flea"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dermatosis papulosa nigra": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7446"
+    ],
+    "kg_names": [
+      "dermatosis papulosa nigra"
+    ],
+    "book_mentions": 8
+  },
+  "diabetic dermopathy": {
+    "query": [
+      "Diabetic dermopathy",
+      "diabetic dermopathy"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "diffuse xanthoma": {
+    "query": [
+      "Diffuse xanthoma",
+      "diffuse xanthoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "digital myxoid cyst": {
+    "query": [
+      "digital myxoid cyst"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "discoid lupus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19558_4706"
+    ],
+    "kg_names": [
+      "discoid lupus erythematosus"
+    ],
+    "book_mentions": 40
+  },
+  "discoid lupus erythematosus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19558_4706"
+    ],
+    "kg_names": [
+      "discoid lupus erythematosus"
+    ],
+    "book_mentions": 40
+  },
+  "discrete papular lichen myxedematosus": {
+    "query": [
+      "Discrete papular lichen myxedematosus",
+      "discrete papular lichen myxedematosus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19579"
+    ],
+    "kg_names": [
+      "discrete papular lichen myxedematosus"
+    ],
+    "book_mentions": 6
+  },
+  "disseminated actinic porokeratosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19212"
+    ],
+    "kg_names": [
+      "disseminated superficial actinic porokeratosis"
+    ],
+    "book_mentions": 5
+  },
+  "disseminated intravascular coagulation": {
+    "query": [
+      "Disseminated intravascular coagulation",
+      "disseminated intravascular coagulation"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dna repair syndromes": {
+    "query": [
+      "DNA Repair Syndromes",
+      "dna repair syndromes"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dowling degos disease": {
+    "query": [
+      "Dowling-Degos disease",
+      "dowling degos disease"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "14301_14307_24534_14130_8371"
+    ],
+    "kg_names": [
+      "Dowling-Degos disease"
+    ],
+    "book_mentions": 8
+  },
+  "drug eruption": {
+    "query": [
+      "drug eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "drug induced abnormal pigmentation of skin": {
+    "query": [
+      "Drug induced abnormal pigmentation of skin",
+      "drug induced abnormal pigmentation of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "drug induced hypersensitivity syndrome": {
+    "query": [
+      "Drug-induced hypersensitivity syndrome",
+      "drug induced hypersensitivity syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "drug induced pellagra": {
+    "query": [
+      "Drug-induced pellagra",
+      "drug induced pellagra"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "drug induced photosensitivity": {
+    "query": [
+      "Drug-induced photosensitivity",
+      "drug induced photosensitivity"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "drug induced pigmentary changes": {
+    "query": [
+      "drug induced pigmentary changes"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "drug induced pigmentation": {
+    "query": [
+      "Drug-induced pigmentation",
+      "drug induced pigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "drug rash": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "drug reaction with eosinophilia and systemic symptoms": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15340"
+    ],
+    "kg_names": [
+      "DRESS syndrome"
+    ],
+    "book_mentions": 10
+  },
+  "duct ectasia": {
+    "query": [
+      "Duct ectasia",
+      "duct ectasia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dyshidrosis": {
+    "query": [
+      "Dyshidrosis",
+      "dyshidrosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6540"
+    ],
+    "kg_names": [
+      "dyshidrosis"
+    ],
+    "book_mentions": 5
+  },
+  "dyshidrotic eczema": {
+    "query": "dyshidrosis",
+    "via": "alias",
+    "status": "mapped",
+    "ids": [
+      "6540"
+    ],
+    "kg_names": [
+      "dyshidrosis"
+    ],
+    "book_mentions": 5
+  },
+  "dysplastic nevi": {
+    "query": [
+      "Dysplastic nevi",
+      "dysplastic nevi"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "dysplastic nevus": {
+    "query": [
+      "Dysplastic nevus",
+      "dysplastic nevus",
+      "dysplastic-nevus"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ebs dowling meara": {
+    "query": [
+      "EBS-Dowling Meara",
+      "ebs dowling meara"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "eccrine poroma": {
+    "query": [
+      "eccrine poroma",
+      "eccrine-poroma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ecthyma": {
+    "query": [
+      "Ecthyma",
+      "ecthyma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "1404"
+    ],
+    "kg_names": [
+      "ecthyma"
+    ],
+    "book_mentions": 22
+  },
+  "ecthyma gangrenosum": {
+    "query": [
+      "Ecthyma gangrenosum",
+      "ecthyma gangrenosum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "eczema": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4980"
+    ],
+    "kg_names": [
+      "atopic dermatitis"
+    ],
+    "book_mentions": 303
+  },
+  "eczema coxsackium": {
+    "query": [
+      "Eczema coxsackium",
+      "eczema coxsackium"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "eczema herpeticum": {
+    "query": [
+      "Eczema herpeticum",
+      "eczema herpeticum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "eczema spongiotic dermatitis": {
+    "query": [
+      "eczema spongiotic dermatitis",
+      "eczema-spongiotic-dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ehlers danlos syndrome": {
+    "query": [
+      "Ehlers Danlos Syndrome",
+      "Ehlers-Danlos syndrome",
+      "ehlers danlos syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7842_20066_20521_20522"
+    ],
+    "kg_names": [
+      "Ehlers-Danlos syndrome"
+    ],
+    "book_mentions": 17
+  },
+  "elephantiasis nostras": {
+    "query": [
+      "Elephantiasis nostras",
+      "elephantiasis nostras"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "enpp1 mediated premature arterial calcification": {
+    "query": [
+      "ENPP1-mediated premature arterial calcification",
+      "enpp1 mediated premature arterial calcification"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "epidermal cyst": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7547"
+    ],
+    "kg_names": [
+      "epidermoid cyst"
+    ],
+    "book_mentions": 22
+  },
+  "epidermal nevus": {
+    "query": [
+      "Epidermal nevus",
+      "epidermal nevus",
+      "epidermal-nevus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19318",
+      "8093"
+    ],
+    "kg_names": [
+      "inflammatory linear verrucous epidermal nevus",
+      "nevus, epidermal"
+    ],
+    "book_mentions": 27
+  },
+  "epidermodysplasia verruciformis": {
+    "query": [
+      "Epidermodysplasia verruciformis",
+      "epidermodysplasia verruciformis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "9176"
+    ],
+    "kg_names": [
+      "epidermodysplasia verruciformis"
+    ],
+    "book_mentions": 23
+  },
+  "epidermolysis bullosa": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6541"
+    ],
+    "kg_names": [
+      "epidermolysis bullosa"
+    ],
+    "book_mentions": 25
+  },
+  "epidermolytic hyperkeratosis": {
+    "query": [
+      "Epidermolytic hyperkeratosis",
+      "epidermolytic hyperkeratosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "20702_44742",
+      "7239"
+    ],
+    "kg_names": [
+      "epidermolytic hyperkeratosis",
+      "epidermolytic ichthyosis"
+    ],
+    "book_mentions": 13
+  },
+  "equestrian perniosis": {
+    "query": [
+      "Equestrian perniosis",
+      "equestrian perniosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erdheim chester disease": {
+    "query": [
+      "Erdheim-Chester disease",
+      "erdheim chester disease"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18153"
+    ],
+    "kg_names": [
+      "Erdheim-Chester disease"
+    ],
+    "book_mentions": 9
+  },
+  "erosion of skin": {
+    "query": [
+      "Erosion of skin",
+      "erosion of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "eruptive odontogenic cyst": {
+    "query": [
+      "Eruptive odontogenic cyst",
+      "eruptive odontogenic cyst"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "eruptive xanthoma": {
+    "query": [
+      "Eruptive xanthoma",
+      "eruptive xanthoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erysipelas": {
+    "query": [
+      "Erysipelas",
+      "erysipelas"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "1266"
+    ],
+    "kg_names": [
+      "erysipelas"
+    ],
+    "book_mentions": 20
+  },
+  "erythema ab igne": {
+    "query": [
+      "Erythema ab igne",
+      "erythema ab igne"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema annulare centrifigum": {
+    "query": [
+      "erythema annulare centrifigum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema annulare centrifugum": {
+    "query": [
+      "Erythema annulare centrifugum",
+      "erythema annulare centrifugum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema dyschromicum perstans": {
+    "query": [
+      "Erythema dyschromicum perstans",
+      "erythema dyschromicum perstans"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema elevatum diutinum": {
+    "query": [
+      "Erythema elevatum diutinum",
+      "erythema elevatum diutinum"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19526"
+    ],
+    "kg_names": [
+      "erythema elevatum diutinum"
+    ],
+    "book_mentions": 13
+  },
+  "erythema gyratum repens": {
+    "query": [
+      "Erythema gyratum repens",
+      "erythema gyratum repens"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema induratum": {
+    "query": [
+      "Erythema induratum",
+      "erythema induratum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema marginatum": {
+    "query": [
+      "Erythema marginatum",
+      "erythema marginatum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema marginatum in acute rheumatic fever": {
+    "query": [
+      "Erythema marginatum in acute rheumatic fever",
+      "erythema marginatum in acute rheumatic fever"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema migrans": {
+    "query": [
+      "Erythema migrans",
+      "erythema migrans"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema multiforme": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6545_44719"
+    ],
+    "kg_names": [
+      "erythema multiforme"
+    ],
+    "book_mentions": 80
+  },
+  "erythema multiforme major": {
+    "query": [
+      "Erythema multiforme major",
+      "erythema multiforme major"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythema nodosum": {
+    "query": [
+      "Erythema nodosum",
+      "erythema nodosum"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "erythrasma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "2885"
+    ],
+    "kg_names": [
+      "erythrasma"
+    ],
+    "book_mentions": 17
+  },
+  "extramammary paget disease": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8177"
+    ],
+    "kg_names": [
+      "extramammary Paget disease"
+    ],
+    "book_mentions": 29
+  },
+  "facial demodicosis": {
+    "query": [
+      "Facial demodicosis",
+      "facial demodicosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "factitial dermatitis": {
+    "query": [
+      "factitial dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "familial dyskeratotic comedones": {
+    "query": [
+      "Familial dyskeratotic comedones",
+      "familial dyskeratotic comedones"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "fibrous papule": {
+    "query": [
+      "Fibrous papule",
+      "fibrous papule",
+      "fibrous-papule"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "fixed drug eruption": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "17395"
+    ],
+    "kg_names": [
+      "fixed drug eruption"
+    ],
+    "book_mentions": 11
+  },
+  "fixed eruptions": {
+    "query": [
+      "fixed eruptions"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "flagellate erythema": {
+    "query": [
+      "Flagellate erythema",
+      "flagellate erythema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "flushing": {
+    "query": [
+      "Flushing",
+      "flushing"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "focal acral hyperkeratosis": {
+    "query": [
+      "focal acral hyperkeratosis",
+      "focal-acral-hyperkeratosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "17677"
+    ],
+    "kg_names": [
+      "focal acral hyperkeratosis"
+    ],
+    "book_mentions": 3
+  },
+  "folliculitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6552"
+    ],
+    "kg_names": [
+      "folliculitis"
+    ],
+    "book_mentions": 125
+  },
+  "folliculitis decalvans": {
+    "query": [
+      "Folliculitis decalvans",
+      "folliculitis decalvans"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18103"
+    ],
+    "kg_names": [
+      "Quinquaud's folliculitis decalvans"
+    ],
+    "book_mentions": 2
+  },
+  "foot ulcer": {
+    "query": [
+      "Foot ulcer",
+      "foot ulcer"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "fordyce spots": {
+    "query": [
+      "fordyce spots"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "foreign body": {
+    "query": [
+      "Foreign body",
+      "foreign body"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "foreign body granuloma": {
+    "query": [
+      "Foreign body granuloma",
+      "foreign body granuloma",
+      "foreign-body-granuloma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "foreign body reaction of the skin": {
+    "query": [
+      "Foreign body reaction of the skin",
+      "foreign body reaction of the skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "fox fordyce disease": {
+    "query": [
+      "Fox-Fordyce disease",
+      "fox fordyce disease"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6553"
+    ],
+    "kg_names": [
+      "Fox-Fordyce disease"
+    ],
+    "book_mentions": 6
+  },
+  "fragile x syndrome": {
+    "query": [
+      "Fragile X Syndrome",
+      "fragile x syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "frontal fibrosing alopecia": {
+    "query": [
+      "Frontal fibrosing alopecia",
+      "frontal fibrosing alopecia"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "16776"
+    ],
+    "kg_names": [
+      "frontal fibrosing alopecia"
+    ],
+    "book_mentions": 7
+  },
+  "frostbite": {
+    "query": [
+      "Frostbite",
+      "frostbite"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "fungal dermatitis": {
+    "query": [
+      "Fungal dermatitis",
+      "fungal dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "fungal dermatosis": {
+    "query": [
+      "Fungal dermatosis",
+      "fungal dermatosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "fungal infection": {
+    "query": [
+      "Fungal infection",
+      "fungal infection"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "furuncle": {
+    "query": [
+      "Furuncle",
+      "furuncle"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ganglion cyst": {
+    "query": [
+      "Ganglion cyst",
+      "ganglion cyst"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "gangrene": {
+    "query": [
+      "Gangrene",
+      "gangrene"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "43352",
+      "5767"
+    ],
+    "kg_names": [
+      "fournier gangrene",
+      "gas gangrene"
+    ],
+    "book_mentions": 9
+  },
+  "geographic tongue": {
+    "query": [
+      "Geographic tongue",
+      "geographic tongue"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "5771"
+    ],
+    "kg_names": [
+      "geographic tongue"
+    ],
+    "book_mentions": 14
+  },
+  "ggxc mediated coagulation factor deficiency": {
+    "query": [
+      "GGXC-mediated coagulation factor deficiency",
+      "ggxc mediated coagulation factor deficiency"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "gianotti crosti syndrome": {
+    "query": [
+      "Gianotti-Crosti syndrome",
+      "gianotti crosti syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "glomangioma": {
+    "query": [
+      "glomangioma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7672"
+    ],
+    "kg_names": [
+      "glomuvenous malformation"
+    ],
+    "book_mentions": 5
+  },
+  "glomus tumor": {
+    "query": [
+      "Glomus tumor",
+      "glomus tumor"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18327"
+    ],
+    "kg_names": [
+      "glomus tumor"
+    ],
+    "book_mentions": 8
+  },
+  "glomus tumors": {
+    "query": [
+      "Glomus tumors",
+      "glomus tumors"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "gouty tophi": {
+    "query": [
+      "gouty tophi"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "graft vs host disease": {
+    "query": [
+      "graft vs host disease",
+      "graft-vs-host-disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "granular parakeratosis": {
+    "query": [
+      "granular parakeratosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "granuloma annulare": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6554"
+    ],
+    "kg_names": [
+      "granuloma annulare"
+    ],
+    "book_mentions": 82
+  },
+  "granuloma faciale": {
+    "query": [
+      "Granuloma faciale",
+      "granuloma faciale"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "granuloma pyogenic": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "22096"
+    ],
+    "kg_names": [
+      "pyogenic granuloma"
+    ],
+    "book_mentions": 25
+  },
+  "granulomatous disorder of the skin and subcutaneous tissue": {
+    "query": [
+      "Granulomatous disorder of the skin and subcutaneous tissue",
+      "granulomatous disorder of the skin and subcutaneous tissue"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "grover disease": {
+    "query": [
+      "Grover disease",
+      "grover disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "grover's disease": {
+    "query": [
+      "Grover's disease",
+      "grover's disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "guttate lichen sclerosus": {
+    "query": [
+      "Guttate lichen sclerosus",
+      "guttate lichen sclerosus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "guttate psoriasis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "23297"
+    ],
+    "kg_names": [
+      "guttate psoriasis"
+    ],
+    "book_mentions": 19
+  },
+  "hailey hailey disease": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8218"
+    ],
+    "kg_names": [
+      "Hailey-Hailey disease"
+    ],
+    "book_mentions": 10
+  },
+  "hair thread tourniquet syndrome": {
+    "query": [
+      "Hair-thread tourniquet syndrome",
+      "hair thread tourniquet syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "halo nevus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6778"
+    ],
+    "kg_names": [
+      "halo nevus"
+    ],
+    "book_mentions": 10
+  },
+  "hand foot and mouth disease": {
+    "query": [
+      "Hand foot and mouth disease",
+      "hand foot and mouth disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hemangioma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6500_3096_2323"
+    ],
+    "kg_names": [
+      "hemangioma"
+    ],
+    "book_mentions": 42
+  },
+  "hematoma": {
+    "query": [
+      "hematoma"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hematoma of skin": {
+    "query": [
+      "Hematoma of skin",
+      "hematoma of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hematomas": {
+    "query": [
+      "Hematomas",
+      "hematomas"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hemosiderin pigmentation of lower limb due to varicose veins of lower limb": {
+    "query": [
+      "Hemosiderin pigmentation of lower limb due to varicose veins of lower limb",
+      "hemosiderin pigmentation of lower limb due to varicose veins of lower limb"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hemosiderin pigmentation of skin": {
+    "query": [
+      "Hemosiderin pigmentation of skin",
+      "hemosiderin pigmentation of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hemosiderin pigmentation of skin due to venous insufficiency": {
+    "query": [
+      "Hemosiderin pigmentation of skin due to venous insufficiency",
+      "hemosiderin pigmentation of skin due to venous insufficiency"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "henoch scholein vasculitis": {
+    "query": [
+      "Henoch-Scholein vasculitis",
+      "henoch scholein vasculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hereditary hemorrhagic telangiectasia": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19180"
+    ],
+    "kg_names": [
+      "hereditary hemorrhagic telangiectasia"
+    ],
+    "book_mentions": 13
+  },
+  "herpes": {
+    "query": [
+      "Herpes",
+      "herpes"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "5609"
+    ],
+    "kg_names": [
+      "herpes zoster"
+    ],
+    "book_mentions": 103
+  },
+  "herpes simplex": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4609"
+    ],
+    "kg_names": [
+      "herpes simplex"
+    ],
+    "book_mentions": 20
+  },
+  "herpes simplex viral lesions": {
+    "query": [
+      "Herpes simplex viral lesions",
+      "herpes simplex viral lesions"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "herpes virus infection": {
+    "query": [
+      "Herpes virus infection",
+      "herpes virus infection"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "herpes zoster": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5609"
+    ],
+    "kg_names": [
+      "herpes zoster"
+    ],
+    "book_mentions": 103
+  },
+  "herpetic gingivostomatitis": {
+    "query": [
+      "Herpetic gingivostomatitis",
+      "herpetic gingivostomatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "herpetic whitlow": {
+    "query": [
+      "Herpetic whitlow",
+      "herpetic whitlow"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "4616"
+    ],
+    "kg_names": [
+      "herpetic whitlow"
+    ],
+    "book_mentions": 8
+  },
+  "hidradenitis": {
+    "query": [
+      "Hidradenitis",
+      "hidradenitis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "2260"
+    ],
+    "kg_names": [
+      "hidradenitis"
+    ],
+    "book_mentions": 25
+  },
+  "hidradenitis suppurativa": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6559"
+    ],
+    "kg_names": [
+      "hidradenitis suppurativa"
+    ],
+    "book_mentions": 41
+  },
+  "hidrocystoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6787"
+    ],
+    "kg_names": [
+      "hidrocystoma"
+    ],
+    "book_mentions": 6
+  },
+  "hidrocystomas": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6787"
+    ],
+    "kg_names": [
+      "hidrocystoma"
+    ],
+    "book_mentions": 6
+  },
+  "histiocytosis of skin": {
+    "query": [
+      "Histiocytosis of skin",
+      "histiocytosis of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "histoplasmosis": {
+    "query": [
+      "Histoplasmosis",
+      "histoplasmosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18312"
+    ],
+    "kg_names": [
+      "histoplasmosis"
+    ],
+    "book_mentions": 25
+  },
+  "hk hyperkeratosis": {
+    "query": [
+      "HK - Hyperkeratosis",
+      "hk hyperkeratosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hodgkin lymphoma": {
+    "query": [
+      "Hodgkin lymphoma",
+      "hodgkin lymphoma"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hydroxychloroquine induced hyperpigmentation": {
+    "query": [
+      "Hydroxychloroquine-induced hyperpigmentation",
+      "hydroxychloroquine induced hyperpigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hyperkeratosis of skin": {
+    "query": [
+      "Hyperkeratosis of skin",
+      "hyperkeratosis of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hyperlinear palm": {
+    "query": [
+      "hyperlinear palm"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hyperpigmentation": {
+    "query": [
+      "Hyperpigmentation",
+      "hyperpigmentation"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "13648",
+      "19289"
+    ],
+    "kg_names": [
+      "familial progressive hyperpigmentation",
+      "hyperpigmentation of the skin"
+    ],
+    "book_mentions": 12
+  },
+  "hyperpigmentation disorder": {
+    "query": [
+      "Hyperpigmentation disorder",
+      "hyperpigmentation disorder"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hypersensitivity": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "hypertrophic lichen planus": {
+    "query": [
+      "Hypertrophic lichen planus",
+      "hypertrophic lichen planus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "21377"
+    ],
+    "kg_names": [
+      "hypertrophic lichen planus"
+    ],
+    "book_mentions": 14
+  },
+  "hypertrophic scar": {
+    "query": [
+      "Hypertrophic scar",
+      "hypertrophic scar"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "hypohidrotic ectodermal dysplasia": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "16619_16535_15884"
+    ],
+    "kg_names": [
+      "hypohidrotic ectodermal dysplasia"
+    ],
+    "book_mentions": 11
+  },
+  "ichthyosiform dermatosis": {
+    "query": [
+      "Ichthyosiform dermatosis",
+      "ichthyosiform dermatosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ichthyosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19269"
+    ],
+    "kg_names": [
+      "ichthyosis"
+    ],
+    "book_mentions": 41
+  },
+  "ichthyosis vulgaris": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "24304"
+    ],
+    "kg_names": [
+      "ichthyosis vulgaris"
+    ],
+    "book_mentions": 15
+  },
+  "idiopathic guttate hypomelanosis": {
+    "query": [
+      "Idiopathic guttate hypomelanosis",
+      "idiopathic guttate hypomelanosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "iga mediated small vessel vasculitis": {
+    "query": [
+      "IgA-mediated small vessel vasculitis",
+      "iga mediated small vessel vasculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "iga vasculitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19167"
+    ],
+    "kg_names": [
+      "IgA vasculitis"
+    ],
+    "book_mentions": 7
+  },
+  "immunobullous disease": {
+    "query": [
+      "Immunobullous disease",
+      "immunobullous disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "impetigo": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4592"
+    ],
+    "kg_names": [
+      "impetigo"
+    ],
+    "book_mentions": 47
+  },
+  "incontinentia pigmenti": {
+    "query": [
+      "incontinentia pigmenti"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "10631"
+    ],
+    "kg_names": [
+      "incontinentia pigmenti"
+    ],
+    "book_mentions": 23
+  },
+  "infected eczema": {
+    "query": [
+      "Infected eczema",
+      "infected eczema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "infection of skin": {
+    "query": [
+      "Infection of skin",
+      "infection of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "infection of tick bite": {
+    "query": [
+      "Infection of tick bite",
+      "infection of tick bite"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "infection of toe web": {
+    "query": [
+      "Infection of toe web",
+      "infection of toe web"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "infestation caused by sarcoptes scabiei var bovis": {
+    "query": [
+      "Infestation caused by Sarcoptes scabiei var bovis",
+      "infestation caused by sarcoptes scabiei var bovis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "inflamed sebacous cysts": {
+    "query": [
+      "Inflamed sebacous cysts",
+      "inflamed sebacous cysts"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "inflammatory dermatosis": {
+    "query": [
+      "Inflammatory dermatosis",
+      "inflammatory dermatosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "inflicted skin lesions": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "ingrown hair": {
+    "query": [
+      "Ingrown hair",
+      "ingrown hair"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "injection site disorder": {
+    "query": [
+      "Injection site disorder",
+      "injection site disorder"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "insect bite": {
+    "query": [
+      "Insect Bite",
+      "insect bite"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "intertrigo": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "21340"
+    ],
+    "kg_names": [
+      "intertrigo"
+    ],
+    "book_mentions": 24
+  },
+  "intradermal nevus": {
+    "query": [
+      "Intradermal nevus",
+      "intradermal nevus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6813"
+    ],
+    "kg_names": [
+      "intradermal nevus"
+    ],
+    "book_mentions": 7
+  },
+  "inverse psoriasis": {
+    "query": [
+      "Inverse psoriasis",
+      "inverse psoriasis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "inverted follicular keratosis": {
+    "query": [
+      "inverted follicular keratosis",
+      "inverted-follicular-keratosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6563"
+    ],
+    "kg_names": [
+      "inverted follicular keratosis"
+    ],
+    "book_mentions": 2
+  },
+  "irritant contact dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6564"
+    ],
+    "kg_names": [
+      "irritant contact dermatitis"
+    ],
+    "book_mentions": 39
+  },
+  "itchy skin eruption": {
+    "query": [
+      "Itchy skin eruption",
+      "itchy skin eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "jacquet's dermatitis": {
+    "query": [
+      "Jacquet's dermatitis",
+      "jacquet's dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "jessner lymphocytic infiltrate": {
+    "query": [
+      "Jessner lymphocytic infiltrate",
+      "jessner lymphocytic infiltrate"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "junctional eb": {
+    "query": [
+      "Junctional EB",
+      "junctional eb"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "juvenile dermatomyositis": {
+    "query": [
+      "Juvenile dermatomyositis",
+      "juvenile dermatomyositis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "juvenile spring eruption": {
+    "query": [
+      "Juvenile spring eruption",
+      "juvenile spring eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "juvenile xanthogranuloma": {
+    "query": "xanthogranuloma",
+    "via": "alias",
+    "status": "mapped",
+    "ids": [
+      "15534_24617_4385"
+    ],
+    "kg_names": [
+      "xanthogranuloma"
+    ],
+    "book_mentions": 31
+  },
+  "kaposi sarcoma": {
+    "query": [
+      "Kaposi sarcoma",
+      "kaposi sarcoma",
+      "kaposi-sarcoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "22772_23067"
+    ],
+    "kg_names": [
+      "Kaposi sarcoma"
+    ],
+    "book_mentions": 52
+  },
+  "kaposi's sarcoma of skin": {
+    "query": [
+      "Kaposi's sarcoma of skin",
+      "kaposi's sarcoma of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "keloid": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5348"
+    ],
+    "kg_names": [
+      "keloid"
+    ],
+    "book_mentions": 31
+  },
+  "keloids": {
+    "query": [
+      "Keloids",
+      "keloids"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "keratoacanthoma": {
+    "query": [
+      "Keratoacanthoma",
+      "keratoacanthoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "2527"
+    ],
+    "kg_names": [
+      "keratoacanthoma"
+    ],
+    "book_mentions": 31
+  },
+  "keratoderma": {
+    "query": [
+      "Keratoderma",
+      "keratoderma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "10962_7758_14622_19272_6588_18865_17667_17673_17672_44663",
+      "19270"
+    ],
+    "kg_names": [
+      "erythrokeratoderma",
+      "palmoplantar keratoderma"
+    ],
+    "book_mentions": 30
+  },
+  "keratoderma blenorrhagicum": {
+    "query": [
+      "Keratoderma blenorrhagicum",
+      "keratoderma blenorrhagicum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "keratoderma climactericum": {
+    "query": [
+      "Keratoderma climactericum",
+      "keratoderma climactericum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "keratolysis exfoliativa": {
+    "query": [
+      "Keratolysis exfoliativa",
+      "keratolysis exfoliativa"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "keratosis": {
+    "query": [
+      "Keratosis",
+      "keratosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6566"
+    ],
+    "kg_names": [
+      "keratosis"
+    ],
+    "book_mentions": 38
+  },
+  "keratosis pilaris": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18855_21036"
+    ],
+    "kg_names": [
+      "keratosis pilaris"
+    ],
+    "book_mentions": 34
+  },
+  "knuckle pads": {
+    "query": [
+      "Knuckle pads",
+      "knuckle pads"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7865"
+    ],
+    "kg_names": [
+      "knuckle pads"
+    ],
+    "book_mentions": 7
+  },
+  "koebner phenomenon": {
+    "query": [
+      "Koebner phenomenon",
+      "koebner phenomenon"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lamellar ichthyosis": {
+    "query": [
+      "Lamellar ichthyosis",
+      "lamellar ichthyosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "17778"
+    ],
+    "kg_names": [
+      "lamellar ichthyosis"
+    ],
+    "book_mentions": 8
+  },
+  "langerhans cell histiocytosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15531_17025_18310_17036_17029"
+    ],
+    "kg_names": [
+      "Langerhans cell histiocytosis"
+    ],
+    "book_mentions": 40
+  },
+  "laugier hunziker syndrome": {
+    "query": [
+      "Laugier-Hunziker syndrome",
+      "laugier hunziker syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "leishmaniasis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11989_5446"
+    ],
+    "kg_names": [
+      "leishmaniasis"
+    ],
+    "book_mentions": 52
+  },
+  "lentigines": {
+    "query": [
+      "Lentigines",
+      "lentigines"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7889"
+    ],
+    "kg_names": [
+      "lentigines"
+    ],
+    "book_mentions": 65
+  },
+  "lentigo": {
+    "query": [
+      "Lentigo",
+      "lentigo"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "21582"
+    ],
+    "kg_names": [
+      "lentigo"
+    ],
+    "book_mentions": 65
+  },
+  "lentigo maligna": {
+    "query": [
+      "lentigo maligna"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "23619"
+    ],
+    "kg_names": [
+      "lentigo maligna melanoma"
+    ],
+    "book_mentions": 7
+  },
+  "leprosy": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5124"
+    ],
+    "kg_names": [
+      "leprosy"
+    ],
+    "book_mentions": 106
+  },
+  "leukemia cutis": {
+    "query": [
+      "Leukemia cutis",
+      "leukemia cutis",
+      "leukemia-cutis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "leukocytoclastic vasculitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19509"
+    ],
+    "kg_names": [
+      "cutaneous leukocytoclastic vasculitis"
+    ],
+    "book_mentions": 13
+  },
+  "leukonychia": {
+    "query": [
+      "Leukonychia",
+      "leukonychia"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "16213"
+    ],
+    "kg_names": [
+      "leukonychia totalis-acanthosis-nigricans-like lesions-abnormal hair syndrome"
+    ],
+    "book_mentions": 0
+  },
+  "levamisole induced antineutrophil cytoplasmic antibody vasculitis": {
+    "query": [
+      "Levamisole-induced antineutrophil cytoplasmic antibody vasculitis",
+      "levamisole induced antineutrophil cytoplasmic antibody vasculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichen amyloidosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18856"
+    ],
+    "kg_names": [
+      "lichen amyloidosis"
+    ],
+    "book_mentions": 15
+  },
+  "lichen nitidus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6571"
+    ],
+    "kg_names": [
+      "lichen nitidus"
+    ],
+    "book_mentions": 18
+  },
+  "lichen planus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18056_6572_16767_43923_16769_16770"
+    ],
+    "kg_names": [
+      "lichen planus"
+    ],
+    "book_mentions": 158
+  },
+  "lichen planus/lichenoid eruption": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18056_6572_16767_43923_16769_16770"
+    ],
+    "kg_names": [
+      "lichen planus"
+    ],
+    "book_mentions": 158
+  },
+  "lichen sclerosis": {
+    "query": [
+      "Lichen sclerosis",
+      "lichen sclerosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichen sclerosus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7899"
+    ],
+    "kg_names": [
+      "lichen sclerosus"
+    ],
+    "book_mentions": 22
+  },
+  "lichen sclerosus et atrophicus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7899"
+    ],
+    "kg_names": [
+      "lichen sclerosus"
+    ],
+    "book_mentions": 22
+  },
+  "lichen simplex": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6585"
+    ],
+    "kg_names": [
+      "lichen simplex chronicus"
+    ],
+    "book_mentions": 30
+  },
+  "lichen simplex chronicus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6585"
+    ],
+    "kg_names": [
+      "lichen simplex chronicus"
+    ],
+    "book_mentions": 30
+  },
+  "lichen spinulosus": {
+    "query": [
+      "Lichen spinulosus",
+      "lichen spinulosus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichen striatus": {
+    "query": [
+      "Lichen striatus",
+      "lichen striatus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichenified eczema": {
+    "query": [
+      "Lichenified eczema",
+      "lichenified eczema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichenified eczematous dermatitis": {
+    "query": [
+      "Lichenified eczematous dermatitis",
+      "lichenified eczematous dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichenoid drug eruption": {
+    "query": [
+      "Lichenoid drug eruption",
+      "lichenoid drug eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichenoid keratosis": {
+    "query": [
+      "lichenoid keratosis",
+      "lichenoid-keratosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lichenoid myxedema": {
+    "query": [
+      "Lichenoid myxedema",
+      "lichenoid myxedema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "linear iga disease": {
+    "query": [
+      "Linear IgA disease",
+      "linear iga disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lipodermatosclerosis": {
+    "query": [
+      "Lipodermatosclerosis",
+      "lipodermatosclerosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "23646"
+    ],
+    "kg_names": [
+      "lipodermatosclerosis"
+    ],
+    "book_mentions": 14
+  },
+  "lipoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5106"
+    ],
+    "kg_names": [
+      "lipoma"
+    ],
+    "book_mentions": 18
+  },
+  "livedo reticularis": {
+    "query": [
+      "Livedo reticularis",
+      "livedo reticularis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "44037"
+    ],
+    "kg_names": [
+      "livedo reticularis"
+    ],
+    "book_mentions": 35
+  },
+  "livedoid vasculopathy": {
+    "query": [
+      "Livedoid vasculopathy",
+      "livedoid vasculopathy"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "25514"
+    ],
+    "kg_names": [
+      "livedoid vasculopathy"
+    ],
+    "book_mentions": 17
+  },
+  "lobular capillary hemangioma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "22096"
+    ],
+    "kg_names": [
+      "pyogenic granuloma"
+    ],
+    "book_mentions": 25
+  },
+  "local infection of wound": {
+    "query": [
+      "Local infection of wound",
+      "local infection of wound"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "localised cutaneous vasculitis": {
+    "query": [
+      "Localised cutaneous vasculitis",
+      "localised cutaneous vasculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "localised skin eruption due to drugs and medicaments": {
+    "query": [
+      "Localised skin eruption due to drugs and medicaments",
+      "localised skin eruption due to drugs and medicaments"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "localised skin infection": {
+    "query": [
+      "Localised skin infection",
+      "localised skin infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "localized cutaneous vasculitis": {
+    "query": [
+      "Localized cutaneous vasculitis",
+      "localized cutaneous vasculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "localized granuloma annulare": {
+    "query": [
+      "Localized granuloma annulare",
+      "localized granuloma annulare"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "localized pruritus": {
+    "query": [
+      "Localized pruritus",
+      "localized pruritus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "localized skin infection": {
+    "query": [
+      "Localized skin infection",
+      "localized skin infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lupus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4670_5282_19561"
+    ],
+    "kg_names": [
+      "lupus erythematosus"
+    ],
+    "book_mentions": 148
+  },
+  "lupus erythematosus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4670_5282_19561"
+    ],
+    "kg_names": [
+      "lupus erythematosus"
+    ],
+    "book_mentions": 148
+  },
+  "lupus profundus": {
+    "query": [
+      "Lupus profundus",
+      "lupus profundus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lupus subacute": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15573"
+    ],
+    "kg_names": [
+      "subacute cutaneous lupus erythematosus"
+    ],
+    "book_mentions": 16
+  },
+  "lyme disease": {
+    "query": [
+      "lyme disease"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lymphangioma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "2013"
+    ],
+    "kg_names": [
+      "lymphangioma"
+    ],
+    "book_mentions": 10
+  },
+  "lymphocutaneous sporotrichosis": {
+    "query": [
+      "Lymphocutaneous sporotrichosis",
+      "lymphocutaneous sporotrichosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lymphocytic infiltrations": {
+    "query": [
+      "lymphocytic infiltrations",
+      "lymphocytic-infiltrations"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "lymphogranuloma venereum": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5834"
+    ],
+    "kg_names": [
+      "lymphogranuloma venereum"
+    ],
+    "book_mentions": 22
+  },
+  "lymphomatoid papulosis": {
+    "query": [
+      "Lymphomatoid papulosis",
+      "lymphomatoid papulosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "20326"
+    ],
+    "kg_names": [
+      "lymphomatoid papulosis"
+    ],
+    "book_mentions": 18
+  },
+  "macular amyloidosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15303"
+    ],
+    "kg_names": [
+      "macular amyloidosis"
+    ],
+    "book_mentions": 14
+  },
+  "maculopapular drug eruption": {
+    "query": [
+      "Maculopapular drug eruption",
+      "maculopapular drug eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "majocchi granuloma": {
+    "query": [
+      "Majocchi granuloma",
+      "majocchi granuloma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "20709"
+    ],
+    "kg_names": [
+      "Majocchi granuloma"
+    ],
+    "book_mentions": 3
+  },
+  "majocchi's granuloma": {
+    "query": [
+      "Majocchi's granuloma",
+      "majocchi's granuloma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "malignant melanoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5105_5012"
+    ],
+    "kg_names": [
+      "melanoma"
+    ],
+    "book_mentions": 151
+  },
+  "marshall syndrome": {
+    "query": [
+      "Marshall syndrome",
+      "marshall syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7949"
+    ],
+    "kg_names": [
+      "Marshall syndrome"
+    ],
+    "book_mentions": 3
+  },
+  "mastocytoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "3079"
+    ],
+    "kg_names": [
+      "mastocytoma"
+    ],
+    "book_mentions": 3
+  },
+  "mccune albright syndrome": {
+    "query": [
+      "McCune-Albright Syndrome",
+      "McCune-Albright syndrome",
+      "mccune albright syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18919"
+    ],
+    "kg_names": [
+      "McCune-Albright syndrome"
+    ],
+    "book_mentions": 5
+  },
+  "median rhomboid glossitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "1880"
+    ],
+    "kg_names": [
+      "median rhomboid glossitis"
+    ],
+    "book_mentions": 6
+  },
+  "medication induced hyperpigmentation": {
+    "query": [
+      "Medication induced hyperpigmentation",
+      "medication induced hyperpigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "melanin pigmentation due to exogenous substance": {
+    "query": [
+      "Melanin pigmentation due to exogenous substance",
+      "melanin pigmentation due to exogenous substance"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "melanocytic nevi": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5073_44794"
+    ],
+    "kg_names": [
+      "melanocytic nevus"
+    ],
+    "book_mentions": 124
+  },
+  "melanocytic nevus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5073_44794"
+    ],
+    "kg_names": [
+      "melanocytic nevus"
+    ],
+    "book_mentions": 124
+  },
+  "melanoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5105_5012"
+    ],
+    "kg_names": [
+      "melanoma"
+    ],
+    "book_mentions": 151
+  },
+  "melanoma acral lentiginous": {
+    "query": [
+      "melanoma acral lentiginous",
+      "melanoma-acral-lentiginous"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "melanoma in situ": {
+    "query": [
+      "melanoma in situ",
+      "melanoma-in-situ"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "melanonychia": {
+    "query": [
+      "Melanonychia",
+      "melanonychia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "melasma": {
+    "query": [
+      "Melasma",
+      "melasma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "meningococcemia": {
+    "query": [
+      "Meningococcemia",
+      "meningococcemia"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "metastatic carcinoma": {
+    "query": [
+      "metastatic carcinoma",
+      "metastatic-carcinoma"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "mid dermal elastolysis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "16449"
+    ],
+    "kg_names": [
+      "mid-dermal elastolysis"
+    ],
+    "book_mentions": 3
+  },
+  "milia": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "miliaria": {
+    "query": [
+      "Miliaria",
+      "miliaria"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6580"
+    ],
+    "kg_names": [
+      "miliaria"
+    ],
+    "book_mentions": 9
+  },
+  "mixed diabetic ulcer foot": {
+    "query": [
+      "Mixed diabetic ulcer - foot",
+      "mixed diabetic ulcer foot"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "molluscum contagiosum": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5855"
+    ],
+    "kg_names": [
+      "molluscum contagiosum"
+    ],
+    "book_mentions": 55
+  },
+  "morbilliform drug eruption": {
+    "query": [
+      "Morbilliform Drug Eruption",
+      "Morbilliform drug eruption",
+      "morbilliform drug eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "morbilliform eruption": {
+    "query": [
+      "Morbilliform eruption",
+      "morbilliform eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "morphea": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19562"
+    ],
+    "kg_names": [
+      "localized scleroderma (morphea)"
+    ],
+    "book_mentions": 40
+  },
+  "morphea/scleroderma": {
+    "query": [
+      "Morphea/Scleroderma",
+      "morphea/scleroderma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "mucinosis": {
+    "query": [
+      "mucinosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "21653",
+      "21654",
+      "2523"
+    ],
+    "kg_names": [
+      "cutaneous focal mucinosis",
+      "cutaneous mucinosis",
+      "diffuse cutaneous mucinosis"
+    ],
+    "book_mentions": 33
+  },
+  "mucous cyst": {
+    "query": [
+      "mucous cyst"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "mucous retention cysts": {
+    "query": [
+      "Mucous retention cysts",
+      "mucous retention cysts"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "muehrcke lines": {
+    "query": [
+      "Muehrcke lines",
+      "muehrcke lines"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "multiple endocrine neoplasia type 1": {
+    "query": [
+      "Multiple endocrine neoplasia type 1",
+      "multiple endocrine neoplasia type 1"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "mycetoma": {
+    "query": [
+      "Mycetoma",
+      "mycetoma"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "mycoplasma pneumoniae induced rash and mucositis": {
+    "query": [
+      "Mycoplasma pneumoniae-induced rash and mucositis",
+      "mycoplasma pneumoniae induced rash and mucositis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "mycosis fungoides": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "9691_15821_45071"
+    ],
+    "kg_names": [
+      "mycosis fungoides"
+    ],
+    "book_mentions": 92
+  },
+  "myiasis": {
+    "query": [
+      "Myiasis",
+      "myiasis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19147"
+    ],
+    "kg_names": [
+      "myiasis"
+    ],
+    "book_mentions": 5
+  },
+  "naevus comedonicus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "14873"
+    ],
+    "kg_names": [
+      "nevus comedonicus"
+    ],
+    "book_mentions": 12
+  },
+  "nail dystrophy": {
+    "query": [
+      "Nail dystrophy",
+      "nail dystrophy"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nail dystrophy due to trauma": {
+    "query": [
+      "Nail dystrophy due to trauma",
+      "nail dystrophy due to trauma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nail pitting": {
+    "query": [
+      "Nail pitting",
+      "nail pitting"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "necrobiosis lipoidica": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6583"
+    ],
+    "kg_names": [
+      "necrobiosis lipoidica"
+    ],
+    "book_mentions": 25
+  },
+  "necrobiosis lipoidica diabeticorum": {
+    "query": [
+      "Necrobiosis lipoidica diabeticorum",
+      "necrobiosis lipoidica diabeticorum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "necrobiotic xanthogranuloma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15537"
+    ],
+    "kg_names": [
+      "necrobiotic xanthogranuloma"
+    ],
+    "book_mentions": 7
+  },
+  "necrobiotic xanthogranuloma (nxg)": {
+    "query": [
+      "Necrobiotic xanthogranuloma (NXG)",
+      "Necrobiotic xanthogranuloma (NXG) ",
+      "necrobiotic xanthogranuloma (nxg)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nematode infection": {
+    "query": [
+      "nematode infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "neoplasm of uncertain behavior of skin of arm": {
+    "query": [
+      "Neoplasm of uncertain behavior of skin of arm",
+      "neoplasm of uncertain behavior of skin of arm"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nephrogenic systemic fibrosis": {
+    "query": [
+      "Nephrogenic systemic fibrosis",
+      "nephrogenic systemic fibrosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "15294"
+    ],
+    "kg_names": [
+      "nephrogenic systemic fibrosis"
+    ],
+    "book_mentions": 9
+  },
+  "neurodermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6585"
+    ],
+    "kg_names": [
+      "lichen simplex chronicus"
+    ],
+    "book_mentions": 30
+  },
+  "neurofibroma": {
+    "query": [
+      "neurofibroma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "16755"
+    ],
+    "kg_names": [
+      "neurofibroma"
+    ],
+    "book_mentions": 14
+  },
+  "neurofibromatosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7039_7245_18975_21061_8075"
+    ],
+    "kg_names": [
+      "neurofibromatosis"
+    ],
+    "book_mentions": 31
+  },
+  "neurofibromatosis type 1": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7039_7245_18975_21061_8075"
+    ],
+    "kg_names": [
+      "neurofibromatosis"
+    ],
+    "book_mentions": 31
+  },
+  "neurofibromatosis type i": {
+    "query": [
+      "Neurofibromatosis Type I",
+      "neurofibromatosis type i"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "neurofibromatosis type ii": {
+    "query": [
+      "Neurofibromatosis Type II",
+      "neurofibromatosis type ii"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "neuroma": {
+    "query": [
+      "neuroma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "2173"
+    ],
+    "kg_names": [
+      "neuroma"
+    ],
+    "book_mentions": 10
+  },
+  "neurotic excoriations": {
+    "query": "neurotic excoriation",
+    "via": "alias",
+    "status": "mapped",
+    "ids": [
+      "6586"
+    ],
+    "kg_names": [
+      "neurotic excoriation"
+    ],
+    "book_mentions": 3
+  },
+  "neutrophilic dermatoses": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11959",
+      "18824"
+    ],
+    "kg_names": [
+      "Sweet syndrome",
+      "pyoderma gangrenosum"
+    ],
+    "book_mentions": 75
+  },
+  "nevocytic nevus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5073_44794"
+    ],
+    "kg_names": [
+      "melanocytic nevus"
+    ],
+    "book_mentions": 124
+  },
+  "nevus anemicus": {
+    "query": [
+      "Nevus anemicus",
+      "nevus anemicus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8095"
+    ],
+    "kg_names": [
+      "nevus anemicus (disease)"
+    ],
+    "book_mentions": 11
+  },
+  "nevus comedonicus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "14873"
+    ],
+    "kg_names": [
+      "nevus comedonicus"
+    ],
+    "book_mentions": 12
+  },
+  "nevus depigmentosus": {
+    "query": [
+      "Nevus depigmentosus",
+      "nevus depigmentosus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nevus lipomatosus superficialis": {
+    "query": [
+      "nevus lipomatosus superficialis",
+      "nevus-lipomatosus-superficialis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nevus sebaceous": {
+    "query": [
+      "Nevus sebaceous",
+      "nevus sebaceous"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nevus sebaceous of jadassohn": {
+    "query": [
+      "nevus sebaceous of jadassohn"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nicolau balus syndrome": {
+    "query": [
+      "Nicolau-Balus syndrome",
+      "nicolau balus syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nipple hyperkeratosis": {
+    "query": [
+      "Nipple hyperkeratosis",
+      "nipple hyperkeratosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nipple inversion secondary to neglected malignancy": {
+    "query": [
+      "Nipple inversion secondary to neglected malignancy",
+      "nipple inversion secondary to neglected malignancy"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nocardiosis": {
+    "query": [
+      "Nocardiosis",
+      "nocardiosis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nodular melanoma (nm)": {
+    "query": [
+      "nodular melanoma (nm)",
+      "nodular-melanoma-(nm)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nodular vasculitis": {
+    "query": [
+      "Nodular vasculitis",
+      "nodular vasculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nodulocystic basal cell carcinoma": {
+    "query": [
+      "Nodulocystic basal cell carcinoma",
+      "nodulocystic basal cell carcinoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "non melanin pigmentation due to exogenous substance (disorder)": {
+    "query": [
+      "Non-melanin pigmentation due to exogenous substance (disorder)",
+      "non melanin pigmentation due to exogenous substance (disorder)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "non specific panniculitis": {
+    "query": [
+      "Non-specific panniculitis",
+      "non specific panniculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "noonan syndrome": {
+    "query": [
+      "Noonan Syndrome",
+      "noonan syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "14143_11531_14693_13186_8104_12371_14691_13379_12690_32786_12547_32839_33669_18997"
+    ],
+    "kg_names": [
+      "Noonan syndrome"
+    ],
+    "book_mentions": 11
+  },
+  "nummular dermatitis": {
+    "query": [
+      "Nummular dermatitis",
+      "nummular dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "nummular eczema": {
+    "query": [
+      "Nummular Eczema",
+      "Nummular eczema",
+      "nummular eczema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "o/e ecchymoses present": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "o/e petechiae on skin": {
+    "query": [
+      "O/E - petechiae on skin",
+      "o/e petechiae on skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "o/e petechiae present": {
+    "query": [
+      "O/E - petechiae present",
+      "o/e petechiae present"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "o/e purulent pustules": {
+    "query": [
+      "O/E - purulent pustules",
+      "o/e purulent pustules"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "o/e pustules": {
+    "query": [
+      "O/E - pustules",
+      "o/e pustules"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "o/e skin cyst present": {
+    "query": [
+      "O/E - skin cyst present",
+      "o/e skin cyst present"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "o/e skin fissure": {
+    "query": [
+      "O/E - skin fissure",
+      "o/e skin fissure"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "o/e vesicles present": {
+    "query": [
+      "O/E - vesicles present",
+      "o/e vesicles present"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ochronosis": {
+    "query": [
+      "Ochronosis",
+      "ochronosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8753"
+    ],
+    "kg_names": [
+      "alkaptonuria"
+    ],
+    "book_mentions": 8
+  },
+  "ok odontogenic keratocyst": {
+    "query": [
+      "OK - Odontogenic keratocyst",
+      "ok odontogenic keratocyst"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "on examination follicular pustules": {
+    "query": [
+      "On examination - follicular pustules",
+      "on examination follicular pustules"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "on examination hemorrhagic bullae": {
+    "query": [
+      "On examination - hemorrhagic bullae",
+      "on examination hemorrhagic bullae"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "onychodystrophy": {
+    "query": [
+      "Onychodystrophy",
+      "onychodystrophy"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "21851"
+    ],
+    "kg_names": [
+      "alopecia universalis onychodystrophy vitiligo"
+    ],
+    "book_mentions": 0
+  },
+  "onychomycosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "1628"
+    ],
+    "kg_names": [
+      "onychomycosis"
+    ],
+    "book_mentions": 46
+  },
+  "pachyonychia congenita": {
+    "query": [
+      "Pachyonychia congenita",
+      "pachyonychia congenita"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8174_14325_14324_8173_16471"
+    ],
+    "kg_names": [
+      "pachyonychia congenita"
+    ],
+    "book_mentions": 16
+  },
+  "paget disease": {
+    "query": [
+      "Paget disease",
+      "paget disease"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "palmar lichen planus": {
+    "query": [
+      "Palmar lichen planus",
+      "palmar lichen planus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "palmar plantar pustulosis": {
+    "query": [
+      "Palmar plantar pustulosis",
+      "palmar plantar pustulosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "panniculitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6591"
+    ],
+    "kg_names": [
+      "panniculitis"
+    ],
+    "book_mentions": 135
+  },
+  "panniculitis of skin": {
+    "query": [
+      "panniculitis of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "panniculitis, nos": {
+    "query": [
+      "Panniculitis, NOS",
+      "panniculitis, nos"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "papilomatosis confluentes and reticulate": {
+    "query": "papillomatosis, confluent and reticulated",
+    "via": "alias",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "papular acrodermatitis of childhood": {
+    "query": [
+      "Papular acrodermatitis of childhood",
+      "papular acrodermatitis of childhood"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "parapsoriasis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6592"
+    ],
+    "kg_names": [
+      "parapsoriasis"
+    ],
+    "book_mentions": 13
+  },
+  "paresthetica": {
+    "query": [
+      "Paresthetica",
+      "paresthetica"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "23757"
+    ],
+    "kg_names": [
+      "meralgia paresthetica"
+    ],
+    "book_mentions": 9
+  },
+  "paronychia": {
+    "query": [
+      "Paronychia",
+      "paronychia"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "5898"
+    ],
+    "kg_names": [
+      "paronychia (disease)"
+    ],
+    "book_mentions": 30
+  },
+  "pathergy": {
+    "query": [
+      "pathergy"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pediculosis lids": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "3472"
+    ],
+    "kg_names": [
+      "lice infestation"
+    ],
+    "book_mentions": 14
+  },
+  "pellagra": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19975"
+    ],
+    "kg_names": [
+      "pellagra"
+    ],
+    "book_mentions": 23
+  },
+  "pemphigoid gestationis": {
+    "query": [
+      "Pemphigoid gestationis",
+      "pemphigoid gestationis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6558"
+    ],
+    "kg_names": [
+      "pemphigoid gestationis"
+    ],
+    "book_mentions": 15
+  },
+  "pemphigus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6594"
+    ],
+    "kg_names": [
+      "pemphigus"
+    ],
+    "book_mentions": 78
+  },
+  "pemphigus foliaceous": {
+    "query": [
+      "Pemphigus foliaceous",
+      "pemphigus foliaceous"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pemphigus foliaceus": {
+    "query": [
+      "Pemphigus foliaceus",
+      "pemphigus foliaceus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19324"
+    ],
+    "kg_names": [
+      "pemphigus foliaceus"
+    ],
+    "book_mentions": 32
+  },
+  "pemphigus vegetans": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19322"
+    ],
+    "kg_names": [
+      "pemphigus vegetans"
+    ],
+    "book_mentions": 12
+  },
+  "pemphigus vulgaris": {
+    "query": [
+      "Pemphigus vulgaris",
+      "pemphigus vulgaris"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8219"
+    ],
+    "kg_names": [
+      "pemphigus vulgaris"
+    ],
+    "book_mentions": 63
+  },
+  "perforating dermatosis": {
+    "query": [
+      "Perforating dermatosis",
+      "perforating dermatosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "periductal mastitis": {
+    "query": [
+      "Periductal mastitis",
+      "periductal mastitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "perifollicular elastolysis": {
+    "query": [
+      "Perifollicular elastolysis",
+      "perifollicular elastolysis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "perifollicular haemorrhage": {
+    "query": [
+      "Perifollicular haemorrhage",
+      "perifollicular haemorrhage"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "perifolliculitis": {
+    "query": [
+      "Perifolliculitis",
+      "perifolliculitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "perioral dermatitis": {
+    "query": [
+      "Perioral Dermatitis",
+      "Perioral dermatitis",
+      "perioral dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "perleche": {
+    "query": [
+      "Perleche",
+      "perleche"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "perniosis": {
+    "query": [
+      "Perniosis",
+      "perniosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "petechiae": {
+    "query": [
+      "Petechiae",
+      "petechiae"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "peutz jeghers syndrome": {
+    "query": [
+      "Peutz-Jeghers syndrome",
+      "peutz jeghers syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8280"
+    ],
+    "kg_names": [
+      "Peutz-Jeghers syndrome"
+    ],
+    "book_mentions": 18
+  },
+  "photoallergic skin reaction": {
+    "query": [
+      "Photoallergic skin reaction",
+      "photoallergic skin reaction"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "photocontact dermatitis [berloque dermatitis]": {
+    "query": [
+      "Photocontact dermatitis [berloque dermatitis]",
+      "photocontact dermatitis [berloque dermatitis]"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "photodermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6597"
+    ],
+    "kg_names": [
+      "photodermatoses"
+    ],
+    "book_mentions": 18
+  },
+  "photodermatoses": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6597"
+    ],
+    "kg_names": [
+      "photodermatoses"
+    ],
+    "book_mentions": 18
+  },
+  "photolichenoid drug eruption": {
+    "query": [
+      "Photolichenoid drug eruption",
+      "photolichenoid drug eruption"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "phototoxic skin reaction": {
+    "query": [
+      "Phototoxic skin reaction",
+      "phototoxic skin reaction"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "phytophotodermatitis": {
+    "query": [
+      "Phytophotodermatitis",
+      "phytophotodermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pigmented purpuric dermatoses": {
+    "query": [
+      "Pigmented purpuric dermatoses",
+      "pigmented purpuric dermatoses"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pigmented purpuric eruption": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8248"
+    ],
+    "kg_names": [
+      "pigmented purpuric dermatosis"
+    ],
+    "book_mentions": 7
+  },
+  "pigmented spindle cell nevus of reed": {
+    "query": [
+      "pigmented spindle cell nevus of reed",
+      "pigmented-spindle-cell-nevus-of-reed"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pigmented villonodular synovitis": {
+    "query": [
+      "Pigmented villonodular synovitis",
+      "pigmented villonodular synovitis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6906"
+    ],
+    "kg_names": [
+      "pigmented villonodular synovitis"
+    ],
+    "book_mentions": 0
+  },
+  "pilar cyst": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "12328"
+    ],
+    "kg_names": [
+      "trichilemmal (pilar) cyst"
+    ],
+    "book_mentions": 7
+  },
+  "pilomatricoma": {
+    "query": [
+      "Pilomatricoma",
+      "pilomatricoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "7564"
+    ],
+    "kg_names": [
+      "pilomatrixoma"
+    ],
+    "book_mentions": 10
+  },
+  "pincer nail deformity": {
+    "query": [
+      "Pincer nail deformity",
+      "pincer nail deformity"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pityriasis alba": {
+    "query": [
+      "Pityriasis alba",
+      "pityriasis alba"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "24349"
+    ],
+    "kg_names": [
+      "pityriasis alba"
+    ],
+    "book_mentions": 13
+  },
+  "pityriasis lichenoides": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "24249"
+    ],
+    "kg_names": [
+      "pityriasis lichenoides"
+    ],
+    "book_mentions": 24
+  },
+  "pityriasis lichenoides chronica": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "24249"
+    ],
+    "kg_names": [
+      "pityriasis lichenoides"
+    ],
+    "book_mentions": 24
+  },
+  "pityriasis lichenoides et varioliformis acuta": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "24249"
+    ],
+    "kg_names": [
+      "pityriasis lichenoides"
+    ],
+    "book_mentions": 24
+  },
+  "pityriasis lichenoides et varioliformis acuta (pleva)": {
+    "query": [
+      "Pityriasis lichenoides et varioliformis acuta (PLEVA)",
+      "pityriasis lichenoides et varioliformis acuta (pleva)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pityriasis rosea": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6601"
+    ],
+    "kg_names": [
+      "pityriasis rosea"
+    ],
+    "book_mentions": 35
+  },
+  "pityriasis rubra pilaris": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8251"
+    ],
+    "kg_names": [
+      "pityriasis rubra pilaris"
+    ],
+    "book_mentions": 36
+  },
+  "plexiform neurofibroma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "3304"
+    ],
+    "kg_names": [
+      "plexiform neurofibroma"
+    ],
+    "book_mentions": 2
+  },
+  "poikiloderma": {
+    "query": [
+      "Poikiloderma",
+      "poikiloderma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "11405",
+      "16382",
+      "8261"
+    ],
+    "kg_names": [
+      "hereditary poikiloderma",
+      "hereditary sclerosing poikiloderma, Weary type",
+      "poikiloderma with neutropenia"
+    ],
+    "book_mentions": 2
+  },
+  "poison ivy allergic contact dermatitis": {
+    "query": [
+      "Poison ivy allergic contact dermatitis",
+      "poison ivy allergic contact dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "poisoning by nematocyst": {
+    "query": [
+      "Poisoning by nematocyst",
+      "poisoning by nematocyst"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "polymorphous light eruption": {
+    "query": [
+      "Polymorphous light eruption",
+      "polymorphous light eruption"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "41182"
+    ],
+    "kg_names": [
+      "polymorphic light eruption"
+    ],
+    "book_mentions": 28
+  },
+  "porokeratosis": {
+    "query": [
+      "Porokeratosis",
+      "porokeratosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19141",
+      "23246",
+      "6602"
+    ],
+    "kg_names": [
+      "linear porokeratosis",
+      "porokeratosis (disease)",
+      "porokeratosis of Mibelli"
+    ],
+    "book_mentions": 12
+  },
+  "porokeratosis actinic": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19212"
+    ],
+    "kg_names": [
+      "disseminated superficial actinic porokeratosis"
+    ],
+    "book_mentions": 5
+  },
+  "porokeratosis of mibelli": {
+    "query": [
+      "porokeratosis of mibelli"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19141"
+    ],
+    "kg_names": [
+      "porokeratosis of Mibelli"
+    ],
+    "book_mentions": 1
+  },
+  "porphyria": {
+    "query": [
+      "porphyria"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "37939"
+    ],
+    "kg_names": [
+      "porphyria"
+    ],
+    "book_mentions": 25
+  },
+  "port wine stain": {
+    "query": [
+      "port wine stain"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "post inflammatory elastolysis": {
+    "query": [
+      "Post-inflammatory elastolysis",
+      "post inflammatory elastolysis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "post inflammatory hyperpigmentation": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "post inflammatory hypopigmentation": {
+    "query": [
+      "Post-Inflammatory hypopigmentation",
+      "post inflammatory hypopigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "post sunburn peeling/superficial desquamation": {
+    "query": [
+      "post sunburn peeling/superficial desquamation",
+      "post-sunburn peeling/superficial desquamation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "postinflammatory hyperpigmentation": {
+    "query": [
+      "Postinflammatory hyperpigmentation",
+      "postinflammatory hyperpigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "postinflammatory hypomelanosis": {
+    "query": [
+      "Postinflammatory hypomelanosis",
+      "postinflammatory hypomelanosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pressure bullae (coma bullae)": {
+    "query": [
+      "Pressure bullae (coma bullae)",
+      "pressure bullae (coma bullae)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pressure ulcer": {
+    "query": [
+      "Pressure ulcer",
+      "pressure ulcer"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "4646"
+    ],
+    "kg_names": [
+      "decubitus ulcer"
+    ],
+    "book_mentions": 4
+  },
+  "pressure ulcer stage 2": {
+    "query": [
+      "Pressure ulcer stage 2",
+      "pressure ulcer stage 2"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pretibial myxedema": {
+    "query": [
+      "Pretibial myxedema",
+      "pretibial myxedema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "primary cutaneous lymphoma": {
+    "query": [
+      "Primary cutaneous lymphoma",
+      "primary cutaneous lymphoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18898"
+    ],
+    "kg_names": [
+      "primary cutaneous lymphoma"
+    ],
+    "book_mentions": 3
+  },
+  "proderma gangraneosum": {
+    "query": [
+      "Proderma gangraneosum",
+      "proderma gangraneosum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "prurigo": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "21739"
+    ],
+    "kg_names": [
+      "prurigo"
+    ],
+    "book_mentions": 29
+  },
+  "prurigo nodular": {
+    "query": [
+      "Prurigo nodular",
+      "prurigo nodular"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "26045"
+    ],
+    "kg_names": [
+      "prurigo nodularis"
+    ],
+    "book_mentions": 31
+  },
+  "prurigo nodularis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "26045"
+    ],
+    "kg_names": [
+      "prurigo nodularis"
+    ],
+    "book_mentions": 31
+  },
+  "prurigo pigmentosa": {
+    "query": [
+      "Prurigo pigmentosa",
+      "prurigo pigmentosa"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pruritic dermatitis": {
+    "query": [
+      "Pruritic dermatitis",
+      "pruritic dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pruritic urticarial papules and plaques of pregnancy": {
+    "query": [
+      "Pruritic urticarial papules and plaques of pregnancy",
+      "pruritic urticarial papules and plaques of pregnancy"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8353"
+    ],
+    "kg_names": [
+      "pruritic urticarial papules and plaques of pregnancy"
+    ],
+    "book_mentions": 3
+  },
+  "pseudoainhum": {
+    "query": [
+      "Pseudoainhum",
+      "pseudoainhum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pseudolymphoma": {
+    "query": [
+      "Pseudolymphoma",
+      "pseudolymphoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "43959"
+    ],
+    "kg_names": [
+      "pseudolymphoma"
+    ],
+    "book_mentions": 18
+  },
+  "pseudomonas nail infection": {
+    "query": [
+      "Pseudomonas nail infection",
+      "pseudomonas nail infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pseudoxanthoma elasticum": {
+    "query": [
+      "Pseudoxanthoma elasticum",
+      "pseudoxanthoma elasticum"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "psoriasiform dermatitis": {
+    "query": [
+      "Psoriasiform dermatitis",
+      "psoriasiform dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "psoriasis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5083"
+    ],
+    "kg_names": [
+      "psoriasis"
+    ],
+    "book_mentions": 270
+  },
+  "psoriasis vulgaris": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5083"
+    ],
+    "kg_names": [
+      "psoriasis"
+    ],
+    "book_mentions": 270
+  },
+  "purpura": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "2610"
+    ],
+    "kg_names": [
+      "purpura"
+    ],
+    "book_mentions": 184
+  },
+  "pustular psoriasis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "22205"
+    ],
+    "kg_names": [
+      "pustular psoriasis"
+    ],
+    "book_mentions": 28
+  },
+  "pxe (pseudoxanthoma elasticum) like syndrome": {
+    "query": [
+      "PXE (pseudoxanthoma elasticum) like syndrome",
+      "pxe (pseudoxanthoma elasticum) like syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pyoderma": {
+    "query": [
+      "Pyoderma",
+      "pyoderma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "2922"
+    ],
+    "kg_names": [
+      "pyoderma"
+    ],
+    "book_mentions": 33
+  },
+  "pyoderma gangrenosum": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18824"
+    ],
+    "kg_names": [
+      "pyoderma gangrenosum"
+    ],
+    "book_mentions": 75
+  },
+  "pyoderma grangrenosum": {
+    "query": [
+      "Pyoderma grangrenosum",
+      "pyoderma grangrenosum"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "pyogenic granuloma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "22096"
+    ],
+    "kg_names": [
+      "pyogenic granuloma"
+    ],
+    "book_mentions": 25
+  },
+  "raynaud disease": {
+    "query": [
+      "Raynaud disease",
+      "raynaud disease"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "reactive lymphoid hyperplasia": {
+    "query": [
+      "reactive lymphoid hyperplasia",
+      "reactive-lymphoid-hyperplasia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "relapsing polychondritis": {
+    "query": [
+      "relapsing polychondritis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19125"
+    ],
+    "kg_names": [
+      "relapsing polychondritis"
+    ],
+    "book_mentions": 12
+  },
+  "remove from labeling tool": {
+    "query": [
+      "Remove from labeling tool",
+      "remove from labeling tool"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "renal pruritus": {
+    "query": [
+      "Renal pruritus",
+      "renal pruritus"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "resolving dermatitis": {
+    "query": [
+      "resolving dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "rheumatoid arthritis": {
+    "query": [
+      "Rheumatoid arthritis",
+      "rheumatoid arthritis"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "rheumatoid nodule": {
+    "query": [
+      "Rheumatoid nodule",
+      "rheumatoid nodule"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "rhinophyma": {
+    "query": [
+      "rhinophyma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "43777"
+    ],
+    "kg_names": [
+      "rhinophyma"
+    ],
+    "book_mentions": 12
+  },
+  "rmsf rocky mountain spotted fever": {
+    "query": [
+      "RMSF - Rocky Mountain spotted fever",
+      "rmsf rocky mountain spotted fever"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "rombo syndrome": {
+    "query": [
+      "Rombo syndrome",
+      "rombo syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "rosacea": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6604"
+    ],
+    "kg_names": [
+      "rosacea"
+    ],
+    "book_mentions": 74
+  },
+  "rosai dorfman disease i know rare, but i've seen a case like this unilateral. rosacea supported bilateral further images": {
+    "query": [
+      "Rosai Dorfman disease - I know rare, but I've seen a case like this unilateral.  Rosacea supported bilateral further images",
+      "rosai dorfman disease i know rare, but i've seen a case like this unilateral. rosacea supported bilateral further images"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "sarcoidosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19338"
+    ],
+    "kg_names": [
+      "sarcoidosis"
+    ],
+    "book_mentions": 134
+  },
+  "scabies": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4525"
+    ],
+    "kg_names": [
+      "scabies"
+    ],
+    "book_mentions": 52
+  },
+  "scabies infestation": {
+    "query": [
+      "Scabies infestation",
+      "scabies infestation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "scar": {
+    "query": [
+      "scar"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "scar condition": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "scc/sccis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "10150_4958_5096_6082_500_514"
+    ],
+    "kg_names": [
+      "squamous cell carcinoma"
+    ],
+    "book_mentions": 114
+  },
+  "schnitzler syndrome": {
+    "query": [
+      "Schnitzler syndrome",
+      "schnitzler syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "schwannomas": {
+    "query": [
+      "Schwannomas",
+      "schwannomas"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "schöpf schulz passarge syndrome": {
+    "query": [
+      "Schöpf-Schulz-Passarge syndrome",
+      "schöpf schulz passarge syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "scleredema": {
+    "query": [
+      "Scleredema",
+      "scleredema"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "18139"
+    ],
+    "kg_names": [
+      "scleredema"
+    ],
+    "book_mentions": 12
+  },
+  "scleroderma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "19340"
+    ],
+    "kg_names": [
+      "scleroderma"
+    ],
+    "book_mentions": 81
+  },
+  "scleroderma (systemic sclerosis)": {
+    "query": [
+      "Scleroderma (systemic sclerosis)",
+      "scleroderma (systemic sclerosis)"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "scleromyxedema": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15665"
+    ],
+    "kg_names": [
+      "scleromyxedema"
+    ],
+    "book_mentions": 15
+  },
+  "scurvy": {
+    "query": [
+      "Scurvy",
+      "scurvy"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "sebaceous carcinoma": {
+    "query": [
+      "sebaceous carcinoma",
+      "sebaceous-carcinoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "3636",
+      "6327"
+    ],
+    "kg_names": [
+      "ocular sebaceous carcinoma",
+      "vulvar sebaceous carcinoma"
+    ],
+    "book_mentions": 0
+  },
+  "seborrheic dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6608_6609"
+    ],
+    "kg_names": [
+      "seborrheic dermatitis"
+    ],
+    "book_mentions": 100
+  },
+  "seborrheic keratosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8420"
+    ],
+    "kg_names": [
+      "seborrheic keratosis"
+    ],
+    "book_mentions": 26
+  },
+  "seborrheic keratosis irritated": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8420"
+    ],
+    "kg_names": [
+      "seborrheic keratosis"
+    ],
+    "book_mentions": 26
+  },
+  "secondary impetiginization": {
+    "query": [
+      "Secondary impetiginization",
+      "secondary impetiginization"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "secondary syphilis": {
+    "query": [
+      "Secondary syphilis",
+      "secondary syphilis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "segmental acne": {
+    "query": [
+      "Segmental acne",
+      "segmental acne"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "senile nails": {
+    "query": [
+      "Senile nails",
+      "senile nails"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "severe recessive dystrophic eb": {
+    "query": [
+      "Severe recessive dystrophic EB",
+      "severe recessive dystrophic eb"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "shingles": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5609"
+    ],
+    "kg_names": [
+      "herpes zoster"
+    ],
+    "book_mentions": 103
+  },
+  "shoe dermatitis": {
+    "query": [
+      "Shoe dermatitis",
+      "shoe dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "sk/isk": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8420"
+    ],
+    "kg_names": [
+      "seborrheic keratosis"
+    ],
+    "book_mentions": 26
+  },
+  "skin and soft tissue atypical mycobacterial infection": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "skin atrophy": {
+    "query": [
+      "Skin atrophy",
+      "skin atrophy"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "6610"
+    ],
+    "kg_names": [
+      "skin atrophy"
+    ],
+    "book_mentions": 18
+  },
+  "skin cancer": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "2898"
+    ],
+    "kg_names": [
+      "skin cancer"
+    ],
+    "book_mentions": 43
+  },
+  "skin hypopigmented": {
+    "query": [
+      "Skin hypopigmented",
+      "skin hypopigmented"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "skin infection": {
+    "query": [
+      "Skin infection",
+      "skin infection"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "21201"
+    ],
+    "kg_names": [
+      "skin infection"
+    ],
+    "book_mentions": 21
+  },
+  "skin lesion in drug addict": {
+    "query": [
+      "Skin lesion in drug addict",
+      "skin lesion in drug addict"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "skin striae": {
+    "query": [
+      "Skin striae",
+      "skin striae"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "skin ulcer": {
+    "query": [
+      "Skin ulcer",
+      "skin ulcer"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "sle systemic lupus erythematosus related syndrome": {
+    "query": [
+      "SLE - Systemic lupus erythematosus-related syndrome",
+      "sle systemic lupus erythematosus related syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "small plaque parapsoriasis": {
+    "query": [
+      "Small plaque parapsoriasis",
+      "small plaque parapsoriasis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "snake bite wound": {
+    "query": [
+      "Snake bite - wound",
+      "snake bite wound"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "sneddon wilkinson disease": {
+    "query": [
+      "Sneddon-Wilkinson disease",
+      "sneddon wilkinson disease"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "solar lentigo": {
+    "query": [
+      "Solar lentigo",
+      "solar lentigo",
+      "solar-lentigo"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "solid cystic basal cell carcinoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "20804"
+    ],
+    "kg_names": [
+      "basal cell carcinoma"
+    ],
+    "book_mentions": 91
+  },
+  "solitary mastocytoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "3079"
+    ],
+    "kg_names": [
+      "mastocytoma"
+    ],
+    "book_mentions": 3
+  },
+  "spiradenoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "3448"
+    ],
+    "kg_names": [
+      "spiradenoma"
+    ],
+    "book_mentions": 8
+  },
+  "spitz nevus": {
+    "query": [
+      "Spitz nevus",
+      "spitz nevus"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "44793"
+    ],
+    "kg_names": [
+      "spitz nevus"
+    ],
+    "book_mentions": 19
+  },
+  "squamous cell carcinoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "10150_4958_5096_6082_500_514"
+    ],
+    "kg_names": [
+      "squamous cell carcinoma"
+    ],
+    "book_mentions": 114
+  },
+  "squamous cell carcinoma in situ": {
+    "query": [
+      "Squamous cell carcinoma in situ",
+      "squamous cell carcinoma in situ",
+      "squamous-cell-carcinoma-in-situ"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "20760"
+    ],
+    "kg_names": [
+      "skin squamous cell carcinoma in situ"
+    ],
+    "book_mentions": 0
+  },
+  "squamous cell carcinoma keratoacanthoma": {
+    "query": "keratoacanthoma",
+    "via": "alias",
+    "status": "mapped",
+    "ids": [
+      "2527"
+    ],
+    "kg_names": [
+      "keratoacanthoma"
+    ],
+    "book_mentions": 31
+  },
+  "staphylococcal infection": {
+    "query": [
+      "Staphylococcal infection",
+      "staphylococcal infection"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "stasis dermatitis": {
+    "query": [
+      "Stasis Dermatitis",
+      "stasis dermatitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "stasis edema": {
+    "query": [
+      "stasis edema"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "steven johnson syndrome": {
+    "query": [
+      "Steven Johnson Syndrome",
+      "steven johnson syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "steven johnsons syndrome": {
+    "query": [
+      "Steven Johnsons Syndrome",
+      "steven johnsons syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "stevens johnson syndrome": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18229"
+    ],
+    "kg_names": [
+      "Stevens-Johnson syndrome"
+    ],
+    "book_mentions": 49
+  },
+  "stiff skin syndrome": {
+    "query": [
+      "Stiff-skin syndrome",
+      "stiff skin syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8492"
+    ],
+    "kg_names": [
+      "stiff skin syndrome"
+    ],
+    "book_mentions": 3
+  },
+  "striae": {
+    "query": [
+      "striae"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "subacute cutaneous lupus erythematosus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "15573"
+    ],
+    "kg_names": [
+      "subacute cutaneous lupus erythematosus"
+    ],
+    "book_mentions": 16
+  },
+  "subcutaneous panniculitis like t cell lymphoma": {
+    "query": [
+      "Subcutaneous panniculitis-like T-cell lymphoma",
+      "subcutaneous panniculitis like t cell lymphoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19475"
+    ],
+    "kg_names": [
+      "subcutaneous panniculitis-like T-cell lymphoma"
+    ],
+    "book_mentions": 6
+  },
+  "subcutaneous t cell lymphoma": {
+    "query": [
+      "subcutaneous t cell lymphoma",
+      "subcutaneous-t-cell-lymphoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "subepidermal bullae": {
+    "query": [
+      "Subepidermal bullae",
+      "subepidermal bullae"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "subungual hematoma": {
+    "query": [
+      "Subungual hematoma",
+      "subungual hematoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "subungual hematomas": {
+    "query": [
+      "Subungual hematomas",
+      "subungual hematomas"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "subungual melanoma": {
+    "query": [
+      "Subungual melanoma",
+      "subungual melanoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "sun damaged skin": {
+    "query": [
+      "sun damaged skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "sunburn": {
+    "query": [
+      "Sunburn",
+      "sunburn"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "5326"
+    ],
+    "kg_names": [
+      "sunburn"
+    ],
+    "book_mentions": 27
+  },
+  "superficial frostbite": {
+    "query": [
+      "Superficial frostbite",
+      "superficial frostbite"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "superficial hemorrhage": {
+    "query": [
+      "superficial hemorrhage"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "superficial spreading melanoma ssm": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5105_5012"
+    ],
+    "kg_names": [
+      "melanoma"
+    ],
+    "book_mentions": 151
+  },
+  "superficial wound of body region": {
+    "query": null,
+    "status": "excluded",
+    "ids": []
+  },
+  "sweet syndrome": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "11959"
+    ],
+    "kg_names": [
+      "Sweet syndrome"
+    ],
+    "book_mentions": 64
+  },
+  "synovial cyst": {
+    "query": [
+      "Synovial cyst",
+      "synovial cyst"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "synovial sarcoma": {
+    "query": [
+      "Synovial sarcoma",
+      "synovial sarcoma"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "syphilis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4497_6718_5976_2897_2896"
+    ],
+    "kg_names": [
+      "syphilis"
+    ],
+    "book_mentions": 153
+  },
+  "syphilitic alopecia": {
+    "query": [
+      "Syphilitic alopecia",
+      "syphilitic alopecia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "syringocystadenoma papilliferum": {
+    "query": [
+      "syringocystadenoma papilliferum",
+      "syringocystadenoma-papilliferum"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19392"
+    ],
+    "kg_names": [
+      "syringocystadenoma papilliferum"
+    ],
+    "book_mentions": 7
+  },
+  "syringocystadenoma papilliferum.": {
+    "query": [
+      "Syringocystadenoma papilliferum.",
+      "syringocystadenoma papilliferum."
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "syringoma": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "2191"
+    ],
+    "kg_names": [
+      "syringoma"
+    ],
+    "book_mentions": 13
+  },
+  "systemic lupus erythematosus": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "7915"
+    ],
+    "kg_names": [
+      "systemic lupus erythematosus"
+    ],
+    "book_mentions": 175
+  },
+  "systemic sclerosis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5100"
+    ],
+    "kg_names": [
+      "systemic sclerosis"
+    ],
+    "book_mentions": 42
+  },
+  "sézary syndrome": {
+    "query": [
+      "Sézary syndrome",
+      "sézary syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "telangiectases": {
+    "query": [
+      "telangiectases"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "telogen effluvium": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "2153"
+    ],
+    "kg_names": [
+      "telogen effluvium"
+    ],
+    "book_mentions": 28
+  },
+  "thrombocytopenic purpura": {
+    "query": [
+      "Thrombocytopenic purpura",
+      "thrombocytopenic purpura"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "tick bite": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5980"
+    ],
+    "kg_names": [
+      "tick infestation"
+    ],
+    "book_mentions": 2
+  },
+  "tinea": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5982"
+    ],
+    "kg_names": [
+      "tinea (dermatophytosis)"
+    ],
+    "book_mentions": 94
+  },
+  "tinea capitis": {
+    "query": [
+      "Tinea capitis",
+      "tinea capitis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "tinea corporis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "1461"
+    ],
+    "kg_names": [
+      "tinea corporis"
+    ],
+    "book_mentions": 18
+  },
+  "tinea incognito": {
+    "query": [
+      "Tinea incognito",
+      "tinea incognito"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "tinea nigra": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "4677"
+    ],
+    "kg_names": [
+      "tinea nigra"
+    ],
+    "book_mentions": 6
+  },
+  "tinea pedis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5984"
+    ],
+    "kg_names": [
+      "tinea pedis"
+    ],
+    "book_mentions": 16
+  },
+  "tinea versicolor": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5915"
+    ],
+    "kg_names": [
+      "pityriasis versicolor"
+    ],
+    "book_mentions": 15
+  },
+  "tmep telangiectasia macularis eruptiva perstans": {
+    "query": [
+      "TMEP - telangiectasia macularis eruptiva perstans",
+      "tmep telangiectasia macularis eruptiva perstans"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "toxicodendron dermatitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6616"
+    ],
+    "kg_names": [
+      "toxicodendron dermatitis"
+    ],
+    "book_mentions": 11
+  },
+  "trachyonychia": {
+    "query": [
+      "Trachyonychia",
+      "trachyonychia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "traction alopecia": {
+    "query": [
+      "Traction alopecia",
+      "traction alopecia"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "traumatic blister": {
+    "query": [
+      "Traumatic blister",
+      "traumatic blister"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "traumatic lesions": {
+    "query": [
+      "Traumatic lesions",
+      "traumatic lesions"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "traumatic petechiae": {
+    "query": [
+      "Traumatic petechiae",
+      "traumatic petechiae"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "traumatic ulcer": {
+    "query": [
+      "Traumatic ulcer",
+      "traumatic ulcer"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "traumatic wound": {
+    "query": [
+      "Traumatic wound",
+      "traumatic wound"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "trichilemmoma": {
+    "query": [
+      "trichilemmoma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "trichodento osseous syndrome": {
+    "query": [
+      "Trichodento-osseous syndrome",
+      "trichodento osseous syndrome"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "trichofolliculoma": {
+    "query": [
+      "Trichofolliculoma",
+      "trichofolliculoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19445"
+    ],
+    "kg_names": [
+      "trichofolliculoma"
+    ],
+    "book_mentions": 6
+  },
+  "trichotillomania": {
+    "query": [
+      "Trichotillomania",
+      "trichotillomania"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "13189"
+    ],
+    "kg_names": [
+      "trichotillomania"
+    ],
+    "book_mentions": 19
+  },
+  "tuberculosis of skin and subcutaneous tissue": {
+    "query": [
+      "Tuberculosis of skin and subcutaneous tissue",
+      "tuberculosis of skin and subcutaneous tissue"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "tuberous sclerosis": {
+    "query": [
+      "tuberous sclerosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8612_13199_19341_1734"
+    ],
+    "kg_names": [
+      "tuberous sclerosis"
+    ],
+    "book_mentions": 29
+  },
+  "tuberous sclerosis complex": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8612_13199_19341_1734"
+    ],
+    "kg_names": [
+      "tuberous sclerosis complex"
+    ],
+    "book_mentions": 29
+  },
+  "tufted angioma of skin": {
+    "query": [
+      "Tufted angioma of skin",
+      "tufted angioma of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "tungiasis": {
+    "query": [
+      "tungiasis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "19498"
+    ],
+    "kg_names": [
+      "tungiasis"
+    ],
+    "book_mentions": 3
+  },
+  "type i minocycline hyperpigmentation": {
+    "query": [
+      "Type I minocycline hyperpigmentation",
+      "type i minocycline hyperpigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "type ii minocycline hyperpigmentation": {
+    "query": [
+      "Type II minocycline hyperpigmentation",
+      "type ii minocycline hyperpigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "type iii minocycline hyperpigmentation": {
+    "query": [
+      "Type III minocycline hyperpigmentation",
+      "type iii minocycline hyperpigmentation"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ulceroglandular tularemia": {
+    "query": [
+      "Ulceroglandular tularemia",
+      "ulceroglandular tularemia"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "ulcers": {
+    "query": [
+      "Ulcers",
+      "ulcers"
+    ],
+    "via": "lookup",
+    "status": "not_derma",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "unilateral laterothoracic exanthem": {
+    "query": [
+      "unilateral laterothoracic exanthem"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "urticaria": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "5492"
+    ],
+    "kg_names": [
+      "urticaria"
+    ],
+    "book_mentions": 202
+  },
+  "urticaria pigmentosa": {
+    "query": [
+      "urticaria pigmentosa"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "15554",
+      "15555",
+      "15556"
+    ],
+    "kg_names": [
+      "nodular urticaria pigmentosa",
+      "plaque-form urticaria pigmentosa",
+      "typical urticaria pigmentosa"
+    ],
+    "book_mentions": 1
+  },
+  "urticarial vasculitis": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "18227"
+    ],
+    "kg_names": [
+      "urticarial vasculitis"
+    ],
+    "book_mentions": 6
+  },
+  "varicella": {
+    "query": [
+      "Varicella",
+      "varicella"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "5700"
+    ],
+    "kg_names": [
+      "chickenpox"
+    ],
+    "book_mentions": 65
+  },
+  "varicella zoster virus infection": {
+    "query": [
+      "Varicella zoster virus infection",
+      "varicella zoster virus infection"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "varicose vein": {
+    "query": [
+      "varicose vein"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "varicose veins of lower extremity": {
+    "query": [
+      "Varicose veins of lower extremity",
+      "varicose veins of lower extremity"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "vascular hemorrhage": {
+    "query": [
+      "Vascular hemorrhage",
+      "vascular hemorrhage"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "vascular nevus of skin": {
+    "query": [
+      "Vascular nevus of skin",
+      "vascular nevus of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "vasculitis of the skin": {
+    "query": [
+      "Vasculitis of the skin",
+      "vasculitis of the skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "vasculitis of the skin, nos": {
+    "query": [
+      "Vasculitis of the skin, NOS",
+      "vasculitis of the skin, nos"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "venous stasis ulcer": {
+    "query": [
+      "Venous Stasis Ulcer",
+      "venous stasis ulcer"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "venous ulcer": {
+    "query": [
+      "Venous ulcer",
+      "venous ulcer"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "verruca vulgaris": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "1209"
+    ],
+    "kg_names": [
+      "common wart"
+    ],
+    "book_mentions": 26
+  },
+  "verruciform xanthoma": {
+    "query": [
+      "verruciform xanthoma",
+      "verruciform-xanthoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "3640"
+    ],
+    "kg_names": [
+      "verruciform xanthoma of skin"
+    ],
+    "book_mentions": 11
+  },
+  "viral dermatological disorders": {
+    "query": [
+      "Viral dermatological disorders",
+      "viral dermatological disorders"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "viral exanthem": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "6619"
+    ],
+    "kg_names": [
+      "viral exanthem"
+    ],
+    "book_mentions": 6
+  },
+  "viral infection of skin": {
+    "query": [
+      "Viral infection of skin",
+      "viral infection of skin"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "vitiligo": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "8661"
+    ],
+    "kg_names": [
+      "vitiligo"
+    ],
+    "book_mentions": 109
+  },
+  "warfarin induced skin necrosis": {
+    "query": [
+      "Warfarin-induced skin necrosis",
+      "warfarin induced skin necrosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "wart": {
+    "query": null,
+    "via": "table",
+    "status": "mapped",
+    "ids": [
+      "1209"
+    ],
+    "kg_names": [
+      "common wart"
+    ],
+    "book_mentions": 26
+  },
+  "warthin tumors": {
+    "query": [
+      "Warthin tumors",
+      "warthin tumors"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "witkop tooth and nail syndrome": {
+    "query": [
+      "Witkop tooth and nail syndrome",
+      "witkop tooth and nail syndrome"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "8582"
+    ],
+    "kg_names": [
+      "tooth and nail syndrome"
+    ],
+    "book_mentions": 0
+  },
+  "wound/abrasion": {
+    "query": [
+      "wound/abrasion"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "x linked ichthyosis": {
+    "query": [
+      "X-linked ichthyosis",
+      "x linked ichthyosis"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "10622_17264"
+    ],
+    "kg_names": [
+      "recessive X-linked ichthyosis"
+    ],
+    "book_mentions": 9
+  },
+  "xanthelasma": {
+    "query": [
+      "Xanthelasma",
+      "xanthelasma"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "xanthogranuloma": {
+    "query": [
+      "Xanthogranuloma",
+      "xanthogranuloma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "15534_24617_4385"
+    ],
+    "kg_names": [
+      "xanthogranuloma"
+    ],
+    "book_mentions": 31
+  },
+  "xanthoma": {
+    "query": [
+      "Xanthoma",
+      "xanthoma"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "15535",
+      "15536",
+      "5236"
+    ],
+    "kg_names": [
+      "papular xanthoma",
+      "xanthoma (disease)",
+      "xanthoma disseminatum"
+    ],
+    "book_mentions": 29
+  },
+  "xanthomas": {
+    "query": [
+      "xanthomas"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "xeroderma pigmentosum": {
+    "query": [
+      "xeroderma pigmentosum"
+    ],
+    "via": "lookup",
+    "status": "mapped",
+    "ids": [
+      "10214_10215_10216_10210_10211_12531_10212_10213_19600"
+    ],
+    "kg_names": [
+      "xeroderma pigmentosum"
+    ],
+    "book_mentions": 17
+  },
+  "xerosis": {
+    "query": [
+      "Xerosis",
+      "xerosis"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  },
+  "zosteriform herpes simplex": {
+    "query": [
+      "Zosteriform herpes simplex",
+      "zosteriform herpes simplex"
+    ],
+    "via": "lookup",
+    "status": "not_found",
+    "ids": [],
+    "kg_names": [],
+    "book_mentions": 0
+  }
+}

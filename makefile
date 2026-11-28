@@ -1,7 +1,7 @@
 .PHONY: infra infra-down services-db services-up services-down services-build test \
         identity consultation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
         identity-test consultation-test clinical-test gateway-test knowledge-test ai-test shared-test \
-        reindex-cases data-export data-restore reseed-users
+        reindex-cases build-derma-ontology data-export data-restore reseed-users
 
 # ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
 infra:
@@ -58,6 +58,10 @@ frontend:
 # nạp lại Qdrant + đồ thị bệnh nhân từ báo cáo kết luận đã chốt ở clinical (knowledge phải đang chạy)
 reindex-cases:
 	curl -sS -X POST http://localhost:3054/internal/cases/reindex -H "X-Internal-Key: $${INTERNAL_API_KEY:-derma-internal-key-change-in-production}"
+
+# liên kết ICD-11 / DermO / DermLex với PrimeKG qua MONDO (dry-run: xuất crosswalk + tập bệnh da + báo cáo vào data_ingest/derma_ontology/output, chưa ghi Neo4j)
+build-derma-ontology:
+	cd knowledge_service && uv run python -m app.scripts.build_derma_ontology $(ARGS)
 
 # ---- chạy bằng Docker: 6 service + worker (cần make infra và make services-db trước; OPENROUTER_API_KEY lấy từ .env ở gốc repo) ----
 services-build:

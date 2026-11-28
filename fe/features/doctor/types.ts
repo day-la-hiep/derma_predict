@@ -40,6 +40,10 @@ export interface SnapshotFact {
   detail: string;
   origin: FactOrigin;
   sources: SnapshotMessage[];
+  /** vị trí, khởi phát và có/không (graph theo dõi); snapshot cũ không có */
+  siteText?: string | null;
+  onsetText?: string | null;
+  present?: boolean;
 }
 
 /** Bản chụp bất biến của phiếu bác sĩ đã chốt (cột `finalize_reports.snapshot`) */
@@ -89,17 +93,20 @@ export interface FactDraft {
   factType: ClinicalFactType;
   label: string;
   detail: string;
+  /** chỉ để hiển thị: lấy từ graph theo dõi của dữ kiện nguồn, server tự giữ khi chốt */
+  siteText?: string | null;
+  onsetText?: string | null;
+  present?: boolean;
   /** giá trị gốc để biết bác sĩ đã sửa hay chưa (tính origin hiển thị) */
   original: { label: string; detail: string; factType: ClinicalFactType; origin: FactOrigin } | null;
   sources: SnapshotMessage[];
 }
 
-/** Gợi ý tổng hợp từ đồ thị (lịch sử bệnh nhân + tri thức da liễu); chỉ tham khảo, không phải chẩn đoán */
+/** Gợi ý tổng hợp từ graph bệnh nhân và graph da liễu; chỉ tham khảo, không phải chẩn đoán */
 export interface GraphSuggestions {
   previousConditions: string[];
   previousAdvice: string[];
   candidateDiseases: string[];
-  redFlags: string[];
   notes: string[];
 }
 
@@ -138,12 +145,20 @@ export interface ClinicalFact {
   templateLabel: string;
   factType: ClinicalFactType;
   detail: string;
+  /** false = người bệnh nói không có ("không ngứa") */
+  present?: boolean;
+  /** vị trí (tổn thương) và khởi phát lấy từ graph theo dõi */
+  siteText?: string | null;
+  onsetText?: string | null;
+  onsetAt?: string | null;
   /** bác sĩ xác nhận lúc chốt; null = AI ghi, chưa kiểm chứng */
   verifiedAt: string | null;
   createdAt: string;
   updatedAt: string | null;
   sourceMessageIds?: string[];
   sourceMessages?: SnapshotMessage[];
+  /** image = chỉ model ảnh nhìn thấy, người bệnh chưa kể */
+  origin?: "text" | "image";
 }
 
 /* ────────── Chat Message (read-only cho bác sĩ) ────────── */
@@ -160,36 +175,19 @@ export interface DoctorViewMessage {
 
 /* ────────── Patient Journey Graph ────────── */
 
-export type PatientJourneyNodeType =
-  | "Patient"
-  | "ConsultationSession"
-  | "Symptom"
-  | "Condition"
-  | "Advice"
-  | "Doctor"
-  | string;
-
-export type PatientJourneyEdgeType =
-  | "HAD_SESSION"
-  | "HAS_SYMPTOM"
-  | "HAS_CONDITION"
-  | "RECEIVED_ADVICE"
-  | "NEXT"
-  | "CONDUCTED_BY"
-  | string;
-
 export interface PatientJourneyNode {
   id: string;
-  label: PatientJourneyNodeType;
+  label: string;
   name: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   properties: Record<string, any>;
 }
 
 export interface PatientJourneyEdge {
+  id?: string;
   source: string;
   target: string;
-  type: PatientJourneyEdgeType;
+  type: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   properties: Record<string, any>;
 }

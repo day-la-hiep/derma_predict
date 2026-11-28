@@ -7,7 +7,7 @@ export type StageState =
   | "failed"
   | "cancelled"
   | "stale";
-export type StepId = "ingest" | "toc" | "chunks" | "index" | "graph" | "graph_index";
+export type StepId = "ingest" | "toc" | "chunks" | "index";
 
 export interface Progress {
   done: number;
@@ -64,7 +64,6 @@ export interface DocumentSummary {
 
 export interface Settings {
   title: string;
-  engine: "pdftotext" | "docling";
 }
 
 export interface TocEntry {
@@ -169,43 +168,70 @@ export interface SourcePage {
   noise_score: number;
 }
 
-/** Khớp `GraphNodeRef` (`core/app/dto/base/document.py`). kg="doc" = thực thể mới đề xuất từ sách. */
-export interface GraphNodeRef {
-  kg: "primekg" | "dermo" | "doc" | string;
-  type: string;
-  text: string;
-  en: string;
-  node_id?: string | null;
-  name: string;
-  /** exact | llm | manual | new */
-  link_method: string;
-}
 
-export type TripleStatus = "ok" | "unlinked" | "rejected";
+export type GraphAction = "extract" | "suggest" | "apply" | "publish";
+export type GraphJob = {
+  id: string;
+  action: GraphAction;
+  status: "queued" | "running" | "completed" | "failed";
+  done?: number;
+  total?: number;
+  elapsed_seconds?: number;
+  eta_seconds?: number | null;
+  error?: string;
+};
 
-export interface Triple {
-  triple_id: string;
-  slot: string;
+export type GraphItem = {
+  id: string;
+  status: "candidate" | "unresolved" | "invalid";
+  decision: "approved" | "pending" | "rejected";
+  quote?: string;
+  source: { original_page: number; chunk_id: string; section_title: string; disease_id?: string | null };
+  error?: string;
+  draft?: { quote?: string; chunk_id?: string; nodes?: { ref: string; term?: string; kind: string }[]; edges?: GraphEdge[] } | null;
+  nodes?: { id: string; kind: string; name_vi?: string; label_vi?: string; name_en?: string }[];
+  edges?: GraphEdge[];
+  unresolved?: { ref: string; kind: string; text: string; matches: string[] }[];
+};
+
+export type GraphEdge = {
+  source: string;
   relation: string;
-  /** đầu cạnh trong Neo4j (subject -> object) */
-  subject: GraphNodeRef;
-  object: GraphNodeRef;
-  evidence: string;
-  chunk_ids: string[];
-  /** trang PDF */
-  pages: number[];
-  status: TripleStatus;
-}
+  target: string;
+  properties: Record<string, unknown>;
+};
 
-export interface TripleList {
-  items: Triple[];
-  total: number;
-  page: number;
-  page_size: number;
-  counts: { all?: number; ok?: number; unlinked?: number; rejected?: number; by_relation?: Record<string, number> };
-}
+export type GraphTermChoice = {
+  key: string;
+  action: "map" | "synonym" | "new" | "specialize" | "compose" | "reject";
+  target: string;
+  code: string;
+  name_vi: string;
+  name_en: string;
+  compose: { kind: string; term: string }[];
+};
 
-export interface TripleUpdate {
-  rejected?: string[];
-  restored?: string[];
-}
+export type GraphSuggestion = GraphTermChoice & {
+  kind: string;
+  count: number;
+  texts: string[];
+  term_en: string;
+  error: string;
+  reason: string;
+  examples: { candidate_id: string; quote: string }[];
+  candidates: { id: string; name: string; active: boolean; source: string; synonyms: string[] }[];
+};
+
+export type DocumentGraph = {
+  job: GraphJob | null;
+  suggestion_id: string | null;
+  suggestions: GraphSuggestion[];
+  disease_names?: Record<string, string>;
+  counts: Record<"candidate" | "unresolved" | "invalid" | "published" | "reviewable", number>;
+  items: GraphItem[];
+  publication_errors: Record<string, string>;
+  failed_units: string[];
+  units: number | null;
+  elapsed_seconds: number | null;
+  llm_stats: { calls: number; cache_hits: number; failures: number } | null;
+};

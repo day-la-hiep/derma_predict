@@ -1,0 +1,207 @@
+[
+  {
+    "patient_id": "pp-user-1-self",
+    "facts": [
+      {
+        "role": "DRUG",
+        "label": "Penicillin",
+        "detail": "Dị ứng thuốc Penicillin",
+        "source_message_id": "seed-msg-tay-3",
+        "drug_kind": "allergy"
+      },
+      {
+        "role": "HISTORY",
+        "label": "Viêm da cơ địa",
+        "detail": "Viêm da cơ địa mạn tính từ nhỏ",
+        "source_message_id": "seed-msg-tay-3",
+        "of": "self"
+      },
+      {
+        "role": "COLOR",
+        "label": "Da đỏ hai bên má",
+        "detail": "Ban đỏ lan hai bên má, tăng khi gặp nắng",
+        "source_message_id": "seed-msg-face-1",
+        "lesion_id": "seed-lesion-self-face",
+        "graph_id": "Color:red"
+      },
+      {
+        "role": "SITE",
+        "label": "hai bên má",
+        "lesion_id": "seed-lesion-self-face",
+        "source_message_id": "seed-msg-face-1",
+        "graph_id": "BodySite:face"
+      },
+      {
+        "role": "TRIGGER",
+        "label": "nắng",
+        "source_message_id": "seed-msg-face-1",
+        "lesion_id": "seed-lesion-self-face",
+        "effect": "aggravate"
+      },
+      {
+        "role": "WITH_SYMPTOM",
+        "label": "Nóng rát",
+        "detail": "Nóng rát nhẹ, tăng khi ăn đồ cay",
+        "onset_text": "khoảng 3 tuần",
+        "source_message_id": "seed-msg-face-3",
+        "lesion_id": "seed-lesion-self-face",
+        "graph_id": "Symptom:burning"
+      },
+      {
+        "role": "LESION",
+        "label": "Mảng da khô",
+        "detail": "Mảng da khô, bong vảy ở nếp gấp khuỷu",
+        "source_message_id": "seed-msg-tay-1",
+        "lesion_id": "seed-lesion-self-tay",
+        "graph_id": "Lesion:plaque"
+      },
+      {
+        "role": "SITE",
+        "label": "khuỷu tay",
+        "lesion_id": "seed-lesion-self-tay",
+        "source_message_id": "seed-msg-tay-1",
+        "graph_id": "BodySite:elbow"
+      },
+      {
+        "role": "WITH_SYMPTOM",
+        "label": "Ngứa",
+        "detail": "Ngứa nhiều về đêm",
+        "onset_text": "khoảng hai tuần",
+        "source_message_id": "seed-msg-tay-1",
+        "lesion_id": "seed-lesion-self-tay",
+        "graph_id": "HP:0000989"
+      },
+      {
+        "role": "WITH_SYMPTOM",
+        "label": "Ngứa rát",
+        "detail": "Ngứa rát ở cẳng chân",
+        "onset_text": "4 ngày",
+        "lesion_id": "seed-lesion-self-chan"
+      },
+      {
+        "role": "SITE",
+        "label": "cẳng chân",
+        "lesion_id": "seed-lesion-self-chan",
+        "graph_id": "BodySite:lower-limb"
+      },
+      {
+        "role": "LESION",
+        "label": "Mảng đỏ",
+        "detail": "Vài mảng đỏ, mới đổi sữa tắm tuần trước",
+        "lesion_id": "seed-lesion-self-chan",
+        "graph_id": "Lesion:plaque"
+      }
+    ]
+  },
+  {
+    "patient_id": "pp-user-1-spouse",
+    "facts": [
+      {
+        "role": "LESION",
+        "label": "Mụn viêm",
+        "detail": "Nhiều mụn viêm, có mụn đầu đen, đau khi chạm",
+        "lesion_id": "seed-lesion-spouse-mat"
+      },
+      {
+        "role": "SITE",
+        "label": "cằm và má",
+        "lesion_id": "seed-lesion-spouse-mat",
+        "graph_id": "BodySite:face"
+      },
+      {
+        "role": "WITH_SYMPTOM",
+        "label": "Đau",
+        "detail": "Đau khi chạm vào mụn",
+        "lesion_id": "seed-lesion-spouse-mat"
+      },
+      {
+        "role": "COURSE",
+        "label": "nặng hơn trước kỳ kinh",
+        "detail": "Kéo dài khoảng 2 tháng, nặng lên trước kỳ kinh",
+        "onset_text": "khoảng 2 tháng",
+        "lesion_id": "seed-lesion-spouse-mat"
+      },
+      {
+        "role": "WITH_SYMPTOM",
+        "label": "Ngứa",
+        "detail": "Da cẳng chân ngứa tăng sau khi tắm",
+        "lesion_id": "seed-lesion-spouse-chan",
+        "graph_id": "HP:0000989"
+      },
+      {
+        "role": "SITE",
+        "label": "cẳng chân",
+        "lesion_id": "seed-lesion-spouse-chan",
+        "graph_id": "BodySite:lower-limb"
+      },
+      {
+        "role": "LESION",
+        "label": "Da khô nứt",
+        "detail": "Da cẳng chân khô, nứt nẻ",
+        "lesion_id": "seed-lesion-spouse-chan"
+      }
+    ]
+  },
+  {
+    "patient_id": "pp-user-1-child",
+    "facts": [
+      {
+        "role": "COLOR",
+        "label": "Mẩn đỏ",
+        "detail": "Mẩn đỏ ở mặt gập cánh tay, trẻ gãi nhiều",
+        "lesion_id": "seed-lesion-child-tay",
+        "graph_id": "Color:red"
+      },
+      {
+        "role": "SITE",
+        "label": "mặt gập cánh tay",
+        "lesion_id": "seed-lesion-child-tay"
+      },
+      {
+        "role": "WITH_SYMPTOM",
+        "label": "Ngứa",
+        "detail": "Trẻ gãi nhiều",
+        "onset_text": "khoảng 5 ngày trước",
+        "lesion_id": "seed-lesion-child-tay",
+        "graph_id": "HP:0000989"
+      },
+      {
+        "role": "AGE_GROUP",
+        "label": "trẻ nhỏ",
+        "graph_id": "AgeGroup:child",
+        "scope": "body"
+      }
+    ]
+  },
+  {
+    "patient_id": "pp-user-1-parent",
+    "facts": [
+      {
+        "role": "DRUG",
+        "label": "Thuốc hạ huyết áp",
+        "detail": "Đang dùng thuốc hạ huyết áp mỗi sáng",
+        "drug_kind": "taking"
+      },
+      {
+        "role": "COLOR",
+        "label": "Ban đỏ kèm vảy mỏng",
+        "detail": "Ban đỏ kèm vảy mỏng hai bên mũi",
+        "lesion_id": "seed-lesion-parent-face",
+        "graph_id": "Color:red"
+      },
+      {
+        "role": "SITE",
+        "label": "nếp mũi má",
+        "lesion_id": "seed-lesion-parent-face",
+        "graph_id": "BodySite:face"
+      },
+      {
+        "role": "WITH_SYMPTOM",
+        "label": "Đỏ rát",
+        "detail": "Đỏ rát kéo dài",
+        "onset_text": "hơn một tháng",
+        "lesion_id": "seed-lesion-parent-face"
+      }
+    ]
+  }
+]

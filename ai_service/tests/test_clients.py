@@ -29,12 +29,6 @@ class KnowledgeClientTest(unittest.TestCase):
         self.assertEqual(seen[0].headers["X-Internal-Key"], "k")
         self.assertEqual(json.loads(seen[0].content), {"corpus": "finalize_report", "query": "vảy nến", "limit": 5, "eq": {}})
 
-    def test_kg_intent_returns_facts_notes_resolved(self) -> None:
-        body = {"data": {"facts": [{"text": "x"}], "notes": ["n"], "resolved": {"matched_nodes": ["a"]}}}
-        client = KnowledgeClient(make_http(lambda r: httpx.Response(200, json=body)))
-        facts, notes, resolved = asyncio.run(client.run_kg_intent("treatments", ["psoriasis"], 5))
-        self.assertEqual((facts, notes, resolved), ([{"text": "x"}], ["n"], {"matched_nodes": ["a"]}))
-
     def test_http_error_is_raised_for_the_tool_to_report(self) -> None:
         client = KnowledgeClient(make_http(lambda r: httpx.Response(403, json={"detail": "sai khoá"})))
         with self.assertRaises(httpx.HTTPStatusError):
@@ -42,16 +36,6 @@ class KnowledgeClientTest(unittest.TestCase):
 
 
 class ClinicalAndConsultationClientTest(unittest.TestCase):
-    def test_patient_context_hits_internal_endpoint(self) -> None:
-        seen: list[httpx.Request] = []
-
-        def handler(request: httpx.Request) -> httpx.Response:
-            seen.append(request)
-            return httpx.Response(200, json={"data": {"facts": []}})
-
-        asyncio.run(ClinicalClient(make_http(handler)).get_patient_context("pp-1"))
-        self.assertEqual(seen[0].url.path, "/internal/patients/pp-1/context")
-
     def test_get_conversation_returns_none_when_missing(self) -> None:
         client = ConsultationClient(make_http(lambda r: httpx.Response(404, json={"detail": "x"})))
         self.assertIsNone(asyncio.run(client.get_conversation("c1")))

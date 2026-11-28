@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import Response
 
 from app.api.deps import (
-    get_document_graph_service,
     get_document_ingest_pipeline_service,
     get_document_service,
     require_admin,
@@ -23,10 +22,7 @@ from app.dto.api import (
     SourcePageOutput,
     TocOutput,
     TocUpdate,
-    TripleListOutput,
-    TripleUpdate,
 )
-from app.services.document_graph_service import DocumentGraphService
 from app.services.document_ingest_pipeline_service import DocumentIngestPipelineService
 from app.services.document_service import DocumentService
 
@@ -36,7 +32,6 @@ Service = Annotated[
     DocumentIngestPipelineService, Depends(get_document_ingest_pipeline_service)
 ]
 Documents = Annotated[DocumentService, Depends(get_document_service)]
-Graph = Annotated[DocumentGraphService, Depends(get_document_graph_service)]
 
 
 async def _call(fn: Any, *args: Any) -> Any:
@@ -64,11 +59,8 @@ async def create_document(
     documents: Documents,
     file: Annotated[UploadFile, File()],
     title: Annotated[str, Form()],
-    engine: Annotated[str | None, Form()] = None,
 ) -> ApiResponse[DocumentOutput]:
-    return ApiResponse(
-        data=await documents.create_document(file, title, engine or None)
-    )
+    return ApiResponse(data=await documents.create_document(file, title))
 
 
 @router.get(
@@ -265,30 +257,3 @@ async def export_chunks(document_id: str, documents: Documents) -> Response:
             "Content-Disposition": f'attachment; filename="{document_id}-chunks.jsonl"'
         },
     )
-
-
-# ------------------------------------------------------------------ quan hệ trích từ sách (graph)
-@router.get(
-    "/documents/{document_id}/triples",
-    response_model=ApiResponse[TripleListOutput],
-    operation_id="listDocumentTriples",
-)
-async def list_triples(
-    document_id: str,
-    graph: Graph,
-    q: str = "",
-    status: str = "",
-    relation: str = "",
-    page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
-) -> ApiResponse[TripleListOutput]:
-    return ApiResponse(data=await _call(graph.list_triples, document_id, q, status, relation, page, page_size))
-
-
-@router.patch(
-    "/documents/{document_id}/triples",
-    response_model=ApiResponse[DocumentOutput],
-    operation_id="updateDocumentTriples",
-)
-async def update_triples(document_id: str, body: TripleUpdate, svc: Service) -> ApiResponse[DocumentOutput]:
-    return ApiResponse(data=await _call(svc.update_triples, document_id, body))

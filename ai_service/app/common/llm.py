@@ -1,6 +1,7 @@
 """Model LLM cho agent"""
 
 from functools import lru_cache
+from typing import Any
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
@@ -9,16 +10,26 @@ from app.config.settings import settings
 
 
 
-def get_model(model: str | None = None) -> BaseChatModel:
-    """`model` rỗng/None -> dùng `settings.AGENT_MODEL` (fallback toàn hệ thống)."""
-    return _get_model_cached(model or settings.AGENT_MODEL)
+def get_model(model: str | None = None, temperature: float | None = None) -> BaseChatModel:
+    """`model` rỗng/None -> dùng `settings.AGENT_MODEL` (fallback toàn hệ thống); `temperature` None -> `settings.AGENT_TEMPERATURE`."""
+    return _get_model_cached(model or settings.AGENT_MODEL, settings.AGENT_TEMPERATURE if temperature is None else temperature)
+
+
+def get_openrouter_provider() -> dict[str, Any] | None:
+    # không ghim thì OpenRouter chia request cho nhiều nhà cung cấp, tốc độ dao động ~4 lần giữa các lần chạy
+    order = [p.strip() for p in settings.OPENROUTER_PROVIDERS.split(",") if p.strip()]
+    if not order:
+        return None
+    # không bật require_parameters: langchain gửi kèm parallel_tool_calls (structured output kiểu function_calling)
+    # mà Google / CoreWeave không khai báo hỗ trợ, OpenRouter sẽ trả 404; cả hai đều hỗ trợ structured output
+    return {"provider": {"order": order, "allow_fallbacks": False}}
 
 
 @lru_cache
-def _get_model_cached(model: str) -> BaseChatModel:
+def _get_model_cached(model: str, temperature: float) -> BaseChatModel:
     if ":" not in model:
         raise ValueError(
-            f'model="{model}" thiếu tiền tố provider (openrouter, openai, google_genai, deepseek, '
+            f'model="{model}" thiếu tiền tố provider (openrouter, openai, deepseek, '
             f'local; vd "openrouter:{model}") — xem agent/common/llm.py.'
         )
     provider = model.split(":", 1)[0]
@@ -29,9 +40,11 @@ def _get_model_cached(model: str) -> BaseChatModel:
         return init_chat_model(
             model.split(":", 1)[1],
             model_provider="openai",
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             base_url=settings.OPENROUTER_BASE_URL,
             api_key=settings.OPENROUTER_API_KEY,
+            # chỉ ghim cho AGENT_MODEL: model khác (vd triage gemma-3-12b) không có trên các nhà cung cấp đã chọn
+            extra_body=get_openrouter_provider() if model == settings.AGENT_MODEL else None,
         )
 
     if provider == "openai":
@@ -44,7 +57,7 @@ def _get_model_cached(model: str) -> BaseChatModel:
         return init_chat_model(
             model.split(":", 1)[1],
             model_provider="openai",
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             api_key=settings.OPENAI_API_KEY,
         )
 
@@ -54,7 +67,7 @@ def _get_model_cached(model: str) -> BaseChatModel:
         return init_chat_model(
             model.split(":", 1)[1],
             model_provider="openai",
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             base_url=settings.LOCAL_LLM_BASE_URL,
             api_key=settings.LOCAL_LLM_API_KEY,
             timeout=settings.LOCAL_LLM_TIMEOUT,
@@ -69,18 +82,9 @@ def _get_model_cached(model: str) -> BaseChatModel:
         # đáng tin cậy nên phải tắt thinking, đổi lấy mất phần suy luận sâu của DeepSeek.
         return init_chat_model(
             model,
-            temperature=settings.AGENT_TEMPERATURE,
+            temperature=temperature,
             api_key=settings.DEEPSEEK_API_KEY,
             extra_body={"thinking": {"type": "disabled"}},
         )
 
-    return init_chat_model(
-        model,
-        temperature=settings.AGENT_TEMPERATURE,
-        thinking_level=settings.AGENT_THINKING_LEVEL,
-        # Bắt buộc để provider TRẢ VỀ nội dung "thinking" (Gemini tự tóm tắt suy nghĩ
-        # thành các đoạn ngắn) — `thinking_level` chỉ bật suy luận nội bộ, không tự trả
-        # về nếu thiếu `include_thoughts`. Dùng làm dòng tóm tắt "đang làm gì" hiển thị
-        # cho người dùng (event `message.thinking`).
-        include_thoughts=True,
-    )
+    raise ValueError(f'provider "{provider}" không hỗ trợ (openrouter, openai, local, deepseek).')

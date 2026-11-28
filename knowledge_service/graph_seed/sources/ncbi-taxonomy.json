@@ -1,0 +1,53 @@
+{
+ "\"Leishmania\"[Scientific Name] AND genus[Rank]": [
+  "5658"
+ ],
+ "Blastomyces dermatitidis": [
+  "5039"
+ ],
+ "Chlamydia trachomatis": [
+  "813"
+ ],
+ "Corynebacterium minutissimum": [
+  "38301"
+ ],
+ "Cutibacterium acnes": [
+  "1747"
+ ],
+ "Epidermophyton floccosum": [
+  "34391"
+ ],
+ "Hortaea werneckii": [
+  "91943"
+ ],
+ "Malassezia": [
+  "55193"
+ ],
+ "Microsporum": [
+  "34392"
+ ],
+ "Molluscum contagiosum virus": [
+  "10279"
+ ],
+ "Sarcoptes scabiei": [
+  "52283"
+ ],
+ "Simplexvirus humanalpha1": [
+  "3050292"
+ ],
+ "Simplexvirus humanalpha2": [
+  "3050293"
+ ],
+ "Staphylococcus aureus": [
+  "1280"
+ ],
+ "Streptococcus pyogenes": [
+  "1314"
+ ],
+ "Trichophyton": [
+  "5550"
+ ],
+ "Varicellovirus humanalpha3": [
+  "3050294"
+ ]
+}

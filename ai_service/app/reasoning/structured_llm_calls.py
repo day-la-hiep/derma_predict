@@ -15,12 +15,8 @@ MAX_MODEL_RETRIES = 2
 T = TypeVar("T", bound=BaseModel)
 
 
-def get_model_retries(ctx: AgentContext) -> int:
-    return MAX_MODEL_RETRIES if ctx.max_model_retries is None else ctx.max_model_retries
-
-
-def get_model_for_turn(ctx: AgentContext) -> BaseChatModel:
-    return get_model(ctx.model or None)
+def get_model_for_turn(ctx: AgentContext, temperature: float | None = None) -> BaseChatModel:
+    return get_model(ctx.model or None, temperature)
 
 
 def build_task_reminder(name: str | None = None, error: object = None) -> HumanMessage:
@@ -30,10 +26,10 @@ def build_task_reminder(name: str | None = None, error: object = None) -> HumanM
     return HumanMessage(content=f"[Nhiệm vụ của hệ thống] Thực hiện nhiệm vụ nêu trong chỉ dẫn ở trên bằng cách {what}. KHÔNG chào hỏi, KHÔNG viết văn bản.{hint}")
 
 
-async def invoke_structured_with_retry(ctx: AgentContext, schema: type[T], messages: list[AnyMessage]) -> T:
-    structured = get_model_for_turn(ctx).with_structured_output(schema, method="function_calling", include_raw=True)
+async def invoke_structured_with_retry(ctx: AgentContext, schema: type[T], messages: list[AnyMessage], temperature: float | None = None) -> T:
+    structured = get_model_for_turn(ctx, temperature).with_structured_output(schema, method="function_calling", include_raw=True)
     error: object = None
-    attempts = get_model_retries(ctx) + 1
+    attempts = MAX_MODEL_RETRIES + 1
     for attempt in range(attempts):
         result = cast("dict[str, Any]", await structured.ainvoke([*messages, build_task_reminder(schema.__name__, error)]))
         parsed = result.get("parsed")

@@ -2,10 +2,10 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 import psycopg
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-from langgraph.store.base import BaseStore
-from langgraph.store.postgres import AsyncPostgresStore
 
 from app.config.settings import settings
 
@@ -17,14 +17,21 @@ class _Saver(AsyncPostgresSaver):
 
 
 @asynccontextmanager
-async def postgres_persistence() -> AsyncIterator[tuple[BaseStore, BaseCheckpointSaver[str]]]:
-    """Memory dài hạn và checkpoint của chat graph, cùng nằm trong schema `langgraph` để Alembic của Core không đụng tới; tự tạo bảng khi mở."""
+async def postgres_persistence() -> AsyncIterator[BaseCheckpointSaver[str]]:
+    """Checkpoint của chat graph nằm trong schema `langgraph` để Alembic của Core không đụng tới; tự tạo bảng khi mở."""
     url = settings.DATABASE_URL.replace("+asyncpg", "")
     async with await psycopg.AsyncConnection.connect(url, autocommit=True) as conn:
         await conn.execute("CREATE SCHEMA IF NOT EXISTS langgraph")
     sep = "&" if "?" in url else "?"
     scoped = f"{url}{sep}options=-csearch_path%3Dlanggraph"
-    async with AsyncPostgresStore.from_conn_string(scoped) as store, _Saver.from_conn_string(scoped) as saver:
-        await store.setup()
+    # Dùng pool có `check` thay vì 1 connection: Postgres restart thì connection cũ chết, pool tự thay bằng connection mới.
+    async with AsyncConnectionPool(
+        scoped,
+        max_size=10,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        check=AsyncConnectionPool.check_connection,
+        open=False,
+    ) as pool:
+        saver = _Saver(pool)  # pyright: ignore[reportArgumentType]
         await saver.setup()
-        yield store, saver
+        yield saver

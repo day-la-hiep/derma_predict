@@ -13,9 +13,6 @@ import { errorMessage, documentApi } from "../api";
 import { useRefreshDocument } from "../hooks";
 import type { Settings } from "../types";
 
-const selectBox =
-  "h-9 w-full cursor-pointer rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1">
@@ -48,12 +45,6 @@ function Form({ documentId, initial, onClose }: { documentId: string; initial: S
       <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
         <Field label="Tên sách">
           <Input value={s.title} onChange={(e) => set("title", e.target.value)} className="h-9 rounded-xl text-sm" />
-        </Field>
-        <Field label="Cách đọc" hint="Văn bản có sẵn: nhanh, dùng khi PDF có chữ tốt. Nhận dạng từ ảnh: chậm hơn, dùng cho sách scan hoặc khi chữ trong PDF bị vỡ, sai dấu.">
-          <select value={s.engine} onChange={(e) => set("engine", e.target.value as Settings["engine"])} className={selectBox}>
-            <option value="pdftotext">Văn bản có sẵn</option>
-            <option value="docling">Nhận dạng từ ảnh</option>
-          </select>
         </Field>
       </div>
       <DialogFooter>

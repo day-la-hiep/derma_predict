@@ -136,9 +136,9 @@ Phần dưới mô tả chung và v1:
 |---|---|---|
 | `record_reasoning` | ghi lập luận có cấu trúc (hiện thành bước suy luận trên UI) | — |
 | `ask_user` | hỏi lại người dùng, có lựa chọn | `interrupt()` |
-| `hybrid_retrieval` | tool tra cứu **mặc định** cho yêu cầu chung: sách giáo khoa đã số hoá + đồ thị tri thức, chạy semantic + BM25 + KG (trích thực thể → DermO → PrimeKG, bệnh ứng viên) rồi rerank bằng Qwen3-Reranker (OpenRouter); trả đoạn kèm nguồn (sách, mục, trang) | Qdrant `derma_document_chunks` + Neo4j PrimeKG/DermO |
-| `semantic_search` | (chuyên biệt) tra sách giáo khoa đã số hoá theo ngữ nghĩa (embedding → Qdrant), rerank bằng Qwen3-Reranker (OpenRouter); trả đoạn kèm nguồn (sách, mục, trang) | Qdrant `derma_document_chunks` |
-| `keyword_search` | (chuyên biệt) tra sách giáo khoa theo từ khoá (BM25 do Qdrant chấm trên sparse vector) — bắt tên thuốc, thuật ngữ; cùng dạng kết quả với `semantic_search` | Qdrant `derma_document_chunks` |
+| `hybrid_retrieval` | tool tra cứu **mặc định** cho yêu cầu chung: sách giáo khoa đã số hoá + đồ thị tri thức, chạy semantic + BM25 + KG (trích thực thể → DermO → PrimeKG, bệnh ứng viên) rồi rerank bằng Qwen3-Reranker (OpenRouter); trả đoạn kèm nguồn (sách, mục, trang) | Qdrant `derma_document_chunks_v4` + Neo4j PrimeKG/DermO |
+| `semantic_search` | (chuyên biệt) tra sách giáo khoa đã số hoá theo ngữ nghĩa (embedding → Qdrant), rerank bằng Qwen3-Reranker (OpenRouter); trả đoạn kèm nguồn (sách, mục, trang) | Qdrant `derma_document_chunks_v4` |
+| `keyword_search` | (chuyên biệt) tra sách giáo khoa theo từ khoá (BM25 do Qdrant chấm trên sparse vector) — bắt tên thuốc, thuật ngữ; cùng dạng kết quả với `semantic_search` | Qdrant `derma_document_chunks_v4` |
 | `query_document_graph` | tra **đồ thị trích từ sách** (cạnh `source='DOC'`, bước `graph_index`) theo thực thể + quan hệ; mỗi cạnh có câu trích gốc + trang, nên v2 xếp vào bằng chứng `E#`. Dữ liệu còn thưa, khớp theo chuỗi (nên dùng tên tiếng Anh y khoa) | Neo4j |
 | `search_finalize_report` | tìm ca bệnh tương tự trong kho **báo cáo kết luận** do bác sĩ chốt (cùng pipeline hybrid, bật bằng `AGENT_FINALIZE_REPORT_SEARCH_ENABLED`) | Qdrant `derma_finalize_reports` |
 | `search_finalize_report_by_image` | tìm ca bệnh tương tự theo ảnh (v1; v2 có nhánh này trong làn ảnh nhưng đang tắt, `SEARCH_CASES_BY_LABEL = False`) | Qdrant + MinIO |
