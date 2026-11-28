@@ -1,13 +1,13 @@
 import json
 import logging
+from collections.abc import Sequence
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from app.deps import get_knowledge_client
-from app.state.v3.diagnosis import Hypothesis
+from derma_shared.core_prediction import DiseaseCandidate
+
 from app.state.v3.facts import Fact
-from app.tools.v3.ids import to_node_ref
 
 logger = logging.getLogger(__name__)
 
@@ -22,15 +22,14 @@ def load_rules() -> dict[str, Any]:
 
 
 def _group_hit(group: dict[str, Any], facts: list[Fact]) -> bool:
-    ids = set(group.get("ids") or [])
+    # Chỉ khớp từ khoá trên lời kể (tiếng Việt + tiếng Anh); id KG cũ trong `ids` không còn dùng.
     keywords = [k.lower() for k in group.get("keywords") or []]
-    return any(
-        f.assertion == "present" and (f.node_id in ids or any(k in f"{f.text} {f.text_en}".lower() for k in keywords))
-        for f in facts
-    )
+    return any(f.assertion == "present" and any(k in f"{f.text} {f.text_en}".lower() for k in keywords) for f in facts)
 
 
-def check_red_flags(facts: list[Fact], hypotheses: list[Hypothesis], recent_drugs: list[dict[str, Any]]) -> list[dict[str, str]]:
+def check_red_flags(
+    facts: list[Fact], hypotheses: Sequence[DiseaseCandidate],
+) -> list[dict[str, str]]:
     """Luật cứng, không LLM: bệnh nguy hiểm lọt top đầu, hoặc đủ một tổ hợp dấu hiệu."""
     rules = load_rules()
     flags: list[dict[str, str]] = []
@@ -38,23 +37,13 @@ def check_red_flags(facts: list[Fact], hypotheses: list[Hypothesis], recent_drug
     for hyp in hypotheses[:URGENT_TOP_N]:
         if hyp.disease_id in urgent:
             flags.append({"name": f"nghi {urgent[hyp.disease_id]}", "reason": f"{hyp.name} nằm trong {URGENT_TOP_N} giả thuyết đầu", "urgency": "urgent"})
-    has_drug = bool(recent_drugs) or any(f.slot == "drug" and f.assertion == "present" for f in facts)
+    # Thuốc trong hồ sơ đã nạp thành Fact(slot="drug", source="history"); dị ứng nằm slot khác nên không bị tính
+    has_drug = any(f.slot == "drug" and f.assertion == "present" for f in facts)
     hits = {name: _group_hit(group, facts) for name, group in rules["symptom_groups"].items()} | {"recent_drug": has_drug}
     for combo in rules["combos"]:
         if all(hits.get(part, False) for part in combo["all"]):
             flags.append({"name": combo["name"], "reason": " + ".join(combo["all"]), "urgency": combo["urgency"]})
     return flags
-
-
-async def get_drug_flags(facts: list[Fact], recent_drugs: list[dict[str, Any]], hypotheses: list[Hypothesis]) -> list[dict[str, str]]:
-    """Thuốc đang dùng có thể gây triệu chứng hiện có hoặc chống chỉ định với bệnh ứng viên (theo đồ thị): mức `soon`, không phải cấp cứu."""
-    drug_ids = [d["drug_id"] for d in recent_drugs if d.get("drug_id")] + [f.node_id for f in facts if f.slot == "drug" and f.assertion == "present" and f.node_id]
-    drugs = [ref for d in dict.fromkeys(drug_ids) if (ref := to_node_ref(d))]
-    if not drugs:
-        return []
-    symptoms = [ref for f in facts if f.assertion == "present" and f.node_id and f.node_id.startswith("effect/phenotype:") and (ref := to_node_ref(f.node_id))]
-    notes = await get_knowledge_client().get_drug_notes(drugs, symptoms, [h.name for h in hypotheses[:URGENT_TOP_N]])
-    return [{"name": "lưu ý thuốc", "reason": note, "urgency": "soon"} for note in notes]
 
 
 def get_urgency(flags: list[dict[str, str]]) -> str:

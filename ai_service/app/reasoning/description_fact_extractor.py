@@ -6,9 +6,11 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from app.common.llm import get_model
-from app.reasoning.patient_fact_extractor import DETAIL_MAX_CHARS, MAX_FACTS
 
 logger = logging.getLogger(__name__)
+
+MAX_FACTS = 30
+DETAIL_MAX_CHARS = 300
 
 _MAX_ATTEMPTS = 2
 

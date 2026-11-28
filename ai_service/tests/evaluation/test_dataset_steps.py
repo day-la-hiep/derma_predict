@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from evaluation.dataset.step2_map_labels import get_swapped_name, normalize_label
+from evaluation.dataset.step2_map_labels import build_label_map, normalize_label
 from evaluation.dataset.step4_build_patients import VI_DICTIONARY, build_message, build_scin_facts, is_complete
 from evaluation.dataset.step5_build_rubrics import add_gold_groups
 
@@ -10,10 +10,16 @@ class DatasetStepsTest(unittest.TestCase):
     def setUp(self) -> None:
         self.vi = json.loads(VI_DICTIONARY.read_text(encoding="utf-8"))["scin"]
 
-    def test_swapped_name_follows_primekg_style(self) -> None:
-        self.assertEqual(get_swapped_name("atopic dermatitis"), "dermatitis, atopic")
-        self.assertEqual(get_swapped_name("acne (disease)"), None)
-        self.assertEqual(get_swapped_name("dermatitis, atopic"), None)
+    def test_maps_labels_and_aliases_using_local_concept_table(self) -> None:
+        label_map = build_label_map(
+            ["Psoriasis", "local alias", "unlisted label", "exclude me"],
+            {"alias": {"local alias": ["psoriasis", "unlisted label"]}, "exclude": ["exclude me"]},
+        )
+        self.assertEqual(label_map["psoriasis"]["ids"], ["5083"])
+        self.assertEqual(label_map["local alias"]["ids"], ["5083"])
+        self.assertEqual(label_map["local alias"]["via"], "alias")
+        self.assertEqual(label_map["unlisted label"]["status"], "not_found")
+        self.assertEqual(label_map["exclude me"]["status"], "excluded")
 
     def test_normalize_label_merges_spellings(self) -> None:
         self.assertEqual(normalize_label("Basal-Cell  Carcinoma"), normalize_label("basal cell carcinoma"))

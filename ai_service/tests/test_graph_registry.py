@@ -19,10 +19,11 @@ class RegistryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             get_pre_diagnosis("v9")
 
-    def test_both_versions_build(self):
-        for version in ("v2", "v3"):
-            with patch.object(settings, "AGENT_TRIAGE_ENABLED", False):
-                self.assertIsNotNone(build_chat_graph(version=version))
+    def test_v3_builds_and_v2_is_gone(self):
+        with patch.object(settings, "AGENT_TRIAGE_ENABLED", False):
+            self.assertIsNotNone(build_chat_graph(version="v3"))
+        with self.assertRaises(ValueError):
+            get_pre_diagnosis("v2")
 
     def test_default_is_v3(self):
         self.assertEqual(settings.AGENT_PRE_DIAGNOSIS_VERSION, "v3")

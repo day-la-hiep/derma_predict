@@ -18,37 +18,15 @@ async def _empty_list(*_: Any, **__: Any) -> list[Any]:
     return []
 
 
-async def _empty_dict(*_: Any, **__: Any) -> dict[str, Any]:
-    return {}
-
-
-class _NoProfileClient:
-    """Knowledge client cho retrieve: hồ sơ bệnh KG rỗng (bảng không còn bằng chứng KG), các lời gọi khác giữ nguyên."""
-
-    def __init__(self, inner: Any) -> None:
-        self._inner = inner
-
-    def __getattr__(self, name: str) -> Any:
-        return _empty_dict if name == "get_disease_profiles" else getattr(self._inner, name)
-
-
 def apply_ablation(name: str) -> None:
-    from app.graph.v3 import hypothesis, intake, retrieval
+    from app.graph.v3 import intake
 
-    if name == "no_kg":
-        # bỏ cả tín hiệu xếp hạng KG lẫn bằng chứng KG trong bảng; giữ link fact → node ở intake (đó là chuẩn hoá dữ kiện, không phải nguồn)
-        hypothesis.kg_rank_diseases = _empty_list  # type: ignore[assignment]
-        get_client = retrieval.get_knowledge_client
-        retrieval.get_knowledge_client = lambda: _NoProfileClient(get_client())  # type: ignore[assignment]
-    elif name == "no_rag":
-        # bỏ tín hiệu sách khi lấy giả thuyết và mọi đoạn sách làm bằng chứng (tổng quan, theo ô, retrieve_more)
-        hypothesis.search_by_symptom = _empty_list  # type: ignore[assignment]
-        retrieval.search_by_disease = _empty_list  # type: ignore[assignment]
-        retrieval.search_by_fact = _empty_list  # type: ignore[assignment]
-        retrieval.search_guideline = _empty_list  # type: ignore[assignment]
-    elif name == "no_cnn":
-        # điểm CNN rỗng ngay ở intake nên hypothesize lẫn reflect đều không thấy; mô tả ảnh (model vision) vẫn chạy
+    if name == "no_cnn":
+        # điểm CNN rỗng ngay ở intake; mô tả ảnh (model vision) vẫn chạy
         intake.classify_images = _empty_list  # type: ignore[assignment]
+    elif name in ("no_kg", "no_rag"):
+        # shortcut: ablation tắt nguồn của luồng giả thuyết cũ; luồng gather mới chưa có điểm tắt tương ứng.
+        raise ValueError(f"ablation {name} chưa hỗ trợ luồng gather → reflect")
     else:
         raise ValueError(f"không phải ablation: {name}")
     logger.info("ablation %s: đã tắt nguồn", name)
@@ -62,9 +40,8 @@ LLM_ONLY_PROMPT = """Bạn là bác sĩ da liễu. Đọc lời kể của ngư�
 Chỉ ghi tên bệnh tiếng Anh chuẩn (vd "psoriasis", "atopic dermatitis"), không giải thích."""
 
 
-async def get_ranking_from_names(names: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
-    """Tên bệnh → id KG theo đúng cách bước 2 map nhãn đúng (alias viết tay, biến thể đảo từ, chỉ nút da liễu), để baseline
-    không bị chấm trượt oan vì cách map khác với gold; tên không khớp vẫn giữ chỗ trong xếp hạng (tính trượt)."""
+def get_ranking_from_names(names: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
+    """Dùng cùng bảng bệnh với gold để chấm baseline; tên thiếu ID vẫn giữ vị trí trong xếp hạng."""
     import json
 
     from evaluation.dataset.paths import LABEL_OVERRIDES
@@ -72,7 +49,7 @@ async def get_ranking_from_names(names: list[str]) -> tuple[list[dict[str, Any]]
 
     if not names:
         return [], []
-    label_map = await build_label_map(names, json.loads(LABEL_OVERRIDES.read_text(encoding="utf-8")))
+    label_map = build_label_map(names, json.loads(LABEL_OVERRIDES.read_text(encoding="utf-8")))
     ids = {n: label_map.get(normalize_label(n), {}).get("ids", []) for n in names}
     # nhiều id cho một tên → ghép "_" như id gộp của KG; chấm điểm tách lại thành tập id
     ranking = [{"disease_id": f"disease:{'_'.join(ids[n])}" if ids[n] else "", "name": n} for n in names]
@@ -85,7 +62,7 @@ async def run_llm_only(message: str) -> dict[str, Any]:
     model = get_model().with_structured_output(BaselineDiagnoses)
     result: Any = await model.ainvoke([SystemMessage(content=LLM_ONLY_PROMPT), HumanMessage(content=message)])
     names = [n.strip() for n in result.names if n.strip()][:BASELINE_TOP]
-    ranking, unmapped = await get_ranking_from_names(names)
+    ranking, unmapped = get_ranking_from_names(names)
     return {"ranking": ranking, "unmapped": unmapped, "decision": "answer"}
 
 

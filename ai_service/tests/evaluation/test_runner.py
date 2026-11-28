@@ -38,12 +38,12 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual([c["id"] for c in pick_cases(cases, ["A", "C"], parse_limit("A=2,C=1"), [])], ["a0", "a1", "c0"])
 
     def test_baseline_names_map_like_gold_and_keep_unmatched(self) -> None:
-        from unittest.mock import AsyncMock, patch
+        from unittest.mock import patch
         from evaluation.runner.configs import get_ranking_from_names
 
         label_map = {"psoriasis": {"ids": ["5083"]}, "atopic dermatitis": {"ids": ["11292", "4980"]}, "made up": {"ids": []}}
-        with patch("evaluation.dataset.step2_map_labels.build_label_map", AsyncMock(return_value=label_map)):
-            ranking, unmapped = asyncio.run(get_ranking_from_names(["Psoriasis", "atopic dermatitis", "made up"]))
+        with patch("evaluation.dataset.step2_map_labels.build_label_map", return_value=label_map):
+            ranking, unmapped = get_ranking_from_names(["Psoriasis", "atopic dermatitis", "made up"])
         self.assertEqual([r["disease_id"] for r in ranking], ["disease:5083", "disease:11292_4980", ""])
         self.assertEqual(unmapped, ["made up"])
 

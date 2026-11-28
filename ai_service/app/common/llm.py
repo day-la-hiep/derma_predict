@@ -29,7 +29,7 @@ def get_openrouter_provider() -> dict[str, Any] | None:
 def _get_model_cached(model: str, temperature: float) -> BaseChatModel:
     if ":" not in model:
         raise ValueError(
-            f'model="{model}" thiếu tiền tố provider (openrouter, openai, google_genai, deepseek, '
+            f'model="{model}" thiếu tiền tố provider (openrouter, openai, deepseek, '
             f'local; vd "openrouter:{model}") — xem agent/common/llm.py.'
         )
     provider = model.split(":", 1)[0]
@@ -87,13 +87,4 @@ def _get_model_cached(model: str, temperature: float) -> BaseChatModel:
             extra_body={"thinking": {"type": "disabled"}},
         )
 
-    return init_chat_model(
-        model,
-        temperature=temperature,
-        thinking_level=settings.AGENT_THINKING_LEVEL,
-        # Bắt buộc để provider TRẢ VỀ nội dung "thinking" (Gemini tự tóm tắt suy nghĩ
-        # thành các đoạn ngắn) — `thinking_level` chỉ bật suy luận nội bộ, không tự trả
-        # về nếu thiếu `include_thoughts`. Dùng làm dòng tóm tắt "đang làm gì" hiển thị
-        # cho người dùng (event `message.thinking`).
-        include_thoughts=True,
-    )
+    raise ValueError(f'provider "{provider}" không hỗ trợ (openrouter, openai, local, deepseek).')

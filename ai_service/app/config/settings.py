@@ -26,6 +26,7 @@ class Settings(SharedSettings):
     MINIO_BUCKET: str = "derma-attachments"
 
     # rẻ hơn qwen3-reranker-8b ~10 lần (2026-11-22: $0.02 so với $0.20 / 1 triệu token); đổi model thì đo lại ngưỡng trong tools/v3/guideline_search.py
+    # rỗng = tắt rerank, giữ thứ tự RRF
     RERANKER_MODEL: str = "mongodb/rerank-2.5-lite"
     AGENT_MODEL: str = "openrouter:google/gemma-4-26b-a4b-it"
     AGENT_TEMPERATURE: float = 0.3
@@ -37,14 +38,11 @@ class Settings(SharedSettings):
     AGENT_DEFAULT_MODEL_ID: str = "gemma4-26b"
     AGENT_TRIAGE_ENABLED: bool = True
     # Phiên bản graph tiền chẩn đoán; v2 giữ lại để đối chiếu (`app/graph/registry.py`).
-    AGENT_PRE_DIAGNOSIS_VERSION: Literal["v2", "v3"] = "v3"
+    AGENT_PRE_DIAGNOSIS_VERSION: Literal["v3"] = "v3"
     # Rỗng = không ghi; có giá trị thì ghi kết quả từng node ra `<dir>/<conversation_id>.jsonl` (chứa dữ liệu y tế, để trong /tmp của repo).
     AGENT_STEP_LOG_DIR: str = ""
-    # Giữ cấu hình cũ để đọc .env tương thích; v3 hiện luôn ưu tiên primary rồi bổ sung mentioned, không dùng field này để loại primary.
-    AGENT_GUIDELINE_FILTER_FIELD: Literal["primary_disease_ids", "mentioned_disease_ids"] = "mentioned_disease_ids"
     AGENT_TRIAGE_MODEL: str = ""
     AGENT_FINALIZE_REPORT_SEARCH_ENABLED: bool = True
-    AGENT_THINKING_LEVEL: str = "medium"
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
     # nhà cung cấp OpenRouter cố định cho AGENT_MODEL (model khác không ghim), thứ tự ưu tiên, phẩy ngăn cách (vd "Google,CoreWeave"); rỗng = OpenRouter tự chọn

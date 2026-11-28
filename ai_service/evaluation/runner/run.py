@@ -74,8 +74,7 @@ def check_vision() -> bool:
 
 def build_run_meta(args: argparse.Namespace, n_cases: int, vision: bool) -> dict[str, Any]:
     from app.config.settings import settings
-    from app.graph.v3.reflect import MAX_QUESTION_ROUNDS
-    from app.tools.v3.fuse_scores import WEIGHTS
+    from app.graph.v3.deliberate import MAX_ROUNDS
 
     def git(*cmd: str) -> str:
         return subprocess.run(["git", *cmd], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
@@ -84,7 +83,7 @@ def build_run_meta(args: argparse.Namespace, n_cases: int, vision: bool) -> dict
         "run_id": args.run_id, "started_at": datetime.now().isoformat(timespec="seconds"), "args": vars(args), "cases": n_cases,
         "commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain", "--", "ai_service/app")),
         "agent_model": settings.AGENT_MODEL, "openrouter_providers": settings.OPENROUTER_PROVIDERS,
-        "vision_model": settings.AGENT_VISION_MODEL if vision else "", "weights": WEIGHTS, "max_question_rounds": MAX_QUESTION_ROUNDS,
+        "vision_model": settings.AGENT_VISION_MODEL if vision else "", "max_retrieve_rounds": MAX_ROUNDS,
         "testset_sha256": hashlib.sha256(STEP5_TESTSET.read_bytes()).hexdigest(),
     }
 

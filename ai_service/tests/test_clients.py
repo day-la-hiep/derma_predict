@@ -27,13 +27,7 @@ class KnowledgeClientTest(unittest.TestCase):
         self.assertEqual(result, [{"chunk_id": "c1"}])
         self.assertEqual(seen[0].url.path, "/internal/search/semantic")
         self.assertEqual(seen[0].headers["X-Internal-Key"], "k")
-        self.assertEqual(json.loads(seen[0].content), {"corpus": "finalize_report", "query": "vảy nến", "limit": 5, "eq": {}, "any_of": {}})
-
-    def test_kg_intent_returns_facts_notes_resolved(self) -> None:
-        body = {"data": {"facts": [{"text": "x"}], "notes": ["n"], "resolved": {"matched_nodes": ["a"]}}}
-        client = KnowledgeClient(make_http(lambda r: httpx.Response(200, json=body)))
-        facts, notes, resolved = asyncio.run(client.run_kg_intent("treatments", ["psoriasis"], 5))
-        self.assertEqual((facts, notes, resolved), ([{"text": "x"}], ["n"], {"matched_nodes": ["a"]}))
+        self.assertEqual(json.loads(seen[0].content), {"corpus": "finalize_report", "query": "vảy nến", "limit": 5, "eq": {}})
 
     def test_http_error_is_raised_for_the_tool_to_report(self) -> None:
         client = KnowledgeClient(make_http(lambda r: httpx.Response(403, json={"detail": "sai khoá"})))

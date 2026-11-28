@@ -3,9 +3,21 @@ from datetime import UTC, datetime
 
 from app.context.agent_context import AgentContext
 from app.deps import get_knowledge_client
-from app.reasoning.patient_fact_extractor import build_graph_fact
 
 logger = logging.getLogger(__name__)
+
+
+async def save_pending_link_facts(ctx: AgentContext) -> None:
+    """Nhóm ảnh chờ xác nhận mà lượt này không hỏi: ghi thành tổn thương mới, không nối tổn thương cũ."""
+    if ctx.pending_link_held or not ctx.pending_link_facts or not ctx.patient_profile_id:
+        return
+    facts = [{**f, "observed_at": datetime.now(UTC).isoformat()} for f in ctx.pending_link_facts]
+    try:
+        await get_knowledge_client().apply_patient_facts(ctx.patient_profile_id, facts)
+    except Exception:  # noqa: BLE001
+        logger.error("Không ghi được nhóm ảnh chờ xác nhận của turn %s", ctx.message_id, exc_info=True)
+        return
+    ctx.pending_link_facts = []
 
 
 async def save_turn_facts(ctx: AgentContext) -> None:
@@ -13,7 +25,8 @@ async def save_turn_facts(ctx: AgentContext) -> None:
     if ctx.turn_facts_saved or not ctx.turn_facts or not ctx.patient_profile_id:
         return
     observed_at = datetime.now(UTC).isoformat()
-    facts = [{**build_graph_fact(f), "observed_at": observed_at} for f in ctx.turn_facts]
+    # `turn_facts` đã đúng dạng `POST /internal/patient-facts/apply` (intake `to_graph_fact`).
+    facts = [{**f, "observed_at": observed_at} for f in ctx.turn_facts]
     try:
         result = await get_knowledge_client().apply_patient_facts(ctx.patient_profile_id, facts)
     except Exception:  # noqa: BLE001

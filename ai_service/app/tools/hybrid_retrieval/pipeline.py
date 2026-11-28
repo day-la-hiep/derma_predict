@@ -30,7 +30,7 @@ class HybridResult:
     notes: list[str] = field(default_factory=lambda: list[str]())
     semantic: Payloads = field(default_factory=lambda: Payloads())
     bm25: Payloads = field(default_factory=lambda: Payloads())
-    graph: Payloads = field(default_factory=lambda: Payloads())  # chunk do cạnh DOC trỏ tới; rỗng khi nhánh tắt
+    graph: Payloads = field(default_factory=lambda: Payloads())  # chunk chứa đoạn trích graph business của thực thể; rỗng khi nhánh tắt
     candidates: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())  # sau RRF, chưa rerank
     ranked: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())  # sau rerank, hoặc thứ tự RRF nếu không rerank được
     reranked: bool = False
@@ -40,17 +40,24 @@ async def rerank(query: str, passages: list[str]) -> list[float] | None:
     """Điểm liên quan 0..1 (Qwen3-Reranker qua OpenRouter) cho từng đoạn, cùng thứ tự `passages`; `None` nếu reranker không dùng được."""
     if not passages:
         return []
+    if not settings.RERANKER_MODEL:
+        return None  # tắt rerank: giữ thứ tự RRF
+    # reranker trả 400 cho cả lô nếu query hoặc một đoạn rỗng: chỉ gửi đoạn có chữ, đoạn rỗng giữ điểm 0
+    kept = [i for i, p in enumerate(passages) if p.strip()]
+    if not query.strip() or not kept:
+        logger.warning("bỏ rerank: query hoặc mọi đoạn đều rỗng")
+        return None
     try:
         async with httpx.AsyncClient(timeout=60) as client:
             resp = await client.post(
                 f"{settings.OPENROUTER_BASE_URL}/rerank",
                 headers={"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}"},
-                json={"model": settings.RERANKER_MODEL, "query": query, "documents": passages},
+                json={"model": settings.RERANKER_MODEL, "query": query, "documents": [passages[i] for i in kept]},
             )
             resp.raise_for_status()
         scores = [0.0] * len(passages)
         for r in resp.json()["results"]:
-            scores[r["index"]] = float(r["relevance_score"])
+            scores[kept[r["index"]]] = float(r["relevance_score"])
         return scores
     except Exception as exc:  # noqa: BLE001  # mất mạng, hết quota, model không có trên OpenRouter...
         logger.warning("không dùng được %s: %s", settings.RERANKER_MODEL, exc)
@@ -58,7 +65,7 @@ async def rerank(query: str, passages: list[str]) -> list[float] | None:
 
 
 async def graph_search(entities: list[ExtractedEntity], limit: int, corpus: Corpus = DOCUMENT_CORPUS) -> Payloads:
-    """Chunk sách mà cạnh DOC của thực thể trỏ tới; rỗng khi không phải corpus sách hoặc không có thực thể y khoa."""
+    """Chunk sách chứa đoạn trích đã duyệt trên cạnh graph business của thực thể; rỗng khi không phải corpus sách hoặc không có thực thể y khoa."""
     names = [t for e in entities if e.type != "other" for t in (e.text, e.vi) if t]
     if corpus.name != DOCUMENT_CORPUS.name or not names:
         return []

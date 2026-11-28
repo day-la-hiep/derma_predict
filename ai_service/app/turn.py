@@ -14,7 +14,7 @@ from app.middleware.tool_step_events import emit
 from app.context.agent_context import AgentContext
 from app.context.turn_context_builder import build_context
 from app.deps import get_clinical_client, get_consultation_client, get_redis_client
-from app.reasoning.patient_fact_store import save_turn_facts
+from app.reasoning.patient_fact_store import save_pending_link_facts, save_turn_facts
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +95,9 @@ async def _stream_graph(
     return final_message
 
 
-async def _drive(req: TurnRequest, input_: object) -> None:
+async def handle_turn(req: TurnRequest) -> None:
+    # id DB của tin người dùng: nguồn của fact trích từ tin này trỏ đúng bảng `messages`
+    input_ = {"messages": [HumanMessage(content=_human_message_content(req), id=req.user_message_id)]}
     context = await build_context(req)
     base: dict[str, Any] = {
         "conversation_id": req.conversation_id,
@@ -147,14 +149,6 @@ async def _drive(req: TurnRequest, input_: object) -> None:
 
 
 
-async def handle_turn(req: TurnRequest) -> None:
-    """Turn mới."""
-    # id DB của tin người dùng: nguồn của fact trích từ tin này trỏ đúng bảng `messages`
-    await _drive(
-        req, {"messages": [HumanMessage(content=_human_message_content(req), id=req.user_message_id)]}
-    )
-
-
 async def finish_turn(
     req: TurnRequest,
     event: dict[str, Any],
@@ -166,6 +160,7 @@ async def finish_turn(
     """Lưu kết quả trước khi phát done để FE không mở lượt mới khi consultation vẫn giữ tin queued."""
     if context is not None:
         await save_turn_facts(context)
+        await save_pending_link_facts(context)
         if context.turn_hypotheses or context.turn_images:
             await _save_clinical_result(req, context)
     result = {

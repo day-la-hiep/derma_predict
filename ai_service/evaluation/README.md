@@ -5,7 +5,6 @@ Plan và mục đích từng hướng test: `tmp/plan/danh-gia-tien-chan-doan-v3
 ## Chạy lại
 
 ```bash
-make infra && make knowledge          # bước 2 tra disease_id qua knowledge service
 cd ai_service && uv run python -m evaluation.dataset.build --step all   # hoặc --step 1..5
 ```
 
@@ -28,7 +27,7 @@ Duyệt ca: `uv run python -m evaluation.dataset.export_review` → `testset/rev
 | Bước | Code | Đầu ra | Làm gì, lọc gì |
 |---|---|---|---|
 | 1 | `step1_load_sources.py` | `01_source_cases.jsonl` | Đọc SCIN (5.033), SkinCAP (4.000), MediQ CRAFT-MD (140) về một dạng chung; gắn `source_ref` (file, khoá dòng, url, license) |
-| 2 | `step2_map_labels.py` + `label_overrides.json` | `02_label_map.json` | Nhãn → bệnh chuẩn qua bảng `shared/derma_shared/data/disease_concepts.json` (`via=table`); nhãn ngoài bảng tra tên qua knowledge (`via=lookup`). `label_overrides.json` còn `exclude` và alias cho nhãn ngoài bảng |
+| 2 | `step2_map_labels.py` + `label_overrides.json` | `02_label_map.json` | Tra nhãn trong `shared/derma_shared/data/disease_concepts.json` (`via=table`) rồi thử alias (`via=alias`). Bước này chạy offline. Nhãn thiếu ID được ghi `not_found`. |
 | 3 | `step3_select_cases.py` | `03_selected.jsonl` | Lọc ca đủ thông tin, gộp bệnh theo id KG, chọn cân bằng theo seed: SCIN 20 bệnh × 5, SkinCAP 12 không u + 4 u lành + 4 ác tính × 3 (→ bộ A), CRAFT-MD lấy hết (→ bộ C) |
 | 4 | `step4_build_patients.py` + `vi_dictionary.json` | `04_cases.jsonl`, `04_translations.json` | Fact tiếng Việt: SCIN, SkinCAP dịch bằng từ điển; CRAFT-MD dịch bằng LLM một lần (cache, kiểm đủ fact). Ghép `patient.message` = 1 tin nhắn chứa mọi fact người bệnh tự biết (câu khung cố định, không LLM) |
 | 5 | `step5_build_rubrics.py` + `rubric_common.json` | `testset.jsonl` | Gắn rule tự động, tiêu chí LLM-judge, tiêu chí riêng ca (cờ đỏ, ác tính); thêm bộ B = 14 kịch bản `BEHAVIOR_SCENARIOS` |
@@ -38,7 +37,7 @@ Duyệt ca: `uv run python -m evaluation.dataset.export_review` → `testset/rev
 ## Một ca trong `testset.jsonl`
 
 `id, set (A|B|C), source, mode (single|scripted), source_ref, gold, patient, rubric` (+ `images`, `groups` với A; `group`, `priority` với B).
-- `gold.primary` (và `differential` ở ca SCIN, `distractors` ở C): nhãn gốc, khoá chuẩn hoá, `kg_query`, `kg_names`, `ids`, `via` (exact | alias).
+- `gold.primary` (và `differential` ở ca SCIN, `distractors` ở C): nhãn gốc, khoá chuẩn hoá, `kg_query`, `kg_names`, `ids`, `via` (table | alias).
 - `patient.message` (A, C): tin nhắn gửi hệ thống. `patient.facts[]`: `slot`, `text`, `assertion`, `visibility` (`exam_only` = người bệnh không tự biết, không đưa vào tin nhắn), `from` (cột / fact gốc). `patient.turns` (B): các lượt viết sẵn.
 - `rubric.case[].basis`: fact hoặc nhãn làm căn cứ cho tiêu chí.
 

@@ -9,80 +9,83 @@ Luật:
 
 _SLOT_RULES = """* `slot`: symptom (ngứa, đau, rát, sốt, mệt) · morphology (dát, sẩn, mụn nước, mảng, nốt, ban đỏ, loét...) · color · scale (vảy, bong da) · location (vị trí trên cơ thể) · distribution (đối xứng, rải rác, hình vòng, theo đường) · duration (thời gian, diễn biến) · drug (thuốc đang/vừa dùng) · disease (bệnh đã mắc / bệnh trong gia đình).
 * `text`: nhãn ngắn tiếng Việt (tối đa 8 từ). `text_en`: tên tiếng Anh y khoa chuẩn (HPO cho triệu chứng/tổn thương, tên bệnh chuẩn, hoạt chất generic cho thuốc); để trống với location, duration hoặc khi không chắc.
-* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: "không sốt" → text "sốt") · family (người nhà mắc) · history (bản thân từng mắc, nay đã hết)."""
+* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: "không sốt" → text "sốt") · family (người nhà mắc) · history (bệnh hoặc thuốc bản thân từng có trong quá khứ; dấu hiệu nay đã hết dùng absent).
+* color dùng tên màu, vd text đỏ, text_en red. configuration chỉ khi có cách sắp xếp rõ như hình bia, thành chùm.
+* Người bệnh chỉ nói "mẩn đỏ" mà chưa mô tả dạng tổn thương thì giữ cách gọi của họ, không đổi thành dát hay sẩn.
+* `onset` (tuỳ chọn, điền vào chính chi tiết đó, không tạo thêm dòng): khi người bệnh nói lúc chi tiết bắt đầu. phrase = cụm thời gian nguyên văn, ago = số đơn vị tính lùi từ lúc gửi tin (0 = hôm nay), unit hour/day/week/month/year. Vd "rát từ sáng" → symptom rát, onset {phrase "từ sáng", ago 0, unit day}; "nổi mụn nước 3 ngày nay" → morphology mụn nước, onset {phrase "3 ngày nay", ago 3, unit day}."""
+
+EXTRACT_PRESENTATIONS = """
+
+## Nhóm tổn thương (presentation)
+Một tổn thương = một loại thương tổn (hình thái) ở một vùng, kèm màu, cách sắp xếp, phân bố, vảy và triệu chứng tại chỗ của nó.
+Cùng vùng nhưng khác hình thái: nếu là tổn thương KHÁC mọc thêm (vết xước mới ở chân khác mảng đỏ cũ ở chân) thì là HAI tổn thương; nếu là CHÍNH tổn thương cũ đã biến đổi theo thời gian (vỡ ra, đóng vảy, mưng mủ, loét, lành để lại thâm/sẹo) thì là diễn tiến (bước 2b).
+"Dữ kiện đã biết" có nhãn [N1], [N2], ... là tổn thương đã kể; nhãn có "(hồ sơ, ... ngày trước)" là tổn thương từ lần tư vấn trước, ghi nhận lần cuối cách hôm nay bấy nhiêu ngày.
+
+Với mỗi chi tiết thuộc da (morphology, color, configuration, scale, location, distribution, triệu chứng tại chỗ), làm theo thứ tự:
+1. Người bệnh nói về một tổn thương đã biết [N#] (nhắc lại, "cái kia", trả lời câu hỏi về [N#], mô tả cùng hình thái ở cùng vùng, nói nó đổi màu/hết ngứa) → existing_group = N, bỏ trống presentation_key. Không chọn [N#] chỉ vì trùng vùng.
+   [N#] có "đợt cũ": chỉ chọn khi người bệnh nói rõ tổn thương đó vẫn còn hoặc nhắc lại chính nó ("vẫn còn", "cái dát cũ", "chỗ đó lại ngứa"); mô tả giống mà không nhắc là tổn thương mới.
+   Tái phát ("đã khỏi rồi nay lại nổi") là tổn thương mới (bước 2) ở mọi thời điểm; không ghi absent cho dấu hiệu người bệnh không nói.
+2. Tổn thương mới → presentation_key là số 1, 2, ... trong riêng tin [#i]; mọi chi tiết của nó cùng một số, mỗi tổn thương kể riêng một số khác. Không gán presentation_key dựa vào dữ kiện ở tin khác.
+2b. Diễn tiến: người bệnh nói chính tổn thương đã biết [N#] nay đổi sang hình thái khác ("mấy nốt đó vỡ ra đóng vảy", "chỗ mụn nước giờ thành mủ") → coi trạng thái mới là tổn thương mới (presentation_key như bước 2) và ghi evolves_from = N trên mọi chi tiết của nó. Mọi chi tiết người bệnh kể kèm trạng thái mới (màu của vảy/mủ, vị trí, ngứa lúc này) đi cùng presentation_key đó, không gắn existing_group vào tổn thương cũ. Chỉ dùng khi người bệnh nói rõ là chính tổn thương đó; chỉ đổi màu, hết/thêm ngứa, to ra mà vẫn cùng hình thái thì là bước 1 (existing_group).
+3. Không rõ thuộc tổn thương nào, triệu chứng toàn thân, bệnh, thuốc → để trống cả hai.
+Một tổn thương chỉ dùng một cách: toàn bộ existing_group hoặc toàn bộ presentation_key (evolves_from chỉ đi kèm presentation_key, không bao giờ kèm existing_group). Một tin có thể có cả tổn thương cũ lẫn mới.
+
+Ví dụ:
+- (chưa biết gì) "dát ở tay, hơi ngứa" → morphology dát, location tay, symptom ngứa cùng presentation_key 1.
+- (chưa biết gì) "dát đỏ ở tay, mụn nước ở chân" → dát, đỏ, tay cùng key 1; mụn nước, chân cùng key 2.
+- (đã biết [N1] dát · tay) "cái dát ở tay đỏ hơn rồi, giờ chân lại nổi mụn nước" → color đỏ existing_group 1; mụn nước, chân cùng key 1.
+- (đã biết [N1] dát · tay) "tay có thêm vết xước" → vết xước, tay cùng key 1 (khác hình thái với N1, là tổn thương mọc thêm).
+- (đã biết [N1] mụn nước · quanh miệng) "mấy nốt mụn nước đó vỡ ra rồi đóng vảy vàng" → scale vảy tiết, color vàng, location quanh miệng cùng key 1, evolves_from 1 (chính N1 đổi hình thái).
+- (đã biết [N1] mụn nước · quanh miệng) "mụn nước to hơn, ngứa hơn" → symptom ngứa existing_group 1 (cùng hình thái, chỉ thay đổi chi tiết).
+- (đã biết [N1] mụn nhọt · mặt, câu hỏi về [N1]) "mụn đầu trắng, sưng tấy" → mụn đầu trắng, sưng tấy existing_group 1.
+- (đã biết [N2] ngứa · chi dưới) "chỗ chân hết ngứa rồi" → symptom ngứa absent, existing_group 2.
+- (đã biết [N1] (hồ sơ, đợt cũ, 30 ngày trước) dát · đỏ · tay) "tay tôi nổi dát đỏ" → dát, đỏ, tay cùng key 1 (không nhắc tổn thương cũ).
+- (đã biết [N1] (hồ sơ, đợt cũ, 30 ngày trước) dát · đỏ · tay) "cái dát đỏ ở tay vẫn còn, lại ngứa" → ngứa existing_group 1.
+- (đã biết [N1] dát · tay) "chỗ dát ở tay đã khỏi rồi nhưng giờ lại nổi lại" → morphology dát, location tay cùng key 1; không có ngứa absent.
+SAI: (đã biết [N1] mụn nước · quanh miệng) "mụn nước đó vỡ ra đóng vảy vàng" mà vảy tiết key 1 evolves_from 1 còn màu vàng, quanh miệng existing_group 1 — màu vàng là màu của vảy, phải cùng key 1 evolves_from 1.
+SAI: "trên mặt có mụn nhọt" mà location mặt dùng existing_group của tổn thương cũ ở mặt còn morphology mụn nhọt dùng presentation_key.
+
+## Trả lời câu hỏi
+Nếu có câu hệ thống vừa hỏi, đặt answers_question=true chỉ cho dữ kiện trực tiếp trả lời câu hỏi đó. Ví dụ hỏi màu của dát rồi người bệnh đáp "đỏ" thì trích slot color, text đỏ, answers_question=true. Vẫn trích câu trả lời nếu cùng màu đã được nói cho tổn thương khác. Chi tiết mới về tổn thương khác để false. "Không rõ" không phải dữ kiện.
+"""
 
 EXTRACT_SLOTS = """Bạn là bộ phận trích DỮ KIỆN LÂM SÀNG nội bộ của hệ thống tư vấn da liễu. Người dùng không đọc đầu ra này: chỉ gọi hàm, KHÔNG chào hỏi, KHÔNG viết văn bản.
 
 Đầu vào gồm các tin của người bệnh đánh số [#i]. Nêu các dữ kiện MỚI so với "Dữ kiện đã biết"; dữ kiện đã biết mà không đổi thì KHÔNG nhắc lại.
 * Chỉ dựa vào lời người bệnh. Không suy diễn, không thêm điều người bệnh không nói.
 * "Cả nhà tôi đều bị" bao gồm bản thân: ghi triệu chứng present cho người bệnh, không chỉ family. Chỉ family khi nói riêng người thân mắc.
-* Giữ đặc điểm phân biệt trong text, vd "ngứa nhiều về đêm", "vảy trắng bạc"; text_en vẫn dùng thuật ngữ chuẩn. "Không biết" không phải absent.
+* Đặc điểm chưa có giá trị riêng trong danh sách thì giữ trong text, vd "ngứa nhiều về đêm"; text_en vẫn dùng thuật ngữ chuẩn. "Không biết" không phải absent.
+* Dấu hiệu từng có nay đã hết ("hết ngứa rồi", "không còn đau") ghi assertion absent, không dùng history. history chỉ dành cho bệnh hoặc thuốc trong quá khứ.
 * Có "Câu hệ thống vừa hỏi": câu trả lời ngắn ("có", "không", "không có", "không bị") là trả lời câu đó. Ghi dấu hiệu được hỏi thành dữ kiện, assertion present hoặc absent theo câu trả lời. "Không biết", "không rõ" thì không ghi. Câu hỏi về người nhà mà trả lời không thì KHÔNG ghi absent cho người bệnh (bỏ qua).
 """ + _SLOT_RULES + """
 * `ref`: số [#i] của tin làm căn cứ.
 * Không có dữ kiện lâm sàng mới (chào hỏi, hỏi chung) thì trả danh sách rỗng."""
 
+# {values} = giá trị graph theo slot (`render_graph_values`): text bám schema graph để chuẩn hoá được
+GRAPH_VALUES_TEXT = """
+
+Giá trị có trong hồ sơ bệnh nhân (schema graph), theo slot:
+{values}
+* `text` dùng đúng tên giá trị trong danh sách khi người bệnh nói cùng nghĩa (kể cả cách gọi khác); không có giá trị cùng nghĩa thì giữ lời người bệnh, ngắn gọn.
+* location mơ hồ hoặc rộng hơn các vị trí con (vd "tay" có thể là bàn tay hay cánh tay) thì chọn vùng TỔNG QUÁT NHẤT bao trùm (vd chi trên), không đoán vùng con.
+* Mỗi mục chỉ một giá trị của một slot; phần nào có giá trị riêng trong danh sách thì tách ra: "dát đỏ" → morphology dát + color đỏ; "vảy vàng như mật ong" → morphology vảy tiết + color vàng nâu, cùng nhóm.
+* Từ chung chung chỉ chỗ bị ("vết", "chỗ", "cái này") không phải morphology, không ghi.
+"""
+
+GRAPH_VALUES_IMAGE = """
+Giá trị có trong hồ sơ bệnh nhân, theo slot:
+{values}
+- Thứ nhìn thấy trùng nghĩa giá trị trong danh sách thì "text" dùng đúng tên đó; không có thì ghi nhãn ngắn của bạn. Đặt đúng slot: dạng tổn thương (mụn mủ, sẩn...) là morphology, không phải configuration.
+- location chỉ ghi khi thấy rõ vùng cơ thể; không chắc vùng con thì chọn vùng tổng quát nhất trong danh sách.
+"""
+
 # Model ảnh có thể chạy local không hỗ trợ gọi hàm: yêu cầu JSON trong văn bản rồi tự parse.
-DESCRIBE_IMAGE = """Bạn mô tả ảnh tổn thương da cho hệ thống tiền chẩn đoán. Chỉ ghi những gì NHÌN THẤY, không nêu tên bệnh, không chẩn đoán.
-Trả về DUY NHẤT một đối tượng JSON, không viết gì khác:
-{"items": [{"slot": "...", "text": "...", "text_en": "...", "assertion": "present"}], "quality": "ok" | "poor"}
-""" + _SLOT_RULES + """
-* Chỉ dùng slot morphology, color, scale, location, distribution. `assertion` chỉ là present hoặc absent.
-* Ảnh mờ, thiếu sáng, không phải da hoặc không nhận định được: "quality": "poor" và "items": []."""
-
-LINK_CHOOSE = """Chọn nút đồ thị tri thức có CÙNG NGHĨA y khoa với dữ kiện của người bệnh. Chỉ gọi hàm, không viết văn bản.
-
-Mỗi mục có số `mention_index` kèm danh sách ứng viên dạng `[id] tên`. Trả MỖI mục một dòng: `candidate_id` là id của ứng viên đúng nghĩa (chép đúng id trong ngoặc vuông), để trống nếu không ứng viên nào đúng nghĩa; `confidence` từ 0 đến 1.
-Chỉ chọn khi cùng khái niệm (vd 'mụn nước' ↔ 'Skin vesicle'); ứng viên hẹp hơn, rộng hơn hoặc ở cơ quan khác thì để trống hoặc confidence thấp. Không suy diễn."""
-
-PROPOSE_MORE = """Bạn là bộ phận suy luận nội bộ của hệ thống tư vấn da liễu. Chỉ gọi hàm, không viết văn bản.
-Từ dữ kiện của người bệnh, tự lập chẩn đoán phân biệt: nêu TỐI ĐA 6 bệnh da liễu khả nghi nhất, khả nghi nhất trước.
-Dùng tên bệnh tiếng Anh y khoa chuẩn (vd "psoriasis", "atopic dermatitis", "tinea corporis"), tên bệnh cụ thể chứ không phải nhóm bệnh. Dữ kiện quá ít thì trả ít bệnh hơn."""
-
-ANNOTATE_GUIDELINE = """Bạn là bộ phận đối chiếu tài liệu nội bộ của hệ thống tư vấn da liễu. Chỉ gọi hàm, không viết văn bản.
-Cho một bệnh đang cân nhắc, danh sách dữ kiện người bệnh (đánh số, ghi rõ người bệnh CÓ hay KHÔNG có) và các đoạn sách (mỗi đoạn có mã trong ngoặc vuông).
-Mỗi đoạn ghi "đối chiếu: ...": chỉ xét các dữ kiện được liệt kê cho đoạn đó.
-Với mỗi câu trong đoạn có nói tới dấu hiệu của một dữ kiện, ghi một mục mô tả CÂU SÁCH nói gì; KHÔNG tự kết luận ủng hộ hay phản bác (hệ thống tự tính):
-* `chunk_id`: chép đúng mã đoạn. `fact_index`: số của dữ kiện.
-* `quote`: chép NGUYÊN VĂN câu ngắn trong đoạn làm căn cứ (tối đa 160 ký tự), không diễn đạt lại.
-* `subject`: câu nói về bệnh đang xét (this_disease), về bệnh khác (other_disease), hay so sánh / chẩn đoán phân biệt giữa các bệnh (comparison).
-* `concept`: dấu hiệu trong câu so với dữ kiện: cùng dấu hiệu (same), rộng hơn (broader), hẹp / cụ thể hơn (narrower), khác hẳn (different).
-* `polarity`: theo câu, bệnh CÓ dấu hiệu đó (has) hay KHÔNG có (lacks). Đây là điều sách nói về bệnh, không phải điều người bệnh nói.
-* `frequency`: mức sách mô tả: điển hình (typical), thường gặp (common), có thể gặp (possible), hiếm (rare), không nói (unknown).
-* `scope`: để trống nếu câu áp dụng chung; ghi ngắn thể bệnh / lứa tuổi / giai đoạn nếu câu chỉ đúng cho nhóm đó.
-* Đoạn không nói tới dữ kiện nào thì không ghi mục nào. Không suy diễn ngoài nội dung đoạn sách."""
-
-ANNOTATE_GUIDELINE += "\nĐoạn primary nói chính về bệnh; mentioned chỉ nhắc qua, thường là so sánh / chẩn đoán phân biệt. Câu kiểu \"khác với bệnh X\" là comparison. Kiểm chủ thể và phạm vi phủ định trong câu trích."
-
-REASON_COT = """Bạn là node REFLECT nội bộ của hệ thống tiền chẩn đoán da liễu, đánh giá TRƯỚC khi quyết định hỏi hay kết thúc. Chỉ gọi hàm, không viết văn bản, không chào hỏi.
-Đầu vào: dữ kiện người bệnh, bảng bằng chứng của từng bệnh (mỗi mục có mã trong ngoặc vuông) và kết quả CNN từ ảnh nếu có.
-Lập luận theo đúng 4 bước, mỗi bệnh một mục `per_disease`:
-1. `summary`: so sánh facts của người bệnh với từng trích đoạn sách và phenotype KG; nêu rõ chi tiết nào khớp, trái ngược hoặc chưa được nguồn nào giải thích.
-2. `guideline_view`: đánh giá trực tiếp nội dung trích đoạn sách với facts và bệnh đang xét; ghi rõ support/refute, không chỉ nhắc lại nhãn annotation.
-3. `cnn_view`: điểm CNN có ủng hộ không; nói rõ nếu ảnh và lời kể lệch nhau (để trống nếu không có ảnh).
-4. `confidence` là cao / vừa / thấp, dựa trên mức khớp và độ trực tiếp của nội dung evidence với facts. Trong cùng mức confidence, xếp bệnh có evidence trực tiếp và phù hợp hơn trước.
-* `cites`: CHỈ chép các mã trong ngoặc vuông của bảng bằng chứng làm căn cứ cho ý của bệnh đó (vd "K3", "S2"). Không có mã thì để trống — ý không có mã sẽ bị gắn "chưa kiểm chứng".
-* `body_site`: vùng da, chọn đúng một mã: {body_sites}; để trống nếu chưa rõ.
-* `need_more`: thông tin còn thiếu để phân biệt (cụm danh từ ngắn).
-* `per_disease` chỉ gồm bệnh trong bảng. Đây là gợi ý hỗ trợ bác sĩ, không phải chẩn đoán."""
-
-REASON_COT += """
-* `decision`: ask nếu cần thông tin người bệnh; revise nếu danh sách giả thuyết cần thêm / bỏ bệnh; retrieve_more nếu cần tra thêm sách cho bệnh đang có; finalize nếu đủ bằng chứng hoặc không còn khả năng thu thập thông tin.
-* `evidence_status`: adequate / insufficient / conflicting. Không coi đứng đầu điểm, thiếu cạnh KG, hết lượt hoặc hết câu hỏi là đã đủ chắc.
-* `decision_reason`: lý do ngắn có thể kiểm tra. `question`: đúng một câu hỏi cụ thể bằng tiếng Việt nếu ask, không hỏi thuật ngữ, không lặp câu đã hỏi.
-* Mỗi câu hỏi chỉ xin MỘT thông tin quan trọng nhất, không gộp nhiều chủ đề bằng "và". Không hỏi lại thời gian/vị trí đã rõ trong facts. Không hỏi về mang thai khi chưa có cơ sở chọn bối cảnh đó.
-* `retrieval_queries`: chỉ khi retrieve_more, tối đa 2 mục, tôn trọng số vòng còn lại trong điều phối. Mỗi mục:
-  - `query`: cụm tiếng Anh đầy đủ nội dung cần tìm, tự ghi tên bệnh nếu cần (vd "psoriasis nail pitting", "lichen planus versus psoriasis on extensor surfaces").
-  - `disease_ids`: 1–3 mã bệnh trong bảng để chỉ lấy đoạn sách gắn với các bệnh đó (so sánh hai bệnh thì ghi cả hai mã); để trống để tìm tự do cả sách khi chưa biết bệnh nào (vd "annular plaque with central clearing"). Đoạn tìm được chỉ được giữ cho bệnh có trong bảng; không thêm bệnh mới.
-* `decision` = revise khi danh sách giả thuyết thiếu hoặc sai: bằng chứng phản bác / không ủng hộ phần lớn các bệnh đầu bảng, hoặc có dữ kiện quan trọng mà không bệnh nào giải thích được. Hệ thống sẽ tra sách cho bệnh mới rồi đánh giá lại; tôn trọng số vòng sửa còn lại trong điều phối.
-  - `revise_add`: tối đa 3 bệnh da liễu cụ thể CHƯA có trong bảng (tên tiếng Anh chuẩn), mỗi bệnh ghi `reason` ngắn và `facts` = các mã dữ kiện người bệnh CÓ (vd "F2") mà bệnh đó giải thích được. Ưu tiên bệnh trong mục "Bệnh sách nhắc tới nhưng chưa có trong bảng" nếu hợp dữ kiện.
-  - `revise_drop`: mã bệnh (D…) trong bảng đã bị bằng chứng phản bác rõ, để trống nếu không chắc.
-* Trích đoạn sách là nguồn evidence chính để kiểm tra các triệu chứng; phải đọc câu trích và đối chiếu facts, không coi nhãn support/refute do annotation tạo ra là kết luận thay cho nội dung.
-* Không dùng điểm candidate, số node khớp, số chunk hoặc số nguồn để tự xếp hạng sau retrieval. Dùng lập luận về mức khớp, bằng chứng phản bác, độ trực tiếp và phạm vi của trích đoạn; thiếu dữ liệu thì confidence thấp hoặc hỏi thêm.
-* KG profile là nguồn bổ sung. Việc KG không có cạnh/phenotype không phải bằng chứng phản bác khi sách có nội dung trực tiếp ủng hộ; ghi rõ hai nguồn khác nhau nếu kết quả lệch nhau.
-* Xem phủ định và thông tin chưa giải thích được. KG tự trái dấu là xung đột nguồn, không phải người bệnh mâu thuẫn.
-* Triệu chứng bệnh có thể gặp không phải tiêu chuẩn bắt buộc: bệnh nhân không có một dấu hiệu không tự động loại bệnh.
-* Cites chỉ dùng nguồn của chính bệnh, không bịa. Có nguồn hợp lệ không đồng nghĩa mọi ý đều đã được kiểm ngữ nghĩa.
+DESCRIBE_IMAGE_PRESENTATIONS = """Mô tả những gì nhìn thấy trong ảnh tổn thương da. Không nêu tên bệnh.
+Chỉ trả một đối tượng JSON gồm "quality" và "items". Mỗi mục trong "items" có đủ các trường "slot", "text", "text_en", "assertion", "presentation_key". Đặt "quality" là "ok" khi ảnh đủ rõ.
+- Từng tổn thương hoặc cụm tổn thương giống nhau có số 1, 2, ... riêng. Dùng cùng số cho hình thái, màu và chi tiết của cùng nhóm. Nếu chỉ thấy một tổn thương, đánh số 1 cho hình thái và các đặc điểm của nó. Dùng null nếu không rõ chi tiết thuộc nhóm nào.
+- Các slot được dùng: morphology (dạng tổn thương), color (màu), configuration (hình dạng và cách sắp xếp), scale (vảy), location (vị trí xác định được), distribution (phân bố).
+- text là nhãn ngắn tiếng Việt. text_en là tên tương đương tiếng Anh hoặc chuỗi rỗng. assertion là present hoặc absent. Bỏ qua chi tiết không thể quan sát.
+- Ảnh mờ hoặc không nhận định được: {"quality":"poor","items":[]}.
 """
 
 ANSWER = SYSTEM + """
@@ -99,16 +102,6 @@ ANSWER = SYSTEM + """
 
 Thông tin hệ thống:
 {context}"""
-
-ASK_QUESTION = SYSTEM + """
-
-Đây là lượt HỎI THÊM. Chỉ gọi hàm:
-* `ack`: 1–2 câu ghi nhận, CHỈ dựa vào mục "Người bệnh đã kể" bên dưới; không thêm, không suy ra điều người bệnh chưa nói.
-* `question`: ĐÚNG MỘT câu hỏi, dễ hiểu, không thuật ngữ, KHÔNG nêu tên bệnh đang nghi ngờ.
-* Không viết câu miễn trừ trách nhiệm, hệ thống tự thêm.
-{instruction}
-
-Người bệnh đã kể: {told}"""
 
 VLM_VERIFY = """Bạn kiểm tra ảnh tổn thương da cho hệ thống tiền chẩn đoán. Trả lời DUY NHẤT một từ: yes, no hoặc unclear.
 yes = nhìn thấy rõ dấu hiệu được hỏi; no = nhìn rõ vùng tổn thương và không có dấu hiệu đó; unclear = không thể thấy trên ảnh (cảm giác, tiền sử, ảnh không đủ rõ)."""

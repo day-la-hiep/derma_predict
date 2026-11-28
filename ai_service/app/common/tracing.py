@@ -53,7 +53,7 @@ class TraceCallback(AsyncCallbackHandler):
                              metadata: dict[str, Any] | None = None, parent_run_id: UUID | None = None, **kwargs: Any) -> None:
         node = (metadata or {}).get("langgraph_node")
         # LangGraph bọc mỗi node thành 2 runnable lồng nhau cùng tên: chỉ ghi tầng ngoài, không thì mỗi node log đôi
-        if node and name == node and node not in _SKIP_NODES and self._nodes.get(parent_run_id) != node:
+        if node and name == node and node not in _SKIP_NODES and (parent_run_id is None or self._nodes.get(parent_run_id) != node):
             self._begin(run_id)
             self._nodes[run_id] = node
             logger.info("NODE ▶ %s", node)
