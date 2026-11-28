@@ -62,6 +62,7 @@ function adaptFact(f: any): ClinicalFact {
     siteText: f.site_text ?? null,
     onsetText: f.onset_text ?? null,
     onsetAt: f.onset_at ?? null,
+    origin: f.origin === "image" ? "image" : "text",
     verifiedAt: f.verified_at ?? null,
     createdAt: f.created_at,
     updatedAt: f.updated_at ?? null,

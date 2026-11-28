@@ -6,7 +6,7 @@ import { ArrowLeft, CalendarDays, CheckCircle2, Inbox, Loader2, Play, MapPin, Me
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FACT_TYPE_CONFIG, PatientJourneyView, describeFactContext, isAbsentFact, UrgencyBadge, useMyFinalizeReports, type ClinicalFact, type ClinicalFactType, type FinalizeReportItem } from "@/features/doctor";
+import { FACT_TYPE_CONFIG, OriginBadge, PatientJourneyView, describeFactContext, isAbsentFact, UrgencyBadge, useMyFinalizeReports, type ClinicalFact, type ClinicalFactType, type FinalizeReportItem } from "@/features/doctor";
 import { FactSources } from "@/features/doctor/components/FactSources";
 import { doctorPaths } from "@/features/doctor/routes";
 import { CitationButton } from "@/features/citation";
@@ -216,6 +216,7 @@ function FactRows({ facts }: { facts: ClinicalFact[] }) {
                         <span className="font-medium">{isAbsentFact(f) ? "Không có " : ""}{f.templateLabel}</span>
                         {f.detail && <span className="text-muted-foreground">: {f.detail}</span>}
                         {describeFactContext(f) && <span className="ml-2 text-xs text-muted-foreground">({describeFactContext(f)})</span>}
+                        {f.origin === "image" && <OriginBadge origin="ai_inferred" className="ml-2" />}
                       </p>
                       <span className={cn("shrink-0 text-[11px]", f.verifiedAt ? "font-medium text-emerald-600" : "text-muted-foreground")}>
                         {f.verifiedAt ? "Đã xác nhận" : "Chưa xác nhận"}

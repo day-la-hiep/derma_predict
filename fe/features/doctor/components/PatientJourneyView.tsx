@@ -3,282 +3,139 @@
 import { useState } from "react";
 import { GitCommitHorizontal, Info, Network, RotateCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Hint } from "@/components/ui/hint";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, formatDateTime, textOnly } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { errorMessage } from "../api";
-import { JOURNEY_NODE_CONFIG } from "../constants";
+import { JOURNEY_EDGE_CONFIG, JOURNEY_NODE_CONFIG, JOURNEY_SOURCE_LABEL, parseJourneySource } from "../constants";
 import { usePatientJourneyGraph } from "../hooks";
 import type { PatientJourneyNode } from "../types";
 import { PatientJourneyCanvas } from "./PatientJourneyCanvas";
 import { PatientJourneyTimeline } from "./PatientJourneyTimeline";
 
-// Đồ thị hành trình bệnh nhân (bộ lọc + đồ thị/dòng thời gian + khung chi tiết nút), dùng chung cho dialog và trang chi tiết ca
+const STATUS_LABELS: Record<string, string> = {
+  current: "Hiện hành", resolved: "Đã hết", superseded: "Đã thay", confirmed: "Đã xác nhận",
+};
+const PART_LABELS: Record<string, string> = { "06": "Sáng", "11": "Trưa", "13": "Chiều", "18": "Tối", "21": "Đêm" };
+
+/** Khởi phát theo độ chính xác backend ghi: ngày / buổi / giờ. Đọc thẳng giờ địa phương trong chuỗi ISO, không đổi múi giờ. */
+function formatOnset(at: unknown, precision: unknown): string | null {
+  if (typeof at !== "string" || !at) return null;
+  const day = `${at.slice(8, 10)}/${at.slice(5, 7)}/${at.slice(0, 4)}`;
+  if (precision === "part") return `${PART_LABELS[at.slice(11, 13)] ?? at.slice(11, 16)} ${day}`;
+  if (precision === "hour") return `${at.slice(11, 16)} ${day}`;
+  return day;
+}
+
+const FILTERS = [
+  { id: "all", label: "Tất cả" },
+  { id: "LESION", label: "Tổn thương" },
+  { id: "WITH_SYMPTOM", label: "Triệu chứng" },
+  { id: "HAS_SYSTEMIC_FINDING", label: "Toàn thân" },
+  { id: "DIAGNOSED_AS", label: "Chẩn đoán" },
+  { id: "TAKES_DRUG", label: "Thuốc" },
+  { id: "ALLERGIC_TO", label: "Dị ứng" },
+];
+
 export function PatientJourneyView({ patientId }: { patientId: string }) {
   const [viewMode, setViewMode] = useState<"graph" | "timeline">("graph");
-  const [activeFilter, setActiveFilter] = useState<string>("all");
+  const [activeFilter, setActiveFilter] = useState("all");
   const [selectedNode, setSelectedNode] = useState<PatientJourneyNode | null>(null);
-
   const { data: graph, isLoading, isError, error, refetch } = usePatientJourneyGraph(patientId);
-
-  // Thống kê nhanh số lượng thực thể
-  const stats = {
-    sessions: graph?.nodes.filter((n) => n.label === "ConsultationSession").length ?? 0,
-    symptoms:
-      graph?.nodes.filter((n) => n.label === "Symptom" || n.label === "Lesion" || n.label === "ClinicalFact")
-        .length ?? 0,
-    conditions:
-      graph?.nodes.filter((n) => n.label === "Condition" || n.label === "SuspectedCondition").length ?? 0,
-    advices: graph?.nodes.filter((n) => n.label === "Advice").length ?? 0,
-    images: graph?.nodes.filter((n) => n.label === "PatientImage").length ?? 0,
-  };
-
-  const FILTER_TABS = [
-    { id: "all", label: "Tất cả", count: graph?.nodes.length ?? 0 },
-    { id: "ConsultationSession", label: "Lần khám", count: stats.sessions },
-    { id: "PatientImage", label: "Ảnh bệnh", count: stats.images },
-    { id: "Symptom", label: "Triệu chứng", count: stats.symptoms },
-    { id: "Condition", label: "Chẩn đoán", count: stats.conditions },
-    { id: "Advice", label: "Dặn dò", count: stats.advices },
-  ];
+  const edges = graph?.edges.filter((edge) =>
+    (edge.source === selectedNode?.id || edge.target === selectedNode?.id) && edge.properties.sources?.length,
+  ) ?? [];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/60 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {FILTER_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveFilter(tab.id)}
-              aria-pressed={activeFilter === tab.id}
-              className={cn(
-                "border-b-2 px-1 pb-1 text-xs transition-colors",
-                activeFilter === tab.id ? "border-brand font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {tab.label} <span className="text-muted-foreground">({tab.count})</span>
-            </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {FILTERS.filter((filter) => filter.id === "all" || graph?.edges.some((edge) => edge.type === filter.id)).map((filter) => (
+            <Button key={filter.id} variant={activeFilter === filter.id ? "secondary" : "ghost"} size="sm"
+              onClick={() => { setActiveFilter(filter.id); setSelectedNode(null); }} aria-pressed={activeFilter === filter.id}>
+              {filter.label}
+            </Button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-xl border border-border bg-muted/40 p-1">
-                          <button
-                            type="button"
-                            onClick={() => setViewMode("graph")}
-                            className={cn(
-                              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
-                              viewMode === "graph"
-                                ? "bg-background text-foreground shadow-xs"
-                                : "text-muted-foreground hover:text-foreground"
-                            )}
-                          >
-                            <Network className="size-3.5" /> Đồ thị mạng
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setViewMode("timeline")}
-                            className={cn(
-                              "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
-                              viewMode === "timeline"
-                                ? "bg-background text-foreground shadow-xs"
-                                : "text-muted-foreground hover:text-foreground"
-                            )}
-                          >
-                            <GitCommitHorizontal className="size-3.5" /> Dòng thời gian
-                          </button>
-                        </div>
-
-
-          <Hint side="bottom" content="Làm mới dữ liệu từ Neo4j">
-                          <Button variant="ghost" size="icon-sm" onClick={() => void refetch()}>
-                            <RotateCw className="size-4" />
-                          </Button>
-                        </Hint>
-
-
+        <div className="flex items-center gap-1">
+          <Button variant={viewMode === "graph" ? "secondary" : "ghost"} size="sm"
+            onClick={() => setViewMode("graph")} aria-pressed={viewMode === "graph"}>
+            <Network className="size-3.5" /> Đồ thị
+          </Button>
+          <Button variant={viewMode === "timeline" ? "secondary" : "ghost"} size="sm"
+            onClick={() => setViewMode("timeline")} aria-pressed={viewMode === "timeline"}>
+            <GitCommitHorizontal className="size-3.5" /> Dòng thời gian
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => { setSelectedNode(null); setActiveFilter("all"); void refetch(); }} aria-label="Làm mới">
+            <RotateCw className="size-4" />
+          </Button>
         </div>
       </div>
 
-      {/* Content Area */}
-        <div className="relative flex flex-1 min-h-0 overflow-hidden bg-background">
-          {isLoading ? (
-            <div className="flex flex-1 items-center justify-center p-8 space-y-4">
-              <div className="w-full max-w-md space-y-3 text-center">
-                <Skeleton className="h-8 w-48 mx-auto rounded-lg" />
-                <Skeleton className="h-64 w-full rounded-2xl" />
-                <p className="text-xs text-muted-foreground">Đang tải cấu trúc đồ thị từ cơ sở dữ liệu tri thức…</p>
-              </div>
-            </div>
-          ) : isError ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-              <Info className="size-8 text-destructive mb-2" />
-              <p className="text-sm font-semibold text-foreground">Không thể tải lịch sử khám</p>
-              <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                {error ? errorMessage(error) : "Đã xảy ra lỗi khi kết nối đồ thị bệnh nhân trên Neo4j."}
-              </p>
-              <Button size="sm" variant="outline" onClick={() => void refetch()} className="mt-4 gap-1.5">
-                <RotateCw className="size-3.5" /> Thử lại
-              </Button>
-            </div>
-          ) : !graph || graph.nodes.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-muted-foreground">
-              <Network className="size-12 opacity-30 mb-3" />
-              <p className="text-sm font-medium text-foreground">Chưa có lịch sử khám</p>
-              <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                Bệnh nhân chưa có dữ kiện lâm sàng hoặc phiên tư vấn nào được đồng bộ lên đồ thị tri thức.
-              </p>
-            </div>
-          ) : (
-            <div className="flex h-full w-full">
-              {/* Left Canvas or Timeline */}
-              <div className="flex-1 min-w-0 h-full relative">
-                {viewMode === "graph" ? (
-                  <PatientJourneyCanvas
-                    graph={graph}
-                    selectedNodeId={selectedNode?.id ?? null}
-                    onSelectNode={setSelectedNode}
-                    activeFilter={activeFilter}
-                  />
-                ) : (
-                  <PatientJourneyTimeline
-                    graph={graph}
-                    selectedNodeId={selectedNode?.id ?? null}
-                    onSelectNode={setSelectedNode}
-                    activeFilter={activeFilter}
-                  />
-                )}
-              </div>
-
-              {/* Right Side Inspector (Khi click chọn một node) */}
-              {selectedNode && (
-                <aside className="w-80 shrink-0 border-l border-border bg-card/80 p-5 flex flex-col justify-between backdrop-blur-md overflow-y-auto animate-in slide-in-from-right duration-200">
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
-                      <div className="space-y-1">
-                        <span className={cn("text-xs font-semibold", textOnly(JOURNEY_NODE_CONFIG[selectedNode.label]?.badgeClass ?? "text-muted-foreground"))}>
-                          {JOURNEY_NODE_CONFIG[selectedNode.label]?.label ?? selectedNode.label}
-                        </span>
-                        <h4 className="font-serif text-base font-bold text-foreground leading-tight">
-                          {selectedNode.name}
-                        </h4>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() => setSelectedNode(null)}
-                        className="text-muted-foreground hover:text-foreground shrink-0"
-                      >
-                        <X className="size-3.5" />
-                      </Button>
-                    </div>
-
-                    {/* Node Properties */}
-                    <div className="space-y-3 text-xs">
-                      {selectedNode.label === "PatientImage" && (
-                        <div className="space-y-3 pb-2 border-b border-border/50">
-                          {selectedNode.properties?.file_id && (
-                            <div className="overflow-hidden rounded-xl border border-border bg-muted/30">
-                              <img
-                                src={`/api/v1/files/${selectedNode.properties.file_id}/view`}
-                                alt={selectedNode.name}
-                                className="max-h-48 w-full object-cover"
-                              />
-                            </div>
-                          )}
-                          {selectedNode.properties?.body_site && (
-                            <div>
-                              <p className="font-medium text-muted-foreground">Vị trí cơ thể:</p>
-                              <p className="text-foreground mt-0.5 font-medium">
-                                {selectedNode.properties.body_site}
-                              </p>
-                            </div>
-                          )}
-                          {selectedNode.properties?.confirmed_label && (
-                            <div>
-                              <p className="font-medium text-muted-foreground">Bác sĩ xác nhận:</p>
-                              <p className="text-rose-600 dark:text-rose-400 font-semibold mt-0.5">
-                                {selectedNode.properties.confirmed_label}
-                              </p>
-                            </div>
-                          )}
-                          {selectedNode.properties?.description && (
-                            <div>
-                              <p className="font-medium text-muted-foreground">Mô tả lâm sàng:</p>
-                              <p className="text-foreground mt-0.5 leading-relaxed">
-                                {selectedNode.properties.description}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      {selectedNode.properties?.date && (
-                        <div>
-                          <p className="font-medium text-muted-foreground">Thời gian:</p>
-                          <p className="text-foreground mt-0.5">
-                            {formatDateTime(selectedNode.properties.date)}
-                          </p>
-                        </div>
-                      )}
-                      {selectedNode.properties?.reason && (
-                        <div>
-                          <p className="font-medium text-muted-foreground">Lý do:</p>
-                          <p className="text-foreground mt-0.5 leading-relaxed">
-                            {selectedNode.properties.reason}
-                          </p>
-                        </div>
-                      )}
-                      {selectedNode.properties?.summary && (
-                        <div>
-                          <p className="font-medium text-muted-foreground">Tóm tắt:</p>
-                          <p className="text-muted-foreground mt-0.5 rounded-lg bg-muted/40 p-2.5 leading-relaxed">
-                            {selectedNode.properties.summary}
-                          </p>
-                        </div>
-                      )}
-                      {selectedNode.properties?.detail && (
-                        <div>
-                          <p className="font-medium text-muted-foreground">Chi tiết biểu hiện:</p>
-                          <p className="text-foreground mt-0.5 leading-relaxed">
-                            {selectedNode.properties.detail}
-                          </p>
-                        </div>
-                      )}
-                      {selectedNode.properties?.notes && (
-                        <div>
-                          <p className="font-medium text-muted-foreground">Ghi chú chuyên môn:</p>
-                          <p className="text-foreground mt-0.5 leading-relaxed">
-                            {selectedNode.properties.notes}
-                          </p>
-                        </div>
-                      )}
-                      {selectedNode.properties?.content && (
-                        <div>
-                          <p className="font-medium text-muted-foreground">Nội dung hướng dẫn:</p>
-                          <p className="text-foreground mt-0.5 rounded-lg bg-emerald-500/10 p-2.5 leading-relaxed text-emerald-950 dark:text-emerald-100 border border-emerald-500/20">
-                            {selectedNode.properties.content}
-                          </p>
-                        </div>
-                      )}
-                      {selectedNode.properties?.department && (
-                        <div>
-                          <p className="font-medium text-muted-foreground">Chuyên khoa:</p>
-                          <p className="text-foreground mt-0.5">{selectedNode.properties.department}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-border">
-                    <p className="text-[11px] text-muted-foreground italic text-center">
-                      Nút dữ liệu đồ thị tri thức Neo4j
-                    </p>
-                  </div>
-                </aside>
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {isLoading ? (
+          <div className="grid flex-1 place-items-center p-8"><Skeleton className="h-64 w-full max-w-md rounded-xl" /></div>
+        ) : isError ? (
+          <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+            <Info className="size-7 text-destructive" />
+            <p className="text-sm font-medium">Không tải được đồ thị bệnh nhân</p>
+            <p className="text-xs text-muted-foreground">{error ? errorMessage(error) : "Vui lòng thử lại."}</p>
+          </div>
+        ) : !graph?.edges.length ? (
+          <p className="m-auto p-8 text-sm text-muted-foreground">Chưa có dữ kiện trên đồ thị.</p>
+        ) : (
+          <>
+            <div className="relative min-w-0 flex-1">
+              {viewMode === "graph" ? (
+                <PatientJourneyCanvas graph={graph} selectedNodeId={selectedNode?.id ?? null} onSelectNode={setSelectedNode} activeFilter={activeFilter} />
+              ) : (
+                <PatientJourneyTimeline graph={graph} selectedNodeId={selectedNode?.id ?? null} onSelectNode={setSelectedNode} activeFilter={activeFilter} />
               )}
             </div>
-          )}
-        </div>
+            {selectedNode && (
+              <aside className="absolute inset-y-0 right-0 z-10 w-full overflow-auto border-l bg-card p-4 sm:w-72 md:relative">
+                <div className="mb-4 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs text-muted-foreground">{JOURNEY_NODE_CONFIG[selectedNode.label]?.label ?? "Khái niệm graph"}</p>
+                    <h4 className="font-semibold">{selectedNode.name}</h4>
+                    {formatOnset(selectedNode.properties?.onset_at, selectedNode.properties?.onset_precision) && (
+                      <p className="text-xs text-muted-foreground">
+                        Khởi phát: {formatOnset(selectedNode.properties?.onset_at, selectedNode.properties?.onset_precision)}
+                      </p>
+                    )}
+                  </div>
+                  <Button variant="ghost" size="icon-xs" onClick={() => setSelectedNode(null)} aria-label="Đóng chi tiết">
+                    <X className="size-4" />
+                  </Button>
+                </div>
+                <ul className="space-y-4">
+                  {edges.map((edge, index) => (
+                    <li key={edge.id ?? index} className="border-t pt-3 text-sm">
+                      <p className="font-medium">{JOURNEY_EDGE_CONFIG[edge.type]?.label ?? edge.type}</p>
+                      <p className={cn(edge.properties.polarity === "absent" && "text-muted-foreground")}>
+                        {edge.properties.polarity === "absent" ? "Không có " : ""}{edge.properties.text}
+                      </p>
+                      {edge.properties.detail && <p className="text-muted-foreground">{edge.properties.detail}</p>}
+                      {formatOnset(edge.properties.onset_at, edge.properties.onset_precision) && (
+                        <p className="text-muted-foreground">Bắt đầu: {formatOnset(edge.properties.onset_at, edge.properties.onset_precision)}</p>
+                      )}
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {STATUS_LABELS[edge.properties.status]}
+                        {edge.properties.confirmed_by_doctor && edge.properties.status !== "confirmed" && " · Bác sĩ xác nhận"}
+                      </p>
+                      <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                        {(edge.properties.sources as string[]).map((value) => {
+                          const source = parseJourneySource(value);
+                          return source && <li key={value}>{JOURNEY_SOURCE_LABEL[source.kind]} · {formatDateTime(source.at)}</li>;
+                        })}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

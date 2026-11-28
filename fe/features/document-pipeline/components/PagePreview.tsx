@@ -2,14 +2,25 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ImageOff, PanelRightClose } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { errorMessage, documentApi } from "../api";
+import { pageTextKey, type QuoteRange, type QuoteSource } from "../quote-location";
 
 type View = "image" | "text";
+
+function splitPageLines(text: string) {
+  let offset = 0;
+  const lines: { line: string; start: number }[] = [];
+  for (const line of text.split("\n")) {
+    lines.push({ line, start: offset });
+    offset += line.length + 1;
+  }
+  return lines;
+}
 
 /** Ảnh trang PDF hoặc chữ đã đọc; `caption` nói vì sao đang xem trang này, `highlightLine` tô dòng neo. */
 export function PagePreview({
@@ -18,6 +29,11 @@ export function PagePreview({
   total,
   caption,
   highlightLine,
+  quoteSource,
+  quoteRange,
+  quoteFeedback,
+  view,
+  onView,
   onPage,
   onCollapse,
 }: {
@@ -26,11 +42,16 @@ export function PagePreview({
   total?: number | null;
   caption?: React.ReactNode;
   highlightLine?: number | null;
+  quoteSource?: QuoteSource | null;
+  quoteRange?: QuoteRange;
+  quoteFeedback?: string;
+  view: View;
+  onView: (view: View) => void;
   onPage: (p: number) => void;
   onCollapse?: () => void;
 }) {
-  const [view, setView] = useState<View>("image");
   const [draft, setDraft] = useState<string | null>(null);
+  const textContent = useRef<HTMLDivElement>(null);
   const clamp = (p: number) => Math.max(1, total ? Math.min(total, p) : p);
 
   const image = useQuery({
@@ -41,17 +62,23 @@ export function PagePreview({
     gcTime: 10 * 60_000,
   });
   const text = useQuery({
-    queryKey: ["toc", documentId, "pagetext", page],
+    queryKey: pageTextKey(documentId, page),
     queryFn: () => documentApi.page(documentId, page),
     staleTime: 60_000,
   });
+
+  useEffect(() => {
+    if (view === "text" && quoteRange && text.data) {
+      textContent.current?.querySelector("mark")?.scrollIntoView({ block: "center", inline: "nearest" });
+    }
+  }, [quoteSource, quoteRange, text.data, view]);
 
   const go = () => {
     const n = parseInt(draft ?? "", 10);
     setDraft(null);
     if (n > 0) onPage(clamp(n));
   };
-  const lines = (text.data?.text ?? "").split("\n");
+  const lines = splitPageLines(text.data?.text ?? "");
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
@@ -83,7 +110,7 @@ export function PagePreview({
               <button
                 key={v}
                 type="button"
-                onClick={() => setView(v)}
+                onClick={() => onView(v)}
                 className={cn(
                   "cursor-pointer rounded-md px-2 py-0.5 transition-colors",
                   view === v ? "bg-brand/10 text-brand" : "text-muted-foreground hover:text-foreground"
@@ -105,6 +132,7 @@ export function PagePreview({
             <span className="ml-1.5 font-mono">· số trang in {text.data.page_printed}</span>
           )}
         </p>
+        {view === "text" && quoteFeedback && <p role="status" className="text-xs text-muted-foreground">{quoteFeedback}</p>}
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto bg-muted/30 p-3">
@@ -129,12 +157,20 @@ export function PagePreview({
         ) : text.isError ? (
           <p className="text-xs text-muted-foreground">{errorMessage(text.error)} (có thể trang này chưa được đọc ở bước Đọc nội dung)</p>
         ) : (
-          <div className="font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap text-foreground">
-            {lines.map((ln, i) => (
-              <div key={i} className={cn(i === highlightLine && "rounded bg-amber-300/50 px-0.5")}>
-                {ln || " "}
-              </div>
-            ))}
+          <div ref={textContent} className="font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap text-foreground">
+            {lines.map(({ line, start }, i) => {
+              const from = quoteRange ? Math.max(0, quoteRange.start - start) : 0;
+              const to = quoteRange ? Math.min(line.length, quoteRange.end - start) : 0;
+              return (
+                <div key={i} className={cn(i === highlightLine && "rounded bg-amber-300/50 px-0.5")}>
+                  {from < to ? <>
+                    {line.slice(0, from)}
+                    <mark className="rounded-sm bg-amber-300/65 text-inherit">{line.slice(from, to)}</mark>
+                    {line.slice(to)}
+                  </> : line || " "}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

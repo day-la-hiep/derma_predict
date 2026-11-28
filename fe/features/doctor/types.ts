@@ -102,12 +102,11 @@ export interface FactDraft {
   sources: SnapshotMessage[];
 }
 
-/** Gợi ý tổng hợp từ đồ thị (lịch sử bệnh nhân + tri thức da liễu); chỉ tham khảo, không phải chẩn đoán */
+/** Gợi ý tổng hợp từ graph bệnh nhân và graph da liễu; chỉ tham khảo, không phải chẩn đoán */
 export interface GraphSuggestions {
   previousConditions: string[];
   previousAdvice: string[];
   candidateDiseases: string[];
-  redFlags: string[];
   notes: string[];
 }
 
@@ -158,6 +157,8 @@ export interface ClinicalFact {
   updatedAt: string | null;
   sourceMessageIds?: string[];
   sourceMessages?: SnapshotMessage[];
+  /** image = chỉ model ảnh nhìn thấy, người bệnh chưa kể */
+  origin?: "text" | "image";
 }
 
 /* ────────── Chat Message (read-only cho bác sĩ) ────────── */
@@ -174,36 +175,19 @@ export interface DoctorViewMessage {
 
 /* ────────── Patient Journey Graph ────────── */
 
-export type PatientJourneyNodeType =
-  | "Patient"
-  | "ConsultationSession"
-  | "Symptom"
-  | "Condition"
-  | "Advice"
-  | "Doctor"
-  | string;
-
-export type PatientJourneyEdgeType =
-  | "HAD_SESSION"
-  | "HAS_SYMPTOM"
-  | "HAS_CONDITION"
-  | "RECEIVED_ADVICE"
-  | "NEXT"
-  | "CONDUCTED_BY"
-  | string;
-
 export interface PatientJourneyNode {
   id: string;
-  label: PatientJourneyNodeType;
+  label: string;
   name: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   properties: Record<string, any>;
 }
 
 export interface PatientJourneyEdge {
+  id?: string;
   source: string;
   target: string;
-  type: PatientJourneyEdgeType;
+  type: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   properties: Record<string, any>;
 }

@@ -146,7 +146,6 @@ export function adaptDraft(raw: any): FinalizeDraft {
       previousConditions: raw.suggestions?.previous_conditions ?? [],
       previousAdvice: raw.suggestions?.previous_advice ?? [],
       candidateDiseases: raw.suggestions?.candidate_diseases ?? [],
-      redFlags: raw.suggestions?.red_flags ?? [],
       notes: raw.suggestions?.notes ?? [],
     },
     facts: (raw.facts ?? []).map((f: any) => {

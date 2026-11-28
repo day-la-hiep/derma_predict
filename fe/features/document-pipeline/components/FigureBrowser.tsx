@@ -42,7 +42,7 @@ function FigureCard({ documentId, f, onPreview }: { documentId: string; f: Figur
   );
 }
 
-/** Danh sách hình ảnh trích từ sách (bước Đọc nội dung, engine docling). */
+/** Danh sách hình ảnh trích từ sách (bước Đọc nội dung, Mistral OCR). */
 export function FigureBrowser({ documentId, onPreview }: { documentId: string; onPreview: (p: number) => void }) {
   const [q, setQ] = useState("");
   const [page, setPage] = usePage(q);
@@ -55,7 +55,7 @@ export function FigureBrowser({ documentId, onPreview }: { documentId: string; o
     return (
       <EmptyState
         title="Chưa có hình ảnh"
-        hint="Ảnh chỉ được trích khi đọc bằng engine Docling (Cài đặt). Engine pdftotext không trích ảnh."
+        hint="Ảnh được Mistral OCR trích ở bước Đọc nội dung; chạy lại bước đó nếu chưa có ảnh."
       />
     );
   }

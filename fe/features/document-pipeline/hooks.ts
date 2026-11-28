@@ -4,11 +4,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useState } from "react";
 import { toast } from "sonner";
 import { errorMessage, documentApi } from "./api";
-import type { Document, StepId, TripleUpdate } from "./types";
+import type { Document, DocumentGraph, GraphAction, GraphJob, GraphTermChoice, StepId } from "./types";
 
 export const qk = {
   documents: ["toc", "documents"] as const,
   document: (id: string) => ["toc", "document", id] as const,
+  graph: (id: string) => ["toc", "graph", id] as const,
   data: (id: string, kind: string, params?: unknown) => ["toc", id, "data", kind, params] as const,
   dataAll: (id: string) => ["toc", id, "data"] as const,
 };
@@ -90,12 +91,31 @@ export function usePage(resetKey: string): [number, (p: number) => void] {
   return [page, (p) => setS({ key: resetKey, page: p })];
 }
 
-/** Duyệt quan hệ: lưu override rồi backend áp lại bước `graph` (bước Lưu đồ thị thành “cần làm lại”). */
-export function useUpdateTriples(documentId: string) {
-  const refresh = useRefreshDocument(documentId);
-  return useMutation({
-    mutationFn: (body: TripleUpdate) => documentApi.updateTriples(documentId, body),
-    onSuccess: (b) => refresh(b),
-    onError: (e: unknown) => toast.error(errorMessage(e)),
+
+
+export function useDocumentGraph(documentId: string) {
+  const queryClient = useQueryClient();
+  const key = qk.graph(documentId);
+  const graph = useQuery({
+    queryKey: key,
+    queryFn: () => documentApi.getGraph(documentId),
+    refetchInterval: (query) => ["queued", "running"].includes(query.state.data?.job?.status ?? "") ? POLL_MS : false,
   });
+  const onSuccess = (job: GraphJob) => {
+    queryClient.setQueryData<DocumentGraph>(key, (previous) => previous ? { ...previous, job } : previous);
+    void queryClient.invalidateQueries({ queryKey: key });
+  };
+  const onError = (error: unknown) => toast.error(errorMessage(error));
+  const run = useMutation({
+    mutationFn: (action: Exclude<GraphAction, "apply">) => documentApi.runGraph(documentId, action),
+    onSuccess,
+    onError,
+  });
+  const apply = useMutation({
+    mutationFn: ({ suggestionId, choices }: { suggestionId: string; choices: GraphTermChoice[] }) =>
+      documentApi.applyGraphTerms(documentId, suggestionId, choices),
+    onSuccess,
+    onError,
+  });
+  return { graph, run, apply };
 }

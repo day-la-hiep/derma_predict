@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useRef, useEffect, useCallback } from "react";
 import { ZoomIn, ZoomOut, RotateCcw, Maximize2, CircleDot } from "lucide-react";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import {
@@ -14,12 +14,6 @@ import type {
   PatientJourneyGraph,
   PatientJourneyNode,
 } from "../types";
-
-interface PositionedNode extends PatientJourneyNode {
-  x: number;
-  y: number;
-  radius: number;
-}
 
 interface PatientJourneyCanvasProps {
   graph: PatientJourneyGraph;
@@ -43,183 +37,20 @@ export function PatientJourneyCanvas({
   const movedRef = useRef(false);
   const pressRef = useRef({ x: 0, y: 0 });
 
-  // Tính toán toạ độ vị trí cho từng node theo timeline xương sống (Session 1 -> Session 2 ...)
   const { positionedNodes, nodeMap } = useMemo(() => {
-    const pNodes: PositionedNode[] = [];
-    const map = new Map<string, PositionedNode>();
-
-    const patientNode = graph.nodes.find((n) => n.label === "Patient");
-    const sessionNodes = graph.nodes.filter((n) => n.label === "ConsultationSession");
-
-    // Sắp xếp các phiên tư vấn theo thứ tự ngày hoặc theo cạnh NEXT
-    sessionNodes.sort((a, b) => {
-      const dateA = a.properties?.date ? new Date(a.properties.date).getTime() : 0;
-      const dateB = b.properties?.date ? new Date(b.properties.date).getTime() : 0;
-      return dateA - dateB;
-    });
-
-    const startX = 80;
-    const centerY = 270;
-    const sessionSpacingX = 240;
-
-    // 1. Vị trí node Bệnh nhân
-    if (patientNode) {
-      let patientDisplayName = patientNode.name;
-      if (patientDisplayName.startsWith("pp-") || patientDisplayName.startsWith("user-")) {
-        patientDisplayName = (patientNode.properties?.name as string) || "Bệnh nhân";
-      }
-      const pNode: PositionedNode = {
-        ...patientNode,
-        name: patientDisplayName,
-        x: startX,
-        y: centerY,
-        radius: 44,
-      };
-      pNodes.push(pNode);
-      map.set(pNode.id, pNode);
-    }
-
-    // 2. Vị trí các Sessions theo trục ngang
-    sessionNodes.forEach((sNode, idx) => {
-      const dateVal = sNode.properties?.date as string | undefined;
-      let dateShort = "";
-      if (dateVal) {
-        try {
-          const d = new Date(dateVal);
-          if (!isNaN(d.getTime())) {
-            dateShort = ` · ${formatDate(d)}`;
-          }
-        } catch {}
-      }
-      const displayName = `Lần khám ${idx + 1}${dateShort}`;
-
-      const sPos: PositionedNode = {
-        ...sNode,
-        name: displayName,
-        x: startX + 180 + idx * sessionSpacingX,
-        y: centerY,
-        radius: 40,
-      };
-      pNodes.push(sPos);
-      map.set(sPos.id, sPos);
-
-      // Tìm các node liên quan trực tiếp đến session này
-      const connectedEdges = graph.edges.filter((e) => e.source === sNode.id);
-
-      const symptoms = connectedEdges
-        .filter((e) => e.type === "HAS_SYMPTOM" || e.type === "REPORTED_FACT")
-        .map((e) => graph.nodes.find((n) => n.id === e.target))
-        .filter((n): n is PatientJourneyNode => Boolean(n));
-
-      const conditions = connectedEdges
-        .filter((e) => e.type === "HAS_CONDITION" || e.type === "SUSPECTED_CONDITION")
-        .map((e) => graph.nodes.find((n) => n.id === e.target))
-        .filter((n): n is PatientJourneyNode => Boolean(n));
-
-      const advices = connectedEdges
-        .filter((e) => e.type === "RECEIVED_ADVICE" || e.type === "RECOMMENDED_ADVICE")
-        .map((e) => graph.nodes.find((n) => n.id === e.target))
-        .filter((n): n is PatientJourneyNode => Boolean(n));
-
-      const doctors = connectedEdges
-        .filter((e) => e.type === "CONDUCTED_BY")
-        .map((e) => graph.nodes.find((n) => n.id === e.target))
-        .filter((n): n is PatientJourneyNode => Boolean(n));
-
-      const images = connectedEdges
-        .filter((e) => e.type === "HAS_IMAGE")
-        .map((e) => graph.nodes.find((n) => n.id === e.target))
-        .filter((n): n is PatientJourneyNode => Boolean(n));
-
-      // Phân bổ Symptoms (ở phía trên session)
-      symptoms.forEach((symp, sIdx) => {
-        if (!map.has(symp.id)) {
-          const offsetX = (sIdx - (symptoms.length - 1) / 2) * 110;
-          const pos: PositionedNode = {
-            ...symp,
-            x: sPos.x + offsetX,
-            y: centerY - 140,
-            radius: 32,
-          };
-          pNodes.push(pos);
-          map.set(symp.id, pos);
-        }
-      });
-
-      // Phân bổ Images (ở phía trên cao, hơi lệch trái để không đè symptom)
-      images.forEach((imgNode, imgIdx) => {
-        if (!map.has(imgNode.id)) {
-          const offsetX = (imgIdx - (images.length - 1) / 2) * 100;
-          const pos: PositionedNode = {
-            ...imgNode,
-            x: sPos.x - 70 + offsetX,
-            y: centerY - 230,
-            radius: 34,
-          };
-          pNodes.push(pos);
-          map.set(imgNode.id, pos);
-        }
-      });
-
-      // Phân bổ Doctors (ở phía trên cao hơn)
-      doctors.forEach((doc) => {
-        if (!map.has(doc.id)) {
-          const pos: PositionedNode = {
-            ...doc,
-            x: sPos.x + 80,
-            y: centerY - 210,
-            radius: 34,
-          };
-          pNodes.push(pos);
-          map.set(doc.id, pos);
-        }
-      });
-
-      // Phân bổ Conditions (ở phía dưới bên trái)
-      conditions.forEach((cond, cIdx) => {
-        if (!map.has(cond.id)) {
-          const pos: PositionedNode = {
-            ...cond,
-            x: sPos.x - 70 + cIdx * 90,
-            y: centerY + 130,
-            radius: 34,
-          };
-          pNodes.push(pos);
-          map.set(cond.id, pos);
-        }
-      });
-
-      // Phân bổ Advices (ở phía dưới bên phải)
-      advices.forEach((adv, aIdx) => {
-        if (!map.has(adv.id)) {
-          const offsetX = (aIdx - (advices.length - 1) / 2) * 110;
-          const pos: PositionedNode = {
-            ...adv,
-            x: sPos.x + 70 + offsetX,
-            y: centerY + 210,
-            radius: 32,
-          };
-          pNodes.push(pos);
-          map.set(adv.id, pos);
-        }
-      });
-    });
-
-    // Thêm các node mồ côi nếu có
-    graph.nodes.forEach((n) => {
-      if (!map.has(n.id)) {
-        const pos: PositionedNode = {
-          ...n,
-          x: startX + pNodes.length * 70,
-          y: centerY + 280,
-          radius: 30,
-        };
-        pNodes.push(pos);
-        map.set(n.id, pos);
-      }
-    });
-
-    return { positionedNodes: pNodes, nodeMap: map };
+    const columns = [
+      graph.nodes.filter((node) => node.label === "Patient"),
+      graph.nodes.filter((node) => node.label.startsWith("Pt")),
+      graph.nodes.filter((node) => node.label.startsWith("graph")),
+    ];
+    const height = Math.max(260, ...columns.map((nodes) => (nodes.length - 1) * 100));
+    const positionedNodes = columns.flatMap((nodes, column) => nodes.map((node, row) => ({
+      ...node,
+      x: 65 + column * 255,
+      y: nodes.length === 1 ? height / 2 + 50 : 50 + row * height / (nodes.length - 1),
+      radius: column === 0 ? 42 : 32,
+    })));
+    return { positionedNodes, nodeMap: new Map(positionedNodes.map((node) => [node.id, node])) };
   }, [graph]);
 
   // Các cạnh hợp lệ có cả source và target toạ độ
@@ -286,12 +117,21 @@ export function PatientJourneyCanvas({
     }
   }, [isDragging, handleMouseMove, handleMouseUp]);
 
-  // Zoom bằng cuộn chuột
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-    setZoom((prev) => Math.min(Math.max(prev * zoomFactor, 0.35), 2.5));
-  };
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      if (event.deltaY === 0) return;
+      const zoomFactor = event.deltaY < 0 ? 1.1 : 0.9;
+      setZoom((prev) => Math.min(Math.max(prev * zoomFactor, 0.35), 2.5));
+    };
+
+    // React dùng listener passive cho wheel, nên cần đăng ký trực tiếp để chặn cuộn trang.
+    container.addEventListener("wheel", handleWheel, { passive: false });
+    return () => container.removeEventListener("wheel", handleWheel);
+  }, []);
 
   // Tự động căn chỉnh toàn bộ các node vào vừa vặn giữa khung nhìn
   const fitView = useCallback(() => {
@@ -362,7 +202,6 @@ export function PatientJourneyCanvas({
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest(".node-element") && !movedRef.current && selectedNodeId) onSelectNode(null);
       }}
-      onWheel={handleWheel}
       className={cn(
         "relative h-full w-full overflow-hidden select-none bg-radial from-muted/20 to-background",
         isDragging ? "cursor-grabbing" : "cursor-grab"
@@ -457,33 +296,22 @@ export function PatientJourneyCanvas({
               label: edge.type,
               strokeColor: "#94a3b8",
             };
-            const isNext = edge.type === "NEXT";
-
-            // Đường cong Bezier giữa source và target
-            const sx = edge.sourceNode.x;
-            const sy = edge.sourceNode.y;
-            const tx = edge.targetNode.x;
-            const ty = edge.targetNode.y;
-            const dx = tx - sx;
-            const dy = ty - sy;
-
-            // Uốn cong đường NEXT lên trên, và uốn cong HAD_SESSION xa xuống dưới để tránh đâm xuyên tâm các session
-            const isHadSessionLong = edge.type === "HAD_SESSION" && Math.abs(dx) > 250;
-            const cx = sx + dx / 2;
-            const cy = isNext
-              ? sy - 45
-              : isHadSessionLong
-              ? sy + 75 + Math.min(Math.abs(dx) / 10, 40)
-              : sy + dy / 2;
-
-            const isCurved = isNext || isHadSessionLong;
-            const pathData = isCurved
-              ? `M ${sx} ${sy} Q ${cx} ${cy} ${tx} ${ty}`
-              : `M ${sx} ${sy} L ${tx} ${ty}`;
+            const { x: sx, y: sy } = edge.sourceNode;
+            const { x: tx, y: ty, radius } = edge.targetNode;
+            const distance = Math.hypot(tx - sx, ty - sy) || 1;
+            const ex = tx - (tx - sx) * (radius + 5) / distance;
+            const ey = ty - (ty - sy) * (radius + 5) / distance;
+            // hai node cùng cột (vd EVOLVES_TO giữa hai biểu hiện): vẽ cung lệch trái để không đè lên các node ở giữa
+            const sameColumn = sx === tx;
+            const bend = sx - 70;
+            const cx = sameColumn ? bend + 18 : (sx + tx) / 2;
+            const cy = (sy + ty) / 2;
+            const endY = ty - Math.sign(ty - sy) * (radius + 5);
+            const pathData = sameColumn ? `M ${sx - radius} ${sy} Q ${bend} ${cy} ${tx - radius * 0.7} ${endY}` : `M ${sx} ${sy} L ${ex} ${ey}`;
 
             return (
               <g
-                key={`edge-${idx}`}
+                key={edge.id ?? `edge-${idx}`}
                 className={cn("pointer-events-none transition-opacity duration-200", isDimmed && fadedOpacity)}
               >
                 {/* Đường dẫn chính */}
@@ -491,15 +319,15 @@ export function PatientJourneyCanvas({
                   d={pathData}
                   fill="none"
                   stroke={edgeCfg.strokeColor}
-                  strokeWidth={isHighlighted ? 2.5 : isNext ? 2 : 1.5}
-                  strokeDasharray={isNext ? "6 4" : isHadSessionLong ? "3 3" : undefined}
+                  strokeWidth={isHighlighted ? 2.5 : 1.5}
+                  strokeDasharray={edgeCfg.dashed || edge.properties.status === "superseded" || edge.properties.polarity === "absent" ? "5 4" : undefined}
                   markerEnd={`url(#arrow-${edge.type})`}
                 />
                 {/* Nhãn quan hệ chỉ hiện cho cạnh của node đang hover / tập trung, để đồ thị không rối */}
                 {isHighlighted && (
                 <text
                   x={cx}
-                  y={isNext ? cy - 8 : isHadSessionLong ? cy + 14 : (sy + ty) / 2 - 6}
+                  y={cy - 6}
                   textAnchor="middle"
                   className={cn(
                     "text-[10px] font-semibold tracking-wide fill-foreground pointer-events-none select-none"
@@ -526,16 +354,10 @@ export function PatientJourneyCanvas({
             const isSelected = selectedNodeId === node.id;
             const isHovered = hoveredNodeId === node.id;
             const isFaded = Boolean(activeId) && !activeNodes.has(node.id);
-            const isFilteredOut =
-              activeFilter &&
-              activeFilter !== "all" &&
-              (activeFilter === "Symptom"
-                ? node.label !== "Symptom" && node.label !== "Lesion" && node.label !== "ClinicalFact"
-                : activeFilter === "Condition"
-                ? node.label !== "Condition" && node.label !== "SuspectedCondition"
-                : activeFilter === "PatientImage"
-                ? node.label !== "PatientImage"
-                : node.label !== activeFilter);
+            const isFilteredOut = activeFilter !== "all" && node.label !== "Patient" &&
+              node.label !== activeFilter && !graph.edges.some((edge) =>
+                edge.type === activeFilter && (edge.source === node.id || edge.target === node.id),
+              );
             const cfg = JOURNEY_NODE_CONFIG[node.label] ?? DEFAULT_JOURNEY_NODE_CONFIG;
             const Icon = cfg.icon ?? CircleDot;
 
@@ -589,7 +411,7 @@ export function PatientJourneyCanvas({
                 {/* Icon ở trung tâm */}
                 <foreignObject
                   x={-12}
-                  y={node.label === "ConsultationSession" || node.label === "Patient" ? -18 : -12}
+                  y={node.label === "Patient" ? -18 : -12}
                   width="24"
                   height="24"
                   className="pointer-events-none"

@@ -315,7 +315,7 @@ export function TocEditor({
           onChange={setFilter}
           options={[
             { value: "", label: "Tất cả", count: all.length },
-            { value: "structure", label: "Phần + chương", count: count((e) => e.level <= 1) },
+            { value: "structure", label: "Cấp 1–2", count: count((e) => e.level <= 1) },
             { value: "suspect", label: "Cần kiểm tra", count: count((e) => Boolean(e.suspect)) },
             { value: "unanchored", label: "Chưa định vị", count: count(unanchored) },
           ]}

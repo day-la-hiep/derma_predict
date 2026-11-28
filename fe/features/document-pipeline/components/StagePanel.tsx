@@ -21,9 +21,9 @@ const SUMMARY_LABELS: Record<string, string> = {
   toc_pages: "Trang mục lục",
   pages_source: "Nguồn trang mục lục",
   entries: "Số mục",
-  parts: "Số phần",
-  sections: "Số chương",
-  topics: "Số bài/bệnh",
+  parts: "Số mục cấp 1",
+  sections: "Số mục cấp 2",
+  topics: "Số mục cấp 3–4",
   suspect: "Mục cần kiểm tra",
   offset: "Chênh lệch số trang",
   anchored: "Mục đã định vị",
@@ -68,7 +68,7 @@ function readableSummary(summary: Record<string, unknown>): Record<string, unkno
       val = `${t.min} / ${t.median} / ${t.max}`;
     } else if (k === "page_range" && Array.isArray(v)) val = v.join("–");
     else if (k === "pages_source") val = v === "user" ? "bạn nhập" : "AI tìm";
-    else if (k === "engine") val = v === "docling" ? "nhận dạng từ ảnh" : "văn bản có sẵn";
+    else if (k === "engine") val = v === "mistral" ? "Mistral OCR" : v;
     else if (v && typeof v === "object" && !Array.isArray(v))
       val = Object.entries(v as Record<string, unknown>).map(([a, n]) => `${a}: ${n}`).join(", ") || "—";
     out[SUMMARY_LABELS[k] ?? k] = val;

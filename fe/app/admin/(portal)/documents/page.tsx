@@ -21,9 +21,6 @@ import { STEP_INFO, STEP_ORDER } from "@/features/document-pipeline/constants";
 import { qk, useDocument, useDocuments } from "@/features/document-pipeline/hooks";
 import type { DocumentSummary, Stage, StageState, StepId } from "@/features/document-pipeline/types";
 
-const selectBox =
-  "h-9 w-full cursor-pointer rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
 function overall(states: DocumentSummary["states"]): StageState {
   const list = STEP_ORDER.map((s) => states[s] ?? "not_started");
   if (list.includes("running")) return "running";
@@ -152,7 +149,7 @@ function DocumentOverview({ document }: { document: DocumentSummary }) {
     ["Tên file", detail?.source_file?.file_name ?? "—"],
     ["Dung lượng", document.file_size ? formatBytes(document.file_size) : "—"],
     ["Số trang", fmt(document.pdf_pages ?? null)],
-    ["Cách đọc", engine === "docling" ? "Nhận dạng từ ảnh" : engine === "pdftotext" ? "Văn bản có sẵn" : "—"],
+    ["Cách đọc", engine === "mistral" ? "Mistral OCR" : typeof engine === "string" ? engine : "—"],  // tài liệu cũ: giá trị engine cũ
     ["Ngày tạo", document.created_at ? formatRelativeTime(document.created_at) : "—"],
     ["Hoạt động cuối", lastActivity ? formatRelativeTime(lastActivity) : "—"],
   ];
@@ -162,9 +159,6 @@ function DocumentOverview({ document }: { document: DocumentSummary }) {
     ["Đoạn nội dung", fmt(num(stage("chunks"), "chunks"))],
     ["Token / đoạn", fmt(tokens?.median ?? null)],
     ["Điểm vector", fmt(num(stage("index"), "points"))],
-    ["Quan hệ trích", fmt(num(stage("graph"), "triples"))],
-    ["Quan hệ hợp lệ", fmt(num(stage("graph"), "ok"))],
-    ["Cạnh trong đồ thị", fmt(num(stage("graph_index"), "edges"))],
   ];
 
   return (
@@ -254,10 +248,9 @@ function CreateDocumentDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
-  const [engine, setEngine] = useState("pdftotext");
 
   const create = useMutation({
-    mutationFn: () => documentApi.createDocument({ file: file as File, title, engine }),
+    mutationFn: () => documentApi.createDocument({ file: file as File, title }),
     onSuccess: (b) => {
       qc.invalidateQueries({ queryKey: qk.documents });
       toast.success(`Đã tạo sách “${b.title}”.`);
@@ -303,16 +296,6 @@ function CreateDocumentDialog({ open, onOpenChange }: { open: boolean; onOpenCha
           <label className="block space-y-1">
             <span className="text-xs font-medium text-foreground">Tên sách</span>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} className="h-9 rounded-xl text-sm" />
-          </label>
-          <label className="block space-y-1">
-            <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-              Cách đọc
-              <HintIcon content="Văn bản có sẵn: nhanh. Nhận dạng từ ảnh: chậm, dùng khi PDF là bản scan hoặc chữ bị vỡ, sai dấu. Có thể đổi lại trong Cài đặt." />
-            </span>
-            <select value={engine} onChange={(e) => setEngine(e.target.value)} className={selectBox}>
-              <option value="pdftotext">Văn bản có sẵn</option>
-              <option value="docling">Nhận dạng từ ảnh</option>
-            </select>
           </label>
         </div>
         <DialogFooter>
@@ -363,7 +346,7 @@ export default function TocDocumentsPage() {
             Sách giáo khoa
             <HintIcon
               side="right"
-              content="Biến sách PDF thành các đoạn nội dung có ghi rõ nguồn (phần, chương, bài, số trang), làm nền tri thức cho trợ lý AI. Cấu trúc lấy từ mục lục của sách; bạn kiểm tra và xác nhận từng bước."
+              content="Biến sách PDF thành các đoạn nội dung có ghi rõ nguồn (đường dẫn mục lục, số trang), làm nền tri thức cho trợ lý AI. Cấu trúc lấy từ mục lục của sách; bạn kiểm tra và xác nhận từng bước."
             />
           </h1>
         </div>
