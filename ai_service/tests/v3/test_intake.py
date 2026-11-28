@@ -279,7 +279,8 @@ class IntakeTest(unittest.TestCase):
         ctx = AgentContext(user_id="u", conversation_id="c", image_keys=["k1", "k2"])
         cnn = [{"image_index": 2, "rank": 1, "label": "Eczema", "prob": 0.8, "disease_id": None}]
         run_intake({"messages": [HumanMessage(content="ngứa", id="m1")]}, ctx, [], cnn=cnn)
-        self.assertEqual(ctx.turn_images, [{"storage_key": "k2", "top_k": [{"label": "Eczema", "score": 0.8}]}])
+        # model CNN đã phân loại ảnh (mặc định khi hội thoại chưa chọn) đi cùng kết quả để clinical lưu theo ảnh
+        self.assertEqual(ctx.turn_images, [{"storage_key": "k2", "model": "efficientnet-b0", "top_k": [{"label": "Eczema", "score": 0.8}]}])
 
     def test_poor_image_reported(self):
         _, mocks = run_intake({"messages": [HumanMessage(content="ngứa", id="m1")]}, CTX_IMG, [], image=([], "model ảnh báo ảnh không nhận định được"))

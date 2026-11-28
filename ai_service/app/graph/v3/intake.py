@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage
 from langgraph.runtime import Runtime
 
 from app.common.messages import message_text
+from app.config.settings import settings
 from app.context.agent_context import AgentContext
 from app.graph.v3.core_predict import SLOT_ROLES, build_presentations, image_source_ref
 from app.middleware.tool_step_events import emit_tool_step
@@ -175,7 +176,7 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     text_slots, (image_slots, image_issues), cnn = await asyncio.gather(
         _safe("extract_slots", extract_slots(ctx, text_inputs, known_text, label_question(asked_text, question, known_groups)), []),
         _describe_all(keys) if keys else asyncio.sleep(0, ([], [])),
-        _safe("cnn", classify_images(keys, per_image=True), []) if keys else asyncio.sleep(0, []),
+        _safe("cnn", classify_images(keys, per_image=True, model_id=ctx.image_model), []) if keys else asyncio.sleep(0, []),
     )
     slots: list[Slot] = dedupe_slots([*text_slots, *image_slots])
     for slot in slots:
@@ -243,7 +244,8 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     out["presentations"] = [p.model_dump(mode="json") for p in presentations]
     # Ảnh chỉ gửi ở một lượt; tín hiệu CNN giữ tới khi có ảnh mới.
     out["cnn_scores"] = cnn or state.get("cnn_scores", [])
-    ctx.turn_images = [{"storage_key": key, "top_k": [{"label": c["label"], "score": c["prob"]} for c in cnn if c.get("image_index") == index]}
+    ctx.turn_images = [{"storage_key": key, "model": ctx.image_model or settings.SKIN_CNN_DEFAULT_MODEL,
+                        "top_k": [{"label": c["label"], "score": c["prob"]} for c in cnn if c.get("image_index") == index]}
                        for index, key in enumerate(keys, 1) if any(c.get("image_index") == index for c in cnn)]
     # Graph theo dõi nhận fact mới của lượt (turn.py ghi cuối lượt); fact ảnh mang origin=image.
     reply_id = (latest.id or "") if latest else ""

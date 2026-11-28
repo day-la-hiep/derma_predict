@@ -15,8 +15,10 @@ class AgentContext:
     image_keys: list[str] = field(default_factory=list)
     # "provider:model" đã resolve từ `Conversation.model`; rỗng thì `select_model` fallback `settings.AGENT_MODEL`.
     model: str = ""
+    # id model CNN dùng để phân loại ảnh đính kèm (key trong `settings.SKIN_CNN_MODELS`); rỗng = default.
+    image_model: str = ""
     # Middleware append trực tiếp; worker giữ cùng reference nên đọc được sau `astream()` để Core lưu lại
-    # (SSE không replay được khi load lại hội thoại)..
+    # (SSE không replay được khi load lại hội thoại).
     reasoning_steps: list[dict[str, Any]] = field(default_factory=list)
     # Kết quả lâm sàng của lượt, các node ghi vào đây; `turn.py` gửi về Core khi lượt xong (cùng cách `reasoning_steps`).
     turn_facts: list[dict[str, Any]] = field(default_factory=list)

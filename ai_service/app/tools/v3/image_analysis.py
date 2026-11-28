@@ -53,8 +53,9 @@ def merge_cnn_predictions(results: list[dict[str, Any] | None]) -> list[dict[str
 CNN_TOP_K = 3
 
 
-async def classify_images(keys: list[str], *, per_image: bool = False) -> list[dict[str, Any]]:
-    results = await asyncio.gather(*(predict_skin_image_labels(k) for k in keys))
+async def classify_images(keys: list[str], *, per_image: bool = False, model_id: str | None = None) -> list[dict[str, Any]]:
+    # model_id: model CNN người dùng chọn cho hội thoại (`AgentContext.image_model`); rỗng = model mặc định
+    results = await asyncio.gather(*(predict_skin_image_labels(k, model_id or None) for k in keys))
     if not per_image:
         return merge_cnn_predictions(list(results))
 
