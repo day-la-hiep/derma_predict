@@ -23,10 +23,13 @@ public class PatientFact {
     public String onsetText;
     /** Ngày khởi phát ước lượng (yyyy-MM-dd) do knowledge quy đổi; null khi không suy ra được. */
     public String onsetAt;
-    public String kgNodeId;
-    /** Tên chuẩn (tiếng Anh) của nút đồ thị đã khớp; rỗng khi chưa khớp. */
-    public String kgName;
+    /** Id node giá trị graph (Lesion, Color…) mà dữ kiện trỏ tới; null khi chưa khớp graph. */
+    public String graphId;
+    /** Tên node graph đã khớp; null khi chưa khớp. */
+    public String graphName;
     public String sourceMessageId;
+    /** text = người bệnh kể; image = chỉ model ảnh nhìn thấy (chưa ai kể lại). */
+    public String origin = "text";
     /** Chưa được nhắc lại quá hạn: nên hỏi lại người bệnh. */
     public boolean stale;
     public Instant createdAt;

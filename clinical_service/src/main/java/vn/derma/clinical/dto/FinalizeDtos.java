@@ -2,6 +2,8 @@ package vn.derma.clinical.dto;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -57,7 +59,7 @@ public final class FinalizeDtos {
 
     /** Các trường sau `provenances` đều tuỳ chọn (snapshot cũ không có nên null); `present` false = người bệnh nói không có. */
     public record SnapshotFact(String factType, String label, String detail, String origin, List<SnapshotProvenance> provenances,
-            String siteText, String onsetText, String onsetAt, String kgNodeId, Boolean present) {
+            String siteText, String onsetText, String onsetAt, @JsonAlias({"kg_node_id", "kbId", "kb_id"}) String graphId, Boolean present) {
     }
 
     public record SnapshotProfile(String fullName, String dob, String gender, String relationship, String phone, String allergies, String medicalHistory) {
@@ -92,9 +94,8 @@ public final class FinalizeDtos {
             String siteText, String onsetText, String onsetAt, boolean present) {
     }
 
-    /** Gợi ý từ đồ thị tri thức, chỉ để bác sĩ tham khảo, không phải chẩn đoán. */
-    public record GraphSuggestionOutput(List<String> previousConditions, List<String> previousAdvice, List<String> candidateDiseases, List<String> redFlags,
-            List<String> notes) {
+    /** Gợi ý từ graph bệnh nhân và graph, chỉ để bác sĩ tham khảo, không phải chẩn đoán. */
+    public record GraphSuggestionOutput(List<String> previousConditions, List<String> previousAdvice, List<String> candidateDiseases, List<String> notes) {
     }
 
     public record DiagnosisOptionOutput(String code, String label) {

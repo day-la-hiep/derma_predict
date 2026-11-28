@@ -21,8 +21,8 @@ final class PatientFactFixtures {
     }
 
     static GraphFact fact(String id, String factType, String lesionId, int category, String label, String detail, String sourceMessageId) {
-        return new GraphFact(id, factType, lesionId, category, "PT_X", label, null, detail, "", null, true, "current", "", "", "", "", null, null,
-                "2026-01-01T00:00:00+00:00", "2026-01-02T00:00:00+00:00", false, sourceMessageId, "none");
+        return new GraphFact(id, factType, lesionId, category, "WITH_SYMPTOM", label, null, detail, null, true, "current", "", "", null, null,
+                "2026-01-01T00:00:00+00:00", "2026-01-02T00:00:00+00:00", false, sourceMessageId, "text");
     }
 
     static final GraphFact ITCH = fact("f-itch", "symptom", "l1", 1, "Ngứa", "về đêm", "m1");
@@ -32,7 +32,7 @@ final class PatientFactFixtures {
     @SuppressWarnings("unchecked")
     static void stub(PatientFactClient client) {
         org.mockito.Mockito.reset(client); // stub lại sau khi đã cho ném lỗi: `when(...)` sẽ gọi chính stub cũ
-        when(client.getFacts(anyString())).thenReturn(new GraphFacts(List.of(new Lesion("l1", "khuỷu tay", "skin")), List.of(ITCH, ALLERGY)));
+        when(client.getFacts(anyString())).thenReturn(new GraphFacts(List.of(new Lesion("l1", "khuỷu tay")), List.of(ITCH, ALLERGY)));
         when(client.getLongTerm(any())).thenAnswer(i -> {
             Map<String, List<GraphFact>> out = new HashMap<>();
             ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, List.of(ALLERGY)));

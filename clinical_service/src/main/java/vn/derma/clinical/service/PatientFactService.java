@@ -59,9 +59,10 @@ public class PatientFactService {
         fact.siteText = lesion == null || lesion.siteText() == null || lesion.siteText().isBlank() ? null : lesion.siteText();
         fact.onsetText = g.onsetText() == null || g.onsetText().isBlank() ? null : g.onsetText();
         fact.onsetAt = g.onsetAt();
-        fact.kgNodeId = g.kgNodeId();
-        fact.kgName = g.kgName() == null || g.kgName().isBlank() ? null : g.kgName();
+        fact.graphId = g.graphId();
+        fact.graphName = g.graphName() == null || g.graphName().isBlank() ? null : g.graphName();
         fact.sourceMessageId = g.sourceMessageId();
+        fact.origin = "image".equals(g.origin()) ? "image" : "text";
         fact.stale = g.stale();
         fact.createdAt = parse(g.observedAt());
         fact.updatedAt = parse(g.lastConfirmedAt());

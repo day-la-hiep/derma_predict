@@ -72,7 +72,7 @@ public final class AppointmentDtos {
                                    String verifiedAt, String createdAt, String updatedAt,
                                    List<String> sourceMessageIds,
                                    List<SourceMessageOutput> sourceMessages,
-                                   boolean present, String siteText, String onsetText, String onsetAt, String lesionId) {
+                                   boolean present, String siteText, String onsetText, String onsetAt, String lesionId, String origin) {
   }
 
   public record PatientProfileDto(String id, String fullName, String dob, String gender,

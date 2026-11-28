@@ -18,6 +18,11 @@ def normalize_name(text: str) -> str:
     return " ".join(_NON_WORD.sub(" ", _SUFFIX.sub("", folded.strip().lower())).split())
 
 
+def exact_key(text: str) -> str:
+    """Khoá so giữ dấu: "mông" ≠ "móng" (normalize_name gộp hai từ này)."""
+    return " ".join(unicodedata.normalize("NFC", text).lower().split())
+
+
 @dataclass(frozen=True)
 class DiseaseConcept:
     concept_id: str

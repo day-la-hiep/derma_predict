@@ -77,6 +77,7 @@ public interface AppointmentMapper {
     @Mapping(target = "onsetText", source = "fact.onsetText")
     @Mapping(target = "onsetAt", source = "fact.onsetAt")
     @Mapping(target = "lesionId", source = "fact.lesionId")
+    @Mapping(target = "origin", source = "fact.origin")
     ClinicalFactOutput toFact(PatientFact fact, List<String> sourceMessageIds, List<SourceMessageOutput> sourceMessages);
 
     SourceMessageOutput toSourceMessage(MessageInfo message);

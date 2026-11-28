@@ -295,6 +295,15 @@ public class FinalizeReportService {
         return found.stream().map(r -> toCase(r, imagesByReport.getOrDefault(r.id, List.of()))).toList();
     }
 
+    public List<String> listPriorAdvice(String profileId) {
+        return reports.findByPatientProfileIdOrderByCreatedAtDesc(profileId).stream()
+                .filter(report -> report.snapshot != null)
+                .map(report -> json.readValue(report.snapshot, Snapshot.class))
+                .filter(snapshot -> snapshot.assessment() != null && snapshot.assessment().instructions() != null)
+                .flatMap(snapshot -> snapshot.assessment().instructions().stream())
+                .filter(advice -> advice != null && !advice.isBlank()).map(String::strip).distinct().toList();
+    }
+
     private CaseInput toCase(FinalizeReport r, List<PatientImage> attached) {
         Snapshot snapshot = r.snapshot == null ? null : json.readValue(r.snapshot, Snapshot.class);
         return mapper.toCase(r, snapshot, attached.stream().map(mapper::toCaseImage).toList());
@@ -313,19 +322,19 @@ public class FinalizeReportService {
             String label = f.label().trim(), detail = f.detail().trim();
             String origin = "doctor_observed";
             List<SnapshotProvenance> provenanceList = List.of();
-            String siteText = blankToNull(f.siteText()), onsetText = blankToNull(f.onsetText()), onsetAt = null, kgNodeId = null;
+            String siteText = blankToNull(f.siteText()), onsetText = blankToNull(f.onsetText()), onsetAt = null, graphId = null;
             boolean present = true;
             if (source != null) {
                 boolean unchanged = label.equals(source.label) && detail.equals(source.detail) && f.factType().equals(source.factType);
-                origin = unchanged ? defaultOrigin(source.factType) : "doctor_corrected";
+                origin = unchanged ? defaultOrigin(source) : "doctor_corrected";
                 provenanceList = sources.getOrDefault(source.id, List.of());
                 siteText = firstText(siteText, source.siteText);
                 onsetText = firstText(onsetText, source.onsetText);
                 onsetAt = source.onsetAt;
-                kgNodeId = source.kgNodeId;
+                graphId = source.graphId;
                 present = source.present;
             }
-            out.add(new SnapshotFact(f.factType(), label, detail, origin, provenanceList, siteText, onsetText, onsetAt, kgNodeId, present));
+            out.add(new SnapshotFact(f.factType(), label, detail, origin, provenanceList, siteText, onsetText, onsetAt, graphId, present));
         }
         SnapshotProfile snapshotProfile = mapper.toSnapshotProfile(profile, joinLines(out, "allergy"), joinLines(out, "history"));
         Assessment assessment = new Assessment(body.reasoning().trim(), body.urgency(), body.instructions().stream().map(String::trim).filter(i -> !i.isEmpty()).toList(),
@@ -334,7 +343,7 @@ public class FinalizeReportService {
     }
 
     private SnapshotFact removedFact(PatientFact f, Map<String, List<SnapshotProvenance>> sources) {
-        return mapper.toSnapshotFact(f, defaultOrigin(f.factType), sources.getOrDefault(f.id, List.of()));
+        return mapper.toSnapshotFact(f, defaultOrigin(f), sources.getOrDefault(f.id, List.of()));
     }
 
     private static String joinLines(List<SnapshotFact> list, String type) {
@@ -342,8 +351,8 @@ public class FinalizeReportService {
                 .collect(Collectors.joining("; "));
     }
 
-    private static String defaultOrigin(String factType) {
-        return "image_finding".equals(factType) ? "ai_inferred" : "patient_reported";
+    private static String defaultOrigin(PatientFact fact) {
+        return "image_finding".equals(fact.factType) || "image".equals(fact.origin) ? "ai_inferred" : "patient_reported";
     }
 
     private static String normalize(String text) {
@@ -406,7 +415,7 @@ public class FinalizeReportService {
 
     private List<DraftFactOutput> draftFacts(List<PatientFact> list) {
         Map<String, List<SnapshotProvenance>> sources = provenancesOf(list);
-        return list.stream().map(f -> mapper.toDraftFact(f, defaultOrigin(f.factType), presign(sources.getOrDefault(f.id, List.of())))).toList();
+        return list.stream().map(f -> mapper.toDraftFact(f, defaultOrigin(f), presign(sources.getOrDefault(f.id, List.of())))).toList();
     }
 
     private List<SnapshotProvenance> presign(List<SnapshotProvenance> list) {
@@ -416,8 +425,7 @@ public class FinalizeReportService {
 
     /** Lỗi knowledge chỉ làm mất gợi ý, không chặn đóng ca. */
     private GraphSuggestionOutput suggestions(String profileId, List<PatientFact> list) {
-        List<String> previousConditions = new ArrayList<>(), previousAdvice = new ArrayList<>(), candidates = new ArrayList<>(), redFlags = new ArrayList<>(),
-                notes = new ArrayList<>();
+        List<String> previousConditions = new ArrayList<>(), previousAdvice = new ArrayList<>(), candidates = new ArrayList<>(), notes = new ArrayList<>();
         try {
             KnowledgeClient.HistoryHints hints = knowledge.getHistoryHints(profileId);
             previousConditions.addAll(hints.conditions());
@@ -426,23 +434,18 @@ public class FinalizeReportService {
             log.warn("Không đọc được lịch sử từ đồ thị bệnh nhân {}", profileId, e);
             notes.add("Không đọc được lịch sử từ đồ thị bệnh nhân.");
         }
-        // chỉ triệu chứng và hình thái (nhóm 1, 2) còn hiện diện; ưu tiên tên chuẩn tiếng Anh của nút đã khớp vì `translate=false` ở đây
+        // chỉ triệu chứng và hình thái (nhóm 1, 2) còn hiện diện; ưu tiên tên giá trị graph đã khớp
         List<String> symptoms = list.stream().filter(f -> f.present && f.category != null && Set.of(1, 2).contains(f.category))
-                .map(f -> f.kgName != null ? f.kgName : f.label).distinct().toList();
+                .map(f -> f.graphName != null ? f.graphName : f.label).distinct().toList();
         if (!symptoms.isEmpty()) {
             try {
-                KnowledgeClient.IntentResult found = knowledge.runIntent("diseases_with_symptom", symptoms, 5);
-                found.facts().forEach(f -> candidates.add(f.get("text")));
-                notes.addAll(found.notes());
-                // tên bệnh nằm trong câu "Bệnh ứng viên theo đồ thị tri thức: <tên> (điểm ..."
-                List<String> names = candidates.stream().map(t -> t.substring(t.indexOf(": ") + 2).split(" \\(điểm")[0]).limit(2).toList();
-                knowledge.runIntent("red_flags_risk", names, 6).facts().forEach(f -> redFlags.add(f.get("text")));
+                knowledge.findDiseasesByNames(symptoms, 5).forEach(d -> candidates.add(d.name() + " (khớp: " + String.join(", ", d.matched()) + ")"));
             } catch (RuntimeException e) {
                 log.warn("Không tra được đồ thị tri thức da liễu", e);
                 notes.add("Không tra được đồ thị tri thức da liễu.");
             }
         }
-        return new GraphSuggestionOutput(previousConditions, previousAdvice, candidates, redFlags, notes);
+        return new GraphSuggestionOutput(previousConditions, previousAdvice, candidates, notes);
     }
 
     private List<FinalizeReportOutput> history(String profileId) {
@@ -473,6 +476,6 @@ public class FinalizeReportService {
             return List.of();
         }
         return list.stream().map(f -> new SnapshotFact(f.factType(), f.label(), f.detail(), f.origin(), presign(f.provenances() == null ? List.of() : f.provenances()),
-                f.siteText(), f.onsetText(), f.onsetAt(), f.kgNodeId(), f.present())).toList();
+                f.siteText(), f.onsetText(), f.onsetAt(), f.graphId(), f.present())).toList();
     }
 }

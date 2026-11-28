@@ -80,7 +80,7 @@ public interface FinalizeMapper {
     @Mapping(target = "siteText", source = "fact.siteText")
     @Mapping(target = "onsetText", source = "fact.onsetText")
     @Mapping(target = "onsetAt", source = "fact.onsetAt")
-    @Mapping(target = "kgNodeId", source = "fact.kgNodeId")
+    @Mapping(target = "graphId", source = "fact.graphId")
     @Mapping(target = "present", source = "fact.present")
     SnapshotFact toSnapshotFact(PatientFact fact, String origin, List<SnapshotProvenance> provenances);
 

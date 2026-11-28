@@ -84,7 +84,7 @@ class FinalizeApiTest {
         when(ai.extractFactsFromDescription(anyString(), any())).thenReturn(List.of(new AiClient.DescribedFact("lesion", "Mảng đỏ", "bờ rõ", "khuỷu tay", null),
                 new AiClient.DescribedFact("symptom", "ngứa", "liên tục", null, "2 tuần")));
         when(knowledge.getHistoryHints(anyString())).thenReturn(new KnowledgeClient.HistoryHints(List.of("Viêm da cơ địa"), List.of("Tránh xà phòng")));
-        when(knowledge.runIntent(anyString(), any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(new KnowledgeClient.IntentResult(List.of(Map.of("text", "Bệnh ứng viên theo đồ thị tri thức: Chàm (điểm 3)")), List.of()));
+        when(knowledge.findDiseasesByNames(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(List.of(new KnowledgeClient.DiseaseHint("disease:4980", "Chàm", List.of("ngứa"))));
         when(consultation.getMessages(any())).thenAnswer(i -> {
             Map<String, ConsultationClient.MessageInfo> out = new HashMap<>();
             ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, new ConsultationClient.MessageInfo(id, "c", "patient", "Ngứa về đêm", "2026-01-01T00:00:00Z", List.of())));

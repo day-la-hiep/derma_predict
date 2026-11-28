@@ -41,6 +41,11 @@ public class InternalController {
         return new ApiResponse<>(null);
     }
 
+    @GetMapping("/patients/{profileId}/finalize-advice")
+    ApiResponse<List<String>> listPriorAdvice(@PathVariable String profileId) {
+        return new ApiResponse<>(finalizeReports.listPriorAdvice(profileId));
+    }
+
     /** identity hỏi trước khi xoá hồ sơ: đã có báo cáo kết luận chưa. */
     @GetMapping("/patients/{profileId}/has-data")
     ApiResponse<HasData> hasData(@PathVariable String profileId) {

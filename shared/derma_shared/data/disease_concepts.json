@@ -923,7 +923,6 @@
    "note": "node gộp sẵn của PrimeKG (gồm bullous LP …); 6572 is_a 6570",
    "mondo": [
     "MONDO:0006572",
-    "MONDO:0016767",
     "MONDO:0016769",
     "MONDO:0016770",
     "MONDO:0018056",
@@ -3501,7 +3500,6 @@
     "MONDO:0015531",
     "MONDO:0017025",
     "MONDO:0017029",
-    "MONDO:0017036",
     "MONDO:0018310"
    ],
    "icd11": []
