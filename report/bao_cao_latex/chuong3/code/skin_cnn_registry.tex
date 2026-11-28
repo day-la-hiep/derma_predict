@@ -1,0 +1,30 @@
+\begin{Verbatim}[numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+# ai_service/app/config/settings.py
+SKIN_CNN_MODEL_DIR = _REPO_ROOT / "ml" / "model" / "model_output"
+SKIN_CNN_DEFAULT_MODEL = "efficientnet-b0"
+SKIN_CNN_MODELS = {
+    "resnet18-baseline": "ResNet18_Baseline_best.pth",
+    "resnet18-amkc":     "ResNet18_AMKC_best.pth",
+    "resnet50":          "ResNet50_best.pth",
+    "efficientnet-b0":   "EfficientNetB0_best.pth",
+    "densenet121":       "DenseNet121_best.pth",
+}
+
+# ai_service/app/tools/skin_image/classifier.py
+_predictors: dict[str, SkinCNNPredictor] = {}
+_lock = threading.Lock()
+
+
+def get_predictor(model_id: str | None = None) -> SkinCNNPredictor:
+    mid = model_id or settings.SKIN_CNN_DEFAULT_MODEL
+    if mid not in settings.SKIN_CNN_MODELS:
+        raise ValueError(f"model CNN khong hop le: {mid}")
+    with _lock:
+        p = _predictors.get(mid)
+        if p is None:
+            path = Path(settings.SKIN_CNN_MODEL_DIR) / settings.SKIN_CNN_MODELS[mid]
+            # SkinCNNPredictor: build_model(...) + load_state_dict(..., strict=True)
+            p = SkinCNNPredictor(str(path))
+            _predictors[mid] = p
+        return p
+\end{Verbatim}
