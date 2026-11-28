@@ -1,6 +1,4 @@
 """Cấu hình của một tài liệu"""
-from typing import Literal
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -9,13 +7,10 @@ class _Model(BaseModel):
 
 
 class ExtractionConfig(_Model):
-    # "docling" = OCR ảnh trang (PDF scan / lớp text hỏng); "pdftotext" = dùng lớp text có sẵn (nhanh).
-    engine: Literal["pdftotext", "docling"] = "pdftotext"
-    docling_force_ocr: bool = True
-    docling_tables: bool = True  # giữ cấu trúc bảng: mục lục thường là bảng
-    docling_chunk_pages: int = Field(default=20, ge=1, le=100)  # số trang mỗi lần gọi (có checkpoint, huỷ được)
-    layout: bool = False  # pdftotext -layout
-    strip_running_headers: bool = True
+    # profile cũ còn key của engine pdftotext/docling đã bỏ: bỏ qua thay vì báo lỗi
+    model_config = ConfigDict(extra="ignore")
+
+    chunk_pages: int = Field(default=20, ge=1, le=100)  # số trang mỗi lần gọi Mistral OCR (có checkpoint, huỷ được)
     noise_pages: list[str] = []  # "1-30", "937-968": bỏ qua hoàn toàn khi chunk
     page_offset: int = 0  # số trang in = trang PDF + offset, chỉ dùng khi không đọc được số trang in từ chữ
 
@@ -34,11 +29,6 @@ class ChunkingConfig(_Model):
     breadcrumb: bool = True  # thêm đường dẫn mục lục vào `context_text` (dùng khi embed)
 
 
-class GraphConfig(_Model):
-    # Thực thể sách nhắc tới nhưng không có trong PrimeKG/DermO: đề xuất làm nút mới (người duyệt vẫn phải chấp nhận từng cái).
-    allow_new_entities: bool = False
-    chunks_per_call: int = Field(default=3, ge=1, le=10)  # số chunk cùng mục gửi chung một lần gọi LLM
-
 
 class Profile(_Model):
     document_id: str
@@ -46,4 +36,3 @@ class Profile(_Model):
     extraction: ExtractionConfig = ExtractionConfig()
     llm: LLMConfig = LLMConfig()
     chunking: ChunkingConfig = ChunkingConfig()
-    graph: GraphConfig = GraphConfig()

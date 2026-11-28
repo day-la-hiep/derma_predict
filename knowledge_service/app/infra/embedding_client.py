@@ -1,11 +1,14 @@
 """Embedding dùng chung (OpenRouter)"""
 import asyncio
+import logging
 import time
 
 import httpx
 
 from app.config.settings import settings
 from app.infra.text_clean import clean_text
+
+logger = logging.getLogger(__name__)
 
 _BATCH = 32
 # Gom câu tra đến gần như cùng lúc vào một request: một lượt chat bắn vài chục câu tra song song,
@@ -19,58 +22,79 @@ _QUERY_INSTRUCTION = "Given a Vietnamese or English dermatology question, retrie
 _TERM_INSTRUCTION = "Given a Vietnamese or English description of a skin sign, symptom or disease, retrieve the medical term with the same meaning"
 
 
+def get_endpoint() -> tuple[str, str]:
+    if not settings.OPENROUTER_API_KEY:
+        raise RuntimeError("Thiếu OPENROUTER_API_KEY để gọi embedding.")
+    return f"{settings.OPENROUTER_BASE_URL}/embeddings", settings.OPENROUTER_API_KEY
+
+
+def build_query(instruction: str, text: str) -> str:
+    return f"Instruct: {instruction}\nQuery: {text}"
+
+
 class EmbeddingClient:
     def __init__(self) -> None:
         self._client: httpx.AsyncClient | None = None
+        self._client_loop: asyncio.AbstractEventLoop | None = None
+        self.dim, self.model = settings.EMBEDDING_DIM, settings.EMBEDDING_MODEL
         self._queue: list[tuple[str, asyncio.Future[list[float]]]] = []
         self._flush: asyncio.Task[None] | None = None
 
     def _post(self, batch: list[str]) -> list[list[float]]:
-        for attempt in range(3):
+        for attempt in range(6):
             try:
+                url, key = get_endpoint()
                 resp = httpx.post(
-                    f"{settings.OPENROUTER_BASE_URL}/embeddings",
-                    headers={"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}"},
+                    url, headers={"Authorization": f"Bearer {key}"},
                     json={"model": settings.EMBEDDING_MODEL, "input": batch, "encoding_format": "float"},
                     timeout=120,
                 )
                 resp.raise_for_status()
-                return [d["embedding"] for d in sorted(resp.json()["data"], key=lambda d: d["index"])]
+                return [d["embedding"] for d in sorted(resp.json()["data"], key=lambda d: d.get("index", 0))]
+            except httpx.HTTPStatusError as exc:
+                # bị giới hạn tốc độ: chờ lâu dần thay vì làm hỏng cả lượt nhúng lại
+                if exc.response.status_code != 429 or attempt == 5:
+                    raise
+                logger.warning("embedding bị giới hạn tốc độ (429), chờ %d giây", 2 ** (attempt + 2))
+                time.sleep(2 ** (attempt + 2))
             except (httpx.ConnectError, httpx.ReadTimeout, httpx.RemoteProtocolError):
-                if attempt == 2:
+                if attempt >= 2:
                     raise
                 time.sleep(attempt + 1)
         raise AssertionError("không tới được đây")
 
     def _embed(self, texts: list[str]) -> list[list[float]]:
-        if not settings.OPENROUTER_API_KEY:
-            raise RuntimeError("Thiếu OPENROUTER_API_KEY để gọi embedding.")
         texts = [clean_text(t) for t in texts]
         return _check_dim([v for i in range(0, len(texts), _BATCH) for v in self._post(texts[i : i + _BATCH])])
 
-    # ---- bản async cho đường tra cứu của lượt chat; pipeline / script vẫn dùng bản đồng bộ ở trên ----
+    # ---- bản async: lượt chat và pipeline sách (bước Lưu kho); script vẫn dùng bản đồng bộ ở trên ----
     async def _apost(self, batch: list[str]) -> list[list[float]]:
-        # client dùng chung: giữ kết nối tới OpenRouter thay vì bắt tay TLS lại mỗi câu tra; sống cùng tiến trình
-        if self._client is None:
-            self._client = httpx.AsyncClient(timeout=120)
-        for attempt in range(3):
+        # client dùng chung để giữ kết nối tới OpenRouter; tạo lại khi đổi event loop (run_stage gọi asyncio.run mỗi lần)
+        loop = asyncio.get_running_loop()
+        if self._client is None or self._client_loop is not loop:
+            self._client, self._client_loop = httpx.AsyncClient(timeout=120), loop
+        for attempt in range(6):
             try:
+                url, key = get_endpoint()
                 resp = await self._client.post(
-                    f"{settings.OPENROUTER_BASE_URL}/embeddings",
-                    headers={"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}"},
+                    url, headers={"Authorization": f"Bearer {key}"},
                     json={"model": settings.EMBEDDING_MODEL, "input": batch, "encoding_format": "float"},
                 )
                 resp.raise_for_status()
-                return [d["embedding"] for d in sorted(resp.json()["data"], key=lambda d: d["index"])]
+                return [d["embedding"] for d in sorted(resp.json()["data"], key=lambda d: d.get("index", 0))]
+            except httpx.HTTPStatusError as exc:
+                # pipeline gửi nhiều lô song song nên dễ bị giới hạn tốc độ: chờ lâu dần như bản đồng bộ
+                if exc.response.status_code != 429 or attempt == 5:
+                    raise
+                logger.warning("embedding bị giới hạn tốc độ (429), chờ %d giây", 2 ** (attempt + 2))
+                await asyncio.sleep(2 ** (attempt + 2))
             except (httpx.ConnectError, httpx.ReadTimeout, httpx.RemoteProtocolError):
-                if attempt == 2:
+                if attempt >= 2:
                     raise
                 await asyncio.sleep(attempt + 1)
         raise AssertionError("không tới được đây")
 
     async def _aembed(self, texts: list[str], size: int = _GATHER_MAX) -> list[list[float]]:
-        if not settings.OPENROUTER_API_KEY:
-            raise RuntimeError("Thiếu OPENROUTER_API_KEY để gọi embedding.")
         texts = [clean_text(t) for t in texts]
         parts = await asyncio.gather(*(self._apost(texts[i : i + size]) for i in range(0, len(texts), size)))
         return _check_dim([v for part in parts for v in part])
@@ -110,22 +134,25 @@ class EmbeddingClient:
 
         _keep_task(asyncio.create_task(run()))
 
+    async def aembed(self, texts: list[str]) -> list[list[float]]:
+        return await self._aembed(texts, _BATCH)
+
     def embed(self, texts: list[str]) -> tuple[list[list[float]], int, str]:
         """Trả (vector từng văn bản, số chiều, tên model)."""
         return self._embed(texts), settings.EMBEDDING_DIM, settings.EMBEDDING_MODEL
 
     def embed_query(self, text: str) -> list[float]:
-        return self._embed([f"Instruct: {_QUERY_INSTRUCTION}\nQuery: {text}"])[0]
+        return self._embed([build_query(_QUERY_INSTRUCTION, text)])[0]
 
     async def aembed_query(self, text: str) -> list[float]:
-        return await self._gather_embed(f"Instruct: {_QUERY_INSTRUCTION}\nQuery: {text}")
+        return await self._gather_embed(build_query(_QUERY_INSTRUCTION, text))
 
     def embed_term_queries(self, texts: list[str]) -> list[list[float]]:
         """Câu tả của người bệnh → vector để tìm thuật ngữ cùng nghĩa trong `QDRANT_KG_TERMS_COLLECTION`."""
-        return self._embed([f"Instruct: {_TERM_INSTRUCTION}\nQuery: {t}" for t in texts])
+        return self._embed([build_query(_TERM_INSTRUCTION, t) for t in texts])
 
     async def aembed_term_queries(self, texts: list[str]) -> list[list[float]]:
-        return await self._aembed([f"Instruct: {_TERM_INSTRUCTION}\nQuery: {t}" for t in texts])
+        return await self._aembed([build_query(_TERM_INSTRUCTION, t) for t in texts])
 
 
 def _check_dim(vectors: list[list[float]]) -> list[list[float]]:

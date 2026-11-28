@@ -14,12 +14,11 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class RetrievalFilter:
     eq: dict[str, Any] = field(default_factory=lambda: dict[str, Any]())
-    any_of: dict[str, list[Any]] = field(default_factory=lambda: dict[str, list[Any]]())
 
     def merge(self, other: "RetrievalFilter | None") -> "RetrievalFilter":
         if other is None:
             return self
-        return RetrievalFilter({**self.eq, **other.eq}, {**self.any_of, **other.any_of})
+        return RetrievalFilter({**self.eq, **other.eq})
 
 
 @dataclass(frozen=True)
@@ -36,7 +35,7 @@ def _qdrant_filter(*filters: RetrievalFilter | None) -> Filter | None:
     merged = RetrievalFilter()
     for f in filters:
         merged = merged.merge(f)
-    return build_filter(merged.eq, merged.any_of)
+    return build_filter(merged.eq)
 
 
 class RetrievalService:

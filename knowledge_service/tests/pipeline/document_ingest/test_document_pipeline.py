@@ -26,7 +26,7 @@ from app.repositories.document_repository import DocumentRepository
 from app.services.file_store_service import FileStoreService
 from app.services.document_ingest_pipeline_service import DocumentIngestPipelineService
 
-from app.pipeline.document_ingest.profile import default_profile
+from app.models.document_profile import Profile
 from app.pipeline.document_ingest.stages import StageError
 from app.pipeline.document_ingest.stages import step2_toc as T
 from app.pipeline.document_ingest.types import TocDoc, TocEntry
@@ -135,6 +135,11 @@ class FakeEmbedding:
             out.append([x / n for x in v])
         return out, DIM, "fake-embed"
 
+    dim, model = DIM, "fake-embed"
+
+    async def aembed(self, texts: list[str]) -> list[list[float]]:
+        return self.embed(texts)[0]
+
 
 class Base(unittest.TestCase):
     def setUp(self) -> None:
@@ -156,7 +161,7 @@ class Base(unittest.TestCase):
         self.addCleanup(lambda: shutil.rmtree(get_temp_root() / "tbook", ignore_errors=True))
         self.document_id = "tbook"
         self.files = self.repo.files_for("tbook")
-        self.repo.create("Test", {}, default_profile("tbook"), {}, document_id="tbook")
+        self.repo.create("Test", {}, Profile(document_id="tbook"), {}, document_id="tbook")
         self.files.write_jsonl("pages.jsonl", _pages())
         self.llm = LLMClient("fake", cache=MemoryBlobCache(), fn=toc_llm)
 
@@ -425,7 +430,7 @@ class ChunksTest(Base):
         )
 
     def test_max_tokens_splits_inside_an_entry_only(self) -> None:
-        prof = default_profile("tbook")
+        prof = Profile(document_id="tbook")
         prof.chunking.max_tokens = 50
         self.repo.update_meta(self.document_id, profile=prof.model_dump(mode="json"))
         long = [
@@ -451,7 +456,7 @@ class ChunksTest(Base):
         self.run_toc({"pages": "2-3"})
         self.fix_pustular()
         doc = TocDoc.model_validate(self.files.read_json("toc.json"))
-        prof = default_profile("tbook")
+        prof = Profile(document_id="tbook")
         prof.chunking.boundary_level = 1  # chỉ part/section là ranh giới: các mục bệnh trong cùng section được gom
         units = [
             (r["page"], i, ln)
@@ -500,7 +505,7 @@ class RunnerGateTest(Base):
         self.assertEqual(
             get_blocking_deps("chunks", self.repo.status(self.document_id)["stages"]), ["ingest", "toc"]
         )
-        self.assertEqual(get_blocking_deps("toc", self.repo.status(self.document_id)["stages"]), [])
+        self.assertEqual(get_blocking_deps("toc", self.repo.status(self.document_id)["stages"]), ["ingest"])  # mục lục đọc pages.jsonl
 
     def test_rerunning_toc_makes_chunks_stale(self) -> None:
         self.run_toc({"pages": "2-3"})

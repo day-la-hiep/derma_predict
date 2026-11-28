@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from app.config.settings import settings
 from app.infra.neo4j_client import Neo4jClient
 
 logger = logging.getLogger("build_derma_ontology")
@@ -79,6 +80,7 @@ class OboTerm:
     xrefs: list[tuple[str, bool]] = field(default_factory=lambda: list[tuple[str, bool]]())
     xref_labels: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     parents: list[str] = field(default_factory=lambda: list[str]())
+    subsets: list[str] = field(default_factory=lambda: list[str]())
     obsolete: bool = False
     replaced_by: str = ""
 
@@ -112,6 +114,8 @@ def parse_obo(path: Path, id_prefix: str) -> dict[str, OboTerm]:
                     cur.xref_labels[ref] = label
             elif line.startswith("is_a: "):
                 cur.parents.append(line[6:].split()[0])
+            elif line.startswith("subset: "):
+                cur.subsets.append(line[8:].strip())
             elif line == "is_obsolete: true":
                 cur.obsolete = True
             elif line.startswith("replaced_by: "):
@@ -344,7 +348,7 @@ def invert(links: dict[str, tuple[set[str], str]]) -> dict[str, set[str]]:
 async def apply_derma_labels(classified: list[dict[str, Any]], version: str) -> int:
     rows = [{"id": c["id"], "sources": sorted(c["sources"]), "icd11": c["sources"].get("icd11", []), "dermo": c["sources"].get("dermo", [])}
             for c in classified if c["derma"]]
-    neo4j = Neo4jClient.from_settings()
+    neo4j = Neo4jClient(settings.PRIMEKG_NEO4J_URL, settings.PRIMEKG_NEO4J_USER, settings.PRIMEKG_NEO4J_PASSWORD)
     try:
         await neo4j.run(_CLEAR_DERMA)
         for i in range(0, len(rows), _APPLY_BATCH):
@@ -362,7 +366,7 @@ def get_source_version(mondo_path: Path) -> str:
 
 
 async def load_primekg_diseases() -> list[dict[str, str]]:
-    neo4j = Neo4jClient.from_settings()
+    neo4j = Neo4jClient(settings.PRIMEKG_NEO4J_URL, settings.PRIMEKG_NEO4J_USER, settings.PRIMEKG_NEO4J_PASSWORD)
     try:
         return await neo4j.run(_PRIMEKG_DISEASES)
     finally:

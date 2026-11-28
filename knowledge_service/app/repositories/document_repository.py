@@ -76,6 +76,15 @@ class DocumentRepository:
         """`FileStoreService` đã scope về `document/<document_id>/` — dựng lại mỗi lần gọi (không I/O, không cache)."""
         return self.files.scoped(f"{ROOT_PREFIX}{document_id}/")
 
+    @contextmanager
+    def lock_document(self, document_id: str) -> Iterator[None]:
+        """Khóa ngắn khi nhận job graph để hai request không ghi đè trạng thái nhau."""
+        with self._tx() as session:
+            ident = session.scalar(select(Document.id).where(Document.id == document_id).with_for_update())
+            if ident is None:
+                raise NotFoundError(document_id)
+            yield
+
     def list_ids(self) -> list[str]:
         with self._sessions() as s:
             return list(s.scalars(select(Document.id).order_by(Document.id)))
@@ -101,10 +110,7 @@ class DocumentRepository:
             b = s.get(Document, document_id)
             if b is None:
                 return {}
-            stage_rows = {
-                r.stage_id: _stage_dict(r)
-                for r in s.scalars(select(DocumentStage).where(DocumentStage.document_id == document_id))
-            }
+            stages = self._read_stages(s, document_id)
             source_file = _file_dict(s.get(File, b.source_file_id) if b.source_file_id else None)
             ingested_file = _file_dict(s.get(File, b.ingested_file_id) if b.ingested_file_id else None)
         return {
@@ -115,7 +121,7 @@ class DocumentRepository:
             "source_file": source_file,
             "ingested_file": ingested_file,
             "pdf_pages": b.pdf_pages,
-            "stages": {sid: stage_rows.get(sid, {"state": "not_started"}) for sid in STAGE_IDS},
+            "stages": stages,
         }
 
     def update_meta(self, document_id: str, **fields: Any) -> None:
@@ -187,13 +193,14 @@ class DocumentRepository:
         self.files_for(document_id).delete_prefix()
 
     # ---- trạng thái các bước ----
+    @staticmethod
+    def _read_stages(s: Session, document_id: str) -> dict[str, Any]:
+        rows = {r.stage_id: _stage_dict(r) for r in s.scalars(select(DocumentStage).where(DocumentStage.document_id == document_id))}
+        return {sid: rows.get(sid, {"state": "not_started"}) for sid in STAGE_IDS}
+
     def status(self, document_id: str) -> dict[str, Any]:
         with self._sessions() as s:
-            rows = {
-                r.stage_id: _stage_dict(r)
-                for r in s.scalars(select(DocumentStage).where(DocumentStage.document_id == document_id))
-            }
-        return {"stages": {sid: rows.get(sid, {"state": "not_started"}) for sid in STAGE_IDS}}
+            return {"stages": self._read_stages(s, document_id)}
 
     def get_running_stage(self, document_id: str) -> str | None:
         with self._sessions() as s:

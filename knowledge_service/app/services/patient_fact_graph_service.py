@@ -1,429 +1,385 @@
+import asyncio
+import hashlib
+import json
 import logging
 import uuid
-from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
 from typing import Any, LiteralString, cast
 
+from derma_shared.disease_concepts import normalize_name
+
 from app.dto.patient_fact import (
-    AppliedLesion,
-    ProfileFactItem,
-    PatientFactInput,
-    PatientFactOutput,
-    PatientFactsApplyOutput,
-    PatientFactsOutput,
-    PatientLesionOutput,
-    SkippedFact,
+    PatientFactInput, PatientFactOutput, PatientFactsApplyOutput,
+    PatientFactsOutput, PatientLesionOutput, ProfileFactItem, SkippedFact,
 )
 from app.infra.neo4j_client import Neo4jClient
-from app.pipeline.document_ingest.graph_schema import ENTITY_TYPES
-from app.services.onset_resolver import resolve_onset
-from app.services.patient_fact_linker import PatientFactLinker
+from app.repositories.unmapped_term_repository import UnmappedTermRepository
+from app.services.onset_resolver import resolve_onset, resolve_structured_onset
+from app.services.patient_fact_normalization import GraphValue, load_vocabulary, normalize_term
 
 logger = logging.getLogger(__name__)
 
-# Fact cũ hơn mức này mà chưa được nhắc lại thì đánh dấu "chưa xác nhận gần đây" để agent hỏi lại
-STALE_AFTER_DAYS = 14
-
-SYMPTOM, MORPHOLOGY, TRIGGER, HISTORY, DRUG, EXPOSURE, ATTRIBUTE = (
-    "PT_HAS_SYMPTOM", "PT_HAS_MORPHOLOGY", "PT_TRIGGERED_BY", "PT_HAS_HISTORY", "PT_TAKES_DRUG", "PT_EXPOSED_TO", "PT_HAS_ATTRIBUTE",
-)
-RELATIONS = (SYMPTOM, MORPHOLOGY, TRIGGER, HISTORY, DRUG, EXPOSURE, ATTRIBUTE)
-# Chỉ triệu chứng và hình thái có phủ định ("không ngứa")
-_PRESENCE_RELATIONS = (SYMPTOM, MORPHOLOGY)
-# Tên thuộc tính chuẩn (nhóm 3); `location` không tạo cạnh mà ghi vào `PtLesion.site_text`. Bảng alias phòng khi model viết tiếng Việt.
-LOCATION = "location"
-_ATTRIBUTE_ALIASES = {"vị trí": LOCATION, "vi tri": LOCATION, "phân bố": "distribution", "sắp xếp": "arrangement", "diễn biến": "course"}
-# Scope đặc biệt: fact thuộc về cả người bệnh (sốt, kết quả xét nghiệm), không gắn tổn thương nào
-BODY_SCOPE = "body"
-_PRIMARY_SECONDARY = ("primary", "secondary")
-_TRIGGER_EFFECTS = ("trigger", "aggravate", "relieve")
-_DRUG_KINDS = ("taking", "allergy")
-_HISTORY_HOLDERS = ("self", "family")
-_SCOPES = ("skin", "mucosa", "nail", "hair", "organ")
-
-_SUBJECT_LABELS = ("Patient", "PtLesion")
-_KG_LABELS = ("Disease", "EffectPhenotype", "Drug", "Exposure", "GeneProtein")
-_TARGET_MATCH: dict[str, str] = {
-    **{label: f"MATCH (o:Entity:{label} {{id: $node_id}})" for label in _KG_LABELS},
-    "DermoTerm": "MATCH (o:DermoTerm {id: $node_id})",
-    "literal": "MERGE (o:PtLiteral {key: $key}) ON CREATE SET o.text = $text",
+_RULES = {
+    "LESION": ("Lesion",),
+    "COLOR": ("Color",),
+    "SITE": ("BodySite",),
+    "CONFIGURATION": ("Configuration",),
+    "DISTRIBUTION": ("Distribution",),
+    "WITH_SYMPTOM": ("Symptom",),
+    "HAS_COURSE": ("Course",),
+    "HAS_SYSTEMIC_FINDING": ("SystemicFinding",),
+    "HAS_CLINICAL_SIGN": ("ClinicalSign",),
+    "EXPOSURE": ("Exposure", "Drug", "Allergen"),
+    "TAKES_DRUG": ("Drug",),
+    "ALLERGIC_TO": ("Drug", "Allergen"),
+    "HAS_HISTORY": ("Disease", "PhysiologicState"),
+    "IN_AGE_GROUP": ("AgeGroup",),
+    "DIAGNOSED_AS": ("Disease",),
 }
-_OBJECT_TYPE_BY_LABEL = {
-    **{e.label: e.id for e in ENTITY_TYPES.values() if e.kg == "primekg"},
-    "DermoTerm": "dermo",
-}
+_CATEGORY = {"WITH_SYMPTOM": 1, "SYSTEMIC_FINDING": 1, "CLINICAL_SIGN": 1, "LESION": 2,
+             "COLOR": 3, "SITE": 3, "CONFIGURATION": 3, "DISTRIBUTION": 3, "COURSE": 3,
+             "EXPOSURE": 4, "TRIGGER": 4, "DRUG": 5, "HISTORY": 5}
+_SINGLE = {"COLOR", "SITE", "CONFIGURATION", "DISTRIBUTION", "HAS_COURSE", "IN_AGE_GROUP"}
+_ANCHORS = {"LESION", "WITH_SYMPTOM"}
+_LONG_TERM = {"history", "medication", "allergy"}
+_SCOPES = {"skin", "mucosa", "nail", "hair", "organ"}
 
-_SCHEMA_STATEMENTS: tuple[LiteralString, ...] = (
-    "CREATE CONSTRAINT pt_lesion_id IF NOT EXISTS FOR (l:PtLesion) REQUIRE l.id IS UNIQUE",
-    "CREATE CONSTRAINT pt_literal_key IF NOT EXISTS FOR (l:PtLiteral) REQUIRE l.key IS UNIQUE",
-    "CREATE INDEX patient_id IF NOT EXISTS FOR (p:Patient) ON (p.id)",
+_SCHEMA: tuple[LiteralString, ...] = (
+    "CREATE CONSTRAINT pt_presentation_id IF NOT EXISTS FOR (n:PtPresentation) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT pt_trigger_event_id IF NOT EXISTS FOR (n:PtTriggerEvent) REQUIRE n.id IS UNIQUE",
+    "CREATE CONSTRAINT pt_patient_id IF NOT EXISTS FOR (n:Patient) REQUIRE n.id IS UNIQUE",
 )
-
-_MERGE_PATIENT: LiteralString = "MERGE (p:Patient {id: $pid})"
-
-_CREATE_LESION: LiteralString = """
-MATCH (p:Patient {id: $pid})
-MERGE (l:PtLesion {id: $id}) ON CREATE SET l.created_at = $now, l.scope = $scope, l.site_text = $site_text
-MERGE (p)-[:PT_HAS_LESION]->(l)
-"""
-
-_FIND_LESION: LiteralString = "MATCH (:Patient {id: $pid})-[:PT_HAS_LESION]->(l:PtLesion {id: $id}) RETURN l.id AS id"
-
-_LESION_EXISTS: LiteralString = "MATCH (l:PtLesion {id: $id}) RETURN l.id AS id"
-
-_SET_SITE: LiteralString = "MATCH (l:PtLesion {id: $id}) SET l.site_text = $site_text, l.updated_at = $now"
-
 _READ_LESIONS: LiteralString = """
-MATCH (:Patient {id: $pid})-[:PT_HAS_LESION]->(l:PtLesion)
-RETURN l.id AS id, coalesce(l.site_text, '') AS site_text, coalesce(l.scope, 'skin') AS scope
-ORDER BY l.created_at
+MATCH (:Patient {id: $pid})-[:HAS_PRESENTATION]->(s:PtPresentation)
+WHERE $include_history OR s.status = 'active'
+OPTIONAL MATCH (s)-[r:SITE {status: 'current', polarity: 'present'}]->(o:BodySite)
+RETURN s.id AS id, coalesce(r.text, '') AS site_text, o.id AS site_graph_id,
+       CASE WHEN o IS NULL THEN [] ELSE [(o)-[:PART_OF*0..]->(a:BodySite) | a.id] + [(c:BodySite)-[:PART_OF*1..]->(o) | c.id] END AS site_related_graph_ids
+ORDER BY s.first_seen, s.id
 """
-
 _READ_FACTS: LiteralString = """
-MATCH (p:Patient {id: $pid})
+MATCH (p:Patient {id: $pid})-[:HAS_PRESENTATION|HAS_TRIGGER*0..1]->(s)
 MATCH (s)-[r]->(o)
-WHERE (s = p OR (p)-[:PT_HAS_LESION]->(s)) AND type(r) IN $relations AND r.status IN $statuses
-RETURN CASE WHEN s = p THEN null ELSE s.id END AS lesion_id, type(r) AS relation, properties(r) AS props,
-       coalesce(r.id, elementId(r)) AS fid, elementId(r) AS rid,
-       labels(o) AS labels, o.id AS node_id, coalesce(o.name, o.text) AS label
-ORDER BY r.observed_at
+WHERE type(r) IN $relations AND r.status IN $statuses
+OPTIONAL MATCH (s:PtTriggerEvent)-[:RESULTS_IN]->(g:PtPresentation)<-[:HAS_PRESENTATION]-(p)
+RETURN coalesce(g.id, CASE WHEN s:PtPresentation THEN s.id END) AS lesion_id,
+       type(r) AS relation, properties(r) AS props, r.id AS fid,
+       o.id AS graph_id, coalesce(o.name, '') AS graph_name
+ORDER BY r.first_seen, r.id
 """
 
-LONG_TERM_FACT_TYPES = ("history", "medication", "allergy")
+
+class PatientFactError(ValueError):
+    """Dữ kiện sai phạm vi hoặc sai nguồn được báo theo phần tử."""
 
 
-def derive_fact_type(category: int | None, object_type: str, kind: str, effect: str = "", on_body: bool = False) -> str:
-    """Loại fact cũ (symptom, lesion, ...) suy từ nhóm, để UI và snapshot dùng chung từ vựng với dữ liệu cũ."""
-    if category == 1:
+def fact_relation(fact: PatientFactInput) -> str:
+    if fact.role == "DRUG":
+        return "ALLERGIC_TO" if fact.drug_kind == "allergy" else "TAKES_DRUG"
+    return {"HISTORY": "HAS_HISTORY", "TRIGGER": "EXPOSURE", "COURSE": "HAS_COURSE",
+            "SYSTEMIC_FINDING": "HAS_SYSTEMIC_FINDING", "CLINICAL_SIGN": "HAS_CLINICAL_SIGN",
+            "AGE_GROUP": "IN_AGE_GROUP", "DIAGNOSIS": "DIAGNOSED_AS"}.get(fact.role, fact.role)
+
+
+def derive_fact_type(role: str, drug_kind: str = "") -> str:
+    if role in {"WITH_SYMPTOM", "SYSTEMIC_FINDING", "CLINICAL_SIGN"}:
         return "symptom"
-    if category == 2 or (category == 3 and not on_body):
+    if role in {"LESION", "COLOR", "SITE", "CONFIGURATION", "DISTRIBUTION"}:
         return "lesion"
-    if category == 5:
-        if object_type == "drug":
-            return "allergy" if kind == "allergy" else "medication"
-        return "history"
-    if category == 4 and not effect:
+    if role == "DRUG":
+        return "allergy" if drug_kind == "allergy" else "medication"
+    if role in {"HISTORY", "EXPOSURE"}:
         return "history"
     return "other"
 
 
-_MARK_STATUS: LiteralString = "UNWIND $rids AS rid MATCH ()-[r]->() WHERE elementId(r) = rid SET r += $props"
-
-
-class PatientFactError(ValueError):
-    """Fact không ghi được vì dữ liệu của chính nó (loại sai, thiếu tổn thương...): bỏ fact đó, log, các fact khác vẫn ghi."""
-
-
-@dataclass(frozen=True)
-class RelationSpec:
-    relation: str
-    subject: str  # "lesion" | "patient"
-    single_valued: bool = False
-    props: dict[str, str] = field(default_factory=dict[str, str])
-
-
-def _normalize(text: str) -> str:
-    return " ".join(text.lower().split())
-
-
-def _check_choice(value: str, allowed: tuple[str, ...], default: str, field_name: str) -> str:
-    chosen = value or default
-    if chosen not in allowed:
-        raise PatientFactError(f"`{field_name}` phải là một trong {', '.join(allowed)} (nhận '{chosen}')")
-    return chosen
-
-
-def resolve_spec(fact: PatientFactInput) -> RelationSpec | None:
-    """Nhóm → quan hệ trong graph; None cho vị trí (nhóm 3, `name=location`) vì vị trí là thuộc tính của tổn thương, không phải cạnh."""
-    c = fact.category
-    subject = "patient" if fact.scope == BODY_SCOPE else "lesion"
-    if c == 1:
-        return RelationSpec(SYMPTOM, subject)
-    if c == 2:
-        return RelationSpec(MORPHOLOGY, "lesion", props={"kind": _check_choice(fact.kind, _PRIMARY_SECONDARY, "primary", "kind")})
-    if c == 3:
-        name = get_attribute_name(fact)
-        if name == LOCATION:
-            return None
-        return RelationSpec(ATTRIBUTE, subject, True, {"name": name})
-    if c == 4:  # có `effect` = yếu tố làm xuất hiện/nặng/đỡ của tổn thương; không có = phơi nhiễm của người bệnh
-        if fact.effect:
-            return RelationSpec(TRIGGER, "lesion", props={"effect": _check_choice(fact.effect, _TRIGGER_EFFECTS, "trigger", "effect")})
-        return RelationSpec(EXPOSURE, "patient")
-    if fact.object_type == "drug":
-        return RelationSpec(DRUG, "patient", props={"kind": _check_choice(fact.kind, _DRUG_KINDS, "taking", "kind")})
-    return RelationSpec(HISTORY, "patient", props={"of": _check_choice(fact.of, _HISTORY_HOLDERS, "self", "of")})
-
-
-def get_attribute_name(fact: PatientFactInput) -> str:
-    name = _normalize(fact.name)
-    if not name:
-        raise PatientFactError("nhóm 3 cần `name` (tên thuộc tính)")
-    return _ATTRIBUTE_ALIASES.get(name, name)
-
-
 @cache
-def build_upsert_query(subject_label: str, relation: str, target: str) -> LiteralString:
-    # Loại quan hệ và nhãn không tham số hoá được trong Cypher nên ghép chuỗi; chỉ nhận giá trị trong bảng đóng ở trên
-    if subject_label not in _SUBJECT_LABELS or relation not in RELATIONS or target not in _TARGET_MATCH:
-        raise ValueError(f"không được phép: {subject_label} {relation} {target}")
-    return cast(
-        LiteralString,
-        f"MATCH (s:{subject_label} {{id: $sid}}) {_TARGET_MATCH[target]} MERGE (s)-[r:{relation}]->(o) "
-        "ON CREATE SET r += $created SET r += $updated RETURN count(r) AS n",
+def build_upsert_query(relation: str, label: str, subject: str, create_presentation: bool) -> LiteralString:
+    if label not in _RULES.get(relation, ()) or subject not in {"patient", "presentation", "trigger"}:
+        raise ValueError("Nhãn hoặc loại quan hệ không hợp lệ")
+    # Khóa ghi theo bệnh nhân để đổi giá trị đơn trị và cập nhật cạnh trong cùng transaction.
+    start = f"""
+        MATCH (o:{label} {{id: $target}})
+        WHERE coalesce(o.status, '') <> 'deprecated'
+        MERGE (p:Patient {{id: $pid}})
+        SET p._writing = true REMOVE p._writing
+    """
+    if subject == "patient":
+        start += "WITH p AS s, o "
+    elif subject == "presentation":
+        if create_presentation:
+            start += """
+                WITH p, o
+                OPTIONAL MATCH (existing:PtPresentation {id: $sid})
+                WITH p, o, existing
+                WHERE existing IS NULL OR EXISTS { MATCH (p)-[:HAS_PRESENTATION]->(existing) }
+                MERGE (s:PtPresentation {id: $sid})
+                ON CREATE SET s.scope = $scope, s.first_seen = $at, s.status = 'active'
+                MERGE (p)-[owns:HAS_PRESENTATION]->(s)
+                ON CREATE SET owns.status = 'active', owns.first_seen = $at
+            """
+        else:
+            start += "WITH p, o MATCH (p)-[:HAS_PRESENTATION]->(s:PtPresentation {id: $sid}) "
+        start += """
+            SET s.last_confirmed = CASE WHEN coalesce(s.last_confirmed, '') <= $at THEN $at ELSE s.last_confirmed END,
+                s.onset_at = CASE WHEN $props.onset_at IS NOT NULL AND $props.role = 'LESION' AND coalesce(s.onset_confirmed, '') <= $at
+                                  THEN $props.onset_at ELSE s.onset_at END,
+                s.onset_precision = CASE WHEN $props.onset_at IS NOT NULL AND $props.role = 'LESION' AND coalesce(s.onset_confirmed, '') <= $at
+                                         THEN $props.onset_precision ELSE s.onset_precision END,
+                s.onset_confirmed = CASE WHEN $props.onset_at IS NOT NULL AND $props.role = 'LESION' AND coalesce(s.onset_confirmed, '') <= $at
+                                         THEN $at ELSE s.onset_confirmed END
+        """
+    else:
+        start += """
+            WITH p, o
+            OPTIONAL MATCH (p)-[:HAS_PRESENTATION]->(g:PtPresentation {id: $sid})
+            WITH p, o, g WHERE $sid IS NULL OR g IS NOT NULL
+            MERGE (s:PtTriggerEvent {id: $trigger_id})
+            ON CREATE SET s.effect = $effect
+            MERGE (p)-[:HAS_TRIGGER]->(s)
+            FOREACH (_ IN CASE WHEN g IS NULL THEN [] ELSE [1] END | MERGE (s)-[:RESULTS_IN]->(g))
+        """
+    start += "WITH s, o "
+    replace_other_value = (
+        "OR (prior <> o AND $props.status = 'current' AND $props.polarity = 'present')" if relation in _SINGLE else ""
     )
+    finish = """
+        RETURN r.id AS id
+    """
+    if subject == "presentation":
+        finish = """
+            WITH s, r
+            SET s.status = CASE WHEN EXISTS {
+                MATCH (s)-[:LESION|WITH_SYMPTOM {status: 'current', polarity: 'present'}]->()
+            } OR NOT EXISTS { MATCH (s)-[:LESION|WITH_SYMPTOM]->() } THEN 'active' ELSE 'resolved' END
+            RETURN DISTINCT r.id AS id
+        """
+    return cast(LiteralString, start + f"""
+        OPTIONAL MATCH (s)-[old:{relation} {{status: 'current'}}]->(prior)
+        WHERE (prior = o AND old.qualifier = $qualifier AND old.polarity <> $props.polarity)
+            {replace_other_value}
+        WITH s, o, collect(old) AS old_edges
+        WITH s, o, old_edges, none(old IN old_edges WHERE old.last_confirmed > $at) AS latest
+        FOREACH (old IN CASE WHEN latest THEN old_edges ELSE [] END | SET old.status = 'superseded')
+        MERGE (s)-[r:{relation} {{qualifier: $qualifier, polarity: $props.polarity}}]->(o)
+        ON CREATE SET r.id = $id, r.first_seen = $at, r += $props,
+                      r.status = CASE WHEN latest THEN $props.status ELSE 'superseded' END
+        FOREACH (_ IN CASE WHEN latest AND r.last_confirmed <= $at THEN [1] ELSE [] END |
+            SET r += $props)
+        SET r.sources = CASE WHEN $source IN coalesce(r.sources, []) THEN r.sources ELSE coalesce(r.sources, []) + $source END,
+            r.first_seen = CASE WHEN $at < r.first_seen THEN $at ELSE r.first_seen END,
+            r.confirmed_by_doctor = coalesce(r.confirmed_by_doctor, false) OR $doctor
+    """ + finish)
 
-
-@cache
-def build_attribute_queries(subject_label: str) -> tuple[LiteralString, LiteralString]:
-    if subject_label not in _SUBJECT_LABELS:
-        raise ValueError(f"không được phép: {subject_label}")
-    current = cast(
-        LiteralString,
-        f"MATCH (s:{subject_label} {{id: $sid}})-[r:{ATTRIBUTE} {{name: $name, status: 'current'}}]->(o:PtLiteral) "
-        "RETURN elementId(r) AS rid, o.key AS key",
-    )
-    create = cast(
-        LiteralString,
-        f"MATCH (s:{subject_label} {{id: $sid}}) MERGE (o:PtLiteral {{key: $key}}) ON CREATE SET o.text = $text "
-        f"CREATE (s)-[r:{ATTRIBUTE}]->(o) SET r += $props",
-    )
-    return current, create
-
-
-def _literal_key(patient_id: str, label: str) -> str:
-    # Gắn theo bệnh nhân để hai bệnh nhân không dùng chung một nút chữ
-    return f"{patient_id}|{_normalize(label)}"
-
-
-def _get_target(fact: PatientFactInput) -> str:
-    if not fact.kg_node_id:
-        return "literal"
-    if fact.object_type == "dermo":
-        return "DermoTerm"
-    entity = ENTITY_TYPES.get(fact.object_type)
-    return entity.label if entity is not None and entity.kg == "primekg" else "literal"
-
-
-def _as_utc(moment: datetime | None) -> datetime:
-    if moment is None:
-        return datetime.now(UTC)
-    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
 class PatientFactGraphService:
-    def __init__(self, neo4j: Neo4jClient, linker: PatientFactLinker | None = None) -> None:
-        self._neo4j = neo4j
-        self._linker = linker
+    def __init__(self, neo4j: Neo4jClient, unmapped: UnmappedTermRepository) -> None:
+        self.neo4j = neo4j
+        self._unmapped = unmapped
         self._schema_ready = False
 
-    async def _ensure_schema(self) -> None:
-        if self._schema_ready:
-            return
-        for statement in _SCHEMA_STATEMENTS:
-            await self._neo4j.run(statement)
-        self._schema_ready = True
-
-    async def apply_facts(self, patient_id: str, facts: list[PatientFactInput]) -> PatientFactsApplyOutput:
+    async def apply_facts(
+        self, patient_id: str, facts: list[PatientFactInput], *,
+        source_kind: str = "chat", source_ref: str = "", doctor_id: str | None = None, allow_llm: bool = True,
+    ) -> PatientFactsApplyOutput:
         if not facts:
-            return PatientFactsApplyOutput(applied=0, skipped=[], lesions=[])
-        await self._ensure_schema()
-        if self._linker is not None:
-            await self._linker.link_facts(facts)
-        await self._neo4j.run(_MERGE_PATIENT, pid=patient_id)
-        lesion_ids: dict[str, str] = {}
+            return PatientFactsApplyOutput(applied=0, skipped=[])
+        if not self._schema_ready:
+            for query in _SCHEMA:
+                await self.neo4j.run(query)
+            self._schema_ready = True
+        relations = [fact_relation(fact) for fact in facts]
+        labels = {label for relation in relations for label in _RULES[relation]}
+        if any(f.role == "WITH_SYMPTOM" and f.scope == "body" for f in facts):
+            labels.add("SystemicFinding")
+        vocabulary = await load_vocabulary(self.neo4j, labels)
+        doctor = source_kind == "visit"
+        by = "doctor" if doctor else "patient" if source_kind == "profile" else "ai"
+        # Ưu tiên dấu hiệu toàn thân khớp trực tiếp. Khi chỉ có Symptom thì giữ WITH_SYMPTOM trên Patient.
+        async def resolve(fact: PatientFactInput, relation: str) -> tuple[str, GraphValue | None]:
+            if fact.role == "WITH_SYMPTOM" and fact.scope == "body":
+                systemic = await normalize_term(vocabulary, ("SystemicFinding",), fact.label, fact.text_en, allow_llm=False)
+                if systemic:
+                    return "HAS_SYSTEMIC_FINDING", systemic
+            return relation, await normalize_term(vocabulary, _RULES[relation], fact.label, fact.text_en, fact.graph_id,
+                                                 doctor=doctor, allow_llm=allow_llm and fact.role not in {"DRUG", "DIAGNOSIS", "AGE_GROUP"}
+                                                 and fact.origin != "image")  # giá trị model ảnh nhìn ra: không để LLM đoán thêm
+        # Tên thuốc gần nghĩa không đủ để đồng nhất hoạt chất trong luật an toàn.
+        normalized = await asyncio.gather(*(resolve(f, r) for f, r in zip(facts, relations, strict=True)))
+        ids = sorted({f.lesion_id for f in facts if f.lesion_id})
+        owned = await self.neo4j.run("""
+            MATCH (s:PtPresentation) WHERE s.id IN $ids
+            MATCH (owner:Patient)-[:HAS_PRESENTATION]->(s)
+            RETURN s.id AS id, owner.id AS owner
+        """, ids=ids) if ids else []
+        foreign_ids = {r["id"] for r in owned if r["owner"] != patient_id}
+        now = datetime.now(UTC)
         skipped: list[SkippedFact] = []
-        applied = 0
-        for index, fact in enumerate(facts):
+        applied = unmapped = 0
+        # Nhóm mới cần có LESION hoặc WITH_SYMPTOM trước khi ghi màu hay vị trí.
+        order = sorted(range(len(facts)), key=lambda i: (
+            facts[i].role not in _ANCHORS, relations[i] == "EXPOSURE",
+        ))
+        for index in order:
+            fact, (relation, graph_value) = facts[index], normalized[index]
             try:
-                await self._apply_fact(patient_id, fact, lesion_ids)
-                applied += 1
+                if relation in {"HAS_CLINICAL_SIGN", "DIAGNOSED_AS"} and not doctor:
+                    raise PatientFactError("dữ kiện này cần xác nhận từ bác sĩ")
+                if fact.scope not in _SCOPES | {"body"}:
+                    raise PatientFactError("scope không hợp lệ")
+                sid = fact.lesion_id
+                if sid in foreign_ids:
+                    raise PatientFactError("tổn thương thuộc bệnh nhân khác")
+                patient_fact = relation in {"TAKES_DRUG", "ALLERGIC_TO", "HAS_HISTORY", "IN_AGE_GROUP", "HAS_CLINICAL_SIGN", "HAS_SYSTEMIC_FINDING"} or (
+                    fact.scope == "body" and relation == "WITH_SYMPTOM")
+                trigger = relation == "EXPOSURE"
+                if patient_fact:
+                    sid = None
+                # Vị trí / màu kể trước hình thái vẫn tạo được tổn thương; nối với tổn thương cũ thì AI xác nhận sau
+                can_create = fact.present
+                observed = fact.observed_at or now
+                moment = observed.replace(tzinfo=UTC) if observed.tzinfo is None else observed.astimezone(UTC)
+                at = moment.isoformat()
+                ref = source_ref or fact.source_message_id or ""
+                # origin nằm trong `sources` (đoạn thứ 2) để lần người bệnh kể lại không bị lần ảnh ghi đè
+                source = f"{source_kind}:{'image' if fact.origin == 'image' and not doctor else by}:{ref}:{at}"
+                props: dict[str, Any] = {
+                    "text": fact.label.strip(), "role": fact.role, "relation": relation, "last_confirmed": at,
+                    "status": "confirmed" if relation == "DIAGNOSED_AS" else "current",
+                    "polarity": "present" if fact.present else "absent",
+                }
+                for name, value in (("detail", fact.detail), ("onset_text", fact.onset_text), ("source_message_id", fact.source_message_id)):
+                    if value:
+                        props[name] = value
+                if fact.onset is not None:
+                    props["onset_at"], props["onset_precision"] = resolve_structured_onset(
+                        fact.onset.ago, fact.onset.unit, fact.onset.part, moment, fact.onset.phrase)
+                elif onset := resolve_onset(fact.onset_text, moment.date()):
+                    props["onset_at"], props["onset_precision"] = onset.isoformat(), "day"
+                if fact.role == "DRUG":
+                    props["kind"] = fact.drug_kind
+                if fact.role == "HISTORY":
+                    props["of"] = fact.of
+                if trigger:
+                    props["effect"] = fact.effect
+                if doctor:
+                    props["doctor_id"] = doctor_id or ""
+                if relation == "DIAGNOSED_AS":
+                    props.update(by="doctor", visit_id=ref, at=at)
+                qualifier = fact.of if relation == "HAS_HISTORY" else ref if relation == "DIAGNOSED_AS" else ""
+                identity = hashlib.sha256(json.dumps([fact.role, normalize_name(fact.label), sid, relation, qualifier, fact.effect]).encode()).hexdigest()
+                written = False
+                if graph_value and (patient_fact or trigger or sid):
+                    label = next(label for label in _RULES[relation] if any(t.id == graph_value.id and label in t.labels for t in vocabulary))
+                    subject = "patient" if patient_fact else "trigger" if trigger else "presentation"
+                    # Phần tử cuối (None) là chỗ của started_at cũ; giữ để id các PtTriggerEvent đã ghi không đổi
+                    trigger_id = uuid.uuid5(uuid.NAMESPACE_URL, json.dumps([patient_id, sid, graph_value.id, fact.effect, None])).hex
+                    rows = await self.neo4j.run(
+                        build_upsert_query(relation, label, subject, can_create), pid=patient_id, sid=sid,
+                        scope=fact.scope if fact.scope != "body" else "skin", target=graph_value.id, at=at, props={**props, "match": graph_value.match},
+                        id=uuid.uuid4().hex, source=source, doctor=doctor, qualifier=qualifier, trigger_id=trigger_id,
+                        effect={"trigger": "triggers", "aggravate": "aggravates", "relieve": "relieves"}[fact.effect],
+                    )
+                    written = bool(rows)
+                if not written and graph_value:
+                    # unmapped chỉ dành cho giá trị graph không có; có giá trị mà không ghi được là lỗi đầu vào
+                    reason = "thiếu lesion_id" if not (patient_fact or trigger or sid) else "không ghi được vào tổn thương"
+                    logger.warning("Không ghi %s=%r (%s) của bệnh nhân %s: %s", fact.role, fact.label, graph_value.id, patient_id, reason)
+                    skipped.append(SkippedFact(index=index, reason=f"{reason} ({graph_value.id})"))
+                elif not written:
+                    if sid and fact.role == "COURSE" and fact.present and props.get("onset_at"):
+                        await self.neo4j.run("""
+                            MATCH (:Patient {id: $pid})-[:HAS_PRESENTATION]->(s:PtPresentation {id: $sid})
+                            WHERE coalesce(s.onset_confirmed, '') <= $at
+                            SET s.onset_at = $onset, s.onset_precision = $precision, s.onset_confirmed = $at
+                        """, pid=patient_id, sid=sid, at=at, onset=props["onset_at"], precision=props.get("onset_precision"))
+                    await asyncio.to_thread(self._unmapped.upsert, patient_id, identity, {**props, "lesion_id": sid}, source)
+                    unmapped += 1
+                else:
+                    await asyncio.to_thread(self._unmapped.resolve, patient_id, [identity], moment)
+                    applied += 1
             except PatientFactError as exc:
-                logger.warning("patient-facts %s: bỏ fact #%d (nhóm %d, '%s'): %s", patient_id, index, fact.category, fact.label, exc)
+                logger.warning("Bỏ dữ kiện graph tại vị trí %d: %s", index, exc)
                 skipped.append(SkippedFact(index=index, reason=str(exc)))
-        return PatientFactsApplyOutput(
-            applied=applied, skipped=skipped, lesions=[AppliedLesion(key=k, id=v) for k, v in lesion_ids.items()]
-        )
+        await self._link_evolutions(patient_id, facts, now.isoformat())
+        return PatientFactsApplyOutput(applied=applied, unmapped=unmapped, skipped=skipped)
 
-    async def _apply_fact(self, patient_id: str, fact: PatientFactInput, lesion_ids: dict[str, str]) -> None:
-        moment = _as_utc(fact.observed_at)
-        now = moment.isoformat()
-        spec = resolve_spec(fact)
-        lesion_id: str | None = None
-        if spec is None or spec.subject == "lesion":
-            lesion_id = await self._resolve_lesion(patient_id, fact, lesion_ids, now)
-        if spec is None:
-            assert lesion_id is not None
-            await self._neo4j.run(_SET_SITE, id=lesion_id, site_text=fact.label.strip(), now=now)
-            return
-        subject_label, subject_id = ("PtLesion", lesion_id) if spec.subject == "lesion" and lesion_id else ("Patient", patient_id)
-        onset_at = resolve_onset(fact.onset_text, moment.date()) if fact.onset_text.strip() else None
-        if spec.single_valued:
-            await self._apply_attribute(patient_id, subject_label, subject_id, fact, spec, now)
-        else:
-            await self._apply_edge(patient_id, subject_label, subject_id, fact, spec, now, onset_at)
-
-    async def _resolve_lesion(self, patient_id: str, fact: PatientFactInput, lesion_ids: dict[str, str], now: str) -> str:
-        if fact.lesion_id:
-            if await self._neo4j.run(_FIND_LESION, pid=patient_id, id=fact.lesion_id):
-                return fact.lesion_id
-            if await self._neo4j.run(_LESION_EXISTS, id=fact.lesion_id):
-                raise PatientFactError(f"tổn thương {fact.lesion_id} thuộc bệnh nhân khác")
-            await self._create_lesion(patient_id, fact.lesion_id, fact, now)  # id mới do agent sinh, chưa có trong graph
-            return fact.lesion_id
-        if not fact.lesion_key:
-            raise PatientFactError("thiếu tổn thương: cần `lesion_id` (đã có) hoặc `lesion_key` (tạo mới)")
-        if fact.lesion_key in lesion_ids:
-            return lesion_ids[fact.lesion_key]
-        new_id = uuid.uuid4().hex
-        await self._create_lesion(patient_id, new_id, fact, now)
-        lesion_ids[fact.lesion_key] = new_id
-        return new_id
-
-    async def _create_lesion(self, patient_id: str, lesion_id: str, fact: PatientFactInput, now: str) -> None:
-        scope = _check_choice(fact.scope, _SCOPES, "skin", "scope")
-        site_text = fact.label.strip() if fact.category == 3 and get_attribute_name(fact) == LOCATION else fact.site_text.strip()
-        await self._neo4j.run(_CREATE_LESION, pid=patient_id, id=lesion_id, now=now, scope=scope, site_text=site_text)
-
-    def _build_edge_props(
-        self, spec: RelationSpec, fact: PatientFactInput, now: str, onset_at: date | None
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        created: dict[str, Any] = {"id": uuid.uuid4().hex, "category": fact.category, "observed_at": now, "link_method": fact.link_method, "object_type": fact.object_type, **spec.props}
-        updated: dict[str, Any] = {"last_confirmed_at": now, "status": "resolved" if fact.resolved else "current", "text": fact.label.strip()}
-        if fact.detail.strip():
-            updated["detail"] = fact.detail.strip()
-        if spec.relation in _PRESENCE_RELATIONS:
-            updated["present"] = fact.present
-        if fact.onset_text.strip():
-            updated["onset_text"] = fact.onset_text.strip()
-        if onset_at is not None:
-            updated["onset_at"] = onset_at.isoformat()
-        if fact.source_message_id:
-            updated["source_message_id"] = fact.source_message_id
-        return created, updated
-
-    async def _apply_edge(
-        self, patient_id: str, subject_label: str, subject_id: str, fact: PatientFactInput, spec: RelationSpec, now: str, onset_at: date | None
-    ) -> None:
-        created, updated = self._build_edge_props(spec, fact, now, onset_at)
-        target = _get_target(fact)
-        params: dict[str, Any] = {"sid": subject_id, "created": created, "updated": updated}
-        if target == "literal":
-            params |= {"key": _literal_key(patient_id, fact.label), "text": fact.label.strip()}
-        else:
-            params["node_id"] = fact.kg_node_id
-        rows = await self._neo4j.run(build_upsert_query(subject_label, spec.relation, target), **params)
-        if rows and rows[0]["n"] > 0:
-            return
-        # nút đã khớp không còn trong đồ thị nền (nạp lại, đổi phiên bản): giữ fact dạng chữ thay vì mất
-        logger.warning("patient-facts %s: nút %s '%s' (%s) không có trong đồ thị, lưu dạng chữ", patient_id, fact.kg_node_id, fact.label, target)
-        created["link_method"] = "none"
-        params = {"sid": subject_id, "created": created, "updated": updated, "key": _literal_key(patient_id, fact.label), "text": fact.label.strip()}
-        await self._neo4j.run(build_upsert_query(subject_label, spec.relation, "literal"), **params)
-
-    async def _apply_attribute(
-        self, patient_id: str, subject_label: str, subject_id: str, fact: PatientFactInput, spec: RelationSpec, now: str
-    ) -> None:
-        find_current, create = build_attribute_queries(subject_label)
-        name, key = spec.props["name"], _literal_key(patient_id, fact.label)
-        current = await self._neo4j.run(find_current, sid=subject_id, name=name)
-        same = [r["rid"] for r in current if r["key"] == key]
-        if same:
-            await self._neo4j.run(_MARK_STATUS, rids=same, props={"last_confirmed_at": now})
-            return
-        if current:
-            await self._neo4j.run(_MARK_STATUS, rids=[r["rid"] for r in current], props={"status": "superseded", "superseded_at": now})
-        props: dict[str, Any] = {
-            "id": uuid.uuid4().hex, "category": fact.category, "observed_at": now, "last_confirmed_at": now, "status": "current", "link_method": "none", **spec.props,
-        }
-        if fact.source_message_id:
-            props["source_message_id"] = fact.source_message_id
-        if fact.detail.strip():
-            props["detail"] = fact.detail.strip()
-        await self._neo4j.run(create, sid=subject_id, key=key, text=fact.label.strip(), props=props)
+    async def _link_evolutions(self, patient_id: str, facts: list[PatientFactInput], at: str) -> None:
+        """Nối tổn thương cũ -> trạng thái mới của nó; chỉ khi cả hai đã là PtPresentation của chính bệnh nhân này."""
+        pairs = sorted({(f.evolves_from, f.lesion_id) for f in facts if f.evolves_from and f.lesion_id and f.evolves_from != f.lesion_id})
+        for old, new in pairs:
+            rows = await self.neo4j.run("""
+                MATCH (p:Patient {id: $pid})-[:HAS_PRESENTATION]->(a:PtPresentation {id: $old})
+                MATCH (p)-[:HAS_PRESENTATION]->(b:PtPresentation {id: $new})
+                WHERE NOT EXISTS { MATCH (b)-[:EVOLVES_TO*1..]->(a) }
+                MERGE (a)-[r:EVOLVES_TO]->(b)
+                ON CREATE SET r.id = $id, r.at = coalesce(b.onset_at, $at), r.status = 'current'
+                RETURN r.id AS id
+            """, pid=patient_id, old=old, new=new, id=uuid.uuid4().hex, at=at)
+            if not rows:
+                # tổn thương cũ không thuộc bệnh nhân / chưa ghi được tổn thương mới / tạo vòng: bỏ cạnh, dữ kiện vẫn đã ghi
+                logger.warning("Không nối EVOLVES_TO %s -> %s của bệnh nhân %s", old, new, patient_id)
 
     async def get_current_facts(self, patient_id: str, include_history: bool = False) -> PatientFactsOutput:
-        await self._ensure_schema()
-        statuses = ["current", "resolved", "superseded"] if include_history else ["current"]
-        lesions = await self._neo4j.run(_READ_LESIONS, pid=patient_id)
-        rows = await self._neo4j.run(_READ_FACTS, pid=patient_id, relations=list(RELATIONS), statuses=statuses)
-        threshold = datetime.now(UTC) - timedelta(days=STALE_AFTER_DAYS)
+        statuses = ["current", "confirmed", "resolved", "superseded"] if include_history else ["current", "confirmed"]
+        lesions, rows, unmapped = await asyncio.gather(
+            self.neo4j.run(_READ_LESIONS, pid=patient_id, include_history=include_history),
+            self.neo4j.run(_READ_FACTS, pid=patient_id, relations=list(_RULES), statuses=statuses),
+            asyncio.to_thread(self._unmapped.read, patient_id),
+        )
         return PatientFactsOutput(
             lesions=[PatientLesionOutput(**row) for row in lesions],
-            facts=[self._build_output(row, threshold) for row in rows],
+            facts=[self._build_output(row) for row in rows],
+            unmapped=[self._build_output(row) for row in unmapped if row["props"]["status"] in statuses],
         )
 
-    def _build_output(self, row: dict[str, Any], stale_before: datetime) -> PatientFactOutput:
-        props: dict[str, Any] = row["props"]
-        labels: list[str] = row["labels"]
-        literal = "PtLiteral" in labels
-        # nút chữ không có loại nút nên lấy gợi ý đã lưu trên cạnh (thuốc hay bệnh) để suy `fact_type`
-        object_type = props.get("object_type", "") if literal else next((_OBJECT_TYPE_BY_LABEL[x] for x in labels if x in _OBJECT_TYPE_BY_LABEL), "")
-        last_confirmed = props.get("last_confirmed_at")
-        stale = last_confirmed is not None and datetime.fromisoformat(last_confirmed) < stale_before
-        onset = props.get("onset_at")
+    @staticmethod
+    def _build_output(row: dict[str, Any]) -> PatientFactOutput:
+        props = row["props"]
+        role = props["role"]
+        last = props.get("last_confirmed")
+        first = props.get("first_seen") or row.get("first_seen")
         return PatientFactOutput(
-            id=row["fid"],
-            fact_type=derive_fact_type(props.get("category"), object_type, props.get("kind", ""), props.get("effect", ""), row["lesion_id"] is None),
-            lesion_id=row["lesion_id"],
-            category=props.get("category"),
-            relation=row["relation"],
-            label=props.get("text") or row["label"] or "",
-            kg_name="" if literal else (row["label"] or ""),
-            detail=props.get("detail", ""),
-            object_type=object_type,
-            kg_node_id=None if literal else row["node_id"],
-            present=props.get("present"),
-            status=props.get("status", "current"),
-            name=props.get("name", ""),
-            kind=props.get("kind", ""),
-            effect=props.get("effect", ""),
-            of=props.get("of", ""),
-            onset_text=props.get("onset_text", ""),
-            onset_at=date.fromisoformat(onset) if onset else None,
-            observed_at=props.get("observed_at"),
-            last_confirmed_at=last_confirmed,
-            stale=stale,
+            id=row["fid"], fact_type=derive_fact_type(role, props.get("kind", "")),
+            lesion_id=row.get("lesion_id", props.get("lesion_id")), role=role, relation=props["relation"],
+            label=props["text"], category=_CATEGORY.get(role),
+            graph_id=row.get("graph_id"), graph_name=row.get("graph_name", ""),
+            detail=props.get("detail", ""), present=props["polarity"] == "present", status=props["status"],
+            kind=props.get("kind", ""), of=props.get("of", ""),
+            onset_text=props.get("onset_text", ""), onset_at=props.get("onset_at"), onset_precision=props.get("onset_precision"),
+            observed_at=first.isoformat() if isinstance(first, datetime) else first,
+            last_confirmed_at=last, stale=bool(last and datetime.fromisoformat(last) < datetime.now(UTC) - timedelta(days=14)),
             source_message_id=props.get("source_message_id"),
-            link_method=props.get("link_method", "none"),
+            origin="image" if (sources := props.get("sources") or row.get("sources") or []) and all(
+                src.split(":")[1:2] == ["image"] for src in sources) else "text",
         )
 
     async def get_long_term_facts(self, patient_ids: list[str]) -> dict[str, list[PatientFactOutput]]:
-        """Fact dài hạn (dị ứng, tiền sử, thuốc, yếu tố nguy cơ) của từng hồ sơ; hồ sơ chưa có thì danh sách rỗng."""
-        return {
-            pid: [f for f in (await self.get_current_facts(pid)).facts if f.fact_type in LONG_TERM_FACT_TYPES]
-            for pid in dict.fromkeys(patient_ids)
-        }
+        result: dict[str, list[PatientFactOutput]] = {}
+        for pid in dict.fromkeys(patient_ids):
+            current = await self.get_current_facts(pid)
+            result[pid] = [f for f in [*current.facts, *current.unmapped] if f.fact_type in _LONG_TERM]
+        return result
 
     async def replace_profile_facts(self, patient_id: str, items: list[ProfileFactItem]) -> list[PatientFactOutput]:
-        """Form hồ sơ là danh sách ĐẦY ĐỦ fact dài hạn: thêm/sửa theo nhãn, mục không còn trong form chuyển `resolved` (kể cả mục agent trích từ chat)."""
-        inputs = [self._build_profile_fact(item) for item in items if item.label.strip()]
-        await self.apply_facts(patient_id, inputs)
-        types = [derive_fact_type(f.category, f.object_type, f.kind, f.effect) for f in inputs]
-        wanted_labels = {(t, _normalize(f.label)) for t, f in zip(types, inputs)}
-        wanted_nodes = {(t, f.kg_node_id) for t, f in zip(types, inputs) if f.kg_node_id}
-        rows = await self._neo4j.run(_READ_FACTS, pid=patient_id, relations=list(RELATIONS), statuses=["current"])
-        stale: list[str] = []
-        for row in rows:
-            fact = self._build_output(row, datetime.now(UTC))
-            if fact.fact_type not in LONG_TERM_FACT_TYPES:
-                continue
-            if (fact.fact_type, _normalize(fact.label)) in wanted_labels or (fact.fact_type, fact.kg_node_id) in wanted_nodes:
-                continue
-            stale.append(row["rid"])
+        inputs = [
+            PatientFactInput(role="HISTORY" if item.fact_type == "history" else "DRUG", label=item.label.strip(),
+                             detail=item.detail.strip(), drug_kind="allergy" if item.fact_type == "allergy" else "taking")
+            for item in items if item.label.strip()
+        ]
+        await self.apply_facts(patient_id, inputs, source_kind="profile")
+        wanted = {(derive_fact_type(f.role, f.drug_kind), normalize_name(f.label)) for f in inputs}
+        current = await self.get_current_facts(patient_id)
+        stale = [f.id for f in current.facts if f.fact_type in _LONG_TERM and (f.fact_type, normalize_name(f.label)) not in wanted]
+        unmapped = [f.id for f in current.unmapped if f.fact_type in _LONG_TERM and (f.fact_type, normalize_name(f.label)) not in wanted]
+        now = datetime.now(UTC)
         if stale:
-            logger.info("patient-facts %s: form hồ sơ bỏ %d fact dài hạn", patient_id, len(stale))
-            await self._neo4j.run(_MARK_STATUS, rids=stale, props={"status": "resolved", "last_confirmed_at": datetime.now(UTC).isoformat()})
+            await self.neo4j.run("""
+                MATCH (:Patient {id: $pid})-[:HAS_TRIGGER*0..1]->(s)-[r]->()
+                WHERE r.id IN $ids AND r.last_confirmed <= $at
+                SET r.status = 'resolved', r.last_confirmed = $at
+            """, pid=patient_id, ids=stale, at=now.isoformat())
+        await asyncio.to_thread(self._unmapped.resolve, patient_id, unmapped, now)
         return (await self.get_long_term_facts([patient_id]))[patient_id]
-
-    @staticmethod
-    def _build_profile_fact(item: ProfileFactItem) -> PatientFactInput:
-        drug = item.fact_type in ("allergy", "medication")
-        return PatientFactInput(
-            category=5,
-            label=item.label.strip(),
-            detail=item.detail.strip(),
-            object_type="drug" if drug else "disease",
-            kind=("allergy" if item.fact_type == "allergy" else "taking") if drug else "",
-        )

@@ -9,7 +9,7 @@ from app.services.document_service import get_local_pdf, read_profile
 from app.infra.qdrant_client import eq_filter
 from derma_shared.errors import PipelineError
 
-from app.pipeline.document_ingest.profile import default_profile
+from app.models.document_profile import Profile
 from app.pipeline.document_ingest.stages import StageError
 from tests.pipeline.document_ingest.test_document_pipeline import DIM, Base, FakeEmbedding, _pages
 
@@ -96,7 +96,7 @@ class IndexTest(Base):
 
     def test_reindex_replaces_stale_points_of_the_same_document_only(self) -> None:
         self.runner.run_stage("tbook", "index", {}, force=True)
-        self.repo.create("Other", {}, default_profile("obook"), {}, document_id="obook")
+        self.repo.create("Other", {}, Profile(document_id="obook"), {}, document_id="obook")
         self.vectors.chunks.upsert_chunks(
             "obook",
             [{"chunk_id": "obook:c1", "text": "x", "context_text": "x"}],

@@ -31,8 +31,6 @@ from app.models.document_profile import Profile
 from app.models.document_stage import STAGES, get_blocking_deps
 from app.repositories.document_repository import DocumentRepository
 from app.services.document_chunk_index import DocumentChunkIndex
-from app.services.document_graph_service import DocumentGraphService
-from app.pipeline.document_ingest.profile import ProfileError, default_profile
 from app.pipeline.document_ingest.textutil import sha
 
 logger = logging.getLogger(__name__)
@@ -62,7 +60,7 @@ def read_profile(repo: DocumentRepository, document_id: str) -> Profile:
 
 
 def get_temp_root() -> Path:
-    """Thư mục tạm cho `get_local_pdf()` (bản sao PDF để pdftotext/Docling/pdftoppm đọc, dùng xuyên suốt 1 lần chạy bước)."""
+    """Thư mục tạm cho `get_local_pdf()` (bản sao PDF để pypdf/Mistral OCR đọc, dùng xuyên suốt 1 lần chạy bước)."""
     p = Path(tempfile.gettempdir()) / "document_ingest_tmp"
     p.mkdir(parents=True, exist_ok=True)
     return p
@@ -77,9 +75,8 @@ def get_local_pdf(repo: DocumentRepository, document_id: str) -> Path:
 
 
 class DocumentService:
-    def __init__(self, repository: DocumentRepository, chunks: DocumentChunkIndex,
-                 graph: DocumentGraphService | None = None) -> None:
-        self.repo, self.chunks, self.graph = repository, chunks, graph
+    def __init__(self, repository: DocumentRepository, chunks: DocumentChunkIndex) -> None:
+        self.repo, self.chunks = repository, chunks
         repository.files.ensure_bucket()
 
     # ---- tài liệu ----
@@ -168,10 +165,9 @@ class DocumentService:
         self,
         upload: UploadFile,
         title: str,
-        engine: str | None,
     ) -> DocumentOutput:
         try:
-            draft = NewDocument.model_validate({"title": title, "engine": engine or "pdftotext"})
+            draft = NewDocument.model_validate({"title": title})
         except ValidationError as exc:
             raise InvalidError(exc.errors()[0]["msg"].removeprefix("Value error, ")) from exc
         head = await upload.read(4)
@@ -186,7 +182,7 @@ class DocumentService:
                 self.repo.create,
                 draft.title,
                 {"pdf_pages": pages},
-                default_profile("", draft.engine),
+                Profile(document_id=""),
                 {"source.pdf": tmp},
                 None,
                 upload.filename or "",
@@ -408,23 +404,18 @@ class DocumentService:
         )
 
     def _delete(self, document_id: str) -> None:
-        """Xoá tài liệu: mọi đối tượng trong MinIO + các đoạn đã lưu trong Qdrant + cạnh đã nạp vào Neo4j."""
+        """Xoá tài liệu: mọi đối tượng trong MinIO + các đoạn đã lưu trong Qdrant."""
         self.chunks.delete_chunks(document_id)
-        if self.graph is not None:
-            self.graph.delete_document(document_id)
         self.repo.delete(document_id)
         shutil.rmtree(get_temp_root() / document_id, ignore_errors=True)
 
     # ---- cài đặt, nhật ký, trang nguồn, xuất chunk ----
     def get_settings(self, document_id: str) -> DocumentSettings:
-        p = read_profile(self.repo, document_id)
-        return DocumentSettings(title=self.repo.get_title(document_id), engine=p.extraction.engine)
+        return DocumentSettings(title=self.repo.get_title(document_id))
 
     def update_settings(self, document_id: str, body: DocumentSettings) -> DocumentSettings:
         self.ensure_idle(document_id, "đổi cài đặt")
-        p = read_profile(self.repo, document_id)
-        p.extraction.engine = body.engine
-        self.repo.update_meta(document_id, profile=p.model_dump(mode="json"), title=body.title.strip())
+        self.repo.update_meta(document_id, title=body.title.strip())
         return self.get_settings(document_id)
 
     def get_page(self, document_id: str, page: int) -> SourcePageOutput:

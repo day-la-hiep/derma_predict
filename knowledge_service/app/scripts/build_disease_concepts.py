@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from app.config.settings import settings
 from app.infra.neo4j_client import Neo4jClient
 from app.scripts.build_derma_ontology import get_primekg_mondo, name_keys, parse_obo
 
@@ -74,7 +75,7 @@ def get_seeds() -> list[dict[str, Any]]:
 
 
 async def load_nodes() -> list[dict[str, Any]]:
-    neo4j = Neo4jClient.from_settings()
+    neo4j = Neo4jClient(settings.PRIMEKG_NEO4J_URL, settings.PRIMEKG_NEO4J_USER, settings.PRIMEKG_NEO4J_PASSWORD)
     try:
         return await neo4j.run(_NODES)
     finally:
@@ -218,7 +219,7 @@ def write_report(concepts: list[dict[str, Any]], merges: list[Any], parents: lis
              f"- {len(concepts)} concept: " + ", ".join(f"{k} {v}" for k, v in Counter(c["kind"] for c in concepts).items()),
              "- confidence: " + ", ".join(f"{k} {v}" for k, v in Counter(c["confidence"] for c in concepts).items()),
              f"- lỗi: {len(errors)}, cảnh báo: {len(warnings)}", "",
-             "Bảng do AI kiểm theo MONDO, ICD-11 và sách trong KB, **chưa có bác sĩ duyệt**.", "",
+             "Bảng do AI kiểm theo MONDO, ICD-11 và sách trong graph, **chưa có bác sĩ duyệt**.", "",
              "## Gộp node (member khác node đại diện)", "", "| concept | member | quan hệ MONDO | ghi chú |", "|---|---|---|---|"]
     lines += [f"| {c['slug']} | {m} | {rel} | {c['note']} |" for c, m, rel in merges]
     lines += ["", "## Quan hệ cha / con", "", "| con | cha | quan hệ MONDO | confidence |", "|---|---|---|---|"]

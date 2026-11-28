@@ -20,8 +20,8 @@ class PageRow(PipelineModel):
     noise_score: float = Field(default=0.0, description="Tỷ lệ ký tự rác của trang (0-1); trên 0.05 là OCR kém")
 
 
-class DoclingBlock(PipelineModel):
-    """Một khối chữ/hình Docling nhận dạng được trên trang."""
+class OcrBlock(PipelineModel):
+    """Một khối chữ/hình Mistral OCR nhận dạng được trên trang."""
 
     page: int = Field(description="Số trang PDF chứa khối")
     label: str = Field(description="Loại khối: heading, text, list, caption, table, toc, page_header, page_footer, figure...")

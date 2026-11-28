@@ -61,8 +61,15 @@ async def reindex_cases(case_index: CaseIndex, journey: Journey, clinical: Clini
 
 
 @router.get("/patients/{patient_id}/history-hints", response_model=ApiResponse[HistoryHintsOutput])
-async def get_history_hints(patient_id: str, journey: Journey) -> ApiResponse[HistoryHintsOutput]:
-    conditions, advice = await journey.get_history_hints(patient_id)
+async def get_history_hints(patient_id: str, journey: Journey, clinical: ClinicalHttp) -> ApiResponse[HistoryHintsOutput]:
+    conditions = await journey.get_history_hints(patient_id)
+    try:
+        response = await clinical.get(f"/internal/patients/{patient_id}/finalize-advice")
+        response.raise_for_status()
+        advice = response.json()["data"]
+    except httpx.HTTPError:
+        logger.warning("Không đọc được lời dặn từ Clinical", exc_info=True)
+        advice = []
     return ApiResponse(data=HistoryHintsOutput(conditions=conditions, advice=advice))
 
 

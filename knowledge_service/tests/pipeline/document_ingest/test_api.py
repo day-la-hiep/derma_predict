@@ -3,6 +3,7 @@
 Bước được chạy trong backend ở thread nền (không còn CLI/subprocess); logic từng bước đã có test_document_pipeline.
     python -m unittest tests.pipeline.document_ingest.test_api -v"""
 
+import asyncio
 import io
 import json
 import threading
@@ -42,7 +43,7 @@ class FakeBroker:
 
         def work() -> None:
             try:
-                self.svc.execute(*key, m["options"], cancel=cancel)
+                asyncio.run(self.svc.execute(*key, m["options"], cancel=cancel))
             except Exception:  # noqa: BLE001
                 pass
 
@@ -86,7 +87,7 @@ class ApiTest(Base):
     def test_create_validate_get_and_delete_document(self) -> None:
         r = self.c.post(
             f"{self.base}/documents",
-            data={"title": "Sách thử", "engine": "pdftotext"},
+            data={"title": "Sách thử"},
             files={"file": ("a.pdf", _pdf(), "application/pdf")},
         )
         self.assertEqual(r.status_code, 201, r.text)
@@ -94,7 +95,7 @@ class ApiTest(Base):
         did = book["id"]
         self.assertEqual(
             (book["title"], book["pdf_pages"], [s["stage_id"] for s in book["stages"]]),
-            ("Sách thử", 3, ["ingest", "toc", "chunks", "index", "graph", "graph_index"]),
+            ("Sách thử", 3, ["ingest", "toc", "chunks", "index"]),
         )
         self.assertEqual(book["stages"][2]["blocked_by"], ["ingest", "toc"])
         bad = self.c.post(
@@ -123,25 +124,15 @@ class ApiTest(Base):
 
     def test_settings_roundtrip_and_validation(self) -> None:
         s = self.c.get(f"{self.base}/documents/tbook/settings").json()["data"]
-        self.assertEqual(
-            (s["engine"], s["title"]),
-            ("pdftotext", "Test"),
-        )
-        s.update({"engine": "docling", "title": " Mới "})
-        got = self.c.put(f"{self.base}/documents/tbook/settings", json=s).json()[
-            "data"
-        ]
-        self.assertEqual(
-            (got["engine"], got["title"]),
-            ("docling", "Mới"),
-        )
+        self.assertEqual(s, {"title": "Test"})
+        got = self.c.put(f"{self.base}/documents/tbook/settings", json={"title": " Mới "}).json()["data"]
+        self.assertEqual(got["title"], "Mới")
         self.assertEqual(
             self.c.get(f"{self.base}/documents/tbook").json()["data"]["title"],
             "Mới",
         )
-        s["engine"] = "khac"
         self.assertEqual(
-            self.c.put(f"{self.base}/documents/tbook/settings", json=s).status_code,
+            self.c.put(f"{self.base}/documents/tbook/settings", json={"title": ""}).status_code,
             422,
         )
 

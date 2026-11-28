@@ -4,7 +4,7 @@ import asyncio
 import json
 import threading
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from derma_shared.constants import (
@@ -12,24 +12,21 @@ from derma_shared.constants import (
     DOCUMENT_INGEST_CANCEL_CHANNEL,
     DOCUMENT_INGEST_QUEUE,
 )
-from app.dto.api import DocumentOutput, TocUpdate, TripleUpdate
+from app.dto.api import DocumentOutput, TocUpdate
 from derma_shared.errors import (
     ConflictError,
     InvalidError,
     NotFoundError,
     PipelineError,
 )
-from app.infra.docling_client import DoclingClient
 from app.infra.embedding_client import EmbeddingClient
 from app.infra.llm_client import LLMClient
 from derma_shared.rabbitmq_client import RabbitMQClient
 from derma_shared.redis_client import RedisClient
 from app.models.document_stage import STAGE_BY_ID, get_blocking_deps
 from app.repositories.document_repository import now_iso
-from app.services.document_graph_service import DocumentGraphService
 from app.services.document_service import DocumentService, read_profile
 from app.services.document_stage_runner import DocumentStageRunner, StageRunState
-from app.services.graph_schema_service import GraphSchemaService
 from app.pipeline.document_ingest.stages import StageCancelled, StageError
 
 logger = logging.getLogger(__name__)
@@ -42,25 +39,20 @@ class DocumentIngestPipelineService:
         self,
         documentService: DocumentService,
         *,
-        docling: DoclingClient | None = None,
         embedding: EmbeddingClient | None = None,
         rabbitmq: RabbitMQClient | None = None,
         redis: RedisClient | None = None,
-        graph: DocumentGraphService | None = None,
-        graph_schema: GraphSchemaService | None = None,
     ) -> None:
         """`rabbitmq`/`redis` chỉ API knowledge cần (đẩy yêu cầu chạy + Dừng); ingest worker chỉ gọi `execute` nên để trống."""
         self.documentService, self._repo = documentService, documentService.repo
         self._rabbitmq, self._redis = rabbitmq, redis
-        self._graph = graph
-        self.runner = DocumentStageRunner(documentService, docling=docling, embedding=embedding, graph=graph, graph_schema=graph_schema)
+        self.runner = DocumentStageRunner(documentService, embedding=embedding)
         run = self.runner
-        self._runners: dict[str, Callable[[StageRunState], dict[str, Any]]] = {
-            "ingest": run.run_ingest, "toc": run.run_toc, "chunks": run.run_chunks,
+        self._runners: dict[str, Callable[[StageRunState], Awaitable[dict[str, Any]]]] = {
+            "ingest": run.run_ingest, "toc": run.run_toc,
+            "chunks": lambda state: asyncio.to_thread(run.run_chunks, state),  # chỉ CPU + đọc/ghi file: chạy ở thread
             "index": lambda state: run.index_document_chunks(state.document_id, state.progress),
-            "graph": run.run_graph, "graph_index": run.run_graph_index,
         }
-        self._reappliers: dict[str, Callable[[StageRunState], dict[str, Any]]] = {"toc": run.reapply_toc, "graph": run.reapply_graph}
 
     # ---- chạy bước: _prepare (kiểm tra + ghi running) -> execute ----
     def _prepare(self, document_id: str, stage_id: str, options: dict[str, Any], force: bool) -> None:
@@ -86,7 +78,7 @@ class DocumentIngestPipelineService:
         if not self._repo.exists(document_id):
             raise NotFoundError(document_id)
 
-    def execute(
+    async def execute(
         self,
         document_id: str,
         stage_id: str,
@@ -99,7 +91,7 @@ class DocumentIngestPipelineService:
         try:
             run = self.runner.make_state(document_id, stage_id, options, llm, cancel)
             run.log(f"bắt đầu bước {stage_id} options={options}")
-            summary = self._runners[stage_id](run)
+            summary = await self._runners[stage_id](run)
         except StageCancelled:
             logger.info("[%s/%s] đã huỷ", document_id, stage_id)
             self._repo.update_stage(
@@ -141,10 +133,10 @@ class DocumentIngestPipelineService:
         llm: LLMClient | None = None,
         cancel: threading.Event | None = None,
     ) -> dict[str, Any]:
-        """Kiểm tra + chạy trọn một bước trong thread hiện tại."""
+        """Kiểm tra + chạy trọn một bước, chặn tới khi xong (test/script; worker gọi thẳng `execute`)."""
         options = options or {}
         self._prepare(document_id, stage_id, options, force)
-        return self.execute(document_id, stage_id, options, llm=llm, cancel=cancel)
+        return asyncio.run(self.execute(document_id, stage_id, options, llm=llm, cancel=cancel))
 
     # ---- API admin: chạy nền / dừng / duyệt / áp lại, trả về trạng thái tài liệu ----
     async def start_stage(
@@ -189,13 +181,6 @@ class DocumentIngestPipelineService:
         await self._redis.publish(DOCUMENT_INGEST_CANCEL_CHANNEL, json.dumps({"document_id": document_id, "stage_id": stage_id}))
         return await asyncio.to_thread(self.documentService.get_document, document_id)
 
-    def update_triples(self, document_id: str, body: TripleUpdate) -> DocumentOutput:
-        """Lưu duyệt quan hệ rồi áp lại bước `graph` (bước quay về chờ duyệt, `graph_index` thành stale)."""
-        if self._graph is None:
-            raise PipelineError("Chưa cấu hình đồ thị tri thức.")
-        self._graph.update_triples(document_id, body)
-        return self.reapply(document_id, "graph")
-
     def update_toc(
         self, document_id: str, body: TocUpdate
     ) -> DocumentOutput:
@@ -219,13 +204,12 @@ class DocumentIngestPipelineService:
         self._require_document(document_id)
         if stage_id not in STAGE_BY_ID:
             raise NotFoundError(stage_id)
-        reapply_fn = self._reappliers.get(stage_id)
-        if reapply_fn is None:
+        if stage_id != "toc":  # chỉ mục lục có override của người duyệt
             raise PipelineError(f"bước {stage_id} không có override")
         st = self._repo.status(document_id)["stages"][stage_id]
         if st.get("state") in {"not_started", "running"}:
             raise PipelineError(f"bước {stage_id} chưa có kết quả để áp override (hiện: {st.get('state')})")
-        summary = reapply_fn(self.runner.make_state(document_id, stage_id, st.get("options") or {}))
+        summary = self.runner.reapply_toc(self.runner.make_state(document_id, stage_id, st.get("options") or {}))
         self._repo.mark_stale(document_id, stage_id)
         self._repo.update_stage(document_id, stage_id, state="pending_review", summary=summary, approved_at=None)
         return self.documentService.get_document(document_id)

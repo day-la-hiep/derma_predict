@@ -1,39 +1,46 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
+FactRole = Literal["LESION", "COLOR", "SITE", "CONFIGURATION", "DISTRIBUTION", "WITH_SYMPTOM", "DRUG", "HISTORY", "EXPOSURE", "TRIGGER", "COURSE",
+                   "SYSTEMIC_FINDING", "CLINICAL_SIGN", "AGE_GROUP", "DIAGNOSIS"]
+
+
+class OnsetInput(BaseModel):
+    """Khởi phát đã chuẩn hoá từ lời kể ("rát từ sáng" = 0 day morning); knowledge tự tính mốc từ thời điểm ghi nhận."""
+
+    ago: int = Field(default=0, ge=0, le=1000)  # số đơn vị tính lùi, 0 = hôm nay / giờ này
+    unit: Literal["hour", "day", "week", "month", "year"] = "day"
+    part: Literal["morning", "noon", "afternoon", "evening", "night"] | None = None
+    phrase: str = Field(default="", max_length=60)  # cụm nguyên văn ("2 ngày nay"): đọc được bằng quy tắc thì thắng ago/unit
+
 
 class PatientFactInput(BaseModel):
-    # 1 triệu chứng · 2 tổn thương (hình thái) · 3 đặc điểm (thuộc tính đơn trị, gồm vị trí) · 4 yếu tố tác động · 5 tiền sử / thuốc
-    category: int = Field(ge=1, le=5)
-    label: str = Field(min_length=1)  # lời người bệnh gọi tên triệu chứng / thuốc / bệnh, hoặc giá trị chữ của thuộc tính
+    role: FactRole
+    label: str = Field(min_length=1)  # lời người bệnh
+    # ID gợi ý phải tồn tại với nhãn phù hợp trong graph.
+    graph_id: str | None = None
+    text_en: str = ""
     detail: str = ""  # chi tiết chữ tự do (mức độ, thời điểm trong ngày...), không phải khoá
-    name: str = ""  # tên thuộc tính của nhóm 3: location | distribution | arrangement | course | tên tự do (màu, kích thước, tên xét nghiệm...)
-    object_type: str = ""  # loại nút PrimeKG/DermO (`effect/phenotype`, `disease`, `drug`, `exposure`, `dermo`); rỗng = giá trị chữ
-    kg_node_id: str | None = None
-    link_method: str = "none"
     present: bool = True  # false = người bệnh nói không có ("không ngứa")
-    resolved: bool = False  # người bệnh nói đã hết
-    kind: str = ""  # tổn thương: primary | secondary; thuốc: taking | allergy
-    effect: str = ""  # nhóm 4: trigger | aggravate | relieve; để trống = phơi nhiễm (hoá chất, nghề nghiệp, thú nuôi...)
-    of: str = ""  # tiền sử: self | family
+    drug_kind: Literal["taking", "allergy"] = "taking"  # role DRUG
+    of: Literal["self", "family"] = "self"  # role HISTORY
+    effect: Literal["trigger", "aggravate", "relieve"] = "trigger"  # role TRIGGER
     lesion_id: str | None = None  # id có sẵn, hoặc id mới do agent tự sinh (chưa có thì tạo, thuộc bệnh nhân này)
-    lesion_key: str | None = None  # khoá tạm cho tổn thương mới trong cùng yêu cầu
-    site_text: str = ""
-    scope: str = "skin"  # skin | mucosa | nail | hair | organ; `body` = thuộc người bệnh, không gắn tổn thương (sốt, xét nghiệm)
+    # tổn thương cũ mà `lesion_id` là trạng thái biến đổi của nó (mụn nước -> vảy tiết): ghi cạnh EVOLVES_TO cũ -> mới
+    evolves_from: str | None = None
+    scope: str = "skin"  # skin | mucosa | nail | hair | organ; `body` = thuộc người bệnh, không gắn tổn thương (sốt)
     onset_text: str = ""
+    onset: OnsetInput | None = None  # ưu tiên hơn onset_text khi có
     source_message_id: str | None = None
     observed_at: datetime | None = None
+    origin: Literal["text", "image"] = "text"  # image = model ảnh nhìn thấy, không phải người bệnh kể
 
 
 class PatientFactsApplyInput(BaseModel):
     patient_id: str = Field(min_length=1)
     facts: list[PatientFactInput]
-
-
-class AppliedLesion(BaseModel):
-    key: str
-    id: str
 
 
 class SkippedFact(BaseModel):
@@ -43,85 +50,47 @@ class SkippedFact(BaseModel):
 
 class PatientFactsApplyOutput(BaseModel):
     applied: int
+    unmapped: int = 0
     skipped: list[SkippedFact]
-    lesions: list[AppliedLesion]
 
 
 class PatientLesionOutput(BaseModel):
     id: str
-    site_text: str
-    scope: str
+    site_text: str  # chữ của cạnh SITE hiện hành
+    site_graph_id: str | None = None  # node BodySite của cạnh SITE
+    # chính vị trí đó cùng vị trí cha và con theo PART_OF của graph (không gồm vị trí anh em): AI nối tổn thương mới vào tổn thương này
+    site_related_graph_ids: list[str] = []
 
 
 class PatientFactOutput(BaseModel):
     id: str = ""  # id ổn định của cạnh: form chốt của bác sĩ trỏ tới fact nguồn bằng id này
-    fact_type: str = "other"  # symptom | lesion | history | medication | allergy | other (suy từ nhóm khám, cho UI và snapshot)
+    fact_type: str = "other"  # symptom | lesion | history | medication | allergy | other (cho UI và snapshot)
     lesion_id: str | None
-    category: int | None
+    role: str
     relation: str
-    label: str  # lời người bệnh; nút đã khớp có tên chuẩn ở `kg_name`
-    kg_name: str = ""
+    category: int | None = None  # nhóm khám cũ suy từ vai trò, để clinical giữ cách hiển thị
+    label: str  # lời người bệnh
+    graph_id: str | None = None
+    graph_name: str = ""  # tên node graph khi đã chuẩn hoá
     detail: str = ""
-    object_type: str
-    kg_node_id: str | None
     present: bool | None
     status: str
-    name: str = ""
-    kind: str = ""
-    effect: str = ""
+    kind: str = ""  # thuốc: taking | allergy
     of: str = ""
     onset_text: str = ""
-    onset_at: date | None = None
+    onset_at: str | None = None  # ngày "2026-11-26" hoặc thời điểm "2026-11-28T06:00+07:00" tuỳ onset_precision
+    onset_precision: str | None = None  # day | part (buổi) | hour
     observed_at: str | None = None
     last_confirmed_at: str | None = None
     stale: bool
     source_message_id: str | None = None
-    link_method: str = "none"
+    origin: str = "text"  # image khi mọi lần ghi nhận đều từ ảnh; người bệnh kể lại thì thành text
 
 
 class PatientFactsOutput(BaseModel):
     lesions: list[PatientLesionOutput]
     facts: list[PatientFactOutput]
-
-
-class MatchedFact(BaseModel):
-    label: str
-    kg_name: str
-    object_type: str
-    present: bool
-    relation: str
-
-
-class CandidateDisease(BaseModel):
-    name: str
-    score: float
-    why: list[str]
-    absent: list[str]  # triệu chứng bệnh nhân nói KHÔNG có mà bệnh này thường có (đã trừ điểm)
-
-
-class DiscriminatingQuestion(BaseModel):
-    phenotype: str
-    present_in: list[str]
-    absent_in: list[str]
-
-
-class BookEvidence(BaseModel):
-    disease: str
-    relation: str
-    object: str
-    evidence: str
-    pages: list[int]
-    document_id: str | None = None
-
-
-class PatientGraphContextOutput(BaseModel):
-    matched: list[MatchedFact]
-    unmatched: list[str]  # fact chưa khớp nút đồ thị nên không tham gia mở rộng
-    candidates: list[CandidateDisease]
-    questions: list[DiscriminatingQuestion]
-    drug_notes: list[str]
-    book_evidence: list[BookEvidence]
-    notes: list[str]
+    unmapped: list[PatientFactOutput] = Field(default_factory=list)
 
 
 class ProfileFactItem(BaseModel):
