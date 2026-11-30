@@ -9,7 +9,6 @@ from app import turn
 from app.context.agent_context import AgentContext
 from app.context.turn_context_builder import build_context
 from app.dto.turn_request import TurnAttachment, TurnRequest
-from app.tools.similar_case_search import search_similar_cases
 from app import api as turn_runner
 from app.main import app as main_app
 from app.config.settings import settings
@@ -140,16 +139,6 @@ class BuildContextTest(unittest.TestCase):
         with patch("app.context.turn_context_builder.get_consultation_client", lambda: consultation):
             context = asyncio.run(build_context(make_request()))
         self.assertEqual((context.user_id, context.patient_profile_id), ("", ""))
-
-
-class CaseSearchTest(unittest.TestCase):
-    def test_maps_knowledge_payload_to_case_dict(self) -> None:
-        knowledge = AsyncMock()
-        knowledge.search_semantic.return_value = [{"case_id": "r1", "diagnosis": "Eczema", "reasoning": "khô da", "instructions": ["bôi kem"], "notes": "n", "images": [{"storage_key": "k"}]}]
-        with patch("app.tools.similar_case_search.get_knowledge_client", lambda: knowledge):
-            cases = asyncio.run(search_similar_cases("eczema", 3))
-        knowledge.search_semantic.assert_awaited_once_with("eczema", 3, corpus="finalize_report")
-        self.assertEqual((cases[0]["doctor_reasoning"], cases[0]["treatment_instructions"], cases[0]["images"]), ("khô da", ["bôi kem"], [{"storage_key": "k"}]))
 
 
 class TurnRunnerAndApiTest(unittest.TestCase):

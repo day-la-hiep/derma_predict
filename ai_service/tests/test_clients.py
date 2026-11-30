@@ -23,11 +23,11 @@ class KnowledgeClientTest(unittest.TestCase):
             return httpx.Response(200, json={"data": [{"chunk_id": "c1"}]})
 
         client = KnowledgeClient(make_http(handler))
-        result = asyncio.run(client.search_semantic("vảy nến", 5, corpus="finalize_report"))
+        result = asyncio.run(client.search_semantic("vảy nến", 5, corpus="document"))
         self.assertEqual(result, [{"chunk_id": "c1"}])
         self.assertEqual(seen[0].url.path, "/internal/search/semantic")
         self.assertEqual(seen[0].headers["X-Internal-Key"], "k")
-        self.assertEqual(json.loads(seen[0].content), {"corpus": "finalize_report", "query": "vảy nến", "limit": 5, "eq": {}})
+        self.assertEqual(json.loads(seen[0].content), {"corpus": "document", "query": "vảy nến", "limit": 5, "eq": {}})
 
     def test_http_error_is_raised_for_the_tool_to_report(self) -> None:
         client = KnowledgeClient(make_http(lambda r: httpx.Response(403, json={"detail": "sai khoá"})))

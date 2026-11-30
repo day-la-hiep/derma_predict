@@ -95,8 +95,13 @@ class PatientJourneyService:
 
     async def get_journey_graph(self, patient_id: str) -> PatientJourneyGraphOutput:
         rows = await self._facts.neo4j.run(_JOURNEY, pid=patient_id)
-        nodes = {n["id"]: GraphNodeOutput(**n) for row in rows for n in row["nodes"]}
-        edges = {e["id"]: GraphEdgeOutput(**e) for row in rows for e in row["edges"]}
+        nodes: dict[str, GraphNodeOutput] = {}
+        edges: dict[str, GraphEdgeOutput] = {}
+        for row in rows:
+            for node in row["nodes"]:
+                nodes[node["id"]] = GraphNodeOutput(**node)
+            for edge in row["edges"]:
+                edges[edge["id"]] = GraphEdgeOutput(**edge)
         for index, node in enumerate((n for n in nodes.values() if n.label == "PtPresentation"), start=1):
             node.name = f"Biểu hiện {index}"
         for node in nodes.values():

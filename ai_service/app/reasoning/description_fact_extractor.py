@@ -41,8 +41,9 @@ class DescribedFacts(BaseModel):
     facts: list[DescribedFact] = Field(default_factory=list)
 
 
-def _facts_text(facts: list[dict[str, Any]]) -> str:
-    return "\n".join(f"- [{f['fact_type']}] {f['template_label']}: {f['detail']}" for f in facts) or "(chưa có)"
+def render_known_facts(facts: list[dict[str, Any]]) -> str:
+    lines = [f"- [{fact['fact_type']}] {fact['template_label']}: {fact['detail']}" for fact in facts]
+    return "\n".join(lines) or "(chưa có)"
 
 
 class DescriptionExtractionError(AppError):
@@ -51,7 +52,7 @@ class DescriptionExtractionError(AppError):
     status_code = 502
 
 
-def _key(fact_type: str, label: str) -> tuple[str, str]:
+def get_fact_key(fact_type: str, label: str) -> tuple[str, str]:
     return fact_type, " ".join(label.lower().split())
 
 
@@ -62,7 +63,7 @@ async def extract_facts_from_description(description: str, known: list[dict[str,
         return []
     messages = [
         SystemMessage(content=DESCRIPTION_SYSTEM),
-        HumanMessage(content=f"Dữ kiện đã biết:\n{_facts_text(known)}\n\nMô tả của bác sĩ:\n{text}\n\nGọi hàm DescribedFacts."),
+        HumanMessage(content=f"Dữ kiện đã biết:\n{render_known_facts(known)}\n\nMô tả của bác sĩ:\n{text}\n\nGọi hàm DescribedFacts."),
     ]
     structured = get_model(model).with_structured_output(DescribedFacts, method="function_calling")
     for attempt in range(_MAX_ATTEMPTS):
@@ -74,14 +75,25 @@ async def extract_facts_from_description(description: str, known: list[dict[str,
         if not isinstance(result, DescribedFacts):
             logger.warning("lần %d/%d: model không trả DescribedFacts (nhận %s)", attempt + 1, _MAX_ATTEMPTS, type(result).__name__)
             continue
-        known_by_key = {_key(str(f.get("fact_type", "")), str(f.get("template_label", ""))): str(f.get("detail", "")).strip() for f in known}
-        out: dict[tuple[str, str], dict[str, str]] = {}
-        for f in result.facts:
-            label, detail = f.template_label.strip(), f.detail.strip()[:DETAIL_MAX_CHARS]
-            key = _key(f.fact_type, label)
-            if not label or known_by_key.get(key) == detail:  # trùng hệt dữ kiện đã biết thì bỏ
-                continue
-            out[key] = {"fact_type": f.fact_type, "label": label, "detail": detail, "site_text": f.site_text.strip(), "onset_text": f.onset_text.strip()}
-        return list(out.values())[:MAX_FACTS]
+        return keep_new_facts(result.facts, known)
     logger.error("không chuyển được mô tả của bác sĩ thành dữ kiện sau %d lần thử", _MAX_ATTEMPTS)
     raise DescriptionExtractionError("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại.")
+
+
+def keep_new_facts(described: list[DescribedFact], known: list[dict[str, Any]]) -> list[dict[str, str]]:
+    known_detail_by_key: dict[tuple[str, str], str] = {}
+    for fact in known:
+        key = get_fact_key(str(fact.get("fact_type", "")), str(fact.get("template_label", "")))
+        known_detail_by_key[key] = str(fact.get("detail", "")).strip()
+
+    # cùng khoá trong một lần trích: bản sau thay bản trước
+    new_by_key: dict[tuple[str, str], dict[str, str]] = {}
+    for fact in described:
+        label = fact.template_label.strip()
+        detail = fact.detail.strip()[:DETAIL_MAX_CHARS]
+        key = get_fact_key(fact.fact_type, label)
+        if not label or known_detail_by_key.get(key) == detail:  # trùng hệt dữ kiện đã biết thì bỏ
+            continue
+        new_by_key[key] = {"fact_type": fact.fact_type, "label": label, "detail": detail,
+                           "site_text": fact.site_text.strip(), "onset_text": fact.onset_text.strip()}
+    return list(new_by_key.values())[:MAX_FACTS]

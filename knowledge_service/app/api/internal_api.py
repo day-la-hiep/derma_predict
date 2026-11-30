@@ -24,7 +24,7 @@ Retrieval = Annotated[RetrievalService, Depends(get_retrieval_service)]
 
 
 class SearchInput(BaseModel):
-    corpus: Literal["document", "finalize_report"] = "document"
+    corpus: Literal["document"] = "document"
     query: str
     limit: int = Field(default=10, ge=1, le=100)
     eq: dict[str, Any] = {}  # lọc bằng payload, ví dụ {"document_id": "..."}
@@ -44,7 +44,7 @@ async def search_semantic(body: SearchInput, retrieval: Retrieval) -> ApiRespons
 
 
 class FilteredSearchInput(BaseModel):
-    corpus: Literal["document", "finalize_report"] = "document"
+    corpus: Literal["document"] = "document"
     limit: int = Field(default=21, ge=1, le=100)
     eq: dict[str, Any] = {}
 

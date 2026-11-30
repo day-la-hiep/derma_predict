@@ -14,7 +14,7 @@ class Settings(SharedSettings):
 
     # Gọi `/internal/*`: service khác gửi kèm header `X-Internal-Key`
     INTERNAL_API_KEY: str = "derma-internal-key-change-in-production"
-    # Địa chỉ clinical để reindex ca tham khảo (`GET /internal/finalize-reports`)
+    # Địa chỉ clinical để đồng bộ lại đồ thị bệnh nhân (`GET /internal/finalize-reports`)
     CLINICAL_URL: str = "http://localhost:3053"
 
     # DB riêng của service (migration khởi tạo viết tay trong `migrations/`)
@@ -24,7 +24,6 @@ class Settings(SharedSettings):
     QDRANT_API_KEY: str = ""
     # v4: Qwen3-Embedding-8B (4096 chiều); collection cũ khác số chiều nên không dùng lại được
     QDRANT_DOCUMENT_COLLECTION: str = "derma_document_chunks_v4"
-    QDRANT_FINALIZE_REPORT_COLLECTION: str = "derma_finalize_reports"
 
     NEO4J_URL: str = ""
     NEO4J_USER: str = "neo4j"

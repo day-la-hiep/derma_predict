@@ -127,6 +127,25 @@ Chi tiết nằm trong các skill; ở đây chỉ các điểm hay nhầm:
   lại thiết kế, lịch sử, hay luồng chạy. Mặc định: không docstring; hàm cần giải thích thì tối đa 1 dòng
   (hoặc 1 comment ngắn tại đúng dòng khó hiểu). Ngoại lệ: docstring của `@tool` agent (đó là prompt cho LLM).
 
+### 4.1 Nguyên tắc viết code
+
+Viết cho người đọc, sửa lỗi và bảo trì. Có nhiều cách đúng thì chọn cách tốn ít công đọc hiểu nhất.
+
+- **Đơn giản (KISS, YAGNI):** cách đơn giản nhất đáp ứng yêu cầu hiện tại; code thủ tục thẳng khi phù hợp; ưu tiên
+  thư viện chuẩn và framework. Không trừu tượng hoá cho yêu cầu giả định, không áp design pattern khi chưa có vấn đề cụ thể.
+- **Trừu tượng:** mỗi hàm/class/lớp phải chứng minh được lợi ích cụ thể trong codebase hiện tại.
+  - Không wrapper, adapter, factory, manager, registry hay lớp trung gian thừa; hàm đủ thì không tạo class.
+  - Không tách hàm chỉ để rút ngắn hàm; hàm chỉ gọi một lần và vài dòng thì để tại chỗ.
+  - Không hàm chuyển tiếp (chỉ gọi sang hàm khác hoặc bọc một dòng).
+  - Giữ logic nghiệp vụ liên quan ở cùng chỗ; lặp lại chút ít tốt hơn trừu tượng sớm.
+- **Đặt tên:** ngắn, chính xác, theo nghiệp vụ; tránh tên ghép dài và hậu tố Manager/Handler/Processor/Executor
+  khi không đúng trách nhiệm. Hàm là động từ, class là danh từ.
+- **Dễ đọc:** luồng điều khiển và dữ liệu tường minh, ít gián tiếp; early return thay vì lồng sâu; biến trung gian
+  thay cho biểu thức một dòng phức tạp (comprehension lồng nhiều `for`, `:=`, `next(...)` khó đoán).
+- **Lỗi:** xử lý tường minh lỗi dự kiến; không chuỗi fallback thừa; không nuốt lỗi; không kiểm tra trạng thái không thể xảy ra.
+- **Refactor:** giữ hành vi, hợp đồng công khai, transaction, kiểm tra bảo mật, validation và giới hạn đồng thời;
+  bỏ lớp/hàm/file không có trách nhiệm thật; không thêm trừu tượng mới khi đang làm gọn; kiểm bằng test hiện có.
+
 ## 5. Skill quy ước (`.claude/skills/`)
 
 Khi làm việc trong một khu vực, đọc skill tương ứng trước khi sửa code. Skill là nguồn chi tiết;

@@ -137,8 +137,8 @@ class DiseaseValue(StrictModel):
     disease_kind: str
     synonyms: list[str] = Field(default_factory=list)
     standard_ids: list[str] = Field(default_factory=list)
-    icd10_source: str
-    icd10_match: Literal["equivalent", "broader"]
+    icd10_source: str | None = None
+    icd10_match: Literal["equivalent"] | None = None
     parent: str | None = None
 
 

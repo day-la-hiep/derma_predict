@@ -17,7 +17,7 @@ SOURCE_URL_TTL = timedelta(minutes=30)
 MAX_PASSAGES = 10
 
 
-def _printed_pages(chunk: dict[str, Any]) -> str:
+def format_printed_pages(chunk: dict[str, Any]) -> str:
     start = chunk.get("page_printed_start") or chunk.get("page_start")
     end = chunk.get("page_printed_end") or chunk.get("page_end")
     if not start:
@@ -55,7 +55,7 @@ def get_passages(
         {
             "chunk_id": c.get("chunk_id"),
             "section": " > ".join(str(p) for p in c.get("toc_path") or [] if p),
-            "pages": _printed_pages(c),
+            "pages": format_printed_pages(c),
             "page_start": c.get("page_start"),
             "page_end": c.get("page_end"),
             "text": c.get("text", ""),

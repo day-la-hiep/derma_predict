@@ -1,4 +1,3 @@
-"""Trộn kết quả các nhánh của `hybrid_retrieval`"""
 from typing import Any
 
 _RRF_K = 60  # hằng số chuẩn của RRF: giảm ảnh hưởng chênh lệch thứ hạng ở đầu danh sách
@@ -19,21 +18,29 @@ def merge_by_id(
 ) -> list[dict[str, Any]]:
     """Payload của ba nhánh, khử trùng theo `id_key`, xếp theo điểm RRF giảm dần, lấy `limit` đầu."""
     legs = [semantic, bm25, graph]
-    payloads: dict[str, dict[str, Any]] = {}
-    for payload in (p for leg in legs for p in leg):
-        payloads.setdefault(str(payload.get(id_key)), payload)
-    scores = rrf(*([str(p.get(id_key)) for p in leg] for leg in legs))
-    return [payloads[k] for k in sorted(scores, key=lambda k: scores[k], reverse=True)[:limit]]
+    payload_by_id: dict[str, dict[str, Any]] = {}
+    rankings: list[list[str]] = []
+    for leg in legs:
+        ranking: list[str] = []
+        for payload in leg:
+            payload_id = str(payload.get(id_key))
+            payload_by_id.setdefault(payload_id, payload)
+            ranking.append(payload_id)
+        rankings.append(ranking)
+
+    scores = rrf(*rankings)
+    best_ids = sorted(scores, key=lambda payload_id: scores[payload_id], reverse=True)[:limit]
+    return [payload_by_id[payload_id] for payload_id in best_ids]
 
 
-def _section(payload: dict[str, Any]) -> str:
+def get_section_path(payload: dict[str, Any]) -> str:
     path = payload.get("toc_path")
     if isinstance(path, list):
-        return " > ".join(str(p) for p in path if p)
+        return " > ".join(str(part) for part in path if part)
     return str(path or "")
 
 
-def _pages(payload: dict[str, Any]) -> str:
+def get_page_label(payload: dict[str, Any]) -> str:
     # ưu tiên số trang in trên sách (người đọc đối chiếu được), không có thì dùng trang PDF
     start = payload.get("page_printed_start") or payload.get("page_start")
     end = payload.get("page_printed_end") or payload.get("page_end")
@@ -46,8 +53,8 @@ def book_result(payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "source": "book",
         "title": payload.get("document_title") or payload.get("document_id") or "?",
-        "section": _section(payload),
-        "pages": _pages(payload),
+        "section": get_section_path(payload),
+        "pages": get_page_label(payload),
         # truy vết về tài liệu gốc: id đoạn + khoảng trang PDF (khác với trang in ở `pages`)
         "document_id": payload.get("document_id"),
         "chunk_id": payload.get("chunk_id"),

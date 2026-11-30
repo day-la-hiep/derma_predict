@@ -27,7 +27,7 @@ def run_intake(state: dict[str, Any], ctx: AgentContext, slots: list[Slot], *, i
         "extract_slots": AsyncMock(return_value=[s for s in slots if s.source == "text"]),
         "describe_image": AsyncMock(side_effect=image) if isinstance(image, Exception) else AsyncMock(return_value=image),
         "classify_images": AsyncMock(side_effect=cnn) if isinstance(cnn, Exception) else AsyncMock(return_value=cnn or []),
-        "_load_history": AsyncMock(return_value={"facts": history or [], "lesions": lesions or []}),
+        "load_patient_record": AsyncMock(return_value={"facts": history or [], "lesions": lesions or []}),
         "resolve_graph_values": AsyncMock(side_effect=concepts),
         "emit_tool_step": AsyncMock(),
     }
@@ -44,7 +44,7 @@ class IntakeTest(unittest.TestCase):
         fact = Fact.model_validate(out["facts"][0])
         self.assertEqual((fact.assertion, fact.text_en, fact.source_ref), ("absent", "fever", "m2"))
         self.assertEqual(out["facts_upto"], 3)
-        mocks["_load_history"].assert_not_called()  # không phải lượt đầu
+        mocks["load_patient_record"].assert_not_called()  # không phải lượt đầu
         self.assertNotIn("patient_presentations", out)
 
     def test_answer_extracted_with_last_question_only_after_ask(self):
@@ -257,7 +257,7 @@ class IntakeTest(unittest.TestCase):
         history = [{"id": "f1", "role": "DRUG", "label": "methotrexate", "present": True, "kind": "taking"}]
         out, mocks = run_intake({"messages": [HumanMessage(content="chào", id="m1")]}, AgentContext(user_id="u", conversation_id="c", patient_profile_id="p1"),
                                 [], history=history)
-        mocks["_load_history"].assert_awaited_once_with("p1")
+        mocks["load_patient_record"].assert_awaited_once_with("p1")
         drug = next(Fact.model_validate(f) for f in out["facts"] if f["text"] == "methotrexate")
         self.assertEqual((drug.slot, drug.source), ("drug", "history"))
 

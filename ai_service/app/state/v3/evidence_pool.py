@@ -3,13 +3,13 @@ from typing import Any, Literal
 from derma_shared.core_prediction import PresentationRole
 from pydantic import BaseModel, Field
 
-# A: graph đã duyệt (được tạo ứng viên) · B: tham khảo (sách, ca bệnh) · C: tín hiệu (CNN) · context: hồ sơ, đồ thị cũ
+# A: graph đã duyệt (được tạo ứng viên) · B: tham khảo (giáo trình) · C: tín hiệu (CNN) · context: hồ sơ, đồ thị cũ
 Tier = Literal["A", "B", "C", "context"]
 # Một tên cho mỗi nguồn, dùng chung cho log, bản ghi nguồn, E# và lời gọi của reflect.
-SourceName = Literal["graph_match", "graph_expand", "hybrid_search", "similar_cases", "patient_context", "cnn"]
+SourceName = Literal["graph_match", "graph_expand", "hybrid_search", "patient_context", "cnn"]
 # Nguồn có bản ghi thô: kết quả graph_match nằm ở `core_prediction`, CNN ở `cnn_scores`.
-SourceTool = Literal["graph_expand", "hybrid_search", "similar_cases", "patient_context"]
-TIER: dict[str, Tier] = {"graph_match": "A", "graph_expand": "A", "hybrid_search": "B", "similar_cases": "B", "cnn": "C", "patient_context": "context"}
+SourceTool = Literal["graph_expand", "hybrid_search", "patient_context"]
+TIER: dict[str, Tier] = {"graph_match": "A", "graph_expand": "A", "hybrid_search": "B", "cnn": "C", "patient_context": "context"}
 
 
 class SourceRecord(BaseModel):

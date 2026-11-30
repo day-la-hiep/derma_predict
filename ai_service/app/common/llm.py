@@ -1,5 +1,3 @@
-"""Model LLM cho agent"""
-
 from functools import lru_cache
 from typing import Any
 
@@ -12,12 +10,14 @@ from app.config.settings import settings
 
 def get_model(model: str | None = None, temperature: float | None = None) -> BaseChatModel:
     """`model` rỗng/None -> dùng `settings.AGENT_MODEL` (fallback toàn hệ thống); `temperature` None -> `settings.AGENT_TEMPERATURE`."""
-    return _get_model_cached(model or settings.AGENT_MODEL, settings.AGENT_TEMPERATURE if temperature is None else temperature)
+    if temperature is None:
+        temperature = settings.AGENT_TEMPERATURE
+    return create_chat_model(model or settings.AGENT_MODEL, temperature)
 
 
 def get_openrouter_provider() -> dict[str, Any] | None:
     # không ghim thì OpenRouter chia request cho nhiều nhà cung cấp, tốc độ dao động ~4 lần giữa các lần chạy
-    order = [p.strip() for p in settings.OPENROUTER_PROVIDERS.split(",") if p.strip()]
+    order = [provider.strip() for provider in settings.OPENROUTER_PROVIDERS.split(",") if provider.strip()]
     if not order:
         return None
     # không bật require_parameters: langchain gửi kèm parallel_tool_calls (structured output kiểu function_calling)
@@ -26,7 +26,7 @@ def get_openrouter_provider() -> dict[str, Any] | None:
 
 
 @lru_cache
-def _get_model_cached(model: str, temperature: float) -> BaseChatModel:
+def create_chat_model(model: str, temperature: float) -> BaseChatModel:
     if ":" not in model:
         raise ValueError(
             f'model="{model}" thiếu tiền tố provider (openrouter, openai, deepseek, '

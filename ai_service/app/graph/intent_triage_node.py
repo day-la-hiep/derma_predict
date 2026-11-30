@@ -1,5 +1,3 @@
-"""Node lọc intent của chat graph"""
-
 import logging
 from typing import Any, Literal
 
@@ -30,12 +28,16 @@ class TriageDecision(BaseModel):
 
 def build_recent_transcript(messages: list[AnyMessage]) -> str:
     """Vài tin gần nhất dạng văn bản (bỏ tin tool và tin AI không có chữ), tin cuối là tin cần phân loại."""
-    lines = [
-        f"{'Người dùng' if isinstance(m, HumanMessage) else 'Trợ lý'}: {message_text(m).strip()[:_CONTEXT_CHARS]}"
-        for m in messages
-        if isinstance(m, (HumanMessage, AIMessage)) and message_text(m).strip()
-    ][-_CONTEXT_MESSAGES:]
-    return "\n".join(lines)
+    lines: list[str] = []
+    for message in messages:
+        if not isinstance(message, (HumanMessage, AIMessage)):
+            continue
+        text = message_text(message).strip()
+        if not text:
+            continue
+        speaker = "Người dùng" if isinstance(message, HumanMessage) else "Trợ lý"
+        lines.append(f"{speaker}: {text[:_CONTEXT_CHARS]}")
+    return "\n".join(lines[-_CONTEXT_MESSAGES:])
 
 
 async def classify_message_intent(messages: list[AnyMessage], model: str) -> TriageDecision:
@@ -51,7 +53,7 @@ async def classify_message_intent(messages: list[AnyMessage], model: str) -> Tri
     assert isinstance(result, TriageDecision)
     return result
 
-# `turn._human_message_content` gắn dòng này vào tin có ảnh: ảnh luôn cần graph tiền chẩn đoán, khỏi tốn một lần gọi LLM
+# `turn.build_human_message_content` gắn dòng này vào tin có ảnh: ảnh luôn cần graph tiền chẩn đoán, khỏi tốn một lần gọi LLM
 _IMAGE_MARKER = "[Ảnh đính kèm]"
 
 

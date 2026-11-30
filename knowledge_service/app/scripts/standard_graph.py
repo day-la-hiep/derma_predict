@@ -1,10 +1,11 @@
-"""CLI chuyển sách thành graph: extract, index-terms / suggest / apply (mở rộng bộ value), rebuild, profile, sync-patient."""
 import argparse
 import asyncio
 import json
 from collections import Counter
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+
+from derma_shared.errors import InvalidError
 
 from app.config.settings import settings
 from app.infra.llm_client import LLMClient
@@ -35,10 +36,12 @@ def write_new_json(out: Path, data: dict) -> None:
 
 
 def extract(args: argparse.Namespace) -> None:
-    from app.api.deps import get_document_repository
+    from app.api.deps import get_document_graph_service, get_document_repository
 
+    values = (Vocabulary.model_validate_json(args.values.read_bytes())
+              if args.values else get_document_graph_service().current_values())
     result = extract_book(
-        get_document_repository(), args.document_id, Vocabulary.model_validate_json(args.values.read_bytes()),
+        get_document_repository(), args.document_id, values,
         LLMClient(args.model or settings.AGENT_MODEL), chunks_per_call=args.chunks_per_call,
         limit_calls=args.limit_calls, workers=args.workers,
         on_progress=lambda done, total: print(f"[{done}/{total}] lô", flush=True),
@@ -81,7 +84,7 @@ def apply(args: argparse.Namespace) -> None:
     draft = args.vocabulary.with_suffix(".draft.json")
     draft.write_text(json.dumps(table, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     try:
-        build(draft, args.scope, args.icd10_manual, args.values)
+        build(draft, args.scope, args.values)
     except SystemExit:
         draft.unlink()
         raise
@@ -146,10 +149,12 @@ async def read_patient(args: argparse.Namespace, neo: Neo4jClient) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init-values", help="Nạp bộ thuật ngữ đã điền trong tệp JSON và lập chỉ mục Qdrant")
+    init.add_argument("--file", type=Path, default=SEED / "graph-values.json")
     book = commands.add_parser("extract", help="Trích graph schema core từ chunks.jsonl của một sách trong pipeline tài liệu")
     book.add_argument("--document-id", required=True)
     book.add_argument("--out", type=Path, required=True)
-    book.add_argument("--values", type=Path, default=Path("graph_seed/graph-values.json"))
+    book.add_argument("--values", type=Path, help="Tệp bộ thuật ngữ khác; mặc định dùng bộ đang hoạt động")
     book.add_argument("--chunks-per-call", type=int, default=3)
     book.add_argument("--limit-calls", type=int, default=0, help="Chạy thử: số lô lấy rải đều khắp sách")
     book.add_argument("--workers", type=int, default=4)
@@ -165,7 +170,6 @@ def main() -> None:
     app_.add_argument("--suggestions", type=Path, required=True)
     app_.add_argument("--vocabulary", type=Path, default=SEED / "vocabulary.json")
     app_.add_argument("--scope", type=Path, default=SEED / "scope-mvp-v1.json")
-    app_.add_argument("--icd10-manual", type=Path, default=SEED / "disease-icd10-manual.json")
     app_.add_argument("--skip-index", action="store_true", help="Không cập nhật Qdrant (chưa chạy index-terms lần nào)")
     for sub in (sug, app_):
         sub.add_argument("--values", type=Path, default=SEED / "graph-values.json")
@@ -175,6 +179,15 @@ def main() -> None:
     patient.add_argument("--patient-id", required=True)
     patient.add_argument("--include-history", action="store_true")
     args = parser.parse_args()
+    if args.command == "init-values":
+        from app.api.deps import get_document_graph_service
+
+        try:
+            result = get_document_graph_service().import_values(args.file.read_bytes())
+        except (InvalidError, OSError) as exc:
+            raise SystemExit(str(exc)) from None
+        print(f"Đã nạp {result['terms']} thuật ngữ và {result['diseases']} bệnh và nhóm bệnh.")
+        return
     if args.command in ("index-terms", "suggest", "apply"):
         if args.command == "suggest" and args.out.exists():
             parser.error(f"File đầu ra đã tồn tại: {args.out}")

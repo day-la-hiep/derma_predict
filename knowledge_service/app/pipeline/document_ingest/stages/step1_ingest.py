@@ -19,7 +19,7 @@ OnLog = Callable[[str], None]
 OCR_CONCURRENCY = 4  # số đợt trang gọi OCR cùng lúc; thời gian chủ yếu là chờ API nên chạy song song
 
 
-def _noop_progress(done: int, total: int, message: str = "") -> None:
+def ignore_progress(done: int, total: int, message: str = "") -> None:
     return None
 
 
@@ -27,7 +27,7 @@ def get_head_key(line: str) -> str:
     return re.sub(r"[^A-Z]", "", line.upper())[:14]
 
 
-def _page_range(spec: object, total: int) -> tuple[int, int]:
+def parse_page_range(spec: object, total: int) -> tuple[int, int]:
     """Option `pages` ("1-300", "40") -> (đầu, cuối) trong [1, total]."""
     if not spec:
         return 1, total
@@ -85,13 +85,13 @@ def get_figures_from_blocks(document_id: str, by_page: dict[int, list[OcrBlock]]
 
 
 async def extract_pages(pdf: Path, ext: ExtractionConfig, convert: Convert, *, document_id: str = "", pages_opt: object = None,
-                        on_progress: OnProgress = _noop_progress,
+                        on_progress: OnProgress = ignore_progress,
                         on_log: OnLog = lambda _msg: None) -> tuple[list[PageRow], list[FigureDraft], dict]:
     """PDF -> (các dòng `pages.jsonl`, danh sách hình, summary)."""
     from pypdf import PdfReader
 
     total = len(PdfReader(str(pdf)).pages)
-    first, last = _page_range(pages_opt, total)
+    first, last = parse_page_range(pages_opt, total)
     step = ext.chunk_pages
     spans = [(a, min(a + step - 1, last)) for a in range(first, last + 1, step)]
     by_page: dict[int, list[OcrBlock]] = {}

@@ -4,7 +4,7 @@ from typing import Any
 
 from derma_shared.core_prediction import PatientComponent, PatientPresentation, ResolveValuesInput
 
-from app.services.core_prediction_service import _build_index, _rank, _resolve, match_presentations, resolve_values  # pyright: ignore[reportPrivateUsage]
+from app.services.core_prediction_service import build_name_index, match_presentations, rank_candidate, resolve_component, resolve_values
 
 ROWS = [
     {"role": "COLOR", "id": "Color:red", "name": "đỏ", "names": ["red", "đỏ", "Red", "đỏ tươi"]},
@@ -26,29 +26,29 @@ class ResolveValuesTest(unittest.TestCase):
         self.assertEqual([(i.graph_id, i.name) for i in out.items], [("Color:red", "đỏ"), ("BodySite:hand", "bàn tay"), (None, None)])
 
     def test_accented_name_wins_over_folded_collision(self) -> None:
-        index = _build_index([{"role": "SITE", "id": "BodySite:nail", "names": ["móng"]},
+        index = build_name_index([{"role": "SITE", "id": "BodySite:nail", "names": ["móng"]},
                               {"role": "SITE", "id": "BodySite:buttock", "names": ["mông"]}])
         def site(text: str) -> PatientComponent:
             return PatientComponent(fact_id="f", role="SITE", text=text, present=True, source_ref="m")
-        self.assertEqual(_resolve(site("móng"), index), "BodySite:nail")
-        self.assertEqual(_resolve(site("Mông"), index), "BodySite:buttock")
-        self.assertIsNone(_resolve(site("mong"), index))
+        self.assertEqual(resolve_component(site("móng"), index), "BodySite:nail")
+        self.assertEqual(resolve_component(site("Mông"), index), "BodySite:buttock")
+        self.assertIsNone(resolve_component(site("mong"), index))
 
     def test_match_prefers_concept_resolved_at_intake_when_still_in_graph(self) -> None:
-        index = _build_index(ROWS)
+        index = build_name_index(ROWS)
         def comp(text: str, concept: str | None) -> PatientComponent:
             return PatientComponent(fact_id="f", role="COLOR", text=text, present=True, source_ref="m", graph_id=concept)
-        self.assertEqual(_resolve(comp("hồng", "Color:red"), index), "Color:red")
+        self.assertEqual(resolve_component(comp("hồng", "Color:red"), index), "Color:red")
         # concept không còn trong graph (hoặc sai vai trò) thì quay về tra chữ
-        self.assertEqual(_resolve(comp("đỏ", "BodySite:hand"), index), "Color:red")
-        self.assertIsNone(_resolve(comp("hồng", None), index))
+        self.assertEqual(resolve_component(comp("đỏ", "BodySite:hand"), index), "Color:red")
+        self.assertIsNone(resolve_component(comp("hồng", None), index))
 
     def test_site_more_specific_than_book_resolves_to_graph_ancestor(self) -> None:
-        index = _build_index([{"role": "SITE", "id": "BodySite:hand", "names": ["bàn tay"]}])
+        index = build_name_index([{"role": "SITE", "id": "BodySite:hand", "names": ["bàn tay"]}])
         palm = PatientComponent(fact_id="f", role="SITE", text="lòng bàn tay", present=True, source_ref="m", graph_id="BodySite:palm")
         tree = {"BodySite:palm": ["BodySite:hand", "BodySite:upper-limb"]}
-        self.assertEqual(_resolve(palm, index, tree), "BodySite:hand")
-        self.assertIsNone(_resolve(palm, index))
+        self.assertEqual(resolve_component(palm, index, tree), "BodySite:hand")
+        self.assertIsNone(resolve_component(palm, index))
 
 
 QUOTE = {"title": "BYT", "page": 41, "quote": "Mụn nước rải rác"}
@@ -93,7 +93,7 @@ class MatchPresentationsTest(unittest.TestCase):
         three_partial = base.model_copy(update={"disease_id": "b", "match": base.match.model_copy(
             update={"coverage": "partial", "matched": [vesicle, crust, yellow]})})
         # vd chốc khớp mụn nước + vảy tiết + vàng mật ong (thiếu thành phần khác) phải đứng trước bệnh chỉ khớp trọn "mụn nước"
-        self.assertEqual([c.disease_id for c in sorted([one_complete, three_partial], key=_rank)], ["b", "a"])
+        self.assertEqual([c.disease_id for c in sorted([one_complete, three_partial], key=rank_candidate)], ["b", "a"])
 
 
 if __name__ == "__main__":

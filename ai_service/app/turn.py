@@ -1,5 +1,3 @@
-"""Xử lý 1 turn của agent"""
-
 import asyncio
 import logging
 from typing import Any, cast
@@ -28,25 +26,21 @@ _ERROR_TEXT = (
 )
 
 
-def _human_message_content(req: TurnRequest) -> str:
+def build_human_message_content(req: TurnRequest) -> str:
     """Nối thêm object key MinIO của ảnh đính kèm"""
     content = req.content or ""
-    images = [
-        a
-        for a in (req.attached_files or [])
-        if a.content_type.startswith("image/")
-    ]
-    if not images:
+    image_lines: list[str] = []
+    for attachment in req.attached_files or []:
+        if not attachment.content_type.startswith("image/"):
+            continue
+        # nhãn `object_key` giữ nguyên: là tên tham số của tool `classify_skin_image` mà prompt hướng dẫn LLM chép lại
+        image_lines.append(f'- name="{attachment.file_name}" object_key="{attachment.storage_key}"')
+    if not image_lines:
         return content
-
-    # nhãn `object_key` giữ nguyên: là tên tham số của tool `classify_skin_image` mà prompt hướng dẫn LLM chép lại
-    lines = [
-        f'- name="{a.file_name}" object_key="{a.storage_key}"' for a in images
-    ]
-    return content + "\n\n[Ảnh đính kèm]\n" + "\n".join(lines)
+    return content + "\n\n[Ảnh đính kèm]\n" + "\n".join(image_lines)
 
 
-async def _stream_graph(
+async def stream_chat_graph(
     input_: object,
     base: dict[str, Any],
     context: AgentContext,
@@ -97,7 +91,7 @@ async def _stream_graph(
 
 async def handle_turn(req: TurnRequest) -> None:
     # id DB của tin người dùng: nguồn của fact trích từ tin này trỏ đúng bảng `messages`
-    input_ = {"messages": [HumanMessage(content=_human_message_content(req), id=req.user_message_id)]}
+    input_ = {"messages": [HumanMessage(content=build_human_message_content(req), id=req.user_message_id)]}
     context = await build_context(req)
     base: dict[str, Any] = {
         "conversation_id": req.conversation_id,
@@ -110,35 +104,18 @@ async def handle_turn(req: TurnRequest) -> None:
 
     streamed_text: list[str] = []
     try:
-        final_message = await _stream_graph(
-            input_, base, context, req, streamed_text
-        )
+        final_message = await stream_chat_graph(input_, base, context, req, streamed_text)
+        answer = final_message.text if final_message is not None else ""
     except asyncio.CancelledError:
         # người dùng bấm Dừng: giữ phần đã stream; nuốt CancelledError vì turn phải đóng bình thường (xoá active key, ack)
         logger.info("turn %s bị người dùng dừng", req.message_id)
-        partial = "".join(streamed_text)
-        await finish_turn(
-            req,
-            {"type": "message.done", "content": partial, **base},
-            content=partial,
-            reasoning=context.reasoning_steps,
-            context=context,
-        )
-        return
+        answer = "".join(streamed_text)
     except Exception as exc:  # noqa: BLE001
         # Không để lỗi lọt ra ngoài (turn sẽ treo, message kẹt "queued"); coi như "done" với nội dung báo lỗi
         # vì thêm status "error" phải sửa cả DTO/FE/DB enum.
         logger.exception("lỗi khi chạy turn %s: %s", req.message_id, exc)
-        await finish_turn(
-            req,
-            {"type": "message.done", "content": _ERROR_TEXT, **base},
-            content=_ERROR_TEXT,
-            reasoning=context.reasoning_steps,
-            context=context,
-        )
-        return
+        answer = _ERROR_TEXT
 
-    answer = final_message.text if final_message is not None else ""
     await finish_turn(
         req,
         {"type": "message.done", "content": answer, **base},
@@ -146,7 +123,6 @@ async def handle_turn(req: TurnRequest) -> None:
         reasoning=context.reasoning_steps,
         context=context,
     )
-
 
 
 async def finish_turn(
@@ -162,7 +138,7 @@ async def finish_turn(
         await save_turn_facts(context)
         await save_pending_link_facts(context)
         if context.turn_hypotheses or context.turn_images:
-            await _save_clinical_result(req, context)
+            await save_clinical_result(req, context)
     result = {
         "conversation_id": req.conversation_id,
         "content": content,
@@ -180,7 +156,7 @@ async def finish_turn(
     )
 
 
-async def _save_clinical_result(req: TurnRequest, context: AgentContext) -> None:
+async def save_clinical_result(req: TurnRequest, context: AgentContext) -> None:
     """Lỗi ghi hồ sơ lâm sàng không được làm mất câu trả lời đã có."""
     try:
         await get_clinical_client().apply_turn(

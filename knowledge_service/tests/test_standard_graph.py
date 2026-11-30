@@ -1,6 +1,6 @@
 import unittest
 
-from app.pipeline.standard_graph.extract import TermIndex, _validate_edge, resolve_graph_candidate, validate_scope
+from app.pipeline.standard_graph.extract import TermIndex, check_edge, resolve_graph_candidate, validate_scope
 from app.pipeline.standard_graph.schema import CORE_RELATIONS, CORE_TYPES, RELATIONS, SAME_TYPE_RELATIONS, SCHEMA_VERSION, Chunk, Draft, Edge, Scope, Vocabulary
 from app.services.standard_graph_service import build_release, candidate_id, merge_edge_properties, publish_release, to_business_node, validate_acyclic
 
@@ -139,7 +139,7 @@ class StandardGraphTest(unittest.TestCase):
             with self.subTest(relation=relation):
                 src = min(sources)
                 dst = src if relation in SAME_TYPE_RELATIONS else min(targets)
-                _validate_edge(Edge(source="a", target="b", relation=relation, properties=properties.get(relation, {})),
+                check_edge(Edge(source="a", target="b", relation=relation, properties=properties.get(relation, {})),
                                {"a": src, "b": dst})
 
     def test_criteria_threshold(self) -> None:

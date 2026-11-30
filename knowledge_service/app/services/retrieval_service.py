@@ -31,7 +31,7 @@ class RetrievalCorpus:
     base_filter: RetrievalFilter = RetrievalFilter()
 
 
-def _qdrant_filter(*filters: RetrievalFilter | None) -> Filter | None:
+def build_qdrant_filter(*filters: RetrievalFilter | None) -> Filter | None:
     merged = RetrievalFilter()
     for f in filters:
         merged = merged.merge(f)
@@ -45,7 +45,7 @@ class RetrievalService:
     async def dense(
         self, corpus: RetrievalCorpus, *, vector: list[float], limit: int, filter: RetrievalFilter | None = None
     ) -> list[ScoredPoint]:
-        query_filter = _qdrant_filter(corpus.base_filter, filter)
+        query_filter = build_qdrant_filter(corpus.base_filter, filter)
         points: list[ScoredPoint] = []
         for name in corpus.collections():
             # collection cũ (vd 384 chiều) không so được với embedding hiện tại; query vào sẽ 400 làm hỏng cả nhánh semantic
@@ -66,7 +66,7 @@ class RetrievalService:
                 logger.warning("[retrieval:%s] bỏ qua nhánh BM25 của collection %s: không có sparse vector %s", corpus.name, name, SPARSE_NAME)
                 continue
             points += await self._qdrant.search_sparse(
-                name, encode_query(query), using=SPARSE_NAME, limit=limit, query_filter=_qdrant_filter(corpus.base_filter, filter)
+                name, encode_query(query), using=SPARSE_NAME, limit=limit, query_filter=build_qdrant_filter(corpus.base_filter, filter)
             )
         return sorted(points, key=lambda p: p.score, reverse=True)[:limit]
 
@@ -74,7 +74,7 @@ class RetrievalService:
         """Mọi chunk khớp filter (tối đa `limit`, không xếp hạng): tập đã lọc nhỏ thì bên gọi đưa thẳng cho reranker, khỏi gọi embedding."""
         payloads: list[dict[str, Any]] = []
         for name in corpus.collections():
-            payloads += await self._qdrant.scroll_payloads(name, limit=limit, query_filter=_qdrant_filter(corpus.base_filter, filter))
+            payloads += await self._qdrant.scroll_payloads(name, limit=limit, query_filter=build_qdrant_filter(corpus.base_filter, filter))
         return payloads[:limit]
 
     async def fetch(self, corpus: RetrievalCorpus, ids: list[str]) -> list[dict[str, Any]]:

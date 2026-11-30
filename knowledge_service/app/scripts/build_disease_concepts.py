@@ -107,12 +107,24 @@ def build_draft(seeds: list[dict[str, Any]], nodes: list[dict[str, Any]]) -> lis
         mids = sorted(node_mondo.get(nid, set()))
         node = by_id.get(nid, {})
         # con trực tiếp theo MONDO mà là node da liễu có trong sách: ứng viên biến thể
-        kids = sorted({k for m in mids for c in children[m] for k in by_mondo.get(c, []) if by_id[k]["derma"]},
-                      key=lambda k: -by_id[k]["book"])[:12]
-        parents = sorted({k for m in mids for p in mondo[m].parents for k in by_mondo.get(p, [])})
+        kid_ids: set[str] = set()
+        parent_ids: set[str] = set()
+        synonyms: set[str] = set()
+        icd11_codes: set[str] = set()
+        for mondo_id in mids:
+            for child in children[mondo_id]:
+                for kid in by_mondo.get(child, []):
+                    if by_id[kid]["derma"]:
+                        kid_ids.add(kid)
+            for parent in mondo[mondo_id].parents:
+                parent_ids.update(by_mondo.get(parent, []))
+            synonyms.update(mondo[mondo_id].synonyms)
+            icd11_codes.update(icd11.get(mondo_id, []))
+        kids = sorted(kid_ids, key=lambda kid: -by_id[kid]["book"])[:12]
+        parents = sorted(parent_ids)
         return {"id": nid, "name": node.get("name"), "derma": node.get("derma"), "book": node.get("book"), "mondo": mids,
-                "def": " | ".join(defs.get(m, "") for m in mids)[:300], "synonyms": sorted({s for m in mids for s in mondo[m].synonyms})[:8],
-                "icd11": sorted({c for m in mids for c in icd11.get(m, [])})[:4],
+                "def": " | ".join(defs.get(m, "") for m in mids)[:300], "synonyms": sorted(synonyms)[:8],
+                "icd11": sorted(icd11_codes)[:4],
                 "parents": [f"{p} {by_id[p]['name']}" for p in parents],
                 "children": [f"{k} {by_id[k]['name']} ({by_id[k]['book']})" for k in kids]}
 
@@ -120,10 +132,22 @@ def build_draft(seeds: list[dict[str, Any]], nodes: list[dict[str, Any]]) -> lis
                      for n in sorted((n for n in nodes if n["derma"]), key=lambda n: -n["book"])[:TOP_BOOK_NODES]]
     draft = []
     for seed in seeds:
-        by_label = {i for key in name_keys(seed["label"]) for i in by_name.get(key, set())}
+        by_label: set[str] = set()
+        for key in name_keys(seed["label"]):
+            by_label |= by_name.get(key, set())
         candidates = sorted(set(seed["ids"]) | by_label)
         draft.append({**seed, "candidates": [describe(c) for c in candidates if c in by_id]})
     return draft
+
+
+def get_mondo_name_keys(mondo_ids: set[str], mondo: dict) -> set[str]:
+    keys: set[str] = set()
+    for mondo_id in mondo_ids:
+        if mondo_id not in mondo:
+            continue
+        for name in [mondo[mondo_id].name, *mondo[mondo_id].synonyms]:
+            keys.update(name_keys(name))
+    return keys
 
 
 def get_mondo_relation(a: set[str], b: set[str], mondo: dict[str, Any]) -> str:
@@ -146,9 +170,9 @@ def get_mondo_relation(a: set[str], b: set[str], mondo: dict[str, Any]) -> str:
         return "is_a (con của đại diện)"
     if any(x in ancestors(y) for x in a for y in b if y in mondo):
         return "is_a (cha của đại diện)"
-    names_a = {k for m in a if m in mondo for n in [mondo[m].name, *mondo[m].synonyms] for k in name_keys(n)}
-    names_b = {k for m in b if m in mondo for n in [mondo[m].name, *mondo[m].synonyms] for k in name_keys(n)}
-    return "trùng tên / synonym" if names_a & names_b else "không có quan hệ MONDO"
+    if get_mondo_name_keys(a, mondo) & get_mondo_name_keys(b, mondo):
+        return "trùng tên / synonym"
+    return "không có quan hệ MONDO"
 
 
 def check_table(nodes: list[dict[str, Any]]) -> list[str]:
@@ -167,7 +191,10 @@ def check_table(nodes: list[dict[str, Any]]) -> list[str]:
         cid = c["concept_id"]
         rep = get_primekg_mondo(cid, mondo)
         c["mondo"] = sorted(rep)
-        c["icd11"] = sorted({code for m in rep for code in icd11.get(m, [])})[:3]
+        icd11_codes: set[str] = set()
+        for mondo_id in rep:
+            icd11_codes.update(icd11.get(mondo_id, []))
+        c["icd11"] = sorted(icd11_codes)[:3]
         names = {c["name_en"].lower(), *(s.lower() for s in c["synonyms_en"])}
         c["byt"] = next((byt[n] for n in names if n in byt), None) if c.get("byt") else None
         if c.get("byt") is None and any(n in byt for n in names):

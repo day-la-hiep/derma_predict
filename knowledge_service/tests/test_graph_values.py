@@ -8,7 +8,7 @@ from app.pipeline.standard_graph.extract import TermIndex
 from app.pipeline.standard_graph.schema import CORE_RELATIONS, Scope, Term, Vocabulary
 from app.scripts.build_derma_ontology import OboTerm
 from app.scripts import build_graph_values
-from app.scripts.build_graph_values import Ontology, check_table, get_icd10, keep_specific, read_manifest, resolve
+from app.scripts.build_graph_values import Ontology, check_table, get_auto_icd10, keep_specific, resolve
 from app.scripts.load_graph_vocabulary import get_relation_rows
 
 SEED = Path(__file__).resolve().parents[1] / "graph_seed"
@@ -57,17 +57,20 @@ class SeedTableTest(unittest.TestCase):
         self.assertEqual(list(get_relation_rows(relations, kinds)), [("BodySite", "PART_OF", "BodySite")])
         self.assertIn("PART_OF", CORE_RELATIONS)
 
-    def test_every_scope_disease_has_icd10_only(self) -> None:
+    def test_scope_keeps_diseases_with_and_without_automatic_icd10(self) -> None:
         diseases = {d.id: d for d in self.values.diseases}
         self.assertEqual(diseases.keys(), set(self.scope.disease_ids))
-        self.assertTrue(all(d.standard_ids and all(c.startswith("ICD10:") for c in d.standard_ids) for d in diseases.values()))
+        self.assertTrue(any(not d.standard_ids for d in diseases.values()))
+        for disease in diseases.values():
+            if disease.standard_ids:
+                self.assertTrue(all(code.startswith("ICD10:") for code in disease.standard_ids), disease.id)
+                self.assertTrue((disease.icd10_source or "").startswith(("MONDO ", "WHO ")), disease.id)
+                self.assertEqual(disease.icd10_match, "equivalent", disease.id)
+            else:
+                self.assertIsNone(disease.icd10_source, disease.id)
+                self.assertIsNone(disease.icd10_match, disease.id)
         self.assertEqual((diseases["disease:4592"].standard_ids, diseases["disease:4592"].icd10_match), (["ICD10:L01"], "equivalent"))
         self.assertEqual(diseases["disease:18182"].parent, "disease:4592")
-
-    def test_manual_codes_only_for_scope_diseases(self) -> None:
-        manual = json.loads((SEED / "disease-icd10-manual.json").read_text())["codes"]
-        self.assertTrue(set(manual) <= set(self.scope.disease_ids))
-        self.assertTrue(all(m["match"] in ("equivalent", "broader") and m["codes"] for m in manual.values()))
 
 
 class SourcesTest(unittest.TestCase):
@@ -78,14 +81,6 @@ class SourcesTest(unittest.TestCase):
         patcher = patch.object(build_graph_values, "SOURCES", self.dir)
         patcher.start()
         self.addCleanup(patcher.stop)
-
-    def test_manifest_checksum_mismatch_stops_build(self) -> None:
-        manifest = {"NCBITaxon": {"file": "ncbi-taxonomy.json", "sha256": build_graph_values.sha256(self.dir / "ncbi-taxonomy.json")}}
-        (self.dir / "manifest.json").write_text(json.dumps(manifest))
-        self.assertEqual(read_manifest(), manifest)
-        (self.dir / "ncbi-taxonomy.json").write_text("{}")
-        with self.assertRaises(SystemExit):
-            read_manifest()
 
     def test_snapshot_lookups(self) -> None:
         manifest = {k: {"version": "v"} for k in ("HPO", "UBERON", "NCBITaxon", "DrugBank")}
@@ -113,12 +108,12 @@ class Icd10Test(unittest.TestCase):
 
     def test_mondo_who_xref_wins(self) -> None:
         mondo = fake_mondo(OboTerm("MONDO:0004592", "impetigo", xrefs=[("ICD10WHO:L01", True), ("ICD10CM:L01.0", True)]))
-        self.assertEqual(get_icd10(self.row(), mondo, self.categories, {})[::2], (["L01"], "equivalent"))
+        self.assertEqual(get_auto_icd10(self.row(), mondo, self.categories, {}), (["L01"], "MONDO MONDO:0004592 equivalentTo ICD10WHO"))
 
     def test_cm_code_deeper_than_who_is_dropped_then_icd11_map_used(self) -> None:
         mondo = fake_mondo(OboTerm("MONDO:0004592", "impetigo", xrefs=[("ICD10CM:L01.03", True), ("ICD10WHO:L40", False)]))
-        codes, source, match = get_icd10(self.row(icd11=["1B72.0 Bullous impetigo"]), mondo, self.categories, {"1B72.0": "L01"})
-        self.assertEqual((codes, match), (["L01"], "equivalent"))
+        codes, source = get_auto_icd10(self.row(icd11=["1B72.0 Bullous impetigo"]), mondo, self.categories, {"1B72.0": "L01"})
+        self.assertEqual(codes, ["L01"])
         self.assertIn("ICD-11", source)
 
     def test_representative_mondo_is_the_one_named_like_the_disease(self) -> None:
@@ -128,15 +123,11 @@ class Icd10Test(unittest.TestCase):
             OboTerm("MONDO:0006572", "lichen planus", xrefs=[("ICD10WHO:L40", True)]),
         )
         row = {"concept_id": "18056_6572", "name_en": "lichen planus", "mondo": ["MONDO:0006572", "MONDO:0018056"]}
-        self.assertEqual(get_icd10(row, mondo, self.categories, {})[0], ["L40"])
+        self.assertEqual(get_auto_icd10(row, mondo, self.categories, {})[0], ["L40"])
 
-    def test_manual_code_only_when_no_automatic_code_and_must_exist(self) -> None:
+    def test_missing_mapping_returns_no_code(self) -> None:
         mondo = fake_mondo(OboTerm("MONDO:0004592", "impetigo"))
-        manual = {"codes": ["C44"], "match": "broader"}
-        self.assertEqual(get_icd10(self.row(icd10_manual=manual), mondo, self.categories, {})[::2], (["C44"], "broader"))
-        with self.assertRaisesRegex(ValueError, "không có trong danh mục"):
-            get_icd10(self.row(icd10_manual={"codes": ["C44.99"], "match": "broader"}), mondo, self.categories, {})
-        self.assertEqual(get_icd10(self.row(), mondo, self.categories, {}), ([], "", ""))
+        self.assertEqual(get_auto_icd10(self.row(), mondo, self.categories, {}), ([], ""))
 
     def test_keep_specific(self) -> None:
         self.assertEqual(keep_specific({"L01", "L01.0", "L40"}), ["L01.0", "L40"])

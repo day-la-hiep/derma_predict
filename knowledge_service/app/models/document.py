@@ -12,7 +12,7 @@ from app.models.base import Base
 JsonType = JSON().with_variant(JSONB(), "postgresql")
 
 
-def _now() -> datetime:
+def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
@@ -31,8 +31,8 @@ class Document(Base):
     uploaded_by_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # cấu hình xử lý của tài liệu (`app/models/document_profile.py::Profile`, dạng JSON; repository đọc/ghi qua Pydantic)
     profile: Mapped[dict[str, Any] | None] = mapped_column(JsonType, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
 
 class DocumentStage(Base):
@@ -63,4 +63,4 @@ class DocumentOverride(Base):
         ForeignKey("document_stages.id", ondelete="CASCADE"), primary_key=True
     )
     data: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)

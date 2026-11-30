@@ -1,4 +1,3 @@
-"""Điều khiển pipeline `document_ingest`"""
 
 import asyncio
 import json
@@ -54,10 +53,10 @@ class DocumentIngestPipelineService:
             "index": lambda state: run.index_document_chunks(state.document_id, state.progress),
         }
 
-    # ---- chạy bước: _prepare (kiểm tra + ghi running) -> execute ----
-    def _prepare(self, document_id: str, stage_id: str, options: dict[str, Any], force: bool) -> None:
+    # ---- chạy bước: prepare_stage_run (kiểm tra + ghi running) -> execute ----
+    def prepare_stage_run(self, document_id: str, stage_id: str, options: dict[str, Any], force: bool) -> None:
         """Ném lỗi nếu chưa chạy được; không thì ghi `running` (xoá nhật ký cũ, đánh dấu stale các bước hạ nguồn)."""
-        self._require_document(document_id)
+        self.require_document(document_id)
         if stage_id not in STAGE_BY_ID:
             raise NotFoundError(stage_id)
         status = self._repo.status(document_id)["stages"]
@@ -74,7 +73,7 @@ class DocumentIngestPipelineService:
             progress={"done": 0, "total": 0, "message": "bắt đầu"}, summary=None, approved_at=None,
         )
 
-    def _require_document(self, document_id: str) -> None:
+    def require_document(self, document_id: str) -> None:
         if not self._repo.exists(document_id):
             raise NotFoundError(document_id)
 
@@ -135,7 +134,7 @@ class DocumentIngestPipelineService:
     ) -> dict[str, Any]:
         """Kiểm tra + chạy trọn một bước, chặn tới khi xong (test/script; worker gọi thẳng `execute`)."""
         options = options or {}
-        self._prepare(document_id, stage_id, options, force)
+        self.prepare_stage_run(document_id, stage_id, options, force)
         return asyncio.run(self.execute(document_id, stage_id, options, llm=llm, cancel=cancel))
 
     # ---- API admin: chạy nền / dừng / duyệt / áp lại, trả về trạng thái tài liệu ----
@@ -149,7 +148,7 @@ class DocumentIngestPipelineService:
         """Kiểm tra điều kiện, ghi `running` rồi đẩy yêu cầu cho ingest worker; trả về ngay."""
         if self._rabbitmq is None or self._redis is None:
             raise RuntimeError("start_stage cần RabbitMQ + Redis (chỉ API knowledge có)")
-        await asyncio.to_thread(self._prepare, document_id, stage_id, options, force)
+        await asyncio.to_thread(self.prepare_stage_run, document_id, stage_id, options, force)
         await self._redis.delete(DOCUMENT_CANCEL_KEY.format(document_id=document_id, stage_id=stage_id))
         try:
             await self._rabbitmq.publish(
@@ -170,7 +169,7 @@ class DocumentIngestPipelineService:
     ) -> DocumentOutput:
         if self._redis is None:
             raise RuntimeError("cancel_stage cần Redis (chỉ API knowledge có)")
-        await asyncio.to_thread(self._require_document, document_id)
+        await asyncio.to_thread(self.require_document, document_id)
         status = await asyncio.to_thread(self._repo.status, document_id)
         if status["stages"].get(stage_id, {}).get("state") != "running":
             raise ConflictError("Bước này hiện không chạy.")
@@ -190,7 +189,7 @@ class DocumentIngestPipelineService:
 
     # ---- duyệt / áp override ----
     def approve(self, document_id: str, stage_id: str) -> DocumentOutput:
-        self._require_document(document_id)
+        self.require_document(document_id)
         st = self._repo.status(document_id)["stages"].get(stage_id)
         if st is None:
             raise NotFoundError(stage_id)
@@ -201,7 +200,7 @@ class DocumentIngestPipelineService:
 
     def reapply(self, document_id: str, stage_id: str) -> DocumentOutput:
         """Áp lại override của người duyệt (nhanh, không LLM). Dữ liệu bước đổi nên bước quay về chờ duyệt và các bước hạ nguồn thành stale."""
-        self._require_document(document_id)
+        self.require_document(document_id)
         if stage_id not in STAGE_BY_ID:
             raise NotFoundError(stage_id)
         if stage_id != "toc":  # chỉ mục lục có override của người duyệt

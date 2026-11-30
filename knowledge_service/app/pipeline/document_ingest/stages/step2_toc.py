@@ -56,21 +56,20 @@ def count_pages(rows: list[PageRow], pdf: Callable[[], Path]) -> int:
         raise StageError(f"Không đọc được PDF: {e}") from e
 
 
-def build_digests(rows: list[PageRow], total: int, pdf: Callable[[], Path]) -> list[dict[str, Any]]:
-    wanted = sorted(set(range(1, min(total, DIGEST_HEAD_PAGES) + 1)) | set(range(max(1, total - DIGEST_TAIL_PAGES + 1), total + 1)))
-    texts = {r.page: r.text for r in rows}
-    if not texts:
-        raise StageError("Chưa có chữ của sách — hãy làm bước Đọc nội dung trước.")
-    return [{"page": n, "chars": len(texts.get(n, "")), "head": " ".join(texts.get(n, "").split())[:220]} for n in wanted]
+def build_digests(texts: dict[int, str], last_page: int) -> list[dict[str, Any]]:
+    return [
+        {"page": page, "chars": len(text), "head": " ".join(text.split())[:220]}
+        for page, text in sorted(texts.items())
+        if page <= DIGEST_HEAD_PAGES or page > last_page - DIGEST_TAIL_PAGES
+    ]
 
 
-def get_page_texts(pages: list[int], rows: list[PageRow]) -> dict[int, str]:
+def get_page_texts(pages: list[int], texts: dict[int, str]) -> dict[int, str]:
     """Chữ các trang mục lục, lấy từ `pages.jsonl`."""
-    have = {r.page: r.text for r in rows}
-    missing = [p for p in pages if p not in have]
+    missing = [p for p in pages if p not in texts]
     if missing:
         raise StageError(f"Bước Đọc nội dung chưa đọc các trang {missing[0]}-{missing[-1]} — hãy chạy lại bước đó với khoảng trang có mục lục.")
-    return {p: have[p] for p in pages}
+    return {p: texts[p] for p in pages}
 
 
 # ---------------------------------------------------------------- LLM
@@ -87,7 +86,7 @@ def find_toc_pages(llm: LLMClient, digests: list[dict[str, Any]]) -> tuple[list[
     return pages, str((data or {}).get("reason") or "")[:160]
 
 
-def _clean_entry(it: Any) -> TocEntry | None:
+def clean_toc_entry(it: Any) -> TocEntry | None:
     if not isinstance(it, dict):
         return None
     title = " ".join(str(it.get("title") or "").split()).strip(" |-.")
@@ -107,16 +106,16 @@ def parse_entries(llm: LLMClient, texts: dict[int, str], on_progress: OnProgress
     """LLM đọc các trang mục lục theo nhóm, tuần tự (nhóm sau cần part/section cuối của nhóm trước)."""
     warnings: list[str] = []
     groups: list[list[int]] = []
+    group: list[int] = []
     size = 0
-    for p in sorted(texts):
-        n = len(texts[p])
-        if groups and (len(groups[-1]) >= 3 or size + n > 9000):
-            groups.append([])
-            size = 0
-        if not groups:
-            groups.append([])
-        groups[-1].append(p)
-        size += n
+    for page, text in sorted(texts.items()):
+        if group and (len(group) >= 3 or size + len(text) > 9000):
+            groups.append(group)
+            group, size = [], 0
+        group.append(page)
+        size += len(text)
+    if group:
+        groups.append(group)
     entries: list[TocEntry] = []
     context: dict[str, str] = {}
 
@@ -130,11 +129,14 @@ def parse_entries(llm: LLMClient, texts: dict[int, str], on_progress: OnProgress
                 warnings.append(f"AI không đọc được trang mục lục {pages[0]}: {str(e)[:100]}")
                 return []
             on_log(f"nhóm trang {pages} lỗi -> đọc từng trang")
-            return [x for p in pages for x in ask([p])]
+            entries = []
+            for page in pages:
+                entries.extend(ask([page]))
+            return entries
         items = data.get("entries") if isinstance(data, dict) else data
         out = []
         for it in items or []:
-            e = _clean_entry(it)
+            e = clean_toc_entry(it)
             if e is not None:
                 e.toc_page = pages[0] if len(pages) == 1 else None
                 out.append(e)
@@ -181,36 +183,34 @@ def flag_suspects(entries: list[TocEntry]) -> int:
 
 
 # ---------------------------------------------------------------- chạy / tổng kết
-def _locate_toc_pages(llm: LLMClient, rows: list[PageRow], total: int, pages_opt: object,
-                      pdf: Callable[[], Path]) -> tuple[list[int], str, str]:
+def locate_toc_pages(llm: LLMClient, texts: dict[int, str], pages_opt: object) -> tuple[list[int], str, str]:
+    last_page = max(texts)
     explicit = str(pages_opt or "").strip()
     if explicit:
-        pages = sorted(parse_page_ranges([x for x in explicit.split(",")], total))
+        pages = sorted(parse_page_ranges(explicit.split(","), last_page))
         if not pages:
             raise StageError(f"Số trang mục lục không hợp lệ: {explicit!r} (ví dụ đúng: 8-22)")
         return pages, "user", "do bạn nhập"
-    pages, reason = find_toc_pages(llm, build_digests(rows, total, pdf))
+    pages, reason = find_toc_pages(llm, build_digests(texts, last_page))
     return pages, "llm", reason
 
 
-def read_toc(pdf: Callable[[], Path], rows: list[PageRow], llm: LLMClient, pages_opt: object = None, on_progress: OnProgress = lambda *_: None,
+def read_toc(rows: list[PageRow], llm: LLMClient, pages_opt: object = None, on_progress: OnProgress = lambda *_: None,
              on_log: OnLog = lambda _msg: None) -> TocAuto:
     """Trang mục lục + chữ trang -> kết quả máy `toc.auto.json` (chưa áp override/độ lệch)."""
-    total = count_pages(rows, pdf)
-    # Bước 1: xác định trang mục lục (người dùng nhập hoặc LLM tìm)
+    if not rows:
+        raise StageError("Chưa có chữ của sách — hãy làm bước Đọc nội dung trước.")
+    page_texts = {row.page: row.text for row in rows}
     on_progress(0, 3, "xác định trang mục lục")
-    pages, source, reason = _locate_toc_pages(llm, rows, total, pages_opt, pdf)
+    pages, source, reason = locate_toc_pages(llm, page_texts, pages_opt)
     on_log(f"trang mục lục ({source}): {pages[0]}-{pages[-1]} ({len(pages)} trang) — {reason}")
-    # Bước 2: lấy chữ các trang mục lục
     on_progress(1, 3, "đọc chữ các trang mục lục")
-    texts = get_page_texts(pages, rows)
+    texts = get_page_texts(pages, page_texts)
     if not any(t.strip() for t in texts.values()):
         raise StageError("Các trang mục lục không có chữ — hãy kiểm tra lại số trang mục lục.")
-    # Bước 3: LLM chuyển chữ thành cây mục
     entries, warnings = parse_entries(llm, texts, on_progress, on_log)
     if not entries:
         raise StageError("AI không đọc ra mục nào từ các trang mục lục.")
-    # Bước 4: đánh dấu mục có số trang đáng ngờ
     flagged = flag_suspects(entries)
     if flagged:
         warnings.append(f"{flagged} mục có số trang không tăng dần theo thứ tự mục lục (thường do đọc sai chữ số) — vui lòng kiểm tra các mục được tô vàng.")

@@ -61,11 +61,7 @@ Trả về JSON: {"items": [...]}"""
 
 
 def describe_relations() -> str:
-    """Tạo danh mục quan hệ core cho prompt, mỗi dòng có tên, loại node hai đầu và mô tả.
-
-    Returns:
-        Chuỗi nhiều dòng từ schema core.
-    """
+    """Tạo danh mục quan hệ core cho prompt, mỗi dòng có tên, loại node hai đầu và mô tả."""
     lines = []
     for rel in sorted(CORE_RELATIONS):
         src, dst = CORE_RELATIONS[rel]
@@ -74,11 +70,7 @@ def describe_relations() -> str:
 
 
 def build_system_prompt() -> str:
-    """Điền schema và thuộc tính cho phép vào mẫu prompt trích graph.
-
-    Returns:
-        Chuỗi system prompt hoàn chỉnh để gửi LLM.
-    """
+    """Điền schema và thuộc tính cho phép vào mẫu prompt trích graph."""
     def dump(value: Any) -> str:
         return json.dumps(value, ensure_ascii=False, sort_keys=True)
     return (SYSTEM_PROMPT.replace("PRESENTATION_FIELDS", dump(sorted(NODE_FIELDS["Presentation"])))
@@ -89,15 +81,7 @@ def build_system_prompt() -> str:
 
 
 def build_vocabulary(terms: list[Term]) -> dict[str, list[str]]:
-    """Rút gọn bộ value để LLM chọn tên theo loại trong prompt.
-
-    Args:
-        terms: Các value chuẩn có loại, tên Việt, tên Anh và đồng nghĩa.
-
-    Returns:
-        Dict từ loại node core đến danh sách chuỗi tên và đồng nghĩa. Bệnh được đưa vào prompt qua
-        danh sách riêng.
-    """
+    """Rút gọn bộ value để LLM chọn tên theo loại trong prompt."""
     out: dict[str, list[str]] = {}
     for t in sorted(terms, key=lambda t: (t.kind, t.name_vi)):
         if t.kind in CORE_ATOM_TYPES - {"Disease"}:
@@ -107,17 +91,7 @@ def build_vocabulary(terms: list[Term]) -> dict[str, list[str]]:
 
 
 def build_payload(context: str, chunks: list[dict[str, str]], diseases: list[dict], vocabulary: dict[str, list[str]]) -> dict:
-    """Đóng gói dữ liệu một lô thành phần nội dung gửi LLM.
-
-    Args:
-        context: Đường dẫn mục lục của lô.
-        chunks: Các dict chứa chunk_id và text.
-        diseases: Các bệnh được phép chọn, kèm ID, tên và đồng nghĩa nếu có.
-        vocabulary: Danh sách tên value và đồng nghĩa theo loại từ build_vocabulary().
-
-    Returns:
-        Dict có context, chunks, diseases và vocabulary, sẵn để mã hóa JSON.
-    """
+    """Đóng gói dữ liệu một lô thành phần nội dung gửi LLM."""
     return {
         "context": context,
         "diseases": [{k: d[k] for k in ("id", "name_vi", "name_en") if d.get(k)} | ({"synonyms": d["synonyms"]} if d.get("synonyms") else {})

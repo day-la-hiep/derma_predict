@@ -1,4 +1,3 @@
-"""Cấu hình service ai: kế thừa phần dùng chung từ `derma_shared`, thêm LLM, CNN và địa chỉ các service khác."""
 
 import logging
 from pathlib import Path
@@ -22,7 +21,7 @@ class Settings(SharedSettings):
     # DB riêng của ai: chỉ chứa schema `langgraph` (checkpoint hội thoại)
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/ai"
 
-    # Ảnh đính kèm tin nhắn nằm ở bucket này; agent chỉ đọc (phân loại ảnh, tạo URL ca bệnh)
+    # Ảnh đính kèm tin nhắn nằm ở bucket này; agent chỉ đọc (phân loại ảnh)
     MINIO_BUCKET: str = "derma-attachments"
 
     # rẻ hơn qwen3-reranker-8b ~10 lần (2026-11-22: $0.02 so với $0.20 / 1 triệu token); đổi model thì đo lại ngưỡng trong tools/v3/guideline_search.py
@@ -42,7 +41,6 @@ class Settings(SharedSettings):
     # Rỗng = không ghi; có giá trị thì ghi kết quả từng node ra `<dir>/<conversation_id>.jsonl` (chứa dữ liệu y tế, để trong /tmp của repo).
     AGENT_STEP_LOG_DIR: str = ""
     AGENT_TRIAGE_MODEL: str = ""
-    AGENT_FINALIZE_REPORT_SEARCH_ENABLED: bool = True
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
     # nhà cung cấp OpenRouter cố định cho AGENT_MODEL (model khác không ghim), thứ tự ưu tiên, phẩy ngăn cách (vd "Google,CoreWeave"); rỗng = OpenRouter tự chọn

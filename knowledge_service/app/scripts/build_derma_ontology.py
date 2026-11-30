@@ -224,15 +224,31 @@ def link_by_name(name: str, by_name: dict[str, set[str]]) -> set[str]:
     return found
 
 
+def get_mondo_by_xref(ref: str, by_xref: dict[str, set[str]]) -> set[str]:
+    mondo_ids: set[str] = set()
+    for key in normalize_xref(ref):
+        mondo_ids |= by_xref.get(key, set())
+    return mondo_ids
+
+
 def link_dermo(dermo: dict[str, OboTerm], by_xref: dict[str, set[str]], by_name: dict[str, set[str]]) -> dict[str, tuple[set[str], str]]:
     """DermO term → (MONDO ids, cách nối) theo thứ tự ưu tiên: xref DOID / OMIM / SNOMED → xref ICD10 (thô) → tên."""
     out: dict[str, tuple[set[str], str]] = {}
     for t in dermo.values():
         if t.obsolete or t.id in _DERMO_GENERIC:
             continue
-        precise = {m for ref, _ in t.xrefs if not ref.startswith(("ICD10", "DERMLEX", "HP")) for k in normalize_xref(ref) for m in by_xref.get(k, set())}
-        by_names = set().union(*(link_by_name(n, by_name) for n in [t.name, *t.synonyms])) if t.name else set()
-        coarse = {m for ref, _ in t.xrefs if ref.startswith("ICD10") for k in normalize_xref(ref) for m in by_xref.get(k, set())}
+        precise: set[str] = set()
+        coarse: set[str] = set()
+        for ref, _ in t.xrefs:
+            linked = get_mondo_by_xref(ref, by_xref)
+            if ref.startswith("ICD10"):
+                coarse |= linked
+            elif not ref.startswith(("DERMLEX", "HP")):
+                precise |= linked
+        by_names: set[str] = set()
+        if t.name:
+            for name in [t.name, *t.synonyms]:
+                by_names |= link_by_name(name, by_name)
         # gộp xref + tên: xref DermO đôi khi trỏ MONDO khác node PrimeKG cùng bệnh (vd basal cell carcinoma); ICD10 thô chỉ dùng khi không có gì khác
         found = precise | by_names
         if found:
@@ -285,7 +301,11 @@ def link_dermlex(terms: dict[str, str], dermo: dict[str, OboTerm], dermo_links: 
                 dermo_by_name[key].add(t.id)
     out: dict[str, tuple[set[str], str]] = {}
     for rid, name in terms.items():
-        via = {m for key in name_keys(name) for d in dermo_by_name.get(key, set()) for m in dermo_links.get(d, (set(), ""))[0]}
+        via: set[str] = set()
+        for key in name_keys(name):
+            for dermo_id in dermo_by_name.get(key, set()):
+                linked_mondo, _ = dermo_links.get(dermo_id, (set(), ""))
+                via |= linked_mondo
         if via:
             out[rid] = (via, "via_dermo")
         elif direct := link_by_name(name, by_name):
@@ -329,8 +349,13 @@ def classify_nodes(nodes: list[dict[str, str]], mondo: dict[str, OboTerm], evide
     out: list[dict[str, Any]] = []
     for node in nodes:
         mids = get_primekg_mondo(node["id"], mondo)
-        sources = {src: sorted(set().union(*(by_mondo.get(m, set()) for m in mids))) for src, by_mondo in evidence.items()}
-        sources = {k: v for k, v in sources.items() if v}
+        sources: dict[str, list[str]] = {}
+        for source_name, by_mondo in evidence.items():
+            found: set[str] = set()
+            for mondo_id in mids:
+                found |= by_mondo.get(mondo_id, set())
+            if found:
+                sources[source_name] = sorted(found)
         excluded = bool(mids) and mids <= MANUAL_EXCLUDE
         out.append({"id": node["id"], "name": node["name"], "mondo": sorted(mids), "sources": sources,
                     "derma": not excluded and any(s in sources for s in STRONG_SOURCES), **({"excluded": True} if excluded else {})})

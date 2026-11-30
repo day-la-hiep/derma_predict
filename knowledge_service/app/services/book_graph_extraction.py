@@ -1,4 +1,3 @@
-"""Trích dữ kiện từ các chunk sách và chuẩn bị kết quả để nạp graph."""
 import asyncio
 import hashlib
 import logging
@@ -51,24 +50,9 @@ def extract_book(
     timeout_seconds: float = 75,
     on_progress: Callable[[int, int], None] = lambda _done, _total: None,
 ) -> dict:
-    """Trích candidate của sách để CLI và worker dùng cùng quy tắc.
-
-    Args:
-        repo: Repository cung cấp tài liệu và file chunk.
-        document_id: ID sách đã chia đoạn.
-        values: Bộ value chuẩn dùng để tra ID.
-        llm: Client trích dữ kiện theo lô.
-        chunks_per_call: Số chunk tối đa mỗi lô.
-        limit_calls: Số lô lấy mẫu. Giá trị 0 xử lý cả sách.
-        workers: Số lượt trích có thể chạy song song.
-        timeout_seconds: Thời hạn một lượt gọi LLM tính bằng giây.
-        on_progress: Hàm nhận số lô đã xử lý và tổng số lô.
-
-    Returns:
-        Dữ liệu staging của sách, gồm candidate và danh sách lô lỗi.
-    """
+    """Trích candidate của sách để CLI và worker dùng cùng quy tắc."""
     if not values.diseases:
-        raise ValueError("Cần graph-values.json (đầu ra build_graph_values build) có danh sách bệnh")
+        raise ValueError("Bộ thuật ngữ cần có danh sách bệnh để trích đồ thị.")
     diseases = get_diseases(values)
     title, book_chunks, source_ref = get_book_chunks(repo, document_id)
     chunks = {c.chunk_id: to_chunk(c) for c in book_chunks}

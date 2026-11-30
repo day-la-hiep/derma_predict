@@ -28,20 +28,33 @@ _OCR_FIX = str.maketrans({"ƣ": "ư", "Ƣ": "Ư"})
 
 def squash(text: str) -> str:
     # So nguyên văn câu trích với chunk: bỏ dấu câu, khoảng trắng và lỗi OCR "ƣ" của sách (cùng cách với label bên AI)
-    return " ".join(_NON_WORD.sub(" ", text.translate(_OCR_FIX)).split()).lower()
+    fixed = text.translate(_OCR_FIX)
+    words = _NON_WORD.sub(" ", fixed).split()
+    return " ".join(words).lower()
+
+
+def has_wanted_name(names: list[str | None], wanted: set[str]) -> bool:
+    for name in names:
+        if name and normalize_name(name) in wanted:
+            return True
+    return False
+
+
+def normalize_wanted_names(names: list[str]) -> set[str]:
+    return {normalize_name(name) for name in names if name and name.strip()}
 
 
 async def get_quotes_for_names(neo: Neo4jClient, names: list[str], limit: int) -> list[str]:
     """Tên thực thể (Việt/Anh) → node graph cùng tên/đồng nghĩa → đoạn trích trên các cạnh tri thức chạm node đó, nhiều node chung trước."""
-    wanted = {normalize_name(n) for n in names if n and n.strip()}
+    wanted = normalize_wanted_names(names)
     if not wanted:
         return []
     nodes = await neo.run(
         "MATCH (n) WHERE any(l IN labels(n) WHERE l STARTS WITH 'graph') "
         "RETURN n.id AS id, [n.name, n.name_en] + coalesce(n.synonyms, []) AS names"
     )
-    ids = [r["id"] for r in nodes if any(x and normalize_name(x) in wanted for x in r["names"])]
-    if not ids:
+    node_ids = [node["id"] for node in nodes if has_wanted_name(node["names"], wanted)]
+    if not node_ids:
         return []
     rows = await neo.run(
         """
@@ -49,20 +62,23 @@ async def get_quotes_for_names(neo: Neo4jClient, names: list[str], limit: int) -
         UNWIND r.doan_trich AS quote
         RETURN quote, count(DISTINCT n) AS weight ORDER BY weight DESC, quote LIMIT $lim
         """,
-        ids=ids, lim=limit,
+        ids=node_ids, lim=limit,
     )
-    return [r["quote"] for r in rows]
+    return [row["quote"] for row in rows]
 
 
 def find_quote_chunks(quotes: list[str], hits: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
     """Mỗi câu trích lấy chunk đầu tiên trong kết quả tra của nó chứa nguyên văn câu đó; câu nằm vắt qua hai chunk thì bỏ."""
-    found: dict[str, dict[str, Any]] = {}
+    chunk_by_id: dict[str, dict[str, Any]] = {}
     for quote, payloads in zip(quotes, hits, strict=True):
-        key = squash(quote)
-        chunk = next((p for p in payloads if key and key in squash(str(p.get("text") or ""))), None)
-        if chunk is not None:
-            found.setdefault(str(chunk.get("chunk_id")), chunk)
-    return list(found.values())
+        squashed_quote = squash(quote)
+        if not squashed_quote:
+            continue
+        for payload in payloads:
+            if squashed_quote in squash(str(payload.get("text") or "")):
+                chunk_by_id.setdefault(str(payload.get("chunk_id")), payload)
+                break
+    return list(chunk_by_id.values())
 
 
 def get_evidence_id(item: dict[str, Any]) -> str:
@@ -74,7 +90,7 @@ def to_book_evidence(item: dict[str, Any]) -> BookEvidence:
     return BookEvidence(id=get_evidence_id(item), document_id=item["title"], title=item["title"], original_page=item["page"], quote=item["quote"])
 
 
-def _is_valid(item: dict[str, Any]) -> bool:
+def is_citable_evidence(item: dict[str, Any]) -> bool:
     return bool(item.get("title")) and bool(item.get("quote")) and (item.get("page") or 0) > 0
 
 
@@ -95,32 +111,37 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
         """,
         roles=list(_ROLES),
     )
+    all_components: list[dict[str, Any]] = []
     for row in rows:
-        for c in row["components"]:
-            c["evidence_ids"] = [get_evidence_id(e) for e in c["evidence"]]
-    index = _build_index(c for row in rows for c in row["components"])
+        for component in row["components"]:
+            component["evidence_ids"] = [get_evidence_id(evidence) for evidence in component["evidence"]]
+            all_components.append(component)
+    index = build_name_index(all_components)
     # Vị trí người bệnh cụ thể hơn sách (lòng bàn tay so với "bàn tay") vẫn khớp nhờ cây PART_OF của graph
-    ancestors = {r["id"]: r["ancestors"] for r in await neo.run(
-        "MATCH (s:BodySite)-[:PART_OF*1..]->(a:BodySite) RETURN s.id AS id, collect(DISTINCT a.id) AS ancestors")}
+    ancestor_rows = await neo.run(
+        "MATCH (s:BodySite)-[:PART_OF*1..]->(a:BodySite) RETURN s.id AS id, collect(DISTINCT a.id) AS ancestors")
+    ancestors = {row["id"]: row["ancestors"] for row in ancestor_rows}
 
-    candidates: dict[str, DiseaseCandidate] = {}
+    best_by_disease: dict[str, DiseaseCandidate] = {}
     for presentation in presentations:
-        resolved = [(fact, _resolve(fact, index, ancestors)) for fact in presentation.components]
+        resolved = [(component, resolve_component(component, index, ancestors)) for component in presentation.components]
         for row in rows:
             for evidence in row["evidence"]:
-                if not _is_valid(evidence):
+                if not is_citable_evidence(evidence):
                     continue
-                match = _match(presentation.presentation_id, resolved, row, to_book_evidence(evidence))
+                match = match_graph_presentation(presentation.presentation_id, resolved, row, to_book_evidence(evidence))
                 if match is None:
                     continue
                 candidate = DiseaseCandidate(disease_id=row["disease_id"], name=row["name"], match=match)
-                prior = candidates.get(candidate.disease_id)
-                if prior is None or _rank(candidate) < _rank(prior):
-                    candidates[candidate.disease_id] = candidate
-    return CorePrediction(candidates=sorted(candidates.values(), key=_rank)[:3])
+                prior = best_by_disease.get(candidate.disease_id)
+                if prior is None or rank_candidate(candidate) < rank_candidate(prior):
+                    best_by_disease[candidate.disease_id] = candidate
+    top_candidates = sorted(best_by_disease.values(), key=rank_candidate)[:3]
+    return CorePrediction(candidates=top_candidates)
 
 
-def _build_index(components: Any) -> dict[tuple[str, str], set[str]]:
+def build_name_index(components: list[dict[str, Any]]) -> dict[tuple[str, str], set[str]]:
+    """(vai trò, tên chuẩn hoá) → id node; khoá "=" là tên giữ nguyên dấu."""
     index: dict[tuple[str, str], set[str]] = defaultdict(set)
     for component in components:
         for name in component["names"]:
@@ -130,12 +151,16 @@ def _build_index(components: Any) -> dict[tuple[str, str], set[str]]:
     return index
 
 
-def _lookup(role: str, texts: tuple[str, ...], index: dict[tuple[str, str], set[str]]) -> str | None:
+def find_node_by_text(role: str, texts: tuple[str, ...], index: dict[tuple[str, str], set[str]]) -> str | None:
     # Ưu tiên lời người bệnh nếu cụm tiếng Việt đã có trong value set; khớp nhiều node thì không đoán.
     # Khớp nguyên dấu trước: khoá bỏ dấu gộp "mông" với "móng".
-    for name in texts:
-        if matches := index.get((role, "=" + exact_key(name))) or index.get((role, normalize_name(name))):
-            return next(iter(matches)) if len(matches) == 1 else None
+    for text in texts:
+        matches = index.get((role, "=" + exact_key(text))) or index.get((role, normalize_name(text)))
+        if not matches:
+            continue
+        if len(matches) == 1:
+            return next(iter(matches))
+        return None
     return None
 
 
@@ -149,12 +174,12 @@ async def resolve_values(neo: Neo4jClient, body: ResolveValuesInput) -> Resolved
         """,
         labels=[{"role": role, "label": label} for role, label in _VALUE_LABELS.items()],
     )
-    index = _build_index(rows)
-    names = {row["id"]: row["name"] for row in rows}
+    index = build_name_index(rows)
+    name_by_id = {row["id"]: row["name"] for row in rows}
     items: list[ResolvedValue] = []
-    for q in body.items:
-        graph_id = _lookup(q.role, (q.text, q.text_en), index)
-        items.append(ResolvedValue(role=q.role, text=q.text, graph_id=graph_id, name=names.get(graph_id or "")))
+    for query in body.items:
+        graph_id = find_node_by_text(query.role, (query.text, query.text_en), index)
+        items.append(ResolvedValue(role=query.role, text=query.text, graph_id=graph_id, name=name_by_id.get(graph_id or "")))
     return ResolvedValues(items=items)
 
 
@@ -170,56 +195,76 @@ async def list_vocabulary(neo: Neo4jClient) -> dict[str, list[dict[str, Any]]]:
         """,
         labels=[{"role": role, "label": label} for role, label in _VALUE_LABELS.items()],
     )
-    out: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    values_by_role: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
-        out[row["role"]].append({"id": row["id"], "name": row["name"], "synonyms": row["synonyms"], "parent": row["parent"]})
-    return dict(out)
+        values_by_role[row["role"]].append({"id": row["id"], "name": row["name"], "synonyms": row["synonyms"], "parent": row["parent"]})
+    return dict(values_by_role)
 
 
-def _resolve(fact: PatientComponent, index: dict[tuple[str, str], set[str]], ancestors: dict[str, list[str]] | None = None) -> str | None:
+def resolve_component(component: PatientComponent, index: dict[tuple[str, str], set[str]],
+                      ancestors: dict[str, list[str]] | None = None) -> str | None:
     # Node đã chuẩn hoá ở intake thì dùng thẳng nếu còn trong graph (vị trí: hoặc vị trí cha gần nhất có trong graph); không thì tra chữ như cũ.
-    known = {i for (role, _), ids in index.items() if role == fact.role for i in ids}
-    if fact.graph_id:
-        for graph_id in [fact.graph_id, *(ancestors or {}).get(fact.graph_id, [])]:
-            if graph_id in known:
+    if component.graph_id:
+        known_ids: set[str] = set()
+        for (role, _), node_ids in index.items():
+            if role == component.role:
+                known_ids |= node_ids
+        for graph_id in [component.graph_id, *(ancestors or {}).get(component.graph_id, [])]:
+            if graph_id in known_ids:
                 return graph_id
-    return _lookup(fact.role, (fact.text, fact.text_en), index)
+    return find_node_by_text(component.role, (component.text, component.text_en), index)
 
 
-def _match(
-    patient_id: str, facts: list[tuple[PatientComponent, str | None]], row: dict[str, Any], evidence: BookEvidence,
+def match_graph_presentation(
+    patient_presentation_id: str, resolved: list[tuple[PatientComponent, str | None]], row: dict[str, Any], evidence: BookEvidence,
 ) -> PresentationMatch | None:
-    components = {(c["role"], c["id"]) for c in row["components"]}
+    """So một nhóm tổn thương của người bệnh với một mẫu biểu hiện trong graph, theo một đoạn sách làm căn cứ."""
+    graph_components = {(c["role"], c["id"]) for c in row["components"]}
+    # chỉ thành phần mà chính đoạn sách này nói tới mới tính là khớp
     supported = {(c["role"], c["id"]) for c in row["components"] if evidence.id in c["evidence_ids"]}
-    positives = {(f.role, ident) for f, ident in facts if f.present and (f.role, ident) in supported}
-    negatives = {(f.role, ident) for f, ident in facts if not f.present and (f.role, ident) in components}
+
+    positives: set[tuple[str, str | None]] = set()
+    negatives: set[tuple[str, str | None]] = set()
+    for component, node_id in resolved:
+        key = (component.role, node_id)
+        if component.present and key in supported:
+            positives.add(key)
+        if not component.present and key in graph_components:
+            negatives.add(key)
+    # người bệnh nói không có một thành phần của mẫu, hoặc không khớp tổn thương/triệu chứng chính nào: không phải mẫu này
     if negatives or not any(role in _ANCHORS for role, _ in positives):
         return None
+
     # SITE có thể liệt kê các vị trí thay thế nhau. Chưa đánh giá ngữ cảnh thì chỉ trả mức khớp một phần.
-    missing = components - positives
+    missing = graph_components - positives
     missing_site = any(role == "SITE" for role, _ in missing) and not any(role == "SITE" for role, _ in positives)
-    complete = not row["contextual"] and not missing_site and not any(role != "SITE" for role, _ in missing)
+    missing_non_site = any(role != "SITE" for role, _ in missing)
+    complete = not row["contextual"] and not missing_site and not missing_non_site
+
+    missing_names: set[str] = set()
+    for component in row["components"]:
+        if (component["role"], component["id"]) not in missing:
+            continue
+        if component["role"] != "SITE" or missing_site:
+            missing_names.add(component["name"])
+
+    matched: list[MatchedComponent] = []
+    for component, node_id in resolved:
+        if node_id is not None and component.present and (component.role, node_id) in positives:
+            matched.append(MatchedComponent(**{**component.model_dump(), "graph_id": node_id}))
+
     return PresentationMatch(
-        patient_presentation_id=patient_id, graph_presentation_id=row["presentation_id"],
+        patient_presentation_id=patient_presentation_id, graph_presentation_id=row["presentation_id"],
         graph_presentation_name=row["presentation_name"], coverage="complete" if complete else "partial",
-        missing=sorted({
-            c["name"] for c in row["components"]
-            if (c["role"], c["id"]) in missing and (c["role"] != "SITE" or missing_site)
-        }),
-        contextual=row["contextual"],
-        matched=[
-            MatchedComponent(**{**f.model_dump(), "graph_id": ident})
-            for f, ident in facts if ident is not None and f.present and (f.role, ident) in positives
-        ],
-        evidence=evidence,
+        missing=sorted(missing_names), contextual=row["contextual"], matched=matched, evidence=evidence,
     )
 
 
-def _rank(candidate: DiseaseCandidate) -> tuple[int, bool, str, str]:
+def rank_candidate(candidate: DiseaseCandidate) -> tuple[int, bool, str, str]:
     match = candidate.match
-    unique = {(fact.role, fact.graph_id) for fact in match.matched}
+    unique_matches = {(component.role, component.graph_id) for component in match.matched}
     # số dữ kiện khớp trước: mẫu một thành phần ("ngứa") khớp trọn không được đẩy bệnh khớp nhiều dữ kiện ra khỏi top 3
-    return -len(unique), match.coverage != "complete", candidate.disease_id, match.evidence.id
+    return -len(unique_matches), match.coverage != "complete", candidate.disease_id, match.evidence.id
 
 
 async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[GraphDiseaseProfile]:
@@ -241,25 +286,32 @@ async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[G
     )
     for row in rows:
         for presentation in row["presentations"]:
-            presentation["evidence"] = [to_book_evidence(e) for e in presentation["evidence"] if _is_valid(e)]
+            presentation["evidence"] = [to_book_evidence(e) for e in presentation["evidence"] if is_citable_evidence(e)]
     return [GraphDiseaseProfile.model_validate(row) for row in rows]
 
 
 async def resolve_diseases(neo: Neo4jClient, names: list[str]) -> dict[str, str]:
     """Tên chẩn đoán bác sĩ/CNN → Disease.id; khớp nhiều bệnh thì không đoán."""
     rows = await neo.run("MATCH (d:Disease) RETURN d.id AS id, [d.name, d.name_en] + coalesce(d.synonyms, []) AS names")
-    index: dict[str, set[str]] = defaultdict(set)
+    disease_ids_by_name: dict[str, set[str]] = defaultdict(set)
     for row in rows:
         for name in row["names"]:
             if name:
-                index[normalize_name(name)].add(row["id"])
-    found = {name: index.get(normalize_name(name), set()) for name in names if name}
-    return {name: next(iter(ids)) for name, ids in found.items() if len(ids) == 1}
+                disease_ids_by_name[normalize_name(name)].add(row["id"])
+
+    resolved: dict[str, str] = {}
+    for name in names:
+        if not name:
+            continue
+        disease_ids = disease_ids_by_name.get(normalize_name(name), set())
+        if len(disease_ids) == 1:
+            resolved[name] = next(iter(disease_ids))
+    return resolved
 
 
 async def find_diseases_by_names(neo: Neo4jClient, names: list[str], limit: int) -> list[dict[str, Any]]:
     """Tên triệu chứng/hình thái của ca → bệnh trong graph có biểu hiện hoặc dấu hiệu cùng tên, bệnh khớp nhiều tên trước."""
-    wanted = {normalize_name(n) for n in names if n and n.strip()}
+    wanted = normalize_wanted_names(names)
     rows = await neo.run(
         """
         MATCH (d:Disease)-[h]->(x) WHERE type(h) IN ['HAS_CLINICAL_SIGN', 'HAS_SYSTEMIC_FINDING'] AND coalesce(h.polarity, 'present') = 'present'
@@ -270,9 +322,13 @@ async def find_diseases_by_names(neo: Neo4jClient, names: list[str], limit: int)
         RETURN d.id AS id, d.name AS disease, x.name AS value, [x.name, x.name_en] + coalesce(x.synonyms, []) AS names
         """
     )
-    found: dict[tuple[str, str], set[str]] = defaultdict(set)
-    for r in rows:
-        if any(n and normalize_name(n) in wanted for n in r["names"]):
-            found[r["id"], r["disease"]].add(r["value"])
-    ranked = sorted(found.items(), key=lambda kv: (-len(kv[1]), kv[0][1]))
-    return [{"disease_id": ident, "name": name, "matched": sorted(values)} for (ident, name), values in ranked[:limit]]
+    matched_values: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for row in rows:
+        if has_wanted_name(row["names"], wanted):
+            matched_values[row["id"], row["disease"]].add(row["value"])
+
+    ranked = sorted(matched_values.items(), key=lambda pair: (-len(pair[1]), pair[0][1]))
+    diseases: list[dict[str, Any]] = []
+    for (disease_id, name), values in ranked[:limit]:
+        diseases.append({"disease_id": disease_id, "name": name, "matched": sorted(values)})
+    return diseases

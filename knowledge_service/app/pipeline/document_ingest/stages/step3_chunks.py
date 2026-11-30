@@ -1,4 +1,3 @@
-"""Chunk theo khung mục lục"""
 import re
 from bisect import bisect_right
 from collections.abc import Callable
@@ -182,7 +181,7 @@ def build_review(chunks: list[DocumentChunk], cfg: ChunkingConfig) -> list[dict]
     return out
 
 
-def _summarize(chunks: list[DocumentChunk], nodes: list[TocNode], doc: TocDoc, outside: int, cfg: ChunkingConfig) -> dict[str, Any]:
+def summarize_chunks(chunks: list[DocumentChunk], nodes: list[TocNode], doc: TocDoc, outside: int, cfg: ChunkingConfig) -> dict[str, Any]:
     toks = sorted(c.tokens for c in chunks)
     summary: dict[str, Any] = {
         "chunks": len(chunks), "tokens": {"min": toks[0], "median": toks[len(toks) // 2], "max": toks[-1]},
@@ -212,11 +211,16 @@ def cut_chunks(doc: TocDoc, rows: list[PageRow], cfg: ChunkingConfig, *, documen
     if not nodes:
         raise StageError("Không mục nào của mục lục nằm trong các trang đã đọc — hãy kiểm tra độ chênh lệch số trang.")
     skip = set(doc.toc_pages)
-    units = [(r.page, i, ln) for r in rows if r.page not in skip for i, ln in enumerate(r.text.split("\n"))]
+    units = []
+    for row in rows:
+        if row.page in skip:
+            continue
+        for line_number, line in enumerate(row.text.split("\n")):
+            units.append((row.page, line_number, line))
     # Bước 2: cắt chunk theo khung mục lục
     on_progress(1, 2, "cắt chunk")
     chunks, outside = build_chunks(nodes, units, cfg, document_id=document_id, document_title=document_title,
                                    printed_offset=doc.offset, figure_pages=figure_pages)
     if not chunks:
         raise StageError("Không tạo được đoạn nào (nội dung sách có thể đang trống).")
-    return chunks, build_review(chunks, cfg), _summarize(chunks, nodes, doc, outside, cfg)
+    return chunks, build_review(chunks, cfg), summarize_chunks(chunks, nodes, doc, outside, cfg)

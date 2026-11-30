@@ -21,10 +21,16 @@ def load_rules() -> dict[str, Any]:
     return json.loads(_RULES_PATH.read_text(encoding="utf-8"))
 
 
-def _group_hit(group: dict[str, Any], facts: list[Fact]) -> bool:
+def has_symptom_group(group: dict[str, Any], facts: list[Fact]) -> bool:
     # Chỉ khớp từ khoá trên lời kể (tiếng Việt + tiếng Anh); id KG cũ trong `ids` không còn dùng.
-    keywords = [k.lower() for k in group.get("keywords") or []]
-    return any(f.assertion == "present" and any(k in f"{f.text} {f.text_en}".lower() for k in keywords) for f in facts)
+    keywords = [keyword.lower() for keyword in group.get("keywords") or []]
+    for fact in facts:
+        if fact.assertion != "present":
+            continue
+        fact_text = f"{fact.text} {fact.text_en}".lower()
+        if any(keyword in fact_text for keyword in keywords):
+            return True
+    return False
 
 
 def check_red_flags(
@@ -33,18 +39,27 @@ def check_red_flags(
     """Luật cứng, không LLM: bệnh nguy hiểm lọt top đầu, hoặc đủ một tổ hợp dấu hiệu."""
     rules = load_rules()
     flags: list[dict[str, str]] = []
-    urgent = {d["id"]: d["name"] for d in rules["urgent_diseases"]}
-    for hyp in hypotheses[:URGENT_TOP_N]:
-        if hyp.disease_id in urgent:
-            flags.append({"name": f"nghi {urgent[hyp.disease_id]}", "reason": f"{hyp.name} nằm trong {URGENT_TOP_N} giả thuyết đầu", "urgency": "urgent"})
+    urgent_names = {disease["id"]: disease["name"] for disease in rules["urgent_diseases"]}
+    for hypothesis in hypotheses[:URGENT_TOP_N]:
+        if hypothesis.disease_id in urgent_names:
+            flags.append({"name": f"nghi {urgent_names[hypothesis.disease_id]}",
+                          "reason": f"{hypothesis.name} nằm trong {URGENT_TOP_N} giả thuyết đầu", "urgency": "urgent"})
+
+    matched_groups: dict[str, bool] = {}
+    for name, group in rules["symptom_groups"].items():
+        matched_groups[name] = has_symptom_group(group, facts)
     # Thuốc trong hồ sơ đã nạp thành Fact(slot="drug", source="history"); dị ứng nằm slot khác nên không bị tính
-    has_drug = any(f.slot == "drug" and f.assertion == "present" for f in facts)
-    hits = {name: _group_hit(group, facts) for name, group in rules["symptom_groups"].items()} | {"recent_drug": has_drug}
+    matched_groups["recent_drug"] = any(fact.slot == "drug" and fact.assertion == "present" for fact in facts)
+
     for combo in rules["combos"]:
-        if all(hits.get(part, False) for part in combo["all"]):
+        if all(matched_groups.get(part, False) for part in combo["all"]):
             flags.append({"name": combo["name"], "reason": " + ".join(combo["all"]), "urgency": combo["urgency"]})
     return flags
 
 
 def get_urgency(flags: list[dict[str, str]]) -> str:
-    return max((f["urgency"] for f in flags), key=lambda u: _LEVEL.get(u, 0), default="routine")
+    urgency = "routine"
+    for flag in flags:
+        if _LEVEL.get(flag["urgency"], 0) > _LEVEL.get(urgency, 0):
+            urgency = flag["urgency"]
+    return urgency

@@ -62,8 +62,13 @@ async def load_relations(neo: Neo4jClient, relations: list[dict], kind_of: dict[
 async def load_values(neo: Neo4jClient, values: Vocabulary) -> None:
     """Nạp graph-values.json: value, bệnh trong scope, cây vị trí PART_OF và cạnh IS_A thể → bệnh."""
     terms = [t.model_dump() for t in values.terms]
-    terms += [{**d.model_dump(), "kind": "Disease", "source": "Bảng bệnh chuẩn (derma_shared/data/disease_concepts.json)"} for d in values.diseases]
-    relations = [{"source": t.id, "relation": "PART_OF", "target": t.parent, "nguon": "tu_vung"} for t in values.terms if t.parent]
-    relations += [{"source": d.id, "relation": "IS_A", "target": d.parent, "nguon": "bang_benh"} for d in values.diseases if d.parent]
+    relations = []
+    for term in values.terms:
+        if term.parent:
+            relations.append({"source": term.id, "relation": "PART_OF", "target": term.parent, "nguon": "tu_vung"})
+    for disease in values.diseases:
+        terms.append({**disease.model_dump(), "kind": "Disease", "source": "Bảng bệnh chuẩn (derma_shared/data/disease_concepts.json)"})
+        if disease.parent:
+            relations.append({"source": disease.id, "relation": "IS_A", "target": disease.parent, "nguon": "bang_benh"})
     print("node", await load_vocabulary(neo, terms))
     print("cạnh cấu trúc", await load_relations(neo, relations, {t["id"]: t["kind"] for t in terms}))

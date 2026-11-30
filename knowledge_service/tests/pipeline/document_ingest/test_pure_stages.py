@@ -12,7 +12,7 @@ from app.models.document_profile import ChunkingConfig, ExtractionConfig
 from app.pipeline.document_ingest import mapping
 from app.pipeline.document_ingest.stages import StageCancelled, StageError
 from app.pipeline.document_ingest.stages.step1_ingest import extract_pages
-from app.pipeline.document_ingest.stages.step2_toc import count_pages, read_toc, summarize_toc
+from app.pipeline.document_ingest.stages.step2_toc import build_digests, count_pages, read_toc, summarize_toc
 from app.pipeline.document_ingest.stages.step3_chunks import cut_chunks
 from app.pipeline.document_ingest.stages.step4_index import BATCH, embed_chunks
 from tests.pipeline.document_ingest.test_document_pipeline import DIM, FakeEmbedding, _pages, toc_llm
@@ -77,7 +77,7 @@ class PureStagesTest(unittest.TestCase):
     def test_read_toc_then_build_toc_gives_offset_and_anchors(self) -> None:
         rows = _page_rows()
         llm = LLMClient("fake", cache=MemoryBlobCache(), fn=toc_llm)
-        auto = read_toc(lambda: _blank_pdf(self.root, 11), rows, llm, pages_opt="2-3")
+        auto = read_toc(rows, llm, pages_opt="2-3")
         self.assertEqual((auto.toc_pages, auto.pages_source, len(auto.entries)), ([2, 3], "user", 7))
         doc = mapping.build_toc(auto, {}, rows, count_pages(rows, lambda: _blank_pdf(self.root, 11)))
         self.assertEqual(doc.offset, 3)
@@ -86,7 +86,7 @@ class PureStagesTest(unittest.TestCase):
     def test_cut_chunks_needs_offset_and_returns_review(self) -> None:
         rows = _page_rows()
         llm = LLMClient("fake", cache=MemoryBlobCache(), fn=toc_llm)
-        auto = read_toc(lambda: _blank_pdf(self.root, 11), rows, llm, pages_opt="2-3")
+        auto = read_toc(rows, llm, pages_opt="2-3")
         doc = mapping.build_toc(auto, {}, rows, 11)
         args = dict(document_id="d", document_title="Book", figure_pages=[], on_progress=lambda *_: None)
         chunks, review, summary = cut_chunks(doc, rows, ChunkingConfig(), **args)  # type: ignore[arg-type]
@@ -95,6 +95,10 @@ class PureStagesTest(unittest.TestCase):
         self.assertTrue(all(r["id"].startswith("d:c") for r in review))
         with self.assertRaises(StageError):
             cut_chunks(doc.model_copy(update={"offset": None}), rows, ChunkingConfig(), **args)  # type: ignore[arg-type]
+
+    def test_toc_detection_only_summarizes_extracted_pages_near_book_ends(self) -> None:
+        digests = build_digests({1: " Mục\n lục ", 61: "Thân sách", 100: "Phụ lục"}, last_page=100)
+        self.assertEqual([(page["page"], page["head"]) for page in digests], [(1, "Mục lục"), (100, "Phụ lục")])
 
     def test_embed_chunks_batches_and_reports_progress(self) -> None:
         chunks = [{"context_text": f"c{i}"} for i in range(BATCH + 3)]

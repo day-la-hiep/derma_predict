@@ -23,8 +23,8 @@ Graph tri thức không phải bước của pipeline: dựng từ `chunks.jsonl
 
 ## Cách chạy
 
-Không có CLI: dùng giao diện `/doctor/documents` (hoặc gọi thẳng API `/api/v1/admin/documents/*`). Core chỉ kiểm tra điều kiện, ghi
-`running` rồi publish `document_ingest_queue`; **Ingest Worker** (`make ingest-worker`, `app/workers/document_ingest_worker.py`) chạy bước
+Không có CLI: dùng giao diện `/admin/documents` (hoặc gọi thẳng API `/api/v1/admin/documents/*`). API chỉ kiểm tra điều kiện, ghi
+`running` rồi publish `document_ingest_queue`; **Ingest Worker** (`make knowledge-worker`, `app/workers/document_ingest_worker.py`) chạy bước
 (mỗi lần một bước, trong thread), giao diện poll trạng thái; nút Dừng đặt cờ Redis, bước dừng ở điểm kiểm tra gần nhất.
 Worker khởi động lại thì các bước còn `running` từ lần trước được đánh dấu `failed` và làm lại được (bước đọc nội dung có điểm lưu nên không
 phải đọc lại các trang đã xong). Cần MinIO, Redis, RabbitMQ, Postgres, Qdrant đang chạy.
@@ -32,7 +32,7 @@ phải đọc lại các trang đã xong). Cần MinIO, Redis, RabbitMQ, Postgre
 ## Chỗ đặt code
 
 `pipeline/` chỉ tập trung vào **logic xử lý/biến đổi dữ liệu** (đọc chữ, đọc mục lục, đối chiếu số trang, chia đoạn, cấu hình sách). Phần còn lại
-nằm ở `app/` theo quy ước của Core:
+nằm ở `app/`:
 
 | Việc | Nơi đặt |
 |---|---|
@@ -61,14 +61,14 @@ Mọi thứ nằm trong **MinIO**, bucket `MINIO_DOCUMENTS_BUCKET` (mặc địn
 (điểm lưu để OCR tiếp tục được). Cache LLM ở `_cache/llm/`. Chunk được embed (`EMBEDDING_MODEL`, mặc định `qwen/qwen3-embedding-8b` qua OpenRouter, 4096 chiều) và nạp vào **Qdrant** collection
 `QDRANT_DOCUMENT_COLLECTION` (mặc định `derma_document_chunks_v4`; vector dense + sparse `bm25`, IDF do Qdrant tính — Qdrant không thêm sparse vector vào collection đã tạo nên bản cũ `derma_document_chunks` cần index lại sang collection mới), payload có `document_id`, `toc_path`, trang, `source_pdf`.
 
-Tiền xử lý cho tìm từ khoá (`app/infra/bm25/`): làm sạch chữ OCR (`text_clean`), tách từ ghép tiếng Việt bằng underthesea, bỏ stopword (giữ phủ định và đơn vị liều), stem tiếng Anh bằng Snowball (nltk). Mỗi tài liệu chọn `text_language` (vi / en / mixed) trong cài đặt; giá trị này được ghi vào payload `bm25_mode` để câu hỏi được mã hoá đúng cách cho từng nhóm. Đổi ngôn ngữ hoặc tokenizer thì phải làm lại bước Lưu vào kho.
+Tiền xử lý cho tìm từ khoá (`app/infra/bm25/`): làm sạch chữ OCR (`text_clean`), tách từ ghép tiếng Việt bằng underthesea, bỏ stopword (giữ phủ định và đơn vị liều), stem tiếng Anh bằng Snowball (nltk). Đoạn sách, ca bệnh và câu hỏi đều mã hoá ở chế độ `mixed` (stopword Việt + Anh, tách từ ghép rồi stem từ ASCII), thêm token bỏ dấu `~...` để câu gõ không dấu vẫn khớp. Đổi tokenizer thì phải làm lại bước Lưu vào kho.
 
-- Chỉ backend (Core) chạm MinIO/Qdrant; FE chỉ gọi API (ảnh trang được Core đọc từ MinIO rồi trả về).
+- Chỉ knowledge service chạm MinIO/Qdrant; FE chỉ gọi API qua gateway (ảnh trang được service đọc từ MinIO rồi trả về).
 - Trạng thái bước nằm ở bảng `document_stages` (Postgres) và override ở `document_overrides`; MinIO không còn `status.json` / `overrides/`. Thư mục tạm chỉ chứa bản sao PDF cho
   pypdf/Mistral OCR (`/tmp/document_ingest_tmp/<document_id>/`, xoá cùng sách; không có job dọn bản sao của sách không bị xoá).
 - Xoá sách xoá cả đối tượng MinIO lẫn point Qdrant của sách. Chạy lại bước `index` thay thế toàn bộ point cũ của sách.
 
 Test dùng `MemoryMinio` + SQLite + Qdrant in-memory + embedding giả (không cần dịch vụ nào chạy).
 
-Giao diện: `/doctor/documents` (API `/api/v1/admin/documents/*`).
+Giao diện: `/admin/documents` (API `/api/v1/admin/documents/*`).
 Test: `python -m unittest tests.pipeline.document_ingest.test_document_pipeline tests.pipeline.document_ingest.test_api tests.pipeline.document_ingest.test_storage_index tests.pipeline.document_ingest.test_text_preprocess tests.pipeline.document_ingest.test_pure_stages` và `tests/test_reindex_qdrant.py`.

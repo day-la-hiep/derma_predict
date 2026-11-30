@@ -17,7 +17,7 @@ from app.api.deps import get_document_service
 from app.config.settings import settings
 from app.infra.mistral_ocr_client import API, OCR_OPTIONS, build_page_blocks
 from app.services.document_service import get_local_pdf, read_profile
-from app.services.document_stage_runner import _save_figures
+from app.services.document_stage_runner import save_figures
 
 logger = logging.getLogger("mistral_batch_ocr")
 STATE = "mistral_batch.json"
@@ -106,7 +106,7 @@ def collect(document_id: str) -> None:
             pages = sorted(resp["body"]["pages"], key=lambda p: p["index"])
             blocks = [blk for i, page in enumerate(pages)
                       for blk in build_page_blocks(page, a + i, float(reader.pages[a + i - 1].mediabox.width))]
-            files.write_json(f"docling_parts/part_{a:05d}_{b:05d}.json", _save_figures(files, blocks))
+            files.write_json(f"docling_parts/part_{a:05d}_{b:05d}.json", save_figures(files, blocks))
             written += 1
     print(f"{document_id}: ghi {written} part — bấm Chạy bước Đọc nội dung (không đặt option pages)")
 

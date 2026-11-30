@@ -1,4 +1,3 @@
-"""Phát hành candidate đã duyệt trong file staging vào graph và đọc graph."""
 import re
 from collections import Counter, defaultdict, deque
 from collections.abc import Iterable
@@ -17,7 +16,8 @@ DECISIONS = ("pending", "approved", "rejected")
 
 
 def candidate_id(candidate: dict) -> str:
-    return sha(canonical({k: v for k, v in candidate.items() if k not in REVIEW_FIELDS}))
+    content = {key: value for key, value in candidate.items() if key not in REVIEW_FIELDS}
+    return sha(canonical(content))
 
 
 def get_approved(staging: dict) -> list[dict]:
@@ -51,7 +51,7 @@ def build_release(stagings: list[dict]) -> dict:
 
     nodes: dict[str, dict] = {}
     edges: dict[str, dict] = {}
-    evidence = []
+    evidence: list[dict] = []
     polarities: dict[tuple[str, str, str], set] = defaultdict(set)
     for item, reviewer in accepted.values():
         evidence.append({
@@ -66,16 +66,19 @@ def build_release(stagings: list[dict]) -> dict:
             nodes[node["id"]] = node
         for edge in item["edges"]:
             endpoints = CORE_RELATIONS.get(edge["relation"])
-            src, dst = edge["source"], edge["target"]
-            if not endpoints or nodes[src]["kind"] not in endpoints[0] or nodes[dst]["kind"] not in endpoints[1]:
+            source_id, target_id = edge["source"], edge["target"]
+            if not endpoints or nodes[source_id]["kind"] not in endpoints[0] or nodes[target_id]["kind"] not in endpoints[1]:
                 raise ValueError("Cạnh ngoài schema core")
-            key = (src, edge["relation"], dst)
-            if (polarity := edge["properties"].get("polarity")) is not None:
+            key = (source_id, edge["relation"], target_id)
+            polarity = edge["properties"].get("polarity")
+            if polarity is not None:
                 polarities[key].add(polarity)
                 if len(polarities[key]) > 1:
                     raise ValueError(f"Giải quyết claim trái polarity trước khi nạp: {key}")
-            ident = sha(canonical(edge))
-            edges.setdefault(ident, {**edge, "id": ident, "evidence_ids": []})["evidence_ids"].append(item["id"])
+            edge_id = sha(canonical(edge))
+            if edge_id not in edges:
+                edges[edge_id] = {**edge, "id": edge_id, "evidence_ids": []}
+            edges[edge_id]["evidence_ids"].append(item["id"])
 
     validate_acyclic(edges.values())
     return {"nodes": list(nodes.values()), "edges": list(edges.values()), "evidence": evidence}
@@ -87,6 +90,7 @@ def validate_acyclic(edges: Iterable[dict]) -> None:
         if edge["relation"] in ACYCLIC_RELATIONS:
             adjacency[edge["relation"]][edge["source"]].add(edge["target"])
     for relation, links in adjacency.items():
+        # thuật toán Kahn: còn node không bóc được thì có vòng
         indegree: Counter[str] = Counter({source: 0 for source in links})
         for targets in links.values():
             indegree.update(targets)
@@ -119,7 +123,7 @@ def ensure_graph_id_constraints(neo: Neo4jClient, kinds: set[str]) -> None:
 
 
 def to_business_node(node: dict) -> dict:
-    props = {k: v for k, v in node.items() if k not in _RELEASE_NODE_KEYS and v != []}
+    props = {key: value for key, value in node.items() if key not in _RELEASE_NODE_KEYS and value != []}
     props["name"] = node.get("name") or node.get("name_vi") or node.get("label_vi") or node.get("name_en") or node["kind"]
     return props
 
@@ -135,7 +139,10 @@ def merge_edge_properties(existing: dict | None, properties: dict, evidence: lis
         if pair not in pairs:
             pairs.append(pair)
     merged = {**old, **properties}
-    merged["sach"], merged["trang_goc"], merged["doan_trich"] = ([list(x) for x in zip(*pairs, strict=True)] or [[], [], []])
+    # graph business lưu chứng cứ thành ba mảng song song
+    merged["sach"] = [title for title, _, _ in pairs]
+    merged["trang_goc"] = [page for _, page, _ in pairs]
+    merged["doan_trich"] = [quote for _, _, quote in pairs]
     return merged
 
 
@@ -161,11 +168,15 @@ def publish_release(neo: Neo4jClient, release: dict) -> dict[str, int]:
     count = 0
     for (left, relation, right), edges in sorted(groups.items()):
         match = f"UNWIND $rows AS row MATCH (a:{left} {{id: row.source}})-[r:{relation}]->(b:{right} {{id: row.target}}) "
-        existing = {(r["source"], r["target"]): r["props"] for r in neo.run_sync(
-            cast(LiteralString, match + "RETURN row.source AS source, row.target AS target, properties(r) AS props"),
-            rows=[{"source": e["source"], "target": e["target"]} for e in edges])}
-        rows = [{"source": e["source"], "target": e["target"], "properties": merge_edge_properties(
-            existing.get((e["source"], e["target"])), e["properties"], [evidence[i] for i in e["evidence_ids"]])} for e in edges]
+        endpoints = [{"source": edge["source"], "target": edge["target"]} for edge in edges]
+        existing_rows = neo.run_sync(
+            cast(LiteralString, match + "RETURN row.source AS source, row.target AS target, properties(r) AS props"), rows=endpoints)
+        existing = {(row["source"], row["target"]): row["props"] for row in existing_rows}
+        rows = []
+        for edge in edges:
+            edge_evidence = [evidence[candidate_id] for candidate_id in edge["evidence_ids"]]
+            properties = merge_edge_properties(existing.get((edge["source"], edge["target"])), edge["properties"], edge_evidence)
+            rows.append({"source": edge["source"], "target": edge["target"], "properties": properties})
         statements.append((cast(LiteralString,
             f"UNWIND $rows AS row MATCH (a:{left} {{id: row.source}}), (b:{right} {{id: row.target}}) "
             f"MERGE (a)-[r:{relation}]->(b) SET r = row.properties"
