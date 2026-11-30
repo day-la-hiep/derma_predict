@@ -105,7 +105,7 @@ class EmbeddingClient:
             vectors.extend(part)
         return check_dimension(vectors)
 
-    async def queue_for_embedding(self, text: str) -> list[float]:
+    async def enqueue_text(self, text: str) -> list[float]:
         """Một câu tra; các câu đến trong cùng cửa sổ `_GATHER_WINDOW` đi chung một request."""
         future: asyncio.Future[list[float]] = asyncio.get_running_loop().create_future()
         self._queue.append((text, future))
@@ -151,7 +151,7 @@ class EmbeddingClient:
         return self.embed_in_batches([build_query(_QUERY_INSTRUCTION, text)])[0]
 
     async def aembed_query(self, text: str) -> list[float]:
-        return await self.queue_for_embedding(build_query(_QUERY_INSTRUCTION, text))
+        return await self.enqueue_text(build_query(_QUERY_INSTRUCTION, text))
 
     def embed_term_queries(self, texts: list[str]) -> list[list[float]]:
         """Câu tả của người bệnh → vector để tìm thuật ngữ cùng nghĩa trong `QDRANT_KG_TERMS_COLLECTION`."""

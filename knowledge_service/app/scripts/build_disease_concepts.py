@@ -64,7 +64,9 @@ def get_seeds() -> list[dict[str, Any]]:
               "status": label_map[key]["status"]} for key, r in sorted(roles.items()) if label_map[key]["status"] != "excluded"]
     # bảng map tay cnn_to_disease.json cũ đã gộp vào bảng (cnn_classes)
     concepts = json.loads(_TABLE.read_text(encoding="utf-8"))["concepts"] if _TABLE.exists() else []
-    seeds += [{"source": "cnn", "label": cls, "ids": [c["concept_id"]]} for c in concepts for cls in c.get("cnn_classes", [])]
+    for concept in concepts:
+        for cnn_class in concept.get("cnn_classes", []):
+            seeds.append({"source": "cnn", "label": cnn_class, "ids": [concept["concept_id"]]})
     mapping = json.loads(_ENTITY_MAPPING.read_text(encoding="utf-8"))
     mapped = {v["byt_name_en"].lower(): v for v in mapping.values()}
     for row in json.loads(_BYT.read_text(encoding="utf-8")):
@@ -128,8 +130,10 @@ def build_draft(seeds: list[dict[str, Any]], nodes: list[dict[str, Any]]) -> lis
                 "parents": [f"{p} {by_id[p]['name']}" for p in parents],
                 "children": [f"{k} {by_id[k]['name']} ({by_id[k]['book']})" for k in kids]}
 
-    seeds = seeds + [{"source": "book", "label": n["name"], "ids": [n["id"]]}
-                     for n in sorted((n for n in nodes if n["derma"]), key=lambda n: -n["book"])[:TOP_BOOK_NODES]]
+    # các node da liễu được sách nhắc nhiều nhất cũng làm hạt giống
+    derma_nodes = [node for node in nodes if node["derma"]]
+    top_book_nodes = sorted(derma_nodes, key=lambda node: -node["book"])[:TOP_BOOK_NODES]
+    seeds = seeds + [{"source": "book", "label": node["name"], "ids": [node["id"]]} for node in top_book_nodes]
     draft = []
     for seed in seeds:
         by_label: set[str] = set()
@@ -166,9 +170,15 @@ def get_mondo_relation(a: set[str], b: set[str], mondo: dict[str, Any]) -> str:
         return "cùng MONDO"
     if any(mondo[m].obsolete and mondo[m].replaced_by in b for m in a if m in mondo):
         return "obsolete → replaced_by"
-    if any(x in ancestors(y) for x in b for y in a if y in mondo):
+    def has_ancestor_in(descendants: set[str], possible_ancestors: set[str]) -> bool:
+        for descendant in descendants:
+            if descendant in mondo and ancestors(descendant) & possible_ancestors:
+                return True
+        return False
+
+    if has_ancestor_in(a, b):
         return "is_a (con của đại diện)"
-    if any(x in ancestors(y) for x in a for y in b if y in mondo):
+    if has_ancestor_in(b, a):
         return "is_a (cha của đại diện)"
     if get_mondo_name_keys(a, mondo) & get_mondo_name_keys(b, mondo):
         return "trùng tên / synonym"
@@ -196,9 +206,12 @@ def check_table(nodes: list[dict[str, Any]]) -> list[str]:
             icd11_codes.update(icd11.get(mondo_id, []))
         c["icd11"] = sorted(icd11_codes)[:3]
         names = {c["name_en"].lower(), *(s.lower() for s in c["synonyms_en"])}
-        c["byt"] = next((byt[n] for n in names if n in byt), None) if c.get("byt") else None
-        if c.get("byt") is None and any(n in byt for n in names):
-            c["byt"] = next(byt[n] for n in names if n in byt)
+        # mã Bộ Y tế: tên tiếng Anh (hoặc đồng nghĩa) trùng tên trong hướng dẫn BYT
+        c["byt"] = None
+        for name in names:
+            if name in byt:
+                c["byt"] = byt[name]
+                break
         for member in c["members"]:
             if member not in by_id:
                 errors.append(f"{cid}: member {member} không có trong graph")

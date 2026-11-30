@@ -78,11 +78,11 @@ class DocumentStageRunner:
             document_id=document_id, stage_id=stage_id, options=options, profile=profile,
             files=self._repo.files_for(document_id), llm=llm if use_llm else None,
             get_pdf=partial(get_local_pdf, self._repo, document_id),
-            progress=self.make_progress_reporter(document_id, stage_id, cancel or threading.Event()),
+            progress=self.make_progress(document_id, stage_id, cancel or threading.Event()),
             log=lambda message: logger.info("[%s/%s] %s", document_id, stage_id, message),
         )
 
-    def make_progress_reporter(self, document_id: str, stage_id: str, cancel: threading.Event) -> Callable[[int, int, str], None]:
+    def make_progress(self, document_id: str, stage_id: str, cancel: threading.Event) -> Callable[[int, int, str], None]:
         """Callback tiến độ của bước: kiểm tra Dừng, rồi ghi DB (giới hạn ~2 lần/giây)."""
         lock, last_write = threading.Lock(), [0.0]
 

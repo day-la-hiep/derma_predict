@@ -121,8 +121,8 @@ async def rebuild(neo: Neo4jClient) -> None:
     graph = get_document_graph_service()
     books = sorted((SEED / "books").glob("*.json"))
     staging = [json.loads(path.read_text(encoding="utf-8")) for path in books] + graph.published_books()
-    release = build_release(staging) if any(row.get("decision") == "approved"
-                                            for book in staging for row in book["candidates"]) else None
+    has_approved = any(row.get("decision") == "approved" for book in staging for row in book["candidates"])
+    release = build_release(staging) if has_approved else None
     await load_values(neo, graph.current_values())
     # Chỉ xoá phần tri thức sách: node mẫu và cạnh graph–graph mang câu trích; node value, bệnh, cây vị trí, graph bệnh nhân giữ nguyên
     neo.run_sync("MATCH (n) WHERE any(l IN labels(n) WHERE l IN $labels) DETACH DELETE n", labels=PATTERN_LABELS)

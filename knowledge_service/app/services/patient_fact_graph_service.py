@@ -196,7 +196,7 @@ def get_fact_subject(fact: PatientFactInput, relation: str) -> str:
     return "presentation"
 
 
-def check_fact_allowed(fact: PatientFactInput, relation: str, doctor: bool, foreign_lesion_ids: set[str]) -> None:
+def check_fact(fact: PatientFactInput, relation: str, doctor: bool, foreign_lesion_ids: set[str]) -> None:
     if relation in _DOCTOR_ONLY_RELATIONS and not doctor:
         raise PatientFactError("dữ kiện này cần xác nhận từ bác sĩ")
     if fact.scope not in _SCOPES | {"body"}:
@@ -252,7 +252,7 @@ def get_qualifier(fact: PatientFactInput, relation: str, ref: str) -> str:
     return ""
 
 
-def build_fact_identity(fact: PatientFactInput, lesion_id: str | None, relation: str, qualifier: str) -> str:
+def hash_fact(fact: PatientFactInput, lesion_id: str | None, relation: str, qualifier: str) -> str:
     key = [fact.role, normalize_name(fact.label), lesion_id, relation, qualifier, fact.effect]
     return hashlib.sha256(json.dumps(key).encode()).hexdigest()
 
@@ -272,7 +272,7 @@ class PatientFactGraphService:
         await self.ensure_schema()
 
         relations = [fact_relation(fact) for fact in facts]
-        vocabulary = await load_vocabulary(self.neo4j, get_vocabulary_labels(facts, relations))
+        vocabulary = await load_vocabulary(self.neo4j, get_labels(facts, relations))
         doctor = source_kind == "visit"
         writer = "doctor" if doctor else "patient" if source_kind == "profile" else "ai"
         # Tên thuốc gần nghĩa không đủ để đồng nhất hoạt chất trong luật an toàn.
@@ -286,11 +286,11 @@ class PatientFactGraphService:
         skipped: list[SkippedFact] = []
         applied_count = 0
         unmapped_count = 0
-        for index in order_anchor_facts_first(facts, relations):
+        for index in order_facts(facts, relations):
             fact = facts[index]
             relation, graph_value = resolved[index]
             try:
-                check_fact_allowed(fact, relation, doctor, foreign_lesion_ids)
+                check_fact(fact, relation, doctor, foreign_lesion_ids)
             except PatientFactError as exc:
                 logger.warning("Bỏ dữ kiện graph tại vị trí %d: %s", index, exc)
                 skipped.append(SkippedFact(index=index, reason=str(exc)))
@@ -307,7 +307,7 @@ class PatientFactGraphService:
             source = f"{source_kind}:{source_writer}:{ref}:{at}"
             props = build_fact_props(fact, relation, observed, ref, doctor, doctor_id)
             qualifier = get_qualifier(fact, relation, ref)
-            identity = build_fact_identity(fact, lesion_id, relation, qualifier)
+            identity = hash_fact(fact, lesion_id, relation, qualifier)
             has_subject = subject != "presentation" or bool(lesion_id)
 
             written = False
@@ -458,7 +458,7 @@ class PatientFactGraphService:
         return long_term[patient_id]
 
 
-def get_vocabulary_labels(facts: list[PatientFactInput], relations: list[str]) -> set[str]:
+def get_labels(facts: list[PatientFactInput], relations: list[str]) -> set[str]:
     labels: set[str] = set()
     for relation in relations:
         labels.update(_RULES[relation])
@@ -481,7 +481,7 @@ async def resolve_graph_value(vocabulary: list[VocabularyTerm], fact: PatientFac
     return relation, graph_value
 
 
-def order_anchor_facts_first(facts: list[PatientFactInput], relations: list[str]) -> list[int]:
+def order_facts(facts: list[PatientFactInput], relations: list[str]) -> list[int]:
     # Nhóm mới cần có LESION hoặc WITH_SYMPTOM trước khi ghi màu hay vị trí.
     def sort_key(index: int) -> tuple[bool, bool]:
         return facts[index].role not in _ANCHORS, relations[index] == "EXPOSURE"

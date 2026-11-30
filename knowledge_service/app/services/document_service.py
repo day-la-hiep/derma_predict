@@ -222,7 +222,7 @@ class DocumentService:
 
     def delete_document(self, document_id: str) -> None:
         self.ensure_idle(document_id, "xóa")
-        self.delete_files_and_chunks(document_id)
+        self.delete_data(document_id)
 
     def page_image(self, document_id: str, page: int) -> bytes:
         """PNG của một trang PDF để đối chiếu mục lục/định vị bằng mắt. Vẽ lần đầu rồi lưu vào MinIO (`page_img/`)."""
@@ -356,11 +356,11 @@ class DocumentService:
                 "all": len(chunks),
                 "review": len(review_reasons),
                 "tokens": sum(chunk["tokens"] for chunk in chunks),
-                "per_node": count_chunks_per_node(chunks, toc_entries),
+                "per_node": count_chunks(chunks, toc_entries),
             },
         )
 
-    def delete_files_and_chunks(self, document_id: str) -> None:
+    def delete_data(self, document_id: str) -> None:
         """Xoá tài liệu: mọi đối tượng trong MinIO + các đoạn đã lưu trong Qdrant."""
         self.chunks.delete_chunks(document_id)
         self.repo.delete(document_id)
@@ -426,7 +426,7 @@ def apply_toc_deletions(override: dict[str, Any], added_entries: list[dict[str, 
     return [entry for entry in added_entries if entry["id"] not in deleted_ids]
 
 
-def count_chunks_per_node(chunks: list[dict[str, Any]], toc_entries: list[dict[str, Any]]) -> dict[str, int]:
+def count_chunks(chunks: list[dict[str, Any]], toc_entries: list[dict[str, Any]]) -> dict[str, int]:
     """Số chunk dưới mỗi mục (kể cả mục con) cho cây điều hướng."""
     count_by_path: dict[tuple[str, ...], int] = {}
     for chunk in chunks:

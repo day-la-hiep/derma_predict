@@ -12,6 +12,7 @@ from app.config.settings import settings
 from app.context.agent_context import AgentContext
 from app.deps import get_knowledge_client
 from app.graph.v3.core_predict import SLOT_ROLES, build_presentations, image_source_ref
+from app.graph.v3.gather import get_latest_message_id
 from app.middleware.tool_step_events import emit_tool_step
 from app.state.v3.facts import Fact, merge_facts
 from app.state.v3.pre_diagnosis_state import CnnScore, PreDiagnosisState, QuestionCandidate
@@ -39,7 +40,7 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     first_turn = "facts_upto" not in state
     known_facts = [Fact.model_validate(item) for item in state.get("facts", [])]
 
-    new_messages, patient_texts = get_new_patient_messages(state, image_keys)
+    new_messages, patient_texts = read_new_messages(state, image_keys)
 
     # Hồ sơ nạp trước bước trích (chỉ lượt đầu) để tổn thương của lần tư vấn trước có số [N#] cho người bệnh kể tiếp.
     patient_record: dict[str, Any] = {}
@@ -56,7 +57,7 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     asked_text = question.get("text", "") if state.get("decision") == "ask" else ""
     labeled_question = label_question(asked_text, question, known_groups)
 
-    text_slots, image_slots, image_issues, cnn_scores = await extract_turn_signals(
+    text_slots, image_slots, image_issues, cnn_scores = await extract_signals(
         ctx, patient_texts, known_lines, labeled_question, image_keys,
     )
     slots = dedupe_slots([*text_slots, *image_slots])
@@ -68,11 +69,11 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
 
     message_ids = [message.id or "" for message in new_messages]
     new_facts = build_facts(slots, message_ids, image_keys)
-    link_known_groups(slots, new_facts, known_groups)
-    apply_shared_onset(new_facts)
+    link_groups(slots, new_facts, known_groups)
+    share_onset(new_facts)
     evolving_groups = spread_evolution(new_facts)
     if asked_text and new_messages:
-        attach_answer_to_question(slots, new_facts, known_facts, question, new_messages[-1].id, evolving_groups)
+        attach_answer(slots, new_facts, known_facts, question, new_messages[-1].id, evolving_groups)
 
     await run_or_default("resolve_values", resolve_graph_values(new_facts), None)
     history_facts = load_history([*patient_record.get("facts", []), *patient_record.get("unmapped", [])])
@@ -82,7 +83,7 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     if new_facts or cnn_scores or image_issues:
         await report_intake(ctx, new_facts, cnn_scores, image_issues, len(image_keys))
 
-    latest_message_id = get_latest_patient_message_id(messages)
+    latest_message_id = get_latest_message_id(state)
     conversation_facts = [fact for fact in merged_facts if fact.source != "history"]
     presentations = build_presentations(conversation_facts, latest_message_id, image_keys)
 
@@ -123,7 +124,7 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
 
 # --- Đọc lượt mới ---
 
-def get_new_patient_messages(state: PreDiagnosisState, image_keys: list[str]) -> tuple[list[AnyMessage], list[str]]:
+def read_new_messages(state: PreDiagnosisState, image_keys: list[str]) -> tuple[list[AnyMessage], list[str]]:
     messages = state["messages"]
     start = state.get("facts_upto", 0)
     if start > len(messages):
@@ -148,13 +149,6 @@ def get_new_patient_messages(state: PreDiagnosisState, image_keys: list[str]) ->
     return new_messages, patient_texts
 
 
-def get_latest_patient_message_id(messages: list[AnyMessage]) -> str:
-    for message in reversed(messages):
-        if isinstance(message, HumanMessage):
-            return message.id or ""
-    return ""
-
-
 async def load_patient_record(patient_id: str) -> dict[str, Any]:
     if not patient_id:
         return {}
@@ -170,7 +164,7 @@ async def run_or_default(name: str, coro: Any, default: Any) -> Any:
         return default
 
 
-async def extract_turn_signals(
+async def extract_signals(
     ctx: AgentContext, patient_texts: list[str], known_lines: list[str], question: str, image_keys: list[str],
 ) -> tuple[list[Slot], list[Slot], list[str], list[CnnScore]]:
     # Ba nhánh song song: trích chữ ‖ mô tả ảnh ‖ CNN.
@@ -316,7 +310,7 @@ def build_facts(slots: list[Slot], message_ids: list[str], image_keys: list[str]
     return facts
 
 
-def link_known_groups(slots: list[Slot], facts: list[Fact], known_groups: list[str]) -> None:
+def link_groups(slots: list[Slot], facts: list[Fact], known_groups: list[str]) -> None:
     """Đổi số [N#] model trả về (existing_group / evolves_from) thành presentation_id thật."""
     for slot, fact in zip(slots, facts, strict=True):
         if slot.evolves_from and not slot.existing_group and fact.presentation_id:
@@ -336,7 +330,7 @@ def link_known_groups(slots: list[Slot], facts: list[Fact], known_groups: list[s
                 fact.presentation_id = f"{fact.source_ref}:new{slot.existing_group}" if fact.source_ref else None
 
 
-def apply_shared_onset(facts: list[Fact]) -> None:
+def share_onset(facts: list[Fact]) -> None:
     # thời gian kể riêng ("từ tối qua" thành slot duration không nhóm): tin chỉ có một tổn thương mới thì đó là lúc tổn thương đó bắt đầu
     loose_onsets = []
     lesion_groups: set[str] = set()
@@ -368,7 +362,7 @@ def spread_evolution(facts: list[Fact]) -> dict[str, str]:
     return evolving_groups
 
 
-def attach_answer_to_question(
+def attach_answer(
     slots: list[Slot], facts: list[Fact], known: list[Fact], question: QuestionCandidate,
     reply_id: str | None, evolving_groups: dict[str, str],
 ) -> None:
@@ -460,7 +454,7 @@ def find_pending_link(facts: list[Fact], lesions: list[dict[str, Any]], keys: li
         group = fact.presentation_id or ""
         if fact.source != "image" or fact.slot != "location" or not fact.graph_id or not group.startswith("image:"):
             continue
-        matching_lesions = [lesion for lesion in lesions if fact.graph_id in get_lesion_site_ids(lesion)]
+        matching_lesions = [lesion for lesion in lesions if fact.graph_id in get_site_ids(lesion)]
         image_key, _, group_number = group.removeprefix("image:").rpartition(":")
         if not matching_lesions or group_number == "0" or image_key not in keys:
             continue
@@ -520,7 +514,7 @@ def attach_image_groups(new: list[Fact], merged: list[Fact], reply_id: str) -> l
 
 # --- Fact → graph theo dõi ---
 
-def get_lesion_site_ids(lesion: dict[str, Any]) -> list[str | None]:
+def get_site_ids(lesion: dict[str, Any]) -> list[str | None]:
     return lesion.get("site_related_graph_ids") or [lesion.get("site_graph_id")]
 
 
@@ -553,7 +547,7 @@ def get_lesion_id(fact: Fact, facts: list[Fact], patient_id: str, lesions: list[
     # khi cần chính xác hơn thì hỏi người bệnh xác nhận.
     matching_ids: list[str] = []
     for lesion in lesions:
-        if told_site not in get_lesion_site_ids(lesion):
+        if told_site not in get_site_ids(lesion):
             continue
         # cùng vùng nhưng khác hình thái (vết xước mới vs mảng đỏ cũ) là tổn thương khác; thiếu hình thái một bên thì chưa đủ để tách
         lesion_morphology = lesion.get("lesion_graph_ids")
@@ -569,7 +563,7 @@ def get_lesion_id(fact: Fact, facts: list[Fact], patient_id: str, lesions: list[
     return new_lesion_id
 
 
-def get_evolves_from_lesion_id(fact: Fact, facts: list[Fact], patient_id: str, lesions: list[dict[str, Any]]) -> str:
+def get_old_lesion_id(fact: Fact, facts: list[Fact], patient_id: str, lesions: list[dict[str, Any]]) -> str:
     # nhóm cũ có thể là tổn thương hồ sơ (`lesion:<id>`) hoặc nhóm trong hội thoại (lấy id qua fact bất kỳ của nhóm đó)
     old_group = fact.evolves_from or ""
     for other in facts:
@@ -591,7 +585,7 @@ def to_graph_fact(fact: Fact, facts: list[Fact], patient_id: str, lesions: list[
 
     evolves_from = ""
     if lesion_id and fact.evolves_from:
-        evolves_from = get_evolves_from_lesion_id(fact, facts, patient_id, lesions)
+        evolves_from = get_old_lesion_id(fact, facts, patient_id, lesions)
 
     # history của tổn thương/triệu chứng = đã hết, không phải đang có; với bệnh/thuốc là tiền sử nên vẫn ghi
     is_resolved_finding = fact.assertion == "history" and role not in ("HISTORY", "DRUG")

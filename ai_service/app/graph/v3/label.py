@@ -4,11 +4,11 @@ from typing import Any
 from derma_shared.core_prediction import (
     CorePrediction, DiseaseCandidate, GraphDiseaseProfile, PatientPresentation, PresentationRole,
 )
-from langchain_core.messages import HumanMessage
 from langgraph.runtime import Runtime
 
 from app.context.agent_context import AgentContext
 from app.graph.v3.core_predict import image_source_ref
+from app.graph.v3.gather import get_latest_message_id
 from app.middleware.tool_step_events import emit_tool_step
 from app.state.v3.evidence_pool import TIER, CallRef, Conflict, EvidenceItem, SourceRecord
 from app.state.v3.facts import Fact
@@ -198,19 +198,12 @@ def find_conflicts(state: PreDiagnosisState, items: list[EvidenceItem], current_
     conflicts: list[Conflict] = []
     # CNN giữ qua các lượt, nhưng chỉ so với graph ở lượt có ảnh mới.
     if current_image:
-        message_id = get_latest_patient_message_id(state)
+        message_id = get_latest_message_id(state)
         conflicts += find_cnn_conflicts(items, state.get("cnn_scores", []), candidates, evidence_id_by_key, message_id)
     conflicts += find_image_text_conflicts(presentations, candidates, evidence_id_by_key)
     facts = [Fact.model_validate(f) for f in state.get("facts", [])]
     conflicts += find_color_corrections(facts)
     return conflicts
-
-
-def get_latest_patient_message_id(state: PreDiagnosisState) -> str:
-    for message in reversed(state["messages"]):
-        if isinstance(message, HumanMessage):
-            return message.id or ""
-    return ""
 
 
 def find_cnn_conflicts(items: list[EvidenceItem], scores: list[CnnScore], candidates: list[DiseaseCandidate],

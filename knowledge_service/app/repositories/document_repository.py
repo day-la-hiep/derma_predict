@@ -144,7 +144,8 @@ class DocumentRepository:
             if b is None or b.profile is None:
                 return None
             # `indexing` (ngôn ngữ BM25) đã bỏ nhưng profile cũ trong DB vẫn còn khoá này; Profile cấm khoá lạ
-            return Profile.model_validate({**{k: v for k, v in b.profile.items() if k != "indexing"}, "document_id": document_id})
+            profile = {key: value for key, value in b.profile.items() if key != "indexing"}
+            return Profile.model_validate({**profile, "document_id": document_id})
 
     def create(
         self,
@@ -189,7 +190,9 @@ class DocumentRepository:
         """Xoá bản ghi"""
         with self.open_transaction() as s:
             b = s.get(Document, document_id)
-            file_ids = [i for i in (b.source_file_id, b.ingested_file_id) if i] if b else []
+            file_ids: list[str] = []
+            if b:
+                file_ids = [file_id for file_id in (b.source_file_id, b.ingested_file_id) if file_id]
             stage_ids = select(DocumentStage.id).where(DocumentStage.document_id == document_id)
             s.execute(delete(DocumentOverride).where(DocumentOverride.document_stage_id.in_(stage_ids)))
             s.execute(delete(DocumentStage).where(DocumentStage.document_id == document_id))
@@ -201,8 +204,10 @@ class DocumentRepository:
     # ---- trạng thái các bước ----
     @staticmethod
     def read_stages(s: Session, document_id: str) -> dict[str, Any]:
-        rows = {r.stage_id: to_stage_dict(r) for r in s.scalars(select(DocumentStage).where(DocumentStage.document_id == document_id))}
-        return {sid: rows.get(sid, {"state": "not_started"}) for sid in STAGE_IDS}
+        stage_rows = s.scalars(select(DocumentStage).where(DocumentStage.document_id == document_id))
+        saved = {row.stage_id: to_stage_dict(row) for row in stage_rows}
+        # bước chưa từng chạy không có dòng trong DB
+        return {stage_id: saved.get(stage_id, {"state": "not_started"}) for stage_id in STAGE_IDS}
 
     def status(self, document_id: str) -> dict[str, Any]:
         with self._sessions() as s:

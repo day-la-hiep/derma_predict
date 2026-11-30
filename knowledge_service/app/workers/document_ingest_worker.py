@@ -29,7 +29,7 @@ _cancels: dict[tuple[str, str], threading.Event] = {}
 _one_at_a_time = asyncio.Semaphore(1)
 
 
-async def _on_message(message: AbstractIncomingMessage) -> None:
+async def handle_message(message: AbstractIncomingMessage) -> None:
     async with message.process():
         try:
             payload = json.loads(message.body.decode("utf-8"))
@@ -70,7 +70,7 @@ async def _on_message(message: AbstractIncomingMessage) -> None:
                 _cancels.pop((document_id, stage_id), None)
 
 
-async def _listen_cancel() -> None:
+async def listen_cancel() -> None:
     async for msg in get_redis_client().subscribe(DOCUMENT_INGEST_CANCEL_CHANNEL):
         try:
             data = json.loads(str(msg["data"]))
@@ -93,9 +93,9 @@ async def main() -> None:
     await asyncio.to_thread(get_document_graph_service().fail_orphaned_jobs)
     if failed:
         logger.warning("đánh dấu failed %d bước bị bỏ dở từ lần chạy trước", failed)
-    cancel_task = asyncio.create_task(_listen_cancel())
+    cancel_task = asyncio.create_task(listen_cancel())
     logger.info("đang lắng nghe queue '%s'", DOCUMENT_INGEST_QUEUE)
-    await rabbit.consume(DOCUMENT_INGEST_QUEUE, _on_message)
+    await rabbit.consume(DOCUMENT_INGEST_QUEUE, handle_message)
     try:
         await asyncio.Event().wait()
     finally:

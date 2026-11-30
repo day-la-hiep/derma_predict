@@ -77,7 +77,8 @@ async def search_by_graph(body: GraphSearchInput, retrieval: Retrieval) -> ApiRe
     quotes = await get_quotes_for_names(get_core_neo4j_client(), body.names, body.limit)
     # BM25 theo chính câu trích để lấy vài chunk ứng viên, rồi giữ chunk chứa nguyên văn câu đó
     hits = await asyncio.gather(*(retrieval.sparse(DOCUMENT_CORPUS, query=q, limit=5) for q in quotes))
-    chunks = find_quote_chunks(quotes, [[p.payload for p in points if p.payload] for points in hits])
+    payloads_per_quote = [[point.payload for point in points if point.payload] for points in hits]
+    chunks = find_quote_chunks(quotes, payloads_per_quote)
     if quotes and not chunks:
         logger.warning("[graph] %d đoạn trích graph không khớp nguyên văn chunk nào (sách chưa index hoặc câu vắt qua hai chunk)", len(quotes))
     return ApiResponse(data=chunks[:body.limit])

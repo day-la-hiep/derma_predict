@@ -49,14 +49,12 @@ async def gather(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
         logs.append(log)
         if result is None:
             continue
-        tool = call["tool"]
-        if tool == "graph_match":  # pha 2 không gọi graph_match; nhánh này chỉ để pyright thu hẹp kiểu
-            continue
-        if tool == "graph_expand":
-            data = [profile.model_dump(mode="json") for profile in result]
+        # pha 2 chỉ có graph_expand và hybrid_search
+        if call["tool"] == "graph_expand":
+            record = SourceRecord(tool="graph_expand", call=log.id, data=[profile.model_dump(mode="json") for profile in result])
         else:
-            data = result
-        sources.append(SourceRecord(tool=tool, call=log.id, data=data))
+            record = SourceRecord(tool="hybrid_search", call=log.id, data=result)
+        sources.append(record)
 
     await report_gather(ctx, logs, len(presentations), len(candidates))
     update: dict[str, Any] = {

@@ -48,21 +48,29 @@ async def normalize_term(
             return GraphValue(graph_id, "doctor" if doctor else "exact")
         for spelling in (text, text_en):
             # Khớp nguyên dấu trước rồi mới bỏ dấu: khoá bỏ dấu gộp "mông" với "móng"
-            matches: dict[str, str] = {}
+            match_by_id: dict[str, str] = {}
             for fold in (exact_key, normalize_name):
                 key = fold(spelling)
                 if not key:
                     continue
-                matches = {
-                    term.id: ("exact" if key in (fold(term.name), fold(term.name_en)) else "synonym")
-                    for term in candidates
-                    if key in {fold(s) for s in [term.name, term.name_en, *term.synonyms]}
-                }
-                if matches:
+                for term in candidates:
+                    term_keys = {fold(name) for name in [term.name, term.name_en, *term.synonyms]}
+                    if key not in term_keys:
+                        continue
+                    is_main_name = key in (fold(term.name), fold(term.name_en))
+                    match_by_id[term.id] = "exact" if is_main_name else "synonym"
+                if match_by_id:
                     break
-            if len(matches) == 1:
-                return GraphValue(*next(iter(matches.items())))
-    candidates = list({term.id: term for term in vocabulary if set(labels).intersection(term.labels)}.values())
+            # khớp nhiều node thì không đoán
+            if len(match_by_id) == 1:
+                term_id, match = next(iter(match_by_id.items()))
+                return GraphValue(term_id, match)
+
+    term_by_id: dict[str, VocabularyTerm] = {}
+    for term in vocabulary:
+        if set(labels).intersection(term.labels):
+            term_by_id[term.id] = term
+    candidates = list(term_by_id.values())
     if not candidates or not allow_llm:
         return None
     ids = tuple(term.id for term in candidates)
@@ -75,7 +83,7 @@ async def normalize_term(
             SystemMessage(content="Chọn đúng một khái niệm đồng nghĩa với cụm từ. "
                                   "Nếu thiếu thông tin, chỉ gần nghĩa, hoặc cụm từ rộng hơn ứng viên, chọn none."),
             HumanMessage(content=f"Cụm từ: {text[:250]} / {text_en[:250]}\n" +
-                         "\n".join(f"{t.id}: {t.name} / {t.name_en}" for t in candidates)),
+                         "\n".join(f"{term.id}: {term.name} / {term.name_en}" for term in candidates)),
         ]), timeout=12)
         if isinstance(result, BaseModel):
             chosen = cast(str, result.model_dump().get("graph_id"))

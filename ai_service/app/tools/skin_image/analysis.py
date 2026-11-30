@@ -22,13 +22,13 @@ async def predict_labels(data: bytes, model_id: str | None = None) -> list[dict[
     return await asyncio.to_thread(get_predictor(model_id).predict, data, 5)
 
 
-def wrap_as_traced_step(name: str, fn: Any) -> StructuredTool:
+def trace_step(name: str, fn: Any) -> StructuredTool:
     # Mỗi bước nhỏ nhất gọi qua tool (không đăng ký cho LLM) để callback ghi mốc thời gian vào trace / timeline UI test, dưới đúng node chứa nó.
     return StructuredTool.from_function(coroutine=fn, name=name, description=name)
 
 
-_LOAD_IMAGE_STEP = wrap_as_traced_step("load_image", load_image)
-_PREDICT_STEP = wrap_as_traced_step("cnn_predict", predict_labels)
+_LOAD_IMAGE_STEP = trace_step("load_image", load_image)
+_PREDICT_STEP = trace_step("cnn_predict", predict_labels)
 
 
 async def predict_skin_image_labels(key: str, model_id: str | None = None) -> dict[str, Any] | None:

@@ -308,7 +308,9 @@ def link_dermlex(terms: dict[str, str], dermo: dict[str, OboTerm], dermo_links: 
                 via |= linked_mondo
         if via:
             out[rid] = (via, "via_dermo")
-        elif direct := link_by_name(name, by_name):
+            continue
+        direct = link_by_name(name, by_name)
+        if direct:
             out[rid] = (direct, "name_exact")
     return out
 
@@ -319,13 +321,18 @@ def link_icd11(rows: list[dict[str, str]], icd11_to_10: dict[str, str], by_xref:
         direct = by_xref.get(f"icd11.foundation:{r['foundation']}", set())
         icd10 = icd11_to_10.get(r["code"], "")
         # WHO ánh xạ về mã con (A54.9) còn MONDO hay ghi mã nhóm (A54): thử cả hai
-        via10 = set().union(*(by_xref.get(f"ICD10:{c}", set()) for c in {icd10, icd10.split(".")[0]})) if icd10 and "-" not in icd10 else set()
+        via10: set[str] = set()
+        if icd10 and "-" not in icd10:
+            for code in {icd10, icd10.split(".")[0]}:
+                via10 |= by_xref.get(f"ICD10:{code}", set())
         if direct:
             out[r["foundation"]] = (direct, "xref")
         elif via10:
             out[r["foundation"]] = (via10, "via_icd10")
-        elif r["title"] and (named := link_by_name(r["title"], by_name)):
-            out[r["foundation"]] = (named, "name_exact")
+        elif r["title"]:
+            named = link_by_name(r["title"], by_name)
+            if named:
+                out[r["foundation"]] = (named, "name_exact")
     return out
 
 
@@ -425,7 +432,8 @@ def main() -> None:
     icd_code = {r["foundation"]: r["code"] or r["title"] for r in icd_rows}
     systemic, infection = get_dermo_medium(dermo)
     evidence = {
-        "icd11": {m: {icd_code[f] for f in fs} for m, fs in invert(icd_links).items()},
+        "icd11": {mondo_id: {icd_code[foundation] for foundation in foundations}
+                  for mondo_id, foundations in invert(icd_links).items()},
         "dermo": invert({k: v for k, v in dermo_links.items() if k not in systemic and k not in infection}),
         "dermo_systemic": invert({k: v for k, v in dermo_links.items() if k in systemic}),
         "dermo_infection": invert({k: v for k, v in dermo_links.items() if k in infection and k not in systemic}),
@@ -458,7 +466,9 @@ def write_report(path: Path, mondo: dict[str, OboTerm], dermo: dict[str, OboTerm
                  nodes: list[dict[str, str]], dermo_links: dict[str, Any], dermlex_links: dict[str, Any], icd_links: dict[str, Any],
                  classified: list[dict[str, Any]], skin: set[str]) -> None:
     derma = [c for c in classified if c["derma"]]
-    by_src = Counter(s for c in classified for s in c["sources"])
+    by_src: Counter[str] = Counter()
+    for node in classified:
+        by_src.update(node["sources"])
     only_dermlex = [c for c in classified if c["sources"] and not c["derma"]]
     old_csv = _DATA / "primekg" / "output" / "derma_nodes.csv"
     old: set[str] = set()
@@ -467,19 +477,34 @@ def write_report(path: Path, mondo: dict[str, OboTerm], dermo: dict[str, OboTerm
             old = {r["id"] for r in csv.DictReader(source) if r["type"] == "disease"}
     new_ids = {c["id"] for c in derma}
     byt = json.loads((_DATA / "byt" / "output" / "pdf_guideline_2015.json").read_text(encoding="utf-8"))
-    node_by_name = {k: c for c in classified for k in name_keys(c["name"])}
-    node_by_mondo = {m: c for c in classified for m in c["mondo"]}
+    node_by_name: dict[str, dict[str, Any]] = {}
+    node_by_mondo: dict[str, dict[str, Any]] = {}
+    for node in classified:
+        for key in name_keys(node["name"]):
+            node_by_name[key] = node
+        for mondo_id in node["mondo"]:
+            node_by_mondo[mondo_id] = node
     _, mondo_by_name = build_mondo_indexes(mondo)
     byt_rows = []
-    for d in byt:
-        name = d.get("english_name") or ""
-        hit = next((node_by_name[k] for k in name_keys(name) if k in node_by_name), None)
-        hit = hit or next((node_by_mondo[m] for m in sorted(link_by_name(name, mondo_by_name)) if m in node_by_mondo), None)
-        byt_rows.append((name or d["name"], hit))
+    for guideline in byt:
+        name = guideline.get("english_name") or ""
+        # khớp tên với node da liễu trước, không có thì đi qua MONDO cùng tên
+        hit = None
+        for key in name_keys(name):
+            if key in node_by_name:
+                hit = node_by_name[key]
+                break
+        if hit is None:
+            for mondo_id in sorted(link_by_name(name, mondo_by_name)):
+                if mondo_id in node_by_mondo:
+                    hit = node_by_mondo[mondo_id]
+                    break
+        byt_rows.append((name or guideline["name"], hit))
     by_id = {c["id"]: c for c in classified}
 
     def method_counts(links: dict[str, Any]) -> str:
-        return ", ".join(f"{m} {n}" for m, n in Counter(meth for _, meth in links.values()).most_common())
+        method_counter = Counter(method for _, method in links.values())
+        return ", ".join(f"{method} {count}" for method, count in method_counter.most_common())
 
     live_dermo = sum(1 for t in dermo.values() if not t.obsolete)
     lines = [

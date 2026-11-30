@@ -33,27 +33,27 @@ def squash(text: str) -> str:
     return " ".join(words).lower()
 
 
-def has_wanted_name(names: list[str | None], wanted: set[str]) -> bool:
+def has_name(names: list[str | None], wanted: set[str]) -> bool:
     for name in names:
         if name and normalize_name(name) in wanted:
             return True
     return False
 
 
-def normalize_wanted_names(names: list[str]) -> set[str]:
+def normalize_names(names: list[str]) -> set[str]:
     return {normalize_name(name) for name in names if name and name.strip()}
 
 
 async def get_quotes_for_names(neo: Neo4jClient, names: list[str], limit: int) -> list[str]:
     """Tên thực thể (Việt/Anh) → node graph cùng tên/đồng nghĩa → đoạn trích trên các cạnh tri thức chạm node đó, nhiều node chung trước."""
-    wanted = normalize_wanted_names(names)
+    wanted = normalize_names(names)
     if not wanted:
         return []
     nodes = await neo.run(
         "MATCH (n) WHERE any(l IN labels(n) WHERE l STARTS WITH 'graph') "
         "RETURN n.id AS id, [n.name, n.name_en] + coalesce(n.synonyms, []) AS names"
     )
-    node_ids = [node["id"] for node in nodes if has_wanted_name(node["names"], wanted)]
+    node_ids = [node["id"] for node in nodes if has_name(node["names"], wanted)]
     if not node_ids:
         return []
     rows = await neo.run(
@@ -151,7 +151,7 @@ def build_name_index(components: list[dict[str, Any]]) -> dict[tuple[str, str], 
     return index
 
 
-def find_node_by_text(role: str, texts: tuple[str, ...], index: dict[tuple[str, str], set[str]]) -> str | None:
+def find_node(role: str, texts: tuple[str, ...], index: dict[tuple[str, str], set[str]]) -> str | None:
     # Ưu tiên lời người bệnh nếu cụm tiếng Việt đã có trong value set; khớp nhiều node thì không đoán.
     # Khớp nguyên dấu trước: khoá bỏ dấu gộp "mông" với "móng".
     for text in texts:
@@ -178,7 +178,7 @@ async def resolve_values(neo: Neo4jClient, body: ResolveValuesInput) -> Resolved
     name_by_id = {row["id"]: row["name"] for row in rows}
     items: list[ResolvedValue] = []
     for query in body.items:
-        graph_id = find_node_by_text(query.role, (query.text, query.text_en), index)
+        graph_id = find_node(query.role, (query.text, query.text_en), index)
         items.append(ResolvedValue(role=query.role, text=query.text, graph_id=graph_id, name=name_by_id.get(graph_id or "")))
     return ResolvedValues(items=items)
 
@@ -212,7 +212,7 @@ def resolve_component(component: PatientComponent, index: dict[tuple[str, str], 
         for graph_id in [component.graph_id, *(ancestors or {}).get(component.graph_id, [])]:
             if graph_id in known_ids:
                 return graph_id
-    return find_node_by_text(component.role, (component.text, component.text_en), index)
+    return find_node(component.role, (component.text, component.text_en), index)
 
 
 def match_graph_presentation(
@@ -311,7 +311,7 @@ async def resolve_diseases(neo: Neo4jClient, names: list[str]) -> dict[str, str]
 
 async def find_diseases_by_names(neo: Neo4jClient, names: list[str], limit: int) -> list[dict[str, Any]]:
     """Tên triệu chứng/hình thái của ca → bệnh trong graph có biểu hiện hoặc dấu hiệu cùng tên, bệnh khớp nhiều tên trước."""
-    wanted = normalize_wanted_names(names)
+    wanted = normalize_names(names)
     rows = await neo.run(
         """
         MATCH (d:Disease)-[h]->(x) WHERE type(h) IN ['HAS_CLINICAL_SIGN', 'HAS_SYSTEMIC_FINDING'] AND coalesce(h.polarity, 'present') = 'present'
@@ -324,7 +324,7 @@ async def find_diseases_by_names(neo: Neo4jClient, names: list[str], limit: int)
     )
     matched_values: dict[tuple[str, str], set[str]] = defaultdict(set)
     for row in rows:
-        if has_wanted_name(row["names"], wanted):
+        if has_name(row["names"], wanted):
             matched_values[row["id"], row["disease"]].add(row["value"])
 
     ranked = sorted(matched_values.items(), key=lambda pair: (-len(pair[1]), pair[0][1]))

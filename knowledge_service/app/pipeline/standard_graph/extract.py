@@ -136,7 +136,7 @@ def check_edge(edge: Edge, types: dict[str, str]) -> None:
 
 # --- Draft → candidate ---
 
-def index_draft_edges(draft: Draft, types: dict[str, str]) -> tuple[
+def index_edges(draft: Draft, types: dict[str, str]) -> tuple[
     dict[str, set[str]], dict[str, Counter[str]], dict[str, list[Edge]], dict[str, list[str]],
 ]:
     """Kiểm từng cạnh rồi trả: node kề, số cạnh ra theo quan hệ, cạnh ra, CriteriaSet con (PART_OF) theo CriteriaSet cha."""
@@ -163,7 +163,7 @@ def index_draft_edges(draft: Draft, types: dict[str, str]) -> tuple[
     return connected, relation_counts, outgoing, child_criteria
 
 
-def resolve_non_pattern_nodes(
+def resolve_nodes(
     draft: Draft, chunk: Chunk, diseases: dict[str, dict], index: TermIndex, types: dict[str, str],
     relation_counts: dict[str, Counter[str]], outgoing: dict[str, list[Edge]], child_criteria: dict[str, list[str]],
 ) -> tuple[dict[str, dict], list[dict]]:
@@ -208,7 +208,7 @@ def resolve_non_pattern_nodes(
     return resolved, unresolved
 
 
-def check_connected_to_subject(draft: Draft, chunk: Chunk, resolved: dict[str, dict], connected: dict[str, set[str]],
+def check_connected(draft: Draft, chunk: Chunk, resolved: dict[str, dict], connected: dict[str, set[str]],
                                types: dict[str, str]) -> None:
     anchors = [ref for ref, node in resolved.items() if node["id"] == chunk.disease_id]
     if not anchors and "Disease" in types.values():
@@ -279,9 +279,9 @@ def resolve_graph_candidate(draft: Draft, chunk: Chunk, diseases: dict[str, dict
     if len(types) != len(draft.nodes):
         raise ValueError("Ref thực thể bị trùng")
 
-    connected, relation_counts, outgoing, child_criteria = index_draft_edges(draft, types)
-    resolved, unresolved = resolve_non_pattern_nodes(draft, chunk, diseases, index, types, relation_counts, outgoing, child_criteria)
-    check_connected_to_subject(draft, chunk, resolved, connected, types)
+    connected, relation_counts, outgoing, child_criteria = index_edges(draft, types)
+    resolved, unresolved = resolve_nodes(draft, chunk, diseases, index, types, relation_counts, outgoing, child_criteria)
+    check_connected(draft, chunk, resolved, connected, types)
     if unresolved:
         return {"quote": quote, "unresolved": unresolved, "draft": draft.model_dump()}
 

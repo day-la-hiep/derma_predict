@@ -87,9 +87,9 @@ def collect(document_id: str) -> None:
         # giữ bản pages/figures cũ (Docling/pdftotext) để đối chiếu; checkpoint và ảnh cũ thì xoá như khi runner đổi engine
         backup = repo.files.scoped(f"archive/pre_mistral_{date.today():%Y%m%d}/document/{document_id}/")
         for name in ("pages.jsonl", "figures.json"):
-            data = files.get_bytes(name)
-            if data is not None:
-                backup.put_bytes(name, data)
+            file_bytes = files.get_bytes(name)
+            if file_bytes is not None:
+                backup.put_bytes(name, file_bytes)
         files.delete_prefix("docling_parts/")
         files.delete_prefix("figures/")
         files.put_text("docling_parts/key.txt", f"engine=mistral;model={settings.MISTRAL_OCR_MODEL}")

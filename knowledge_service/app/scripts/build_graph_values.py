@@ -219,22 +219,29 @@ def get_descendants(terms: dict[str, OboTerm], root: str) -> set[str]:
 
 def build_catalog() -> list[dict]:
     manifest = read_manifest()
-    hpo, uberon = (Ontology(SOURCES / manifest[k]["file"], prefix) for k, prefix in (("HPO", "HP:"), ("UBERON", "UBERON:")))
-    picked = [("HPO", hpo.terms[i]) for i in sorted(get_descendants(hpo.terms, HPO_ROOT) - {HPO_ROOT})]
-    sites = get_descendants(uberon.terms, UBERON_ROOT) | {i for i, t in uberon.terms.items() if "pheno_slim" in t.subsets}
-    picked += [("UBERON", uberon.terms[i]) for i in sorted(sites)]
-    rows = [{"id": t.id, "source": src, "kinds": CATALOG_KINDS[src], "name": t.name,
-             "synonyms": [n for n in dict.fromkeys(t.synonyms) if n != t.name], "parents": t.parents} for src, t in picked]
+    hpo = Ontology(SOURCES / manifest["HPO"]["file"], "HP:")
+    uberon = Ontology(SOURCES / manifest["UBERON"]["file"], "UBERON:")
+    picked = [("HPO", hpo.terms[term_id]) for term_id in sorted(get_descendants(hpo.terms, HPO_ROOT) - {HPO_ROOT})]
+    site_ids = get_descendants(uberon.terms, UBERON_ROOT)
+    site_ids |= {term_id for term_id, term in uberon.terms.items() if "pheno_slim" in term.subsets}
+    picked += [("UBERON", uberon.terms[term_id]) for term_id in sorted(site_ids)]
+
+    rows: list[dict] = []
+    for source_name, term in picked:
+        synonyms = [synonym for synonym in dict.fromkeys(term.synonyms) if synonym != term.name]
+        rows.append({"id": term.id, "source": source_name, "kinds": CATALOG_KINDS[source_name], "name": term.name,
+                     "synonyms": synonyms, "parents": term.parents})
     with (SOURCES / "drugbank-drugs.csv").open(encoding="utf-8", newline="") as source:
-        rows += [{"id": f"DrugBank:{r['id']}", "source": "DrugBank", "kinds": CATALOG_KINDS["DrugBank"], "name": r["name"],
-                  "synonyms": [], "parents": []} for r in csv.DictReader(source)]
+        for drug in csv.DictReader(source):
+            rows.append({"id": f"DrugBank:{drug['id']}", "source": "DrugBank", "kinds": CATALOG_KINDS["DrugBank"],
+                         "name": drug["name"], "synonyms": [], "parents": []})
     # Tên chuẩn hoá trùng nhiều mã: giữ cả, đánh dấu để bước đề xuất không tự chọn
     owners: dict[str, set[str]] = defaultdict(set)
     for row in rows:
         for name in (row["name"], *row["synonyms"]):
             owners[normalize_name(name)].add(row["id"])
     for row in rows:
-        row["ambiguous"] = any(len(owners[normalize_name(n)]) > 1 for n in (row["name"], *row["synonyms"]))
+        row["ambiguous"] = any(len(owners[normalize_name(name)]) > 1 for name in (row["name"], *row["synonyms"]))
     return rows
 
 
@@ -243,27 +250,49 @@ def read_icd10(mapping_dir: Path) -> tuple[set[str], dict[str, str]]:
     def rows(name: str) -> list[list[str]]:
         with (mapping_dir / name).open(encoding="utf-8-sig") as source:
             return list(csv.reader(source, delimiter="\t"))[1:]
-    categories = {r[2] for r in rows("10To11MapToOneCategory.txt") if r[0] == "category"}
-    return categories, {r[1]: r[4] for r in rows("11To10MapToOneCategory.txt") if r[1] and r[4] in categories}
+    categories = {row[2] for row in rows("10To11MapToOneCategory.txt") if row[0] == "category"}
+    icd10_by_icd11 = {row[1]: row[4] for row in rows("11To10MapToOneCategory.txt") if row[1] and row[4] in categories}
+    return categories, icd10_by_icd11
 
 
 def keep_specific(codes: set[str]) -> list[str]:
-    return sorted(c for c in codes if not any(o.startswith(c + ".") for o in codes))
+    # bỏ mã cha khi đã có mã con cụ thể hơn (L01 khi có L01.0)
+    specific: list[str] = []
+    for code in codes:
+        has_child = any(other.startswith(code + ".") for other in codes)
+        if not has_child:
+            specific.append(code)
+    return sorted(specific)
 
 
 def get_auto_icd10(row: dict, mondo: Ontology, categories: set[str], map11: dict[str, str]) -> tuple[list[str], str]:
     # Chỉ đọc MONDO đại diện: xref của thành viên gộp là mã của thể con (vd node 18056 là bullous lichen planus).
     # Đại diện = mã có tên trùng tên bệnh, không có thì mã cùng số với concept_id.
-    named = [c for c in row.get("mondo", []) if c in mondo.terms and normalize_name(row["name_en"]) in
-             {normalize_name(n) for n in (mondo.terms[c].name, *mondo.terms[c].synonyms)}]
+    disease_name = normalize_name(row["name_en"])
+    named: list[str] = []
+    for mondo_id in row.get("mondo", []):
+        if mondo_id not in mondo.terms:
+            continue
+        term = mondo.terms[mondo_id]
+        if disease_name in {normalize_name(name) for name in (term.name, *term.synonyms)}:
+            named.append(mondo_id)
     head = named[0] if len(named) == 1 else f'MONDO:{row["concept_id"].split("_")[0].zfill(7)}'
-    refs = [ref for ref, equivalent in (mondo.terms[head].xrefs if head in mondo.terms else []) if equivalent]
+
+    head_xrefs = mondo.terms[head].xrefs if head in mondo.terms else []
+    refs = [ref for ref, equivalent in head_xrefs if equivalent]
     for system in ("ICD10WHO", "ICD10CM"):
         # Mã ICD-10-CM sâu hơn WHO (vd L01.03) không có trong danh mục: bỏ, không tự lên mã cha
-        if codes := {r.split(":", 1)[1] for r in refs if r.startswith(system + ":")} & categories:
+        codes = {ref.split(":", 1)[1] for ref in refs if ref.startswith(system + ":")} & categories
+        if codes:
             return keep_specific(codes), f"MONDO {head} equivalentTo {system}"
-    if codes := {map11[e.split()[0]] for e in row.get("icd11", []) if e.split()[0] in map11}:
-        return keep_specific(codes), "WHO ICD-11→ICD-10 map 2026-01"
+
+    mapped_codes: set[str] = set()
+    for entry in row.get("icd11", []):
+        icd11_code = entry.split()[0]
+        if icd11_code in map11:
+            mapped_codes.add(map11[icd11_code])
+    if mapped_codes:
+        return keep_specific(mapped_codes), "WHO ICD-11→ICD-10 map 2026-01"
     return [], ""
 
 

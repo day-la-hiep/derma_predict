@@ -66,10 +66,10 @@ def build_digests(texts: dict[int, str], last_page: int) -> list[dict[str, Any]]
 
 def get_page_texts(pages: list[int], texts: dict[int, str]) -> dict[int, str]:
     """Chữ các trang mục lục, lấy từ `pages.jsonl`."""
-    missing = [p for p in pages if p not in texts]
+    missing = [page for page in pages if page not in texts]
     if missing:
         raise StageError(f"Bước Đọc nội dung chưa đọc các trang {missing[0]}-{missing[-1]} — hãy chạy lại bước đó với khoảng trang có mục lục.")
-    return {p: texts[p] for p in pages}
+    return {page: texts[page] for page in pages}
 
 
 # ---------------------------------------------------------------- LLM
@@ -79,25 +79,29 @@ def find_toc_pages(llm: LLMClient, digests: list[dict[str, Any]]) -> tuple[list[
     except LLMError as e:
         logger.warning("LLM không xác định được trang mục lục: %s", e)
         raise StageError(f"AI không xác định được trang mục lục: {e}") from e
-    raw = data.get("toc_pages") if isinstance(data, dict) else None
-    pages = sorted({int(p) for p in raw if str(p).isdigit()}) if isinstance(raw, list) else []
+    page_values = data.get("toc_pages") if isinstance(data, dict) else None
+    pages: list[int] = []
+    if isinstance(page_values, list):
+        pages = sorted({int(value) for value in page_values if str(value).isdigit()})
     if not pages:
         raise StageError("AI không tìm thấy trang mục lục — hãy nhập số trang mục lục (vd 8-22) rồi thử lại.")
     return pages, str((data or {}).get("reason") or "")[:160]
 
 
-def clean_toc_entry(it: Any) -> TocEntry | None:
-    if not isinstance(it, dict):
+def clean_toc_entry(item: Any) -> TocEntry | None:
+    if not isinstance(item, dict):
         return None
-    title = " ".join(str(it.get("title") or "").split()).strip(" |-.")
+    title = " ".join(str(item.get("title") or "").split()).strip(" |-.")
     if len(title) < 2:
         return None
     try:
-        level = max(0, min(int(it.get("level", 2)), 3))
+        level = max(0, min(int(item.get("level", 2)), 3))
     except (TypeError, ValueError):
         level = 2
-    page = it.get("printed_page")
-    page = int(page) if isinstance(page, (int, float)) or (isinstance(page, str) and page.strip().isdigit()) else None
+    page_value = item.get("printed_page")
+    page = None
+    if isinstance(page_value, (int, float)) or (isinstance(page_value, str) and page_value.strip().isdigit()):
+        page = int(page_value)
     return TocEntry(id="", level=level, kind=mapping.KINDS[level], title=title, printed_page=page)  # id gán sau khi gom đủ mục
 
 
@@ -105,22 +109,23 @@ def parse_entries(llm: LLMClient, texts: dict[int, str], on_progress: OnProgress
                   on_log: OnLog) -> tuple[list[TocEntry], list[str]]:
     """LLM đọc các trang mục lục theo nhóm, tuần tự (nhóm sau cần part/section cuối của nhóm trước)."""
     warnings: list[str] = []
+    # nhóm tối đa 3 trang / 9000 ký tự mỗi lần gọi LLM
     groups: list[list[int]] = []
     group: list[int] = []
-    size = 0
+    group_chars = 0
     for page, text in sorted(texts.items()):
-        if group and (len(group) >= 3 or size + len(text) > 9000):
+        if group and (len(group) >= 3 or group_chars + len(text) > 9000):
             groups.append(group)
-            group, size = [], 0
+            group, group_chars = [], 0
         group.append(page)
-        size += len(text)
+        group_chars += len(text)
     if group:
         groups.append(group)
     entries: list[TocEntry] = []
     context: dict[str, str] = {}
 
     def ask(pages: list[int]) -> list[TocEntry]:
-        payload = {"context": context, "pages": [{"page": p, "text": texts[p][:7000]} for p in pages]}
+        payload = {"context": context, "pages": [{"page": page, "text": texts[page][:7000]} for page in pages]}
         try:
             data = llm.complete_json(PARSE_PROMPT, "Dữ liệu (JSON):\n" + json.dumps(payload, ensure_ascii=False), name="toc_parse")
         except LLMError as e:
@@ -134,50 +139,54 @@ def parse_entries(llm: LLMClient, texts: dict[int, str], on_progress: OnProgress
                 entries.extend(ask([page]))
             return entries
         items = data.get("entries") if isinstance(data, dict) else data
-        out = []
-        for it in items or []:
-            e = clean_toc_entry(it)
-            if e is not None:
-                e.toc_page = pages[0] if len(pages) == 1 else None
-                out.append(e)
-        return out
+        parsed: list[TocEntry] = []
+        for item in items or []:
+            entry = clean_toc_entry(item)
+            if entry is None:
+                continue
+            entry.toc_page = pages[0] if len(pages) == 1 else None
+            parsed.append(entry)
+        return parsed
 
-    for i, g in enumerate(groups, 1):
-        on_progress(i - 1, len(groups), f"LLM đọc mục lục: trang {g[0]}-{g[-1]}")
-        got = ask(g)
-        for e in got:
-            if e.level == 0:
-                context = {"part": e.title}
-            elif e.level == 1:
-                context = {**context, "section": e.title}
-        entries += got
-    for n, e in enumerate(entries, 1):
-        e.id = f"t{n:04d}"
+    for group_number, group_pages in enumerate(groups, 1):
+        on_progress(group_number - 1, len(groups), f"LLM đọc mục lục: trang {group_pages[0]}-{group_pages[-1]}")
+        group_entries = ask(group_pages)
+        for entry in group_entries:
+            if entry.level == 0:
+                context = {"part": entry.title}
+            elif entry.level == 1:
+                context = {**context, "section": entry.title}
+        entries += group_entries
+    for number, entry in enumerate(entries, 1):
+        entry.id = f"t{number:04d}"
     return entries, warnings
 
 
 def flag_suspects(entries: list[TocEntry]) -> int:
     """Số trang in phải tăng dần. Giữ dãy không giảm dài nhất; mục ngoài dãy đó (hay là chữ số bị OCR sai) bị đánh dấu."""
-    idx = [i for i, e in enumerate(entries) if e.printed_page is not None]
-    pages = [p for p in (e.printed_page for e in entries) if p is not None]
-    n = len(pages)
-    best = [1] * n
-    prev = [-1] * n
-    for i in range(n):
+    numbered = [entry for entry in entries if entry.printed_page is not None]
+    pages = [entry.printed_page for entry in numbered if entry.printed_page is not None]
+    count = len(pages)
+    # quy hoạch động: độ dài dãy không giảm dài nhất kết thúc tại i, và phần tử đứng trước nó trong dãy
+    best_length = [1] * count
+    previous = [-1] * count
+    for i in range(count):
         for j in range(i):
-            if pages[j] <= pages[i] and best[j] + 1 > best[i]:
-                best[i], prev[i] = best[j] + 1, j
-    keep: set[int] = set()
-    k = max(range(n), key=lambda i: best[i], default=-1)
-    while k >= 0:
-        keep.add(k)
-        k = prev[k]
+            if pages[j] <= pages[i] and best_length[j] + 1 > best_length[i]:
+                best_length[i] = best_length[j] + 1
+                previous[i] = j
+    kept: set[int] = set()
+    position = max(range(count), key=lambda i: best_length[i], default=-1)
+    while position >= 0:
+        kept.add(position)
+        position = previous[position]
+
     flagged = 0
-    for pos, i in enumerate(idx):
-        bad = pos not in keep
-        entries[i].suspect = bad
-        if bad:
-            entries[i].suspect_reason = "số trang không tăng dần (có thể đọc sai chữ số)"
+    for position, entry in enumerate(numbered):
+        is_suspect = position not in kept
+        entry.suspect = is_suspect
+        if is_suspect:
+            entry.suspect_reason = "số trang không tăng dần (có thể đọc sai chữ số)"
             flagged += 1
     return flagged
 
@@ -206,7 +215,7 @@ def read_toc(rows: list[PageRow], llm: LLMClient, pages_opt: object = None, on_p
     on_log(f"trang mục lục ({source}): {pages[0]}-{pages[-1]} ({len(pages)} trang) — {reason}")
     on_progress(1, 3, "đọc chữ các trang mục lục")
     texts = get_page_texts(pages, page_texts)
-    if not any(t.strip() for t in texts.values()):
+    if not any(text.strip() for text in texts.values()):
         raise StageError("Các trang mục lục không có chữ — hãy kiểm tra lại số trang mục lục.")
     entries, warnings = parse_entries(llm, texts, on_progress, on_log)
     if not entries:
@@ -219,11 +228,11 @@ def read_toc(rows: list[PageRow], llm: LLMClient, pages_opt: object = None, on_p
 
 def summarize_toc(doc: TocDoc) -> dict[str, Any]:
     """Summary hiển thị cho người duyệt, tính từ `toc.json`."""
-    by_level = Counter(e.level for e in doc.entries)
+    by_level = Counter(entry.level for entry in doc.entries)
     summary: dict[str, Any] = {
         "toc_pages": f"{doc.toc_pages[0]}-{doc.toc_pages[-1]}", "pages_source": doc.pages_source, "entries": len(doc.entries),
         "parts": by_level.get(0, 0), "sections": by_level.get(1, 0), "topics": by_level.get(2, 0) + by_level.get(3, 0),
-        "suspect": sum(1 for e in doc.entries if e.suspect), "offset": doc.offset, "anchored": doc.anchored,
+        "suspect": sum(1 for entry in doc.entries if entry.suspect), "offset": doc.offset, "anchored": doc.anchored,
     }
     if doc.warnings:
         summary["warnings"] = doc.warnings

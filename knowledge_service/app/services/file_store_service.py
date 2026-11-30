@@ -1,4 +1,3 @@
-"""Kho file generic trên MinIO"""
 
 import json
 import os
@@ -88,24 +87,24 @@ class FileStoreService:
 
     # ---- text / JSON / JSONL ----
     def get_text(self, name: str) -> str | None:
-        raw = self.get_bytes(name)
-        return None if raw is None else raw.decode("utf-8")
+        content = self.get_bytes(name)
+        return None if content is None else content.decode("utf-8")
 
     def put_text(self, name: str, text: str) -> None:
         self.put_bytes(name, text.encode("utf-8"))
 
     def read_json(self, name: str, default: Any = None) -> Any:
-        raw = self.get_bytes(name)
-        return default if raw is None else json.loads(raw.decode("utf-8"))
+        content = self.get_bytes(name)
+        return default if content is None else json.loads(content.decode("utf-8"))
 
     def write_json(self, name: str, data: Any) -> None:
         self.put_text(name, json.dumps(data, ensure_ascii=False, indent=1))
 
     def iter_jsonl(self, name: str) -> Iterator[dict[str, Any]]:
-        raw = self.get_bytes(name)
-        if raw is None:
+        content = self.get_bytes(name)
+        if content is None:
             return
-        for line in raw.decode("utf-8").splitlines():
+        for line in content.decode("utf-8").splitlines():
             line = line.strip()
             if line:
                 yield json.loads(line)
@@ -114,4 +113,4 @@ class FileStoreService:
         return list(self.iter_jsonl(name))
 
     def write_jsonl(self, name: str, rows: Iterable[dict[str, Any]]) -> None:
-        self.put_text(name, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+        self.put_text(name, "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))

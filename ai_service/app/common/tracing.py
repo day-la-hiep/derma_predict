@@ -21,7 +21,7 @@ _SKIP_NODES = {"__start__", "__end__"}
 _PAUSE_EXCEPTIONS = {"GraphInterrupt", "GraphBubbleUp", "NodeInterrupt"}
 
 
-def shorten_for_log(value: Any) -> str:
+def shorten(value: Any) -> str:
     text = " ".join(str(value).split())
     if len(text) <= _PREVIEW:
         return text
@@ -99,29 +99,29 @@ class TraceCallback(AsyncCallbackHandler):
             if message.tool_calls:
                 parts.append("tool_calls=" + ",".join(c["name"] for c in message.tool_calls))
             else:
-                logger.debug("LLM  trả lời: %s", shorten_for_log(message.text))
+                logger.debug("LLM  trả lời: %s", shorten(message.text))
         logger.info("LLM  ◀ %s", " | ".join(parts))
 
     async def on_llm_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
-        logger.error("LLM  ✖ %s: %s (%s)", type(error).__name__, shorten_for_log(error), self._elapsed(run_id))
+        logger.error("LLM  ✖ %s: %s (%s)", type(error).__name__, shorten(error), self._elapsed(run_id))
 
     # ---- tool ----
     async def on_tool_start(self, serialized: dict[str, Any] | None, input_str: str, *, run_id: UUID,
                             inputs: dict[str, Any] | None = None, **kwargs: Any) -> None:
         self._begin(run_id)
         name = (serialized or {}).get("name") or kwargs.get("name") or "tool"
-        logger.info("TOOL ▶ %s %s", name, shorten_for_log(inputs if inputs is not None else input_str))
+        logger.info("TOOL ▶ %s %s", name, shorten(inputs if inputs is not None else input_str))
 
     async def on_tool_end(self, output: Any, *, run_id: UUID, **kwargs: Any) -> None:
         content = getattr(output, "content", output)
-        logger.info("TOOL ◀ %s | %s", self._elapsed(run_id), shorten_for_log(content))
+        logger.info("TOOL ◀ %s | %s", self._elapsed(run_id), shorten(content))
 
     async def on_tool_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
         elapsed = self._elapsed(run_id)
         if type(error).__name__ in _PAUSE_EXCEPTIONS:
             logger.info("TOOL ⏸ chờ người dùng trả lời (%s)", elapsed)
         else:
-            logger.warning("TOOL ✖ %s: %s (%s)", type(error).__name__, shorten_for_log(error), elapsed)
+            logger.warning("TOOL ✖ %s: %s (%s)", type(error).__name__, shorten(error), elapsed)
 
 
 # Một instance dùng chung: trạng thái chỉ là bảng run_id -> thời điểm bắt đầu, mỗi run_id duy nhất.

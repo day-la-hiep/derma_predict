@@ -103,7 +103,7 @@ class DocumentGraphService:
             files.write_json(STATE_FILE, state)
 
         try:
-            self.require_approved_chunks(document_id)
+            self.require_chunks(document_id)
             action = job["action"]
             if action == "extract":
                 self.run_extract(document_id, state, report_progress)
@@ -141,7 +141,7 @@ class DocumentGraphService:
         previous = state.get("book")
         if previous and previous["book"]["source_sha256"] == book["book"]["source_sha256"]:
             # Lượt chạy lại bổ sung các lô bị lỗi và giữ kết quả đã nạp hoặc đã duyệt.
-            book["candidates"] = merge_rerun_candidates(previous["candidates"], book["candidates"], set(state.get("published_ids", [])))
+            book["candidates"] = merge_rerun(previous["candidates"], book["candidates"], set(state.get("published_ids", [])))
         elif previous:
             # Chunk đã đổi: kết quả cũ không dùng tiếp, nhưng giữ bản đã nạp để dựng lại seed.
             published = set(state.get("published_ids", []))
@@ -220,14 +220,14 @@ class DocumentGraphService:
         files = self.repo.files_for(document_id)
         return files, files.read_json(STATE_FILE, {})
 
-    def require_approved_chunks(self, document_id: str) -> None:
+    def require_chunks(self, document_id: str) -> None:
         stage = self.repo.status(document_id)["stages"].get("chunks", {})
         if stage.get("state") != "approved":
             raise ConflictError("Cần xác nhận bước Chia đoạn trước.")
 
     def reserve_job(self, document_id: str, action: str, options: dict) -> dict:
         with self.repo.lock_document(document_id):
-            self.require_approved_chunks(document_id)
+            self.require_chunks(document_id)
             files, state = self.read_state(document_id)
             if (state.get("job") or {}).get("status") in ACTIVE:
                 raise ConflictError("Tài liệu đang có job graph.")
@@ -251,7 +251,7 @@ class DocumentGraphService:
                 files.write_json(STATE_FILE, state)
 
     def check_chunks_unchanged(self, document_id: str, book: dict) -> None:
-        self.require_approved_chunks(document_id)
+        self.require_chunks(document_id)
         chunks_bytes = self.repo.files_for(document_id).get_bytes("chunks.jsonl")
         if chunks_bytes is None or hashlib.sha256(chunks_bytes).hexdigest() != book["book"]["source_sha256"]:
             raise ConflictError("Chunk của tài liệu đã đổi. Hãy trích graph lại.")
@@ -281,7 +281,7 @@ class DocumentGraphService:
         recheck_unresolved(state, values, rejected_keys)
 
         applied_keys = {choice["key"] for choice in choices}
-        suggestions = get_remaining_suggestions(state, applied_keys)
+        suggestions = get_open_suggestions(state, applied_keys)
         state.update(suggestions=suggestions, suggestion_id=str(uuid4()) if suggestions else None,
                      suggestion_vocab=hash_vocabulary(values))
         if vocabulary_changed:
@@ -350,7 +350,7 @@ def get_mention_key(item: dict) -> tuple:
     return item["source"]["chunk_id"], item.get("quote"), item["source"].get("disease_id")
 
 
-def merge_rerun_candidates(previous: list[dict], fresh: list[dict], published_ids: set[str]) -> list[dict]:
+def merge_rerun(previous: list[dict], fresh: list[dict], published_ids: set[str]) -> list[dict]:
     kept_by_id: dict[str, dict] = {}
     for item in previous:
         if item["id"] in published_ids or item.get("decision") == "rejected":
@@ -409,7 +409,7 @@ def recheck_unresolved(state: dict, values: Vocabulary, rejected_keys: set[str])
         candidates[position] = {**checked, "id": candidate_id(checked), "decision": decision}
 
 
-def get_remaining_suggestions(state: dict, applied_keys: set[str]) -> list[dict]:
+def get_open_suggestions(state: dict, applied_keys: set[str]) -> list[dict]:
     remaining_by_key = {row["key"]: row for row in collect_unresolved(state["book"]["candidates"], merge_translations=False)}
     suggestions: list[dict] = []
     for row in state["suggestions"]:

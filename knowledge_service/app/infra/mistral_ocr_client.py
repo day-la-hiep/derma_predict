@@ -86,5 +86,12 @@ class MistralOcrClient:
             logger.error("Mistral OCR lỗi %s ở trang %s-%s: %s", resp.status_code, first, last, resp.text[:500])
             raise RuntimeError(f"Mistral OCR lỗi {resp.status_code}: {resp.text[:300]}")
         pages = resp.json()["pages"]
-        return await asyncio.to_thread(
-            lambda: [blk for page in pages for blk in build_page_blocks(page, first + page["index"], widths[page["index"]])])
+
+        def build_blocks() -> list[dict[str, Any]]:
+            blocks: list[dict[str, Any]] = []
+            for page in pages:
+                blocks.extend(build_page_blocks(page, first + page["index"], widths[page["index"]]))
+            return blocks
+
+        # dựng block (regex trên markdown) là CPU: chạy ngoài event loop
+        return await asyncio.to_thread(build_blocks)

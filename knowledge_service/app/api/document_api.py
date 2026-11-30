@@ -1,7 +1,5 @@
-"""Router admin pipeline tài liệu"""
-
 import asyncio
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import Response
@@ -34,9 +32,7 @@ Service = Annotated[
 Documents = Annotated[DocumentService, Depends(get_document_service)]
 
 
-async def _call(fn: Any, *args: Any) -> Any:
-    """Chạy hàm đồng bộ của service (đọc/ghi MinIO) ngoài event loop; lỗi domain do exception handler đổi sang HTTP."""
-    return await asyncio.to_thread(fn, *args)
+# Hàm service đồng bộ (đọc/ghi MinIO) chạy qua `asyncio.to_thread` để không chặn event loop; lỗi domain do exception handler đổi sang HTTP.
 
 
 # ------------------------------------------------------------------ tài liệu
@@ -46,7 +42,7 @@ async def _call(fn: Any, *args: Any) -> Any:
     operation_id="listTocDocuments",
 )
 async def list_documents(documents: Documents) -> ApiResponse[list[DocumentSummary]]:
-    return ApiResponse(data=await _call(documents.list_documents))
+    return ApiResponse(data=await asyncio.to_thread(documents.list_documents))
 
 
 @router.post(
@@ -69,14 +65,14 @@ async def create_document(
     operation_id="getTocDocument",
 )
 async def get_document(document_id: str, documents: Documents) -> ApiResponse[DocumentOutput]:
-    return ApiResponse(data=await _call(documents.get_document, document_id))
+    return ApiResponse(data=await asyncio.to_thread(documents.get_document, document_id))
 
 
 @router.delete(
     "/documents/{document_id}", status_code=204, operation_id="deleteTocDocument"
 )
 async def delete_document(document_id: str, documents: Documents) -> Response:
-    await _call(documents.delete_document, document_id)
+    await asyncio.to_thread(documents.delete_document, document_id)
     return Response(status_code=204)
 
 
@@ -86,7 +82,7 @@ async def delete_document(document_id: str, documents: Documents) -> Response:
     operation_id="getDocumentSettings",
 )
 async def get_settings(document_id: str, documents: Documents) -> ApiResponse[DocumentSettings]:
-    return ApiResponse(data=await _call(documents.get_settings, document_id))
+    return ApiResponse(data=await asyncio.to_thread(documents.get_settings, document_id))
 
 
 @router.put(
@@ -97,7 +93,7 @@ async def get_settings(document_id: str, documents: Documents) -> ApiResponse[Do
 async def update_settings(
     document_id: str, body: DocumentSettings, documents: Documents
 ) -> ApiResponse[DocumentSettings]:
-    return ApiResponse(data=await _call(documents.update_settings, document_id, body))
+    return ApiResponse(data=await asyncio.to_thread(documents.update_settings, document_id, body))
 
 
 # ------------------------------------------------------------------ chạy bước
@@ -134,7 +130,7 @@ async def cancel_stage(
 async def approve_stage(
     document_id: str, stage_id: str, svc: Service
 ) -> ApiResponse[DocumentOutput]:
-    return ApiResponse(data=await _call(svc.approve, document_id, stage_id))
+    return ApiResponse(data=await asyncio.to_thread(svc.approve, document_id, stage_id))
 
 
 @router.post(
@@ -145,7 +141,7 @@ async def approve_stage(
 async def reapply_stage(
     document_id: str, stage_id: str, svc: Service
 ) -> ApiResponse[DocumentOutput]:
-    return ApiResponse(data=await _call(svc.reapply, document_id, stage_id))
+    return ApiResponse(data=await asyncio.to_thread(svc.reapply, document_id, stage_id))
 
 
 # ------------------------------------------------------------------ trang nguồn
@@ -157,14 +153,14 @@ async def reapply_stage(
 async def get_page(
     document_id: str, page: int, documents: Documents
 ) -> ApiResponse[SourcePageOutput]:
-    return ApiResponse(data=await _call(documents.get_page, document_id, page))
+    return ApiResponse(data=await asyncio.to_thread(documents.get_page, document_id, page))
 
 
 @router.get(
     "/documents/{document_id}/pages/{page}/image", operation_id="getTocPageImage"
 )
 async def get_page_image(document_id: str, page: int, documents: Documents) -> Response:
-    data = await _call(documents.page_image, document_id, page)
+    data = await asyncio.to_thread(documents.page_image, document_id, page)
     return Response(
         data,
         media_type="image/png",
@@ -179,7 +175,7 @@ async def get_page_image(document_id: str, page: int, documents: Documents) -> R
     operation_id="getTocTree",
 )
 async def get_toc(document_id: str, documents: Documents) -> ApiResponse[TocOutput]:
-    return ApiResponse(data=await _call(documents.get_toc, document_id))
+    return ApiResponse(data=await asyncio.to_thread(documents.get_toc, document_id))
 
 
 @router.patch(
@@ -190,7 +186,7 @@ async def get_toc(document_id: str, documents: Documents) -> ApiResponse[TocOutp
 async def update_toc(
     document_id: str, body: TocUpdate, svc: Service
 ) -> ApiResponse[DocumentOutput]:
-    return ApiResponse(data=await _call(svc.update_toc, document_id, body))
+    return ApiResponse(data=await asyncio.to_thread(svc.update_toc, document_id, body))
 
 
 @router.get(
@@ -208,7 +204,7 @@ async def list_chunks(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ApiResponse[ChunkListOutput]:
     return ApiResponse(
-        data=await _call(
+        data=await asyncio.to_thread(
             documents.list_chunks, document_id, q, node, only_review, page, page_size
         )
     )
@@ -228,7 +224,7 @@ async def list_figures(
     page_size: Annotated[int, Query(ge=1, le=100)] = 12,
 ) -> ApiResponse[FigureListOutput]:
     return ApiResponse(
-        data=await _call(documents.list_figures, document_id, q, page, page_size)
+        data=await asyncio.to_thread(documents.list_figures, document_id, q, page, page_size)
     )
 
 
@@ -239,7 +235,7 @@ async def list_figures(
 async def get_figure_image(
     document_id: str, figure_id: str, documents: Documents
 ) -> Response:
-    data = await _call(documents.figure_image, document_id, figure_id)
+    data = await asyncio.to_thread(documents.figure_image, document_id, figure_id)
     return Response(
         data,
         media_type="image/png",
@@ -249,7 +245,7 @@ async def get_figure_image(
 
 @router.get("/documents/{document_id}/chunks/export", operation_id="exportTocChunks")
 async def export_chunks(document_id: str, documents: Documents) -> Response:
-    data = await _call(documents.export_chunks, document_id)
+    data = await asyncio.to_thread(documents.export_chunks, document_id)
     return Response(
         data,
         media_type="application/x-ndjson",

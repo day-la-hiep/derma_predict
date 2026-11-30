@@ -1,4 +1,3 @@
-"""Qdrant dùng chung"""
 import uuid
 from typing import Any
 
@@ -35,7 +34,7 @@ def eq_filter(key: str, value: Any) -> Filter:
 
 def build_filter(eq: dict[str, Any]) -> Filter | None:
     """AND của các điều kiện `key == value`; `None` khi không có điều kiện nào."""
-    must: list[Condition] = [FieldCondition(key=k, match=MatchValue(value=v)) for k, v in eq.items()]
+    must: list[Condition] = [FieldCondition(key=key, match=MatchValue(value=value)) for key, value in eq.items()]
     return Filter(must=must) if must else None
 
 
@@ -54,7 +53,7 @@ class QdrantVectorClient:
         self.sync_client.close()
 
     # ---------------------------------------------------------------- async (tìm kiếm)
-    async def _params(self, name: str) -> CollectionParams | None:
+    async def get_collection_params(self, name: str) -> CollectionParams | None:
         """Cấu hình vector của collection; None khi collection chưa có."""
         if not await self.client.collection_exists(name):
             return None
@@ -75,8 +74,8 @@ class QdrantVectorClient:
         if not point_ids or not await self.client.collection_exists(name):
             return []
         records = await self.client.retrieve(name, ids=point_ids, with_payload=True, with_vectors=False)
-        by_id = {str(r.id): r.payload for r in records if r.payload}
-        return [by_id[i] for i in point_ids if i in by_id]
+        payload_by_id = {str(record.id): record.payload for record in records if record.payload}
+        return [payload_by_id[point_id] for point_id in point_ids if point_id in payload_by_id]
 
     async def scroll_payloads(self, name: str, *, limit: int, query_filter: Filter | None = None) -> list[dict[str, Any]]:
         """Payload các point khớp filter, không xếp hạng (không cần vector query); tối đa `limit`, collection chưa có -> rỗng."""
@@ -86,12 +85,12 @@ class QdrantVectorClient:
         return [p.payload for p in points if p.payload]
 
     async def has_sparse_vector(self, name: str, vector_name: str) -> bool:
-        params = await self._params(name)
+        params = await self.get_collection_params(name)
         return params is not None and vector_name in (params.sparse_vectors or {})
 
     async def dense_size(self, name: str) -> int | None:
         """Số chiều vector dense; None khi collection chưa có hoặc dùng nhiều vector đặt tên."""
-        params = await self._params(name)
+        params = await self.get_collection_params(name)
         return getattr(params.vectors, "size", None) if params is not None else None
 
     # ---------------------------------------------------------------- đồng bộ (nạp dữ liệu)
@@ -110,7 +109,7 @@ class QdrantVectorClient:
         size = getattr(params.vectors, "size", None)
         if size != dim:
             raise RuntimeError(f"Collection {name} có vector {size} chiều, khác embedding hiện tại ({dim} chiều).")
-        missing = [n for n in sparse_names if n not in (params.sparse_vectors or {})]
+        missing = [sparse_name for sparse_name in sparse_names if sparse_name not in (params.sparse_vectors or {})]
         if missing:
             raise RuntimeError(
                 f"Collection {name} thiếu sparse vector {', '.join(missing)} và Qdrant không thêm được vào collection đã tạo — "
