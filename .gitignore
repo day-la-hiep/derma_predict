@@ -52,3 +52,4 @@ knowledge_service/graph_seed/sources/*
 
 # dữ liệu hạ tầng dev (bind mount của deploy/docker-compose.yml)
 deploy/internal_data/
+deploy/internal_data.tar.gz
