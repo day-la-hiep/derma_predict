@@ -75,7 +75,7 @@ Bác sĩ hỏi lại bệnh sử từ đầu & Báo cáo tiền tư vấn; kênh
 
 \begin{itemize}
   \item \textbf{Đa phương thức:} văn bản và ảnh trong cùng một hội thoại.
-  \item \textbf{Có nguồn:} câu trả lời dựa trên đoạn giáo trình, quan hệ trong đồ thị hoặc ca bệnh đã xác nhận, không chỉ dựa vào kiến thức nội tại của LLM.
+  \item \textbf{Có nguồn:} câu trả lời dựa trên đoạn giáo trình và quan hệ trong đồ thị, không chỉ dựa vào kiến thức nội tại của LLM.
   \item \textbf{Lập luận hiển thị:} công cụ đã gọi và bước suy luận được hiển thị, lưu cùng tin nhắn.
   \item \textbf{Có người duyệt:} người duyệt xác nhận nội dung kho tri thức. Bác sĩ đưa ra kết luận cuối.
   \item \textbf{Tách tiến trình:} LLM và số hóa tài liệu chạy ở worker riêng, giao diện nhận kết quả qua SSE.
@@ -90,7 +90,7 @@ Bác sĩ hỏi lại bệnh sử từ đầu & Báo cáo tiền tư vấn; kênh
   \item \textbf{Giao diện web (Next.js):} khu chat của bệnh nhân, khu làm việc của bác sĩ, khu quản trị.
   \item \textbf{Core API (FastAPI):} xác thực, nghiệp vụ, ghi cơ sở dữ liệu, chuyển sự kiện thời gian thực (SSE) về giao diện. Core không gọi LLM nên yêu cầu HTTP trả về ngay.
   \item \textbf{Agent Worker:} tiến trình riêng, nhận yêu cầu qua RabbitMQ, chạy tác nhân LangGraph, phát từng bước lập luận lên Redis.
-  \item \textbf{Ingest Worker:} chạy pipeline số hóa giáo trình gồm đọc chữ, đọc mục lục, cắt đoạn, nạp vector. Người duyệt xác nhận từng bước.
+  \item \textbf{Ingest Worker:} chạy pipeline số hóa giáo trình gồm đọc chữ, dựng cây mục từ dàn ý soạn sẵn, cắt đoạn, nạp vector. Người duyệt xác nhận từng bước.
   \item \textbf{Lưu trữ:} PostgreSQL (dữ liệu nghiệp vụ), Qdrant (vector), Neo4j (đồ thị), MinIO (ảnh, tệp tài liệu), Redis và RabbitMQ (sự kiện, hàng đợi).
 \end{itemize}
 
@@ -99,7 +99,7 @@ Bác sĩ hỏi lại bệnh sử từ đầu & Báo cáo tiền tư vấn; kênh
 \begin{enumerate}
   \item Bệnh nhân gửi mô tả hoặc ảnh. Core lưu tin nhắn và đẩy yêu cầu sang Agent Worker.
   \item Tác nhân lọc ý định. Câu chào hỏi và câu ngoài phạm vi được trả lời ngay.
-  \item Với câu hỏi y khoa, tác nhân lập kế hoạch và gọi công cụ: CNN phân loại ảnh, truy xuất giáo trình, truy vấn đồ thị tri thức, tra cứu ca bệnh đã được bác sĩ xác nhận.
+  \item Với câu hỏi y khoa, tác nhân lập kế hoạch và gọi công cụ: CNN phân loại ảnh, truy xuất giáo trình, truy vấn đồ thị tri thức.
   \item Khi thiếu bệnh sử, tác nhân đặt câu hỏi bổ sung và chờ bệnh nhân trả lời.
   \item Câu trả lời kèm nguồn và cảnh báo giới hạn y khoa được stream về giao diện cùng các bước lập luận.
   \item Khi cần khám chuyên sâu, bệnh nhân gửi yêu cầu tư vấn. Hệ thống tổng hợp báo cáo tiền tư vấn cho bác sĩ. Sau buổi tư vấn, bác sĩ chốt báo cáo kết luận và ca được nạp vào kho tri thức.
@@ -115,7 +115,7 @@ Hệ thống gồm các khối công nghệ sau. Mỗi khối đảm nhận mộ
   \item \textbf{Hàng đợi và kênh sự kiện (RabbitMQ, Redis):} RabbitMQ chuyển yêu cầu từ máy chủ sang các tiến trình xử lý nặng. Redis phát sự kiện thời gian thực về giao diện.
   \item \textbf{Tiến trình xử lý nặng (Worker):} Agent Worker chạy tác nhân hội thoại. Ingest Worker chạy pipeline số hóa giáo trình. Cả hai chạy tách khỏi máy chủ nghiệp vụ.
   \item \textbf{Cơ sở dữ liệu quan hệ (PostgreSQL):} lưu người dùng, hồ sơ, hội thoại, ca tư vấn, báo cáo, tài liệu, cùng trạng thái hội thoại và bộ nhớ dài hạn của agent.
-  \item \textbf{Cơ sở dữ liệu vector (Qdrant):} lưu vector của các đoạn giáo trình và ca bệnh để tìm kiếm theo ngữ nghĩa và từ khóa.
+  \item \textbf{Cơ sở dữ liệu vector (Qdrant):} lưu vector của các đoạn giáo trình để tìm kiếm theo ngữ nghĩa và từ khóa.
   \item \textbf{Cơ sở dữ liệu đồ thị (Neo4j):} lưu đồ thị tri thức bệnh -- triệu chứng -- thuốc và đồ thị hành trình bệnh nhân.
   \item \textbf{Lưu trữ đối tượng (MinIO):} lưu ảnh đính kèm và các tệp của tài liệu (PDF gốc, văn bản từng trang, mục lục, các đoạn).
   \item \textbf{Tư vấn video (WebRTC):} truyền hình và tiếng trực tiếp giữa bệnh nhân và bác sĩ; máy chủ chỉ chuyển tiếp thông tin báo hiệu.
@@ -130,20 +130,19 @@ Hệ thống gồm các khối công nghệ sau. Mỗi khối đảm nhận mộ
 
 \subsection{Truy xuất tăng cường sinh văn bản (RAG)}
 \begin{itemize}
-  \item \textbf{Số hóa giáo trình:} Docling (công cụ mã nguồn mở nhận dạng chữ trên ảnh trang PDF, giữ cả bảng và hình) đọc PDF thành chữ theo trang; LLM đọc trang mục lục để dựng cây mục; văn bản được cắt thành đoạn theo mục lục. Người duyệt xác nhận từng bước.
+  \item \textbf{Số hóa giáo trình:} Mistral OCR nhận dạng chữ trên các trang PDF. Cây mục của mỗi giáo trình được soạn sẵn thành dàn ý rồi neo vào văn bản theo dòng tiêu đề. Hệ thống chia văn bản theo cây mục rồi lập chỉ mục. Người duyệt kiểm tra kết quả từng bước.
   \item \textbf{Tìm kiếm ngữ nghĩa:} mô hình embedding đổi mỗi đoạn thành vector, lưu vào Qdrant; câu hỏi được so khớp theo độ tương đồng vector.
   \item \textbf{Tìm kiếm từ khóa:} BM25 trên vector sparse. Tiền xử lý tiếng Việt gồm tách từ ghép (underthesea), loại stopword, thêm token bỏ dấu. Cách này khớp đúng tên thuốc và thuật ngữ.
-  \item \textbf{Tìm kiếm hỗn hợp và xếp hạng lại:} kết hợp kết quả ngữ nghĩa, từ khóa và đồ thị tri thức; mô hình reranker (Qwen3-Reranker) xếp hạng lại; kết quả trả về kèm tên sách, mục, số trang.
+  \item \textbf{Tìm kiếm hỗn hợp và xếp hạng lại:} dịch vụ AI gộp kết quả ngữ nghĩa, từ khóa và đồ thị. Mô hình xếp hạng lại mặc định là \texttt{mongodb/rerank-2.5-lite}. Kết quả đi kèm tên sách, mục và số trang.
 \end{itemize}
 
 Chi tiết ở Chương~\ref{ch:chuong4}.
 
 \subsection{Đồ thị tri thức}
 \begin{itemize}
-  \item \textbf{PrimeKG:} đồ thị tri thức y sinh có sẵn, chứa quan hệ bệnh -- triệu chứng, bệnh -- thuốc, yếu tố nguy cơ.
-  \item \textbf{DermO:} ontology da liễu. Liên kết thực thể với DermO chuẩn hóa thuật ngữ và giảm lệch từ vựng.
-  \item \textbf{Trích quan hệ từ giáo trình:} LLM trích bộ ba (thực thể, quan hệ, thực thể) theo lược đồ do quản trị viên định nghĩa. Người duyệt kiểm tra trước khi nạp Neo4j. Mỗi cạnh lưu nguồn (tài liệu, trang).
-  \item \textbf{Truy vấn:} agent dùng mẫu Cypher theo ý định: bệnh ứng viên theo triệu chứng, phân biệt hai bệnh, điều trị, chống chỉ định.
+  \item \textbf{Lược đồ:} Neo4j nối bệnh với các mẫu biểu hiện. Mỗi mẫu liên kết với hình thái, vị trí và các thành phần lâm sàng khác theo bộ thuật ngữ chuẩn.
+  \item \textbf{Trích quan hệ từ giáo trình:} LLM đề xuất quan hệ và câu trích. Hệ thống kiểm tra cấu trúc và ánh xạ thực thể. Người duyệt xử lý những thuật ngữ chưa khớp. Mỗi cạnh trích từ sách giữ tài liệu, trang và câu trích.
+  \item \textbf{Truy vấn:} dịch vụ tri thức dùng đồ thị để tìm câu trích phục vụ tra đoạn sách và đối chiếu biểu hiện nhằm gợi ý bệnh ứng viên.
 \end{itemize}
 
 \subsection{Tác nhân hội thoại dựa trên LLM}
@@ -171,10 +170,10 @@ Hệ thống dùng sáu mô hình, mỗi mô hình đảm nhận một vai trò 
 \hline
 \textbf{Mô hình} & \textbf{Vai trò} & \textbf{Cách chạy} & \textbf{Chi tiết} \\ \hline
 AdaptiveCNN (ResNet-18, AMKC) & Phân loại ảnh tổn thương thành 22 lớp bệnh, kèm độ tin cậy & Trong Agent Worker (PyTorch) & Chương~\ref{ch:chuong3} \\ \hline
-Gemma 4 26B A4B & LLM chính: tác nhân hội thoại, đọc trang mục lục, trích quan hệ từ giáo trình, trích dữ kiện lâm sàng và sinh báo cáo tiền tư vấn. Mô hình hỗn hợp chuyên gia, 26 tỷ tham số, khoảng 4 tỷ tham số kích hoạt mỗi lượt & OpenRouter; đổi được theo từng hội thoại (thêm DeepSeek V4 Pro và V4 Flash) & Chương~\ref{ch:chuong4} và~\ref{ch:chuong5} \\ \hline
+Gemma 4 26B A4B & LLM chính: tác nhân hội thoại, trích quan hệ từ giáo trình, trích dữ kiện lâm sàng và sinh báo cáo tiền tư vấn. Mô hình hỗn hợp chuyên gia, 26 tỷ tham số, khoảng 4 tỷ tham số kích hoạt mỗi lượt & OpenRouter; đổi được theo từng hội thoại (thêm DeepSeek V4 Pro và V4 Flash) & Chương~\ref{ch:chuong4} và~\ref{ch:chuong5} \\ \hline
 Gemma 3 12B & Lọc ý định ở đầu mỗi lượt: chào hỏi, câu ngoài phạm vi, câu hỏi y khoa & OpenRouter & Chương~\ref{ch:chuong5} \\ \hline
-Qwen3-Embedding-8B & Mã hóa đoạn giáo trình, ca bệnh và câu hỏi thành vector dense 4096 chiều & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
-Qwen3-Reranker-8B & Xếp hạng lại kết quả truy xuất; khi lỗi, hệ thống dùng thứ tự gộp RRF & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
+Qwen3-Embedding-8B & Mã hóa đoạn giáo trình và câu hỏi thành vector dense 4096 chiều & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
+MongoDB Rerank 2.5 Lite & Xếp hạng lại kết quả truy xuất. Khi lỗi, hệ thống dùng thứ tự gộp RRF & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
 MedGemma 4B (tùy chọn) & Mô tả ảnh tổn thương bằng lời, bổ sung cho kết quả CNN & Cục bộ qua Ollama & Chương~\ref{ch:chuong5} \\ \hline
 \end{tabular}
 \end{table}

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "E1",
+    "source": "graph_match",
+    "key": "graph:disease:demo_A:quote_demo",
+    "calls": [{"call": "S1", "rank": null}],
+    "graph_anchor": false
+  },
+  {
+    "id": "E2",
+    "source": "hybrid_search",
+    "key": "chunk_demo_01",
+    "calls": [{"call": "S2", "rank": 1}, {"call": "S3", "rank": 1}],
+    "graph_anchor": true
+  }
+]

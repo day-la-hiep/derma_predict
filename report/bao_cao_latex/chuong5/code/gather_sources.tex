@@ -1,0 +1,26 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+    \PY{c+c1}{\PYZsh{} Pha 1: các nguồn chỉ cần dữ kiện người bệnh. Mỗi lần gọi có mã S\PYZsh{} để E\PYZsh{} và reflect trỏ về.}
+    \PY{n}{prediction}\PY{p}{:} \PY{n}{CorePrediction} \PY{o}{|} \PY{k+kc}{None} \PY{o}{=} \PY{k+kc}{None}
+    \PY{k}{for} \PY{n}{call}\PY{p}{,} \PY{n}{result}\PY{p}{,} \PY{n}{log} \PY{o+ow}{in} \PY{k}{await} \PY{n}{run\PYZus{}planned\PYZus{}calls}\PY{p}{(}\PY{n}{plan\PYZus{}patient\PYZus{}calls}\PY{p}{(}\PY{n}{ctx}\PY{p}{,} \PY{n}{presentations}\PY{p}{)}\PY{p}{,} \PY{n}{first\PYZus{}number}\PY{o}{=}\PY{l+m+mi}{1}\PY{p}{)}\PY{p}{:}
+        \PY{n}{logs}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{log}\PY{p}{)}
+        \PY{k}{if} \PY{n}{result} \PY{o+ow}{is} \PY{k+kc}{None}\PY{p}{:}
+            \PY{k}{continue}
+        \PY{n}{tool} \PY{o}{=} \PY{n}{call}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tool}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+        \PY{k}{if} \PY{n}{tool} \PY{o}{==} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{graph\PYZus{}match}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:}
+            \PY{n}{prediction} \PY{o}{=} \PY{n}{result}
+        \PY{k}{else}\PY{p}{:}
+            \PY{n}{sources}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{SourceRecord}\PY{p}{(}\PY{n}{tool}\PY{o}{=}\PY{n}{tool}\PY{p}{,} \PY{n}{call}\PY{o}{=}\PY{n}{log}\PY{o}{.}\PY{n}{id}\PY{p}{,} \PY{n}{data}\PY{o}{=}\PY{n}{result}\PY{p}{)}\PY{p}{)}
+
+    \PY{c+c1}{\PYZsh{} Pha 2: nguồn cần ứng viên graph (truy vấn theo ứng viên và mở 1 bước quanh bệnh).}
+    \PY{n}{candidates} \PY{o}{=} \PY{n}{prediction}\PY{o}{.}\PY{n}{candidates} \PY{k}{if} \PY{n}{prediction} \PY{k}{else} \PY{p}{[}\PY{p}{]}
+    \PY{k}{for} \PY{n}{call}\PY{p}{,} \PY{n}{result}\PY{p}{,} \PY{n}{log} \PY{o+ow}{in} \PY{k}{await} \PY{n}{run\PYZus{}planned\PYZus{}calls}\PY{p}{(}\PY{n}{plan\PYZus{}candidate\PYZus{}calls}\PY{p}{(}\PY{n}{candidates}\PY{p}{)}\PY{p}{,} \PY{n}{first\PYZus{}number}\PY{o}{=}\PY{n+nb}{len}\PY{p}{(}\PY{n}{logs}\PY{p}{)} \PY{o}{+} \PY{l+m+mi}{1}\PY{p}{)}\PY{p}{:}
+        \PY{n}{logs}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{log}\PY{p}{)}
+        \PY{k}{if} \PY{n}{result} \PY{o+ow}{is} \PY{k+kc}{None}\PY{p}{:}
+            \PY{k}{continue}
+        \PY{c+c1}{\PYZsh{} pha 2 chỉ có graph\PYZus{}expand và hybrid\PYZus{}search}
+        \PY{k}{if} \PY{n}{call}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tool}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{==} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{graph\PYZus{}expand}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:}
+            \PY{n}{record} \PY{o}{=} \PY{n}{SourceRecord}\PY{p}{(}\PY{n}{tool}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{graph\PYZus{}expand}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{call}\PY{o}{=}\PY{n}{log}\PY{o}{.}\PY{n}{id}\PY{p}{,} \PY{n}{data}\PY{o}{=}\PY{p}{[}\PY{n}{profile}\PY{o}{.}\PY{n}{model\PYZus{}dump}\PY{p}{(}\PY{n}{mode}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{json}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{k}{for} \PY{n}{profile} \PY{o+ow}{in} \PY{n}{result}\PY{p}{]}\PY{p}{)}
+        \PY{k}{else}\PY{p}{:}
+            \PY{n}{record} \PY{o}{=} \PY{n}{SourceRecord}\PY{p}{(}\PY{n}{tool}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{hybrid\PYZus{}search}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{call}\PY{o}{=}\PY{n}{log}\PY{o}{.}\PY{n}{id}\PY{p}{,} \PY{n}{data}\PY{o}{=}\PY{n}{result}\PY{p}{)}
+        \PY{n}{sources}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{record}\PY{p}{)}
+\end{Verbatim}

@@ -1,0 +1,6 @@
+{
+  "next": "retrieve",
+  "tool_calls": [{"tool": "hybrid_search", "query": "Đặc điểm cảm giác tại tổn thương dạng dát", "entities": [], "disease_ids": []}],
+  "decision": "retrieve_more",
+  "rounds": 1
+}

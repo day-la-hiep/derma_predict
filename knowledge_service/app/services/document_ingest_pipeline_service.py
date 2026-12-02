@@ -48,8 +48,10 @@ class DocumentIngestPipelineService:
         self.runner = DocumentStageRunner(documentService, embedding=embedding)
         run = self.runner
         self._runners: dict[str, Callable[[StageRunState], Awaitable[dict[str, Any]]]] = {
-            "ingest": run.run_ingest, "toc": run.run_toc,
-            "chunks": lambda state: asyncio.to_thread(run.run_chunks, state),  # chỉ CPU + đọc/ghi file: chạy ở thread
+            "ingest": run.run_ingest,
+            # chỉ CPU + đọc/ghi file: chạy ở thread
+            "toc": lambda state: asyncio.to_thread(run.run_toc, state),
+            "chunks": lambda state: asyncio.to_thread(run.run_chunks, state),
             "index": lambda state: run.index_document_chunks(state.document_id, state.progress),
         }
 

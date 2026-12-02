@@ -1,0 +1,28 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{def} \PY{n+nf}{add\PYZus{}book\PYZus{}items}\PY{p}{(}\PY{n}{record}\PY{p}{:} \PY{n}{SourceRecord}\PY{p}{,} \PY{n}{graph\PYZus{}quotes}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{str}\PY{p}{]}\PY{p}{,} \PY{n}{items\PYZus{}by\PYZus{}chunk}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{EvidenceItem}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{list}\PY{p}{[}\PY{n}{EvidenceItem}\PY{p}{]}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Chunk sách của một lần tra; chunk đã có E\PYZsh{} (lần tra trước lấy ra) chỉ ghi thêm lần tra, không trả lại.\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{new\PYZus{}items}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{EvidenceItem}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{k}{for} \PY{n}{rank}\PY{p}{,} \PY{n}{chunk} \PY{o+ow}{in} \PY{n+nb}{enumerate}\PY{p}{(}\PY{n}{record}\PY{o}{.}\PY{n}{data}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunks}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{p}{[}\PY{p}{]}\PY{p}{)}\PY{p}{,} \PY{l+m+mi}{1}\PY{p}{)}\PY{p}{:}
+        \PY{n}{chunk\PYZus{}id} \PY{o}{=} \PY{n+nb}{str}\PY{p}{(}\PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{)}
+        \PY{n}{ref} \PY{o}{=} \PY{n}{CallRef}\PY{p}{(}\PY{n}{call}\PY{o}{=}\PY{n}{record}\PY{o}{.}\PY{n}{call}\PY{p}{,} \PY{n}{rank}\PY{o}{=}\PY{n}{rank}\PY{p}{)}
+        \PY{k}{if} \PY{n}{chunk\PYZus{}id} \PY{o+ow}{in} \PY{n}{items\PYZus{}by\PYZus{}chunk}\PY{p}{:}
+            \PY{n}{items\PYZus{}by\PYZus{}chunk}\PY{p}{[}\PY{n}{chunk\PYZus{}id}\PY{p}{]}\PY{o}{.}\PY{n}{calls}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{ref}\PY{p}{)}
+            \PY{k}{continue}
+        \PY{n}{text} \PY{o}{=} \PY{n+nb}{str}\PY{p}{(}\PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{text}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{)}
+        \PY{n}{squashed} \PY{o}{=} \PY{n}{squash}\PY{p}{(}\PY{n}{text}\PY{p}{)}
+        \PY{n}{is\PYZus{}graph\PYZus{}anchor} \PY{o}{=} \PY{n+nb}{any}\PY{p}{(}\PY{n}{quote} \PY{o+ow}{and} \PY{n}{quote} \PY{o+ow}{in} \PY{n}{squashed} \PY{k}{for} \PY{n}{quote} \PY{o+ow}{in} \PY{n}{graph\PYZus{}quotes}\PY{p}{)}
+        \PY{n}{item} \PY{o}{=} \PY{n}{EvidenceItem}\PY{p}{(}
+            \PY{n}{source}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{hybrid\PYZus{}search}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{key}\PY{o}{=}\PY{n}{chunk\PYZus{}id}\PY{p}{,} \PY{n}{title}\PY{o}{=}\PY{n+nb}{str}\PY{p}{(}\PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{title}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{)}\PY{p}{,} \PY{n}{pages}\PY{o}{=}\PY{n+nb}{str}\PY{p}{(}\PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{pages}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{)}\PY{p}{,}
+            \PY{n}{text}\PY{o}{=}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{[}\PY{l+s+si}{\PYZob{}}\PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s1}{\PYZsq{}}\PY{l+s+s1}{section}\PY{l+s+s1}{\PYZsq{}}\PY{p}{,}\PY{+w}{ }\PY{l+s+s1}{\PYZsq{}}\PY{l+s+s1}{\PYZsq{}}\PY{p}{)}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{] }\PY{l+s+si}{\PYZob{}}\PY{n}{text}\PY{p}{[}\PY{p}{:}\PY{n}{TEXT\PYZus{}LIMIT}\PY{p}{]}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{calls}\PY{o}{=}\PY{p}{[}\PY{n}{ref}\PY{p}{]}\PY{p}{,} \PY{n}{graph\PYZus{}anchor}\PY{o}{=}\PY{n}{is\PYZus{}graph\PYZus{}anchor}\PY{p}{,}
+        \PY{p}{)}
+        \PY{n}{items\PYZus{}by\PYZus{}chunk}\PY{p}{[}\PY{n}{chunk\PYZus{}id}\PY{p}{]} \PY{o}{=} \PY{n}{item}
+        \PY{n}{new\PYZus{}items}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{item}\PY{p}{)}
+    \PY{k}{return} \PY{n}{new\PYZus{}items}
+\PY{c+c1}{\PYZsh{} ...}
+\PY{k}{def} \PY{n+nf}{build\PYZus{}evidence}\PY{p}{(}\PY{n}{state}\PY{p}{:} \PY{n}{PreDiagnosisState}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{list}\PY{p}{[}\PY{n}{EvidenceItem}\PY{p}{]}\PY{p}{:}
+\PY{c+c1}{\PYZsh{} ...}
+    \PY{n}{items}\PY{o}{.}\PY{n}{extend}\PY{p}{(}\PY{n}{build\PYZus{}cnn\PYZus{}items}\PY{p}{(}\PY{n}{state}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{cnn\PYZus{}scores}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{p}{[}\PY{p}{]}\PY{p}{)}\PY{p}{)}\PY{p}{)}
+    \PY{k}{for} \PY{n}{number}\PY{p}{,} \PY{n}{item} \PY{o+ow}{in} \PY{n+nb}{enumerate}\PY{p}{(}\PY{n}{items}\PY{p}{,} \PY{l+m+mi}{1}\PY{p}{)}\PY{p}{:}
+        \PY{n}{item}\PY{o}{.}\PY{n}{id} \PY{o}{=} \PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{E}\PY{l+s+si}{\PYZob{}}\PY{n}{number}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}
+    \PY{k}{return} \PY{n}{items}
+\end{Verbatim}

@@ -200,7 +200,7 @@ def build_reflect_context(state: PreDiagnosisState, items: list[EvidenceItem], a
             match = candidate.match
             evidence_id = evidence_id_by_key.get(f"graph:{candidate.disease_id}:{match.evidence.id}")
             lines.append(f"- {candidate.disease_id} {candidate.name}: nhóm {match.patient_presentation_id}, khớp {match.coverage}, "
-                         f"thiếu {match.missing or '—'}, căn cứ {evidence_id}")
+                         f"thiếu {match.missing or '—'}, đã phủ định {match.contradicted or '—'}, căn cứ {evidence_id}")
 
     lines.append("\n## Đã tra trong lượt này")
     evidence_ids_by_call: dict[str, list[str]] = {}

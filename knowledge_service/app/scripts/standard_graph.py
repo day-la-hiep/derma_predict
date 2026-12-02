@@ -42,7 +42,7 @@ def extract(args: argparse.Namespace) -> None:
               if args.values else get_document_graph_service().current_values())
     result = extract_book(
         get_document_repository(), args.document_id, values,
-        LLMClient(args.model or settings.AGENT_MODEL), chunks_per_call=args.chunks_per_call,
+        LLMClient(args.model or settings.GRAPH_LLM_MODEL or settings.AGENT_MODEL), unit_tokens=args.unit_tokens,
         limit_calls=args.limit_calls, workers=args.workers,
         on_progress=lambda done, total: print(f"[{done}/{total}] lô", flush=True),
     )
@@ -61,7 +61,7 @@ def write_json(out: Path, data: dict) -> None:
 def suggest(args: argparse.Namespace) -> None:
     values = Vocabulary.model_validate_json(args.values.read_bytes())
     book = json.loads(args.book.read_text(encoding="utf-8"))
-    suggestions = suggest_terms(book, values, LLMClient(args.model or settings.AGENT_MODEL), read_catalog())
+    suggestions = suggest_terms(book, values, LLMClient(args.model or settings.GRAPH_LLM_MODEL or settings.AGENT_MODEL), read_catalog())
     if not suggestions:
         print("Không có term chưa khớp")
         return
@@ -155,7 +155,7 @@ def main() -> None:
     book.add_argument("--document-id", required=True)
     book.add_argument("--out", type=Path, required=True)
     book.add_argument("--values", type=Path, help="Tệp bộ thuật ngữ khác; mặc định dùng bộ đang hoạt động")
-    book.add_argument("--chunks-per-call", type=int, default=3)
+    book.add_argument("--unit-tokens", type=int, default=3000)
     book.add_argument("--limit-calls", type=int, default=0, help="Chạy thử: số lô lấy rải đều khắp sách")
     book.add_argument("--workers", type=int, default=4)
     book.add_argument("--model", default="")

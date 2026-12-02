@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"slot": "morphology", "text": "dát", "assertion": "present", "presentation_key": 1, "ref": 1},
+    {"slot": "color", "text": "đỏ", "assertion": "present", "presentation_key": 1, "ref": 1},
+    {"slot": "location", "text": "tay", "assertion": "present", "presentation_key": 1, "ref": 1}
+  ]
+}

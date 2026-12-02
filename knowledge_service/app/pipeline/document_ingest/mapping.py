@@ -1,3 +1,4 @@
+import logging
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from typing import Any, TypeVar
@@ -12,6 +13,8 @@ OFFSET_CUTOFF = 0.88  # chặt hơn: dùng để bỏ phiếu độ lệch, mộ
 MIN_VOTES = 3
 # Trang kế bên được ưu tiên ít hơn trang dự kiến một chút.
 NEIGHBOR_PENALTY = 0.02
+
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T", TocEntry, TocNode)
 Line = tuple[int, int, str]  # (trang, chỉ số dòng, chữ chuẩn hoá)
@@ -195,6 +198,57 @@ def anchor_entries(entries: list[TocEntry], rows: list[PageRow], offset: int, sk
 KINDS = {0: "part", 1: "section", 2: "topic", 3: "sub"}
 
 
+def find_title_line(title_key: str, lines_by_page: dict[int, list[str]], pages: list[int], after: tuple[int, int]) -> tuple[int, int] | None:
+    """Dòng đầu tiên sau `after` bắt đầu bằng tiêu đề (đã chuẩn hoá), xét lần lượt các trang `pages`."""
+    for page in pages:
+        for line_index, line in enumerate(lines_by_page.get(page, [])):
+            # khớp đầu dòng: tiêu đề hay dính liền nội dung, vd "a) Chẩn đoán xác định: chủ yếu dựa vào lâm sàng"
+            if (page, line_index) > after and (line == title_key or line.startswith(title_key + " ")):
+                return page, line_index
+    return None
+
+
+def anchor_outline_entries(entries: list[TocEntry], rows: list[PageRow]) -> int:
+    """Neo mục outline vào dòng tiêu đề, theo thứ tự đọc (sửa tại chỗ). Trả số mục đã neo."""
+    lines_by_page = {row.page: [norm(line) for line in row.text.split("\n")] for row in rows if not row.noise}
+    cursor = (0, -1)
+    anchored = 0
+    for entry in entries:
+        page = entry.pdf_page or cursor[0]
+        entry.anchor_line, entry.anchored = None, False
+        title_key = norm(entry.title)
+        # tiêu đề nằm cuối trang ghi trong outline có thể bị OCR đẩy sang đầu trang sau
+        hit = find_title_line(title_key, lines_by_page, [page, page + 1], cursor) if title_key else None
+        if hit is None:
+            logger.warning("Không neo được mục outline %r ở trang %s", entry.title, page)
+            entry.pdf_page = max(page, cursor[0])  # giữ thứ tự đọc; chunk của mục bắt đầu từ đầu trang
+            continue
+        entry.pdf_page, entry.anchor_line, entry.anchored = hit[0], hit[1], True
+        cursor = hit
+        anchored += 1
+    return anchored
+
+
+def estimate_printed_offset(rows: list[PageRow]) -> int | None:
+    """Độ lệch trang PDF - trang in phổ biến nhất trong `pages.jsonl` (số trang in đọc từ chân trang)."""
+    offsets = Counter(row.page - row.page_printed for row in rows if not row.noise)
+    return offsets.most_common(1)[0][0] if offsets else None
+
+
+def build_outline_toc(auto: TocAuto, rows: list[PageRow], total_pages: int) -> TocDoc:
+    entries = [entry.model_copy(deep=True) for entry in auto.entries]
+    build_tree(entries)
+    anchored = anchor_outline_entries(entries, rows)
+    offset = estimate_printed_offset(rows)
+    for entry in entries:
+        entry.printed_page = entry.pdf_page - offset if entry.pdf_page is not None and offset is not None else None
+    warnings = []
+    if anchored < len(entries):
+        warnings.append(f"{len(entries) - anchored}/{len(entries)} mục chưa neo được dòng tiêu đề: sửa tiêu đề hoặc trang trong outline rồi upload lại.")
+    return TocDoc(toc_pages=[], pages_source=auto.pages_source, entries=entries, offset=offset, offset_info={"source": "pages"},
+                  total_pages=total_pages, anchored=anchored, warnings=warnings)
+
+
 def build_tree(nodes: list[T]) -> None:
     """Cha = mục có cấp thấp hơn gần nhất phía trên. Gán `parent_id`, `path`; sửa tại chỗ."""
     ancestors: list[T] = []
@@ -241,6 +295,8 @@ def apply_overrides(entries: list[TocEntry], overrides: dict[str, Any]) -> list[
 
 def build_toc(auto: TocAuto, overrides: dict[str, Any], rows: list[PageRow], total_pages: int) -> TocDoc:
     """Áp override lên kết quả AI (`toc.auto.json`), dựng cây + độ lệch + neo -> nội dung `toc.json` (hàm thuần, không ghi file)."""
+    if auto.pages_source == "outline":
+        return build_outline_toc(auto, rows, total_pages)  # cây do người soạn: không áp override sửa mục của mục lục cũ
     entries = apply_overrides(auto.entries, overrides)
     skip = set(auto.toc_pages)
     if overrides.get("_offset") is not None:

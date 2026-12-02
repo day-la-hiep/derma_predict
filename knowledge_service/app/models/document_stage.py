@@ -2,10 +2,10 @@
 from typing import Any
 
 # Thứ tự bước + phụ thuộc. Một bước chỉ chạy được khi mọi bước phụ thuộc đã `approved`.
-# `toc` cần bước `ingest` vì đọc mục lục từ chữ đã lưu trong `pages.jsonl`.
+# `toc` cần bước `ingest` vì neo outline (cây mục upload) vào chữ đã lưu trong `pages.jsonl`.
 STAGES: list[dict[str, Any]] = [
     {"id": "ingest", "title": "Đọc nội dung", "deps": [], "llm": False},
-    {"id": "toc", "title": "Mục lục", "deps": ["ingest"], "llm": True},  # đọc chữ trang mục lục từ pages.jsonl
+    {"id": "toc", "title": "Mục lục", "deps": ["ingest"], "llm": False},
     {"id": "chunks", "title": "Chia đoạn", "deps": ["ingest", "toc"], "llm": False},
     {"id": "index", "title": "Lưu vào kho tri thức", "deps": ["chunks"], "llm": False},
 ]

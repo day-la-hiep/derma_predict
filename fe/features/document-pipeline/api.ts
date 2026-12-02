@@ -12,6 +12,7 @@ import type {
   Settings,
   SourcePage,
   StepId,
+  Outline,
   TocDoc,
   TocUpdate,
 } from "./types";
@@ -76,6 +77,11 @@ export const documentApi = {
 
   toc: (documentId: string) => unwrap<TocDoc>(api.get(`${base(documentId)}/toc`)),
   updateToc: (documentId: string, body: TocUpdate) => unwrap<Document>(api.patch(`${base(documentId)}/toc`, body)),
+  uploadOutline: (documentId: string, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return unwrap<Outline>(api.put(`${base(documentId)}/outline`, fd, { headers: { "Content-Type": undefined } }));
+  },
 
   chunks: (documentId: string, p: { q?: string; node?: string; only_review?: boolean; page: number; pageSize: number }) =>
     unwrap<ChunkList>(

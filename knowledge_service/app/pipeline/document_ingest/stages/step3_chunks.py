@@ -83,20 +83,12 @@ def get_common_prefix(paths: list[list[str]]) -> list[str]:
     return prefix
 
 
-def split_into_regions(nodes: list[TocNode], units: list[tuple[int, int, str]], boundary_level: int) -> tuple[list[list[ChunkUnit]], int]:
-    """Chia chữ cho mục chứa nó rồi gom thành các vùng"""
-    node_by_id = {node.id: node for node in nodes}
+def split_into_regions(nodes: list[TocNode], units: list[tuple[int, int, str]]) -> tuple[list[list[ChunkUnit]], int]:
+    """Gom các dòng trong units thành vùng theo mốc của nodes. Mỗi vùng chứa các ChunkUnit. Trả thêm số dòng nội dung trước mốc đầu tiên."""
     starts = [(node.page, node.line) for node in nodes]
     heading_lines = {(node.page, node.line) for node in nodes if node.anchored}  # dòng tiêu đề đã neo: chính tiêu đề, không phải thân
 
-    def get_region_id(node: TocNode) -> str:
-        # vùng = mục tổ tiên ở cấp `boundary_level`; chunk không vắt qua ranh giới vùng
-        while node.level > boundary_level and node.parent_id:
-            node = node_by_id[node.parent_id]
-        return node.id
-
     regions: list[list[ChunkUnit]] = []
-    last_region_id = None
     last_node_index = None
     outside = 0
     for page, line, text in units:
@@ -107,13 +99,8 @@ def split_into_regions(nodes: list[TocNode], units: list[tuple[int, int, str]], 
             outside += 1
             continue
         node = nodes[node_index]
-        region_id = get_region_id(node)
-        if region_id != last_region_id:
-            regions.append([])
-            last_region_id = region_id
-        if node_index != last_node_index:  # vào một mục mới: tiêu đề của nó mở đầu phần chữ của mục
-            heading = "#" * (node.level + 1) + " " + node.title
-            regions[-1].append(ChunkUnit(node=node, page=page, text=heading, heading=True))
+        if node_index != last_node_index:  # vào một mục mới: mở vùng mới, tiêu đề của mục mở đầu phần chữ
+            regions.append([ChunkUnit(node=node, page=page, text="#" * (node.level + 1) + " " + node.title, heading=True)])
             last_node_index = node_index
         regions[-1].append(ChunkUnit(node=node, page=page, text=text, heading=False))
     return regions, outside
@@ -151,7 +138,7 @@ def build_chunks(nodes: list[TocNode], units: list[tuple[int, int, str]], cfg: C
                  printed_offset: int, figure_pages: list[tuple[str, int]] | None = None) -> tuple[list[DocumentChunk], int]:
     """`figure_pages` = [(figure_id, trang)] của các hình trong sách."""
     node_by_id = {node.id: node for node in nodes}
-    regions, outside = split_into_regions(nodes, units, cfg.boundary_level)
+    regions, outside = split_into_regions(nodes, units)
     chunks: list[DocumentChunk] = []
     for region in regions:
         for group in pack_units(region, cfg):

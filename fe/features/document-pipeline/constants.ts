@@ -8,14 +8,14 @@ export const STEP_INFO: Record<StepId, { label: string; icon: LucideIcon; desc: 
     label: "Đọc nội dung",
     icon: FileText,
     desc: "Chuyển file PDF thành văn bản theo từng trang để hệ thống làm việc được với nội dung sách. Sách scan hoặc có chữ bị lỗi sẽ được nhận dạng từ ảnh trang (mất nhiều thời gian hơn). Có thể dừng và tiếp tục sau.",
-    note: "Không cần chờ bước này xong mới làm bước Mục lục (mục lục chỉ cần đọc vài chục trang đầu sách), nhưng hệ thống cần đọc cả cuốn để đối chiếu số trang, định vị mục và chia đoạn.",
+    note: "Bước Mục lục cần nội dung đã đọc để tìm dòng tiêu đề của từng mục trong outline.",
     review: "Mở vài trang ở khung bên phải để kiểm tra văn bản có được đọc đúng không. Trang không cần dùng (vd phần chỉ mục cuối sách) có thể loại trong Cài đặt.",
   },
   toc: {
     label: "Mục lục",
     icon: ListTree,
-    desc: "AI đọc các trang mục lục của sách (không đọc cả cuốn) để dựng cấu trúc mục lục nhiều cấp (Cấp 1 → Cấp 4) kèm số trang. Hệ thống tự đối chiếu số trang in trong sách với số trang của file PDF và tìm vị trí tiêu đề của từng mục.",
-    review: "Đối chiếu với trang mục lục trong sách: sửa tên, cấp, số trang bị đọc sai (mục cần kiểm tra được tô vàng), xoá dòng thừa, thêm dòng bị bỏ sót.",
+    desc: "Dựng cây mục nhiều cấp của sách từ file outline (soạn sẵn, upload khi chạy bước): mỗi mục ghi cấp, tiêu đề và trang PDF chứa tiêu đề. Hệ thống tìm đúng dòng tiêu đề của từng mục trong nội dung đã đọc để biết mục bắt đầu ở đâu.",
+    review: "Kiểm tra các mục “chưa định vị”: sửa tiêu đề cho khớp chữ trong sách hoặc sửa số trang trong file outline, rồi chạy lại bước với file mới.",
   },
   chunks: {
     label: "Chia đoạn",

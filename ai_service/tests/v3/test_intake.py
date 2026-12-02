@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from app.context.agent_context import AgentContext
 from app.graph.v3 import intake as module
 from app.state.v3.facts import Fact
-from app.tools.v3.extract_slots import Slot
+from app.tools.v3.extract_slots import Slot, Slots, extract_slots
 from app.tools.v3.image_analysis import merge_cnn_predictions, parse_image_slots
 from app.tools.v3.load_history import load_history
 
@@ -36,6 +36,22 @@ def run_intake(state: dict[str, Any], ctx: AgentContext, slots: list[Slot], *, i
 
 
 class IntakeTest(unittest.TestCase):
+    def test_uncertain_finding_is_not_forwarded_as_a_fact(self):
+        response = Slots(items=[
+            Slot(slot="symptom", text="ngứa", assertion="absent", uncertain=True, ref=1),
+            Slot(slot="symptom", text="đau", assertion="present", ref=2),
+            Slot(slot="symptom", text="sốt", assertion="absent", ref=3),
+        ])
+        with (
+            patch("app.tools.v3.extract_slots.get_graph_vocabulary", new=AsyncMock(return_value={})),
+            patch("app.tools.v3.extract_slots.invoke_structured_with_retry", new=AsyncMock(return_value=response)),
+        ):
+            slots = asyncio.run(extract_slots(CTX_IMG, ["Hầu như không ngứa", "Hơi đau", "Không sốt"], []))
+        self.assertEqual([(slot.text, slot.assertion, slot.ref) for slot in slots], [
+            ("đau", "present", 2),
+            ("sốt", "absent", 3),
+        ])
+
     def test_reads_only_new_messages_and_keeps_absent(self):
         state = {"messages": [HumanMessage(content="cũ", id="m1"), AIMessage(content="hỏi", id="a1"), HumanMessage(content="không sốt", id="m2")], "facts_upto": 2}
         out, mocks = run_intake(state, AgentContext(user_id="u", conversation_id="c"),

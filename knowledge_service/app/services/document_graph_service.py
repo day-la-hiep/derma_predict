@@ -132,7 +132,7 @@ class DocumentGraphService:
     def run_extract(self, document_id: str, state: dict, report_progress: Any) -> None:
         values = self.current_values()
         files = self.repo.files_for(document_id)
-        llm = LLMClient(settings.AGENT_MODEL, cache=files.scoped("graph/llm/"))
+        llm = LLMClient(settings.GRAPH_LLM_MODEL or settings.AGENT_MODEL, cache=files.scoped("graph/llm/"))
         book = extract_book(self.repo, document_id, values, llm, workers=settings.GRAPH_LLM_CONCURRENCY,
                             timeout_seconds=settings.GRAPH_LLM_TIMEOUT_SECONDS, on_progress=report_progress)
         self.check_chunks_unchanged(document_id, book)
@@ -156,7 +156,7 @@ class DocumentGraphService:
         with self.repo.lock_vocabulary():
             values = self.current_values()
             index_terms(values, [])
-        suggestions = suggest_terms(deepcopy(state["book"]), values, LLMClient(settings.AGENT_MODEL), [], merge_translations=False)
+        suggestions = suggest_terms(deepcopy(state["book"]), values, LLMClient(settings.GRAPH_LLM_MODEL or settings.AGENT_MODEL), [], merge_translations=False)
         self.check_chunks_unchanged(document_id, state["book"])
         state.update(suggestions=suggestions, suggestion_id=job_id, suggestion_vocab=hash_vocabulary(values))
 

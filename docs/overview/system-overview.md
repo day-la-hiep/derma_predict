@@ -7,9 +7,9 @@ Derma Hospital chia thành **7 module** (mã khớp [requirements.md](requiremen
 | **M1. Tài khoản & hồ sơ bệnh nhân** | mọi người dùng | JWT, vai trò, nhiều hồ sơ / tài khoản | `auth_*`, `patient_profile_*`; FE `features/auth`, `patient-profile` | [requirements.md](requirements.md) |
 | **M2. Chatbot tư vấn AI** | bệnh nhân | chat, agent suy luận, tra sách / đồ thị / ca bệnh / ảnh, memory | `conversation_*`, `message_service`, `archive/core/agent/`; FE `features/chat` | [chat.md](../module/chat.md) |
 | **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | xin tư vấn, báo cáo tiền tư vấn, chat, video, báo cáo kết luận, đồ thị hành trình | `consultation_*`, `finalize_report_*`, `video_call_*`, `patient_graph_service`; FE `features/doctor`, `video-call` | [doctor-consultation.md](../module/doctor-consultation.md), [patient-journey-graph.md](../module/patient-journey-graph.md) |
-| **M4. Kho tri thức: số hoá tài liệu** | admin / bác sĩ | PDF → chữ → mục lục → chunk → Qdrant | `document_*`, `pipeline/document_ingest`, Ingest Worker; FE `features/document-pipeline` | [book-ingest-pipeline.md](../module/book-ingest-pipeline.md) |
-| **M5. Đồ thị tri thức** | admin, chatbot | PrimeKG + DermO, cạnh trích từ sách, schema admin | `graph_base/`, `document_graph_service`, `graph_schema_*`; FE `features/graph-schema` | [knowledge-graph.md](../module/knowledge-graph.md) |
-| **M6. Ca bệnh & dữ liệu ảnh** | bác sĩ | ca đã chốt nạp Qdrant cho chatbot tra; nhãn ảnh CNN | `finalize_report_index_service`, `qdrant_reindex_service` | [doctor-consultation.md](../module/doctor-consultation.md) |
+| **M4. Kho tri thức: số hoá tài liệu** | admin / bác sĩ | PDF → Mistral OCR → mục lục → chunk → Qdrant | knowledge service `pipeline/document_ingest`, `knowledge-worker`; FE `features/document-pipeline` | [book-ingest-pipeline.md](../module/book-ingest-pipeline.md) |
+| **M5. Đồ thị tri thức** | admin, chatbot | Bộ giá trị chuẩn (ICD-10, HPO, UBERON, ILDS) + mẫu biểu hiện trích từ sách | knowledge service `graph_seed/`, `standard_graph`, `core_prediction_service` | [knowledge-graph.md](../module/knowledge-graph.md) |
+| **M6. Ca bệnh & dữ liệu ảnh** | bác sĩ | lưu báo cáo và ảnh khám, đồng bộ dữ kiện vào đồ thị bệnh nhân | `clinical_service`, `patient_journey_service` | [doctor-consultation.md](../module/doctor-consultation.md) |
 | **M7. Đặt lịch khám** | — | hoãn | — | — |
 
 > Kết quả AI chỉ là gợi ý hỗ trợ, **không phải chẩn đoán y khoa**.
@@ -42,7 +42,7 @@ Derma Hospital chia thành **7 module** (mã khớp [requirements.md](requiremen
 | **PostgreSQL** | Nguồn sự thật: user, hồ sơ bệnh nhân, hội thoại, tin nhắn, ca tư vấn, báo cáo, file, tài liệu + trạng thái bước, schema đồ thị | migration Alembic `archive/core/migrations/` |
 | **Redis** | Pub/Sub event realtime (room hội thoại, inbox bác sĩ, cuộc gọi); key turn đang chạy / chờ đẩy; cờ dừng pipeline | `app/infra/redis_client.py` |
 | **RabbitMQ** | `agent_request_queue` (Core → Worker), `agent_response_queue` (Worker → Core), `document_ingest_queue` (Core → Ingest Worker) | `app/infra/rabbitmq_client.py` |
-| **Qdrant** | `derma_document_chunks_v4` (chunk sách; agent tra bằng `hybrid_retrieval` / `semantic_search` / `keyword_search`), `derma_finalize_reports` (báo cáo kết luận; tool `search_finalize_report*`) | `app/infra/qdrant_client.py` |
+| **Qdrant** | `derma_document_chunks_v4` (đoạn giáo trình, tìm theo ngữ nghĩa và BM25) | `app/infra/qdrant_client.py` |
 | **Neo4j** | PrimeKG (`:Entity`) + ontology DermO (`:DermoTerm`) + cạnh trích từ sách (`source='DOC'`); đồ thị hành trình bệnh nhân | dựng bằng `archive/core/graph_base/`, cạnh sách do pipeline |
 | **MinIO** | ảnh đính kèm tin nhắn; mọi file của tài liệu dưới `document/<id>/` | `app/infra/minio_client.py` |
 

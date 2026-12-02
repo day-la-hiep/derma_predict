@@ -20,6 +20,7 @@ from app.dto.api import (
     FigureListOutput,
     FigureOutput,
     FileDto,
+    OutlineOutput,
     SourcePageOutput,
     StageOutput,
     TocOutput,
@@ -30,6 +31,8 @@ from app.models.document_profile import Profile
 from app.models.document_stage import STAGES, get_blocking_deps
 from app.repositories.document_repository import DocumentRepository
 from app.services.document_chunk_index import DocumentChunkIndex
+from app.pipeline.document_ingest.stages import StageError
+from app.pipeline.document_ingest.stages.step2_toc import parse_outline
 from app.pipeline.document_ingest.textutil import sha
 
 logger = logging.getLogger(__name__)
@@ -37,6 +40,8 @@ logger = logging.getLogger(__name__)
 _PDF_MAGIC = b"%PDF"
 MAX_PDF_BYTES = 500 * 1024 * 1024
 PAGE_IMAGE_DPI = 80
+OUTLINE_FILE = "outline.md"
+MAX_OUTLINE_BYTES = 2 * 1024 * 1024
 PAGE_IMAGE_KEY = "page_img/p{page}.png"
 
 
@@ -265,6 +270,28 @@ class DocumentService:
             entries.append(entry)
         return TocOutput.model_validate({**toc, "entries": entries})
 
+    def get_outline(self, document_id: str) -> OutlineOutput:
+        text = self.repo.files_for(document_id).get_text(OUTLINE_FILE)
+        if text is None:
+            raise NotFoundError(OUTLINE_FILE)
+        return OutlineOutput(text=text, entries=len(parse_outline(text)))
+
+    def save_outline(self, document_id: str, data: bytes) -> OutlineOutput:
+        """Kiểm định dạng rồi lưu outline; caller chạy lại bước `toc` để neo."""
+        if not self.repo.exists(document_id):
+            raise NotFoundError(document_id)
+        if len(data) > MAX_OUTLINE_BYTES:
+            raise InvalidError("File outline quá lớn (tối đa 2 MB).")
+        try:
+            text = data.decode("utf-8")
+            entries = parse_outline(text)
+        except UnicodeDecodeError as exc:
+            raise InvalidError("File outline phải là văn bản UTF-8.") from exc
+        except StageError as exc:
+            raise InvalidError(str(exc)) from exc
+        self.repo.files_for(document_id).put_text(OUTLINE_FILE, text)
+        return OutlineOutput(text=text, entries=len(entries))
+
     def update_toc(self, document_id: str, body: TocUpdate) -> None:
         """Lưu chỉnh sửa mục lục của người duyệt vào override (bảng `document_overrides`, stage `toc`). Caller áp lại bước `toc` sau đó."""
         files = self.repo.files_for(document_id)
@@ -273,6 +300,8 @@ class DocumentService:
         auto_toc = files.read_json("toc.auto.json")
         if auto_toc is None:
             raise ConflictError("Hãy làm bước Mục lục trước.")
+        if auto_toc.get("pages_source") == "outline":
+            raise ConflictError("Mục lục lấy từ outline: hãy sửa file outline rồi upload lại.")
 
         override = self.repo.overrides.get(document_id, "toc")
         added_entries = list(override.get("_added") or [])

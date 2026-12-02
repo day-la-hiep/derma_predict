@@ -287,7 +287,7 @@ export default function TocDocumentPage({ params, searchParams }: {
               !["running"].includes(stage.state) && (
                 <EmptyState
                   title="Chưa đọc mục lục"
-                  hint="Nhấn Bắt đầu để AI đọc mục lục."
+                  hint="Nhấn Bắt đầu và chọn file outline cây mục của sách."
                 />
               )
             ))}
@@ -341,6 +341,7 @@ export default function TocDocumentPage({ params, searchParams }: {
       </div>
 
       <RunDialog
+        documentId={documentId}
         key={`${step}-${runOpen}`}
         stage={stage}
         open={runOpen}

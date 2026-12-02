@@ -14,7 +14,7 @@ infra-down:
 services-db:
 	sh scripts/init-service-databases.sh
 
-# xoá dữ liệu người dùng (identity/consultation/clinical + ca bệnh trong Qdrant + đồ thị bệnh nhân trong Neo4j) rồi nạp lại seed demo (tài khoản + dữ liệu mẫu ở scripts/seed/ + reindex Qdrant/Neo4j); hỏi xác nhận, thêm ARGS=--yes để bỏ hỏi
+# xoá dữ liệu người dùng (identity/consultation/clinical + ca bệnh trong Qdrant + đồ thị bệnh nhân trong Neo4j) rồi nạp lại seed demo (tài khoản + dữ liệu mẫu ở scripts/seed/ + đồng bộ Neo4j); hỏi xác nhận, thêm ARGS=--yes để bỏ hỏi
 reseed-users:
 	sh scripts/reseed-user-data.sh $(ARGS)
 
@@ -55,7 +55,7 @@ ai:
 frontend:
 	cd fe && pnpm dev
 
-# nạp lại Qdrant + đồ thị bệnh nhân từ báo cáo kết luận đã chốt ở clinical (knowledge phải đang chạy)
+# đồng bộ lại đồ thị bệnh nhân từ báo cáo kết luận đã chốt ở clinical (knowledge phải đang chạy)
 reindex-cases:
 	curl -sS -X POST http://localhost:3054/internal/cases/reindex -H "X-Internal-Key: $${INTERNAL_API_KEY:-derma-internal-key-change-in-production}"
 

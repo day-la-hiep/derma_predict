@@ -133,6 +133,8 @@ def render_candidate(candidate: DiseaseCandidate, cnn_agrees: bool) -> str:
     details: list[str] = []
     if match.missing:
         details.append(f"Mình còn thiếu thông tin về {', '.join(match.missing)} để đối chiếu rõ hơn.")
+    if match.contradicted:
+        details.append(f"Dữ kiện không khớp với mẫu này: {', '.join(match.contradicted)}.")
     if match.contextual:
         details.append("Mô tả trong tài liệu còn phụ thuộc vào hoàn cảnh áp dụng.")
     if cnn_agrees:

@@ -152,15 +152,16 @@ def build_name_index(components: list[dict[str, Any]]) -> dict[tuple[str, str], 
 
 
 def find_node(role: str, texts: tuple[str, ...], index: dict[tuple[str, str], set[str]]) -> str | None:
-    # Ưu tiên lời người bệnh nếu cụm tiếng Việt đã có trong value set; khớp nhiều node thì không đoán.
     # Khớp nguyên dấu trước: khoá bỏ dấu gộp "mông" với "móng".
     for text in texts:
-        matches = index.get((role, "=" + exact_key(text))) or index.get((role, normalize_name(text)))
-        if not matches:
+        node_ids = index.get((role, "=" + exact_key(text)))
+        if not node_ids:
+            node_ids = index.get((role, normalize_name(text)))
+        if not node_ids:
             continue
-        if len(matches) == 1:
-            return next(iter(matches))
-        return None
+        if len(node_ids) > 1:
+            return None
+        return next(iter(node_ids))
     return None
 
 
@@ -218,53 +219,68 @@ def resolve_component(component: PatientComponent, index: dict[tuple[str, str], 
 def match_graph_presentation(
     patient_presentation_id: str, resolved: list[tuple[PatientComponent, str | None]], row: dict[str, Any], evidence: BookEvidence,
 ) -> PresentationMatch | None:
-    """So một nhóm tổn thương của người bệnh với một mẫu biểu hiện trong graph, theo một đoạn sách làm căn cứ."""
-    graph_components = {(c["role"], c["id"]) for c in row["components"]}
-    # chỉ thành phần mà chính đoạn sách này nói tới mới tính là khớp
-    supported = {(c["role"], c["id"]) for c in row["components"] if evidence.id in c["evidence_ids"]}
+    pattern_components = {(part["role"], part["id"]) for part in row["components"]}
+    # Mỗi lần so khớp dùng một dẫn chứng để tránh ghép đặc điểm từ nhiều đoạn sách.
+    supported_components = {
+        (part["role"], part["id"])
+        for part in row["components"]
+        if evidence.id in part["evidence_ids"]
+    }
 
-    positives: set[tuple[str, str | None]] = set()
-    negatives: set[tuple[str, str | None]] = set()
+    matched_facts: set[tuple[str, str | None]] = set()
+    contradicted_facts: set[tuple[str, str | None]] = set()
     for component, node_id in resolved:
-        key = (component.role, node_id)
-        if component.present and key in supported:
-            positives.add(key)
-        if not component.present and key in graph_components:
-            negatives.add(key)
-    # người bệnh nói không có một thành phần của mẫu, hoặc không khớp tổn thương/triệu chứng chính nào: không phải mẫu này
-    if negatives or not any(role in _ANCHORS for role, _ in positives):
+        fact = (component.role, node_id)
+        if not component.present and fact in pattern_components:
+            contradicted_facts.add(fact)
+        if component.present and fact in supported_components:
+            matched_facts.add(fact)
+
+    matched_facts -= contradicted_facts
+    has_lesion_or_symptom = any(role in _ANCHORS for role, _ in matched_facts)
+    if not has_lesion_or_symptom:
         return None
 
-    # SITE có thể liệt kê các vị trí thay thế nhau. Chưa đánh giá ngữ cảnh thì chỉ trả mức khớp một phần.
-    missing = graph_components - positives
-    missing_site = any(role == "SITE" for role, _ in missing) and not any(role == "SITE" for role, _ in positives)
-    missing_non_site = any(role != "SITE" for role, _ in missing)
-    complete = not row["contextual"] and not missing_site and not missing_non_site
+    # Các vị trí trong cùng mẫu có thể thay thế nhau.
+    has_expected_site = any(role == "SITE" for role, _ in pattern_components)
+    has_matched_site = any(role == "SITE" for role, _ in matched_facts)
+    if has_matched_site:
+        contradicted_facts = {fact for fact in contradicted_facts if fact[0] != "SITE"}
+
+    missing_facts = pattern_components - matched_facts - contradicted_facts
+    missing_site = has_expected_site and not has_matched_site
+    missing_other_facts = any(role != "SITE" for role, _ in missing_facts)
+    complete = not (row["contextual"] or missing_site or missing_other_facts or contradicted_facts)
 
     missing_names: set[str] = set()
+    contradicted_names: set[str] = set()
     for component in row["components"]:
-        if (component["role"], component["id"]) not in missing:
-            continue
-        if component["role"] != "SITE" or missing_site:
+        fact = (component["role"], component["id"])
+        if fact in contradicted_facts:
+            contradicted_names.add(component["name"])
+        if fact in missing_facts and (component["role"] != "SITE" or missing_site):
             missing_names.add(component["name"])
 
     matched: list[MatchedComponent] = []
     for component, node_id in resolved:
-        if node_id is not None and component.present and (component.role, node_id) in positives:
+        if node_id is not None and component.present and (component.role, node_id) in matched_facts:
             matched.append(MatchedComponent(**{**component.model_dump(), "graph_id": node_id}))
 
     return PresentationMatch(
         patient_presentation_id=patient_presentation_id, graph_presentation_id=row["presentation_id"],
         graph_presentation_name=row["presentation_name"], coverage="complete" if complete else "partial",
-        missing=sorted(missing_names), contextual=row["contextual"], matched=matched, evidence=evidence,
+        missing=sorted(missing_names), contradicted=sorted(contradicted_names),
+        contextual=row["contextual"], matched=matched, evidence=evidence,
     )
 
 
-def rank_candidate(candidate: DiseaseCandidate) -> tuple[int, bool, str, str]:
+def rank_candidate(candidate: DiseaseCandidate) -> tuple[int, bool, int, str, str]:
     match = candidate.match
     unique_matches = {(component.role, component.graph_id) for component in match.matched}
     # số dữ kiện khớp trước: mẫu một thành phần ("ngứa") khớp trọn không được đẩy bệnh khớp nhiều dữ kiện ra khỏi top 3
-    return -len(unique_matches), match.coverage != "complete", candidate.disease_id, match.evidence.id
+    matched_count = len(unique_matches)
+    is_partial_match = match.coverage != "complete"
+    return -matched_count, is_partial_match, len(match.contradicted), candidate.disease_id, match.evidence.id
 
 
 async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[GraphDiseaseProfile]:

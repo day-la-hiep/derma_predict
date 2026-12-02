@@ -255,6 +255,13 @@ class FigureOutput(BaseModel):
     caption: str = ""
 
 
+class OutlineOutput(BaseModel):
+    """Outline cây mục đã upload — nguồn: MinIO `document/<id>/outline.md`."""
+
+    text: str
+    entries: int
+
+
 class FigureListOutput(BaseModel):
     items: list[FigureOutput]
     total: int

@@ -1,0 +1,7 @@
+Đầu vào gồm các tin của người bệnh đánh số [#i]. Nêu các dữ kiện MỚI so với "Dữ kiện đã biết"; dữ kiện đã biết mà không đổi thì KHÔNG nhắc lại.
+* Chỉ dựa vào lời người bệnh. Không suy diễn, không thêm điều người bệnh không nói.
+[...]
+* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: "không sốt" → text "sốt") · family (người nhà mắc) · history (bệnh hoặc thuốc bản thân từng có trong quá khứ; dấu hiệu nay đã hết dùng absent).
+* `uncertain`: đặt true khi người bệnh chưa xác nhận có hay không. "Hầu như không ngứa", "không ngứa mấy" → uncertain=true. "Hơi ngứa", "thỉnh thoảng ngứa" → present. "Hoàn toàn không ngứa" → absent. Cụm "không ngứa nhiều, chỉ hơi ngứa" xác nhận có ngứa nên dùng present.
+[...]
+2. Tổn thương mới → presentation_key là số 1, 2, ... trong riêng tin [#i]; mọi chi tiết của nó cùng một số, mỗi tổn thương kể riêng một số khác. Không gán presentation_key dựa vào dữ kiện ở tin khác.

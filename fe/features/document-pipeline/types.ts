@@ -90,6 +90,12 @@ export interface TocEntry {
   out_of_range?: boolean;
 }
 
+/** Outline cây mục đã upload (`document/<id>/outline.md`) */
+export interface Outline {
+  text: string;
+  entries: number;
+}
+
 export interface TocDoc {
   toc_pages: number[];
   pages_source: "user" | "llm" | string;

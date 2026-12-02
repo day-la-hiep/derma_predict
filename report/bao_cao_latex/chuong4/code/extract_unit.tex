@@ -1,0 +1,56 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{async} \PY{k}{def} \PY{n+nf}{extract\PYZus{}unit\PYZus{}async}\PY{p}{(}
+    \PY{n}{chunks}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{Chunk}\PY{p}{]}\PY{p}{,} \PY{n}{diseases}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{dict}\PY{p}{]}\PY{p}{,} \PY{n}{index}\PY{p}{:} \PY{n}{TermIndex}\PY{p}{,} \PY{n}{call\PYZus{}llm\PYZus{}json}\PY{p}{:} \PY{n}{Callable}\PY{p}{[}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{str}\PY{p}{]}\PY{p}{,} \PY{n}{Awaitable}\PY{p}{[}\PY{n}{Any}\PY{p}{]}\PY{p}{]}\PY{p}{,}
+    \PY{o}{*}\PY{p}{,} \PY{n}{subject}\PY{p}{:} \PY{n+nb}{str} \PY{o}{|} \PY{k+kc}{None} \PY{o}{=} \PY{k+kc}{None}\PY{p}{,}
+\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Trích và kiểm dữ kiện từ một lô chunk (có thể nhiều mục); mục lỗi được gửi LLM sửa một lượt. Lô không nhắc bệnh nào thì trả [].\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{allowed} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{disease\PYZus{}id}\PY{p}{:} \PY{n}{disease} \PY{k}{for} \PY{n}{disease\PYZus{}id}\PY{p}{,} \PY{n}{disease} \PY{o+ow}{in} \PY{n}{diseases}\PY{o}{.}\PY{n}{items}\PY{p}{(}\PY{p}{)} \PY{k}{if} \PY{n}{disease}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{disease\PYZus{}kind}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{!=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{group}\PY{l+s+s2}{\PYZdq{}}\PY{p}{\PYZcb{}}
+    \PY{c+c1}{\PYZsh{} LLM chép nhầm ID khi danh sách dài: chỉ đưa vào prompt bệnh được nêu tên trong mục lục hoặc trong lô}
+    \PY{n}{named} \PY{o}{=} \PY{n}{filter\PYZus{}named\PYZus{}diseases}\PY{p}{(}\PY{n}{allowed}\PY{p}{,} \PY{n}{chunks}\PY{p}{)}
+    \PY{k}{if} \PY{n}{subject}\PY{p}{:}
+        \PY{n}{others} \PY{o}{=} \PY{p}{[}\PY{n}{disease} \PY{k}{for} \PY{n}{disease\PYZus{}id}\PY{p}{,} \PY{n}{disease} \PY{o+ow}{in} \PY{n}{named}\PY{o}{.}\PY{n}{items}\PY{p}{(}\PY{p}{)} \PY{k}{if} \PY{n}{disease\PYZus{}id} \PY{o}{!=} \PY{n}{subject}\PY{p}{]}  \PY{c+c1}{\PYZsh{} cho Contrast / IS\PYZus{}A}
+        \PY{n}{allowed} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{subject}\PY{p}{:} \PY{n}{allowed}\PY{p}{[}\PY{n}{subject}\PY{p}{]}\PY{p}{\PYZcb{}}
+    \PY{k}{else}\PY{p}{:}
+        \PY{k}{if} \PY{o+ow}{not} \PY{n}{named}\PY{p}{:}
+            \PY{k}{return} \PY{p}{[}\PY{p}{]}  \PY{c+c1}{\PYZsh{} lô không nhắc bệnh nào trong phạm vi (phần tổng quát, mục lục): không gọi LLM}
+        \PY{n}{allowed}\PY{p}{,} \PY{n}{others} \PY{o}{=} \PY{n}{named}\PY{p}{,} \PY{n+nb}{list}\PY{p}{(}\PY{n}{named}\PY{o}{.}\PY{n}{values}\PY{p}{(}\PY{p}{)}\PY{p}{)}
+
+    \PY{n}{system} \PY{o}{=} \PY{n}{build\PYZus{}system\PYZus{}prompt}\PY{p}{(}\PY{p}{)}
+    \PY{n}{subject\PYZus{}info} \PY{o}{=} \PY{n}{allowed}\PY{p}{[}\PY{n}{subject}\PY{p}{]} \PY{k}{if} \PY{n}{subject} \PY{k}{else} \PY{k+kc}{None}
+    \PY{n}{vocabulary} \PY{o}{=} \PY{n}{build\PYZus{}vocabulary}\PY{p}{(}\PY{n+nb}{list}\PY{p}{(}\PY{n}{index}\PY{o}{.}\PY{n}{terms}\PY{o}{.}\PY{n}{values}\PY{p}{(}\PY{p}{)}\PY{p}{)}\PY{p}{)}
+    \PY{n}{payload} \PY{o}{=} \PY{n}{build\PYZus{}payload}\PY{p}{(}\PY{n}{subject\PYZus{}info}\PY{p}{,} \PY{n}{build\PYZus{}sections}\PY{p}{(}\PY{n}{chunks}\PY{p}{)}\PY{p}{,} \PY{n}{others}\PY{p}{,} \PY{n}{vocabulary}\PY{p}{)}
+    \PY{n}{chunk\PYZus{}by\PYZus{}id} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{chunk}\PY{o}{.}\PY{n}{id}\PY{p}{:} \PY{n}{chunk} \PY{k}{for} \PY{n}{chunk} \PY{o+ow}{in} \PY{n}{chunks}\PY{p}{\PYZcb{}}
+
+    \PY{k}{def} \PY{n+nf}{validate}\PY{p}{(}\PY{n}{llm\PYZus{}output}\PY{p}{:} \PY{n+nb}{object}\PY{p}{,} \PY{n}{scope}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Chunk}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{:}
+        \PY{k}{return} \PY{n}{validate\PYZus{}llm\PYZus{}items}\PY{p}{(}\PY{n}{get\PYZus{}llm\PYZus{}items}\PY{p}{(}\PY{n}{llm\PYZus{}output}\PY{p}{)}\PY{p}{,} \PY{n}{scope}\PY{p}{,} \PY{n}{allowed}\PY{p}{,} \PY{n}{subject}\PY{p}{,} \PY{n}{diseases}\PY{p}{,} \PY{n}{index}\PY{p}{)}
+
+    \PY{n}{results} \PY{o}{=} \PY{n}{validate}\PY{p}{(}\PY{k}{await} \PY{n}{call\PYZus{}llm\PYZus{}json}\PY{p}{(}\PY{n}{system}\PY{p}{,} \PY{n}{canonical}\PY{p}{(}\PY{n}{payload}\PY{p}{)}\PY{p}{)}\PY{p}{,} \PY{n}{chunk\PYZus{}by\PYZus{}id}\PY{p}{)}
+    \PY{n}{invalid} \PY{o}{=} \PY{p}{[}\PY{n}{row} \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{results} \PY{k}{if} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{error}\PY{l+s+s2}{\PYZdq{}} \PY{o+ow}{in} \PY{n}{row}\PY{p}{]}
+    \PY{k}{if} \PY{o+ow}{not} \PY{n}{invalid}\PY{p}{:}
+        \PY{k}{return} \PY{n}{results}
+    \PY{n}{kept} \PY{o}{=} \PY{p}{[}\PY{n}{row} \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{results} \PY{k}{if} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{error}\PY{l+s+s2}{\PYZdq{}} \PY{o+ow}{not} \PY{o+ow}{in} \PY{n}{row}\PY{p}{]}
+
+    \PY{c+c1}{\PYZsh{} Lượt sửa chỉ thấy chunk chứa mục lỗi và các mục đã nhận của chunk đó: gửi cả lô thì LLM trích lại mục đã đúng thành bản trùng}
+    \PY{n}{bad\PYZus{}chunk\PYZus{}ids} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{row}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{invalid}\PY{p}{\PYZcb{}}
+    \PY{n}{repair\PYZus{}chunks} \PY{o}{=} \PY{n}{chunks} \PY{k}{if} \PY{k+kc}{None} \PY{o+ow}{in} \PY{n}{bad\PYZus{}chunk\PYZus{}ids} \PY{k}{else} \PY{p}{[}\PY{n}{chunk} \PY{k}{for} \PY{n}{chunk} \PY{o+ow}{in} \PY{n}{chunks} \PY{k}{if} \PY{n}{chunk}\PY{o}{.}\PY{n}{id} \PY{o+ow}{in} \PY{n}{bad\PYZus{}chunk\PYZus{}ids}\PY{p}{]}
+    \PY{n}{repair\PYZus{}scope} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{chunk}\PY{o}{.}\PY{n}{id}\PY{p}{:} \PY{n}{chunk} \PY{k}{for} \PY{n}{chunk} \PY{o+ow}{in} \PY{n}{repair\PYZus{}chunks}\PY{p}{\PYZcb{}}
+    \PY{n}{repair\PYZus{}payload} \PY{o}{=} \PY{p}{\PYZob{}}
+        \PY{o}{*}\PY{o}{*}\PY{n}{build\PYZus{}payload}\PY{p}{(}\PY{n}{subject\PYZus{}info}\PY{p}{,} \PY{n}{build\PYZus{}sections}\PY{p}{(}\PY{n}{repair\PYZus{}chunks}\PY{p}{)}\PY{p}{,} \PY{n}{others}\PY{p}{,} \PY{n}{vocabulary}\PY{p}{)}\PY{p}{,}
+        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{accepted}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{quote}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{quote}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{facts}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{describe\PYZus{}row}\PY{p}{(}\PY{n}{row}\PY{p}{)}\PY{p}{\PYZcb{}}
+                     \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{kept} \PY{k}{if} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o+ow}{in} \PY{n}{repair\PYZus{}scope}\PY{p}{]}\PY{p}{,}
+        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{invalid}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{invalid}\PY{p}{,}
+        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{instruction}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{REPAIR\PYZus{}INSTRUCTION}\PY{p}{,}
+    \PY{p}{\PYZcb{}}
+    \PY{n}{repaired} \PY{o}{=} \PY{n}{validate}\PY{p}{(}\PY{k}{await} \PY{n}{call\PYZus{}llm\PYZus{}json}\PY{p}{(}\PY{n}{system}\PY{p}{,} \PY{n}{canonical}\PY{p}{(}\PY{n}{repair\PYZus{}payload}\PY{p}{)}\PY{p}{)}\PY{p}{,} \PY{n}{repair\PYZus{}scope}\PY{p}{)}
+    \PY{n}{accepted\PYZus{}quotes} \PY{o}{=} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ }\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{quote}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{o}{.}\PY{n}{split}\PY{p}{(}\PY{p}{)}\PY{p}{)} \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{kept}\PY{p}{\PYZcb{}}
+    \PY{n}{fixed}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{repaired}\PY{p}{:}
+        \PY{n}{quote} \PY{o}{=} \PY{n}{get\PYZus{}row\PYZus{}quote}\PY{p}{(}\PY{n}{row}\PY{p}{)}
+        \PY{k}{if} \PY{n}{row}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{o+ow}{not} \PY{o+ow}{in} \PY{n}{repair\PYZus{}scope} \PY{o+ow}{or} \PY{n}{quote} \PY{o+ow}{in} \PY{n}{accepted\PYZus{}quotes}\PY{p}{:}
+            \PY{n}{logger}\PY{o}{.}\PY{n}{warning}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Bỏ mục lượt sửa trả thêm (ngoài chunk lỗi hoặc trùng mục đã nhận): }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{quote}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{80}\PY{p}{]}\PY{p}{)}
+            \PY{k}{continue}
+        \PY{n}{fixed}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{row}\PY{p}{)}
+    \PY{n}{fixed\PYZus{}quotes} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{get\PYZus{}row\PYZus{}quote}\PY{p}{(}\PY{n}{row}\PY{p}{)} \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{fixed}\PY{p}{\PYZcb{}}
+    \PY{n}{still\PYZus{}invalid} \PY{o}{=} \PY{p}{[}\PY{n}{row} \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{invalid} \PY{k}{if} \PY{n}{get\PYZus{}row\PYZus{}quote}\PY{p}{(}\PY{n}{row}\PY{p}{)} \PY{o+ow}{not} \PY{o+ow}{in} \PY{n}{fixed\PYZus{}quotes}\PY{p}{]}
+    \PY{k}{return} \PY{n}{kept} \PY{o}{+} \PY{n}{still\PYZus{}invalid} \PY{o}{+} \PY{n}{fixed}
+\end{Verbatim}

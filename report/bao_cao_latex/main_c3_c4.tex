@@ -109,6 +109,8 @@
 % Cho phép xuống dòng sau dấu gạch dưới: tên cột, tên hàm dài không tràn sang ô bên cạnh (đã tắt ngắt từ bằng gạch nối)
 \renewcommand{\_}{\textunderscore\allowbreak}
 \setlist{itemsep=2pt,topsep=3pt}
+\setlist[itemize,1]{labelindent=\parindent,leftmargin=*}
+\setlist[enumerate,1]{labelindent=\parindent,leftmargin=*}
 \setcounter{secnumdepth}{3}
 \renewcommand{\thesubsubsection}{\alph{subsubsection})} % tiêu đề cấp 4 đánh a), b), c)
 \setcounter{tocdepth}{2}
@@ -201,5 +203,7 @@
 \makeatletter
 \immediate\write\@auxout{\string\newlabel{ch:chuong5}{{5}{0}{}{chapter.5}{}}}
 \makeatother
+
+\input{tai_lieu_tham_khao/tai_lieu_tham_khao}
 
 \end{document}

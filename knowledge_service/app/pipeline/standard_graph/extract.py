@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable
@@ -15,6 +16,8 @@ from app.pipeline.standard_graph.schema import (
 from app.pipeline.standard_graph.prompt import build_payload, build_system_prompt, build_vocabulary
 
 LLMJsonCall = Callable[[str, str], Any]
+
+logger = logging.getLogger(__name__)
 
 # Thành phần của biểu hiện theo thứ tự đọc của nhãn tiếng Việt.
 _PRESENTATION_PARTS = ("LESION", "COLOR", "CONFIGURATION", "DISTRIBUTION", "SITE", "WITH_SYMPTOM")
@@ -208,6 +211,31 @@ def resolve_nodes(
     return resolved, unresolved
 
 
+# từ quá chung, khớp được với hầu hết câu trích nên không tính là bằng chứng của thuật ngữ
+_QUOTE_STOPWORDS = {"da", "bệnh", "tổn", "thương", "vùng", "có", "là", "và", "của", "ở", "thể", "các", "những", "một"}
+
+
+def get_quote_words(text: str) -> set[str]:
+    """Từ giữ dấu và từ bỏ dấu (chịu lỗi dấu của OCR), bỏ từ quá chung."""
+    exact = {word for word in re.findall(r"\w+", exact_key(text)) if word not in _QUOTE_STOPWORDS}
+    folded = set(normalize_name(" ".join(exact)).split())
+    return exact | folded
+
+
+def check_terms_in_quote(draft: Draft, resolved: dict[str, dict], quote: str) -> None:
+    """Mỗi thuật ngữ phải có ít nhất một từ (của tên LLM ghi, tên chuẩn hoặc đồng nghĩa) trong câu trích: chặn thuật ngữ bịa."""
+    quote_words = get_quote_words(quote)
+    for node in draft.nodes:
+        if node.kind in PATTERNS or node.kind == "Disease":
+            continue
+        known = resolved.get(node.ref, {})
+        if node.term and node.term == known.get("id"):
+            continue  # người duyệt đã gắn thẳng ID (bindings) cho cách gọi trong sách: không đòi tên chuẩn có trong câu
+        names = [node.term, known.get("name_vi") or "", known.get("name_en") or "", *(known.get("synonyms") or [])]
+        if not any(get_quote_words(name) & quote_words for name in names if name):
+            raise ValueError(f"Thuật ngữ '{node.term}' ({node.kind}) không có trong câu trích")
+
+
 def check_connected(draft: Draft, chunk: Chunk, resolved: dict[str, dict], connected: dict[str, set[str]],
                                types: dict[str, str]) -> None:
     anchors = [ref for ref, node in resolved.items() if node["id"] == chunk.disease_id]
@@ -252,7 +280,7 @@ def assign_pattern_ids(draft: Draft, resolved: dict[str, dict], outgoing: dict[s
             payload = {("criteria_kind" if key == "kind" else key): value for key, value in node.properties.items()}
             if node.kind == "Presentation":
                 # Caption mô tả các phần đã map. ID vẫn dựa trên cấu trúc.
-                payload["label_vi"] = build_presentation_label(outgoing[ref], resolved)
+                payload["label_vi"] = build_presentation_label(identity_edges[ref], resolved)  # bỏ EVOLVES_TO: giai đoạn sau có thể chưa có ID
             resolved[ref] = {"id": f"pattern:{pattern_hash}", "kind": node.kind, **payload}
 
 
@@ -281,6 +309,7 @@ def resolve_graph_candidate(draft: Draft, chunk: Chunk, diseases: dict[str, dict
 
     connected, relation_counts, outgoing, child_criteria = index_edges(draft, types)
     resolved, unresolved = resolve_nodes(draft, chunk, diseases, index, types, relation_counts, outgoing, child_criteria)
+    check_terms_in_quote(draft, resolved, quote)
     check_connected(draft, chunk, resolved, connected, types)
     if unresolved:
         return {"quote": quote, "unresolved": unresolved, "draft": draft.model_dump()}
@@ -314,7 +343,9 @@ def get_vocab_kind(index: TermIndex, kind: str, term: str) -> str | None:
 
 
 def build_graph_draft_from_llm_item(body: dict, disease_id: str, index: TermIndex) -> Draft:
-    """Một mục LLM (dạng `parts` hoặc `nodes/edges`, đã tách disease_id/chunk_id) → Draft; dạng nodes/edges bị pop polarity/properties tại chỗ."""
+    """Một mục LLM (dạng `parts`, `stages` hoặc `nodes/edges`, đã tách disease_id/chunk_id) → Draft; dạng nodes/edges bị pop polarity/properties tại chỗ."""
+    if "stages" in body:
+        return build_stages_draft(body, disease_id, index)
     if "parts" not in body:
         return build_draft_from_graph_item(body)
 
@@ -350,6 +381,42 @@ def build_graph_draft_from_llm_item(body: dict, disease_id: str, index: TermInde
     return Draft.model_validate(draft.model_dump())
 
 
+def build_stages_draft(body: dict, disease_id: str, index: TermIndex) -> Draft:
+    """Mục tiến triển: mỗi giai đoạn dựng như một biểu hiện (cùng luật `parts`), nối liền nhau bằng EVOLVES_TO."""
+    stages = body.get("stages")
+    if not isinstance(stages, list) or len(stages) < 2:
+        raise ValueError("stages cần ít nhất hai giai đoạn")
+    nodes = [Node(ref="disease", kind="Disease", term=disease_id)]
+    edges: list[Edge] = []
+    shared: dict[tuple[str, str], str] = {}  # cùng thuật ngữ ở nhiều giai đoạn (vd "bọng nước") dùng chung một node
+    for number, stage in enumerate(stages):
+        if not isinstance(stage, dict):
+            raise ValueError("Mỗi giai đoạn cần là object có `parts`")
+        stage_draft = build_graph_draft_from_llm_item(
+            {"quote": body.get("quote", ""), "polarity": "present", "parts": stage.get("parts", [])}, disease_id, index)
+        if not any(node.ref == "presentation" for node in stage_draft.nodes):
+            raise ValueError("Mỗi giai đoạn cần LESION hoặc WITH_SYMPTOM")
+        prefix = f"stage-{number}-"
+        refs = {"disease": "disease"}
+        for node in stage_draft.nodes:
+            if node.ref == "disease":
+                continue
+            key = (node.kind, " ".join(node.term.lower().split()))
+            if node.kind not in PATTERNS and key in shared:
+                refs[node.ref] = shared[key]
+                continue
+            refs[node.ref] = prefix + node.ref
+            if node.kind not in PATTERNS:
+                shared[key] = refs[node.ref]
+            nodes.append(node.model_copy(update={"ref": refs[node.ref]}))
+        edges += [edge.model_copy(update={"source": refs[edge.source], "target": refs[edge.target]}) for edge in stage_draft.edges]
+        if number:
+            interval = stage.get("interval")
+            edges.append(Edge(source=f"stage-{number - 1}-presentation", relation="EVOLVES_TO", target=f"{prefix}presentation",
+                              properties={"interval": interval} if isinstance(interval, str) and interval else {}))
+    return Draft(quote=body.get("quote", ""), nodes=nodes, edges=edges)
+
+
 def build_draft_from_graph_item(body: dict) -> Draft:
     polarity = body.pop("polarity", None)
     body.pop("properties", None)  # LLM hay chép `properties` của định dạng biểu hiện; Draft không có trường này
@@ -365,64 +432,125 @@ def build_draft_from_graph_item(body: dict) -> Draft:
 # --- Gọi LLM trên một lô chunk ---
 
 def extract_unit(
-    chunks: list[Chunk], diseases: dict[str, dict], index: TermIndex, call_llm_json: LLMJsonCall,
-    *, context: str = "", subject: str | None = None,
+    chunks: list[Chunk], diseases: dict[str, dict], index: TermIndex, call_llm_json: LLMJsonCall, *, subject: str | None = None,
 ) -> list[dict]:
     """Bản đồng bộ của `extract_unit_async`."""
     async def call(system: str, payload: str) -> Any:
         return call_llm_json(system, payload)
 
-    return asyncio.run(extract_unit_async(chunks, diseases, index, call, context=context, subject=subject))
+    return asyncio.run(extract_unit_async(chunks, diseases, index, call, subject=subject))
 
 
 async def extract_unit_async(
     chunks: list[Chunk], diseases: dict[str, dict], index: TermIndex, call_llm_json: Callable[[str, str], Awaitable[Any]],
-    *, context: str = "", subject: str | None = None,
+    *, subject: str | None = None,
 ) -> list[dict]:
-    """Trích và kiểm dữ kiện từ một lô chunk liền nhau; mục lỗi được gửi LLM sửa một lượt. Lô không nhắc bệnh nào thì trả []."""
+    """Trích và kiểm dữ kiện từ một lô chunk (có thể nhiều mục); mục lỗi được gửi LLM sửa một lượt. Lô không nhắc bệnh nào thì trả []."""
     allowed = {disease_id: disease for disease_id, disease in diseases.items() if disease["disease_kind"] != "group"}
+    # LLM chép nhầm ID khi danh sách dài: chỉ đưa vào prompt bệnh được nêu tên trong mục lục hoặc trong lô
+    named = filter_named_diseases(allowed, chunks)
     if subject:
-        choices = [allowed[subject]]
+        others = [disease for disease_id, disease in named.items() if disease_id != subject]  # cho Contrast / IS_A
+        allowed = {subject: allowed[subject]}
     else:
-        # LLM chép nhầm ID khi danh sách dài: chỉ đưa vào prompt bệnh được nêu tên trong mục lục hoặc trong lô
-        allowed = filter_named_diseases(allowed, context, chunks)
-        if not allowed:
+        if not named:
             return []  # lô không nhắc bệnh nào trong phạm vi (phần tổng quát, mục lục): không gọi LLM
-        choices = list(allowed.values())
+        allowed, others = named, list(named.values())
 
     system = build_system_prompt()
-    chunk_payload = [{"chunk_id": chunk.id, "text": chunk.text} for chunk in chunks]
-    payload = build_payload(context, chunk_payload, choices, build_vocabulary(list(index.terms.values())))
+    subject_info = allowed[subject] if subject else None
+    vocabulary = build_vocabulary(list(index.terms.values()))
+    payload = build_payload(subject_info, build_sections(chunks), others, vocabulary)
     chunk_by_id = {chunk.id: chunk for chunk in chunks}
 
-    def validate(llm_output: object) -> list[dict]:
-        return validate_llm_items(get_llm_items(llm_output), chunk_by_id, allowed, subject, diseases, index)
+    def validate(llm_output: object, scope: dict[str, Chunk]) -> list[dict]:
+        return validate_llm_items(get_llm_items(llm_output), scope, allowed, subject, diseases, index)
 
-    results = validate(await call_llm_json(system, canonical(payload)))
+    results = validate(await call_llm_json(system, canonical(payload)), chunk_by_id)
     invalid = [row for row in results if "error" in row]
     if not invalid:
         return results
+    kept = [row for row in results if "error" not in row]
 
-    # Một lượt sửa: gửi lại lỗi kiểm của từng mục; mục sửa được thay mục lỗi cùng câu trích
+    # Lượt sửa chỉ thấy chunk chứa mục lỗi và các mục đã nhận của chunk đó: gửi cả lô thì LLM trích lại mục đã đúng thành bản trùng
+    bad_chunk_ids = {row.get("chunk_id") for row in invalid}
+    repair_chunks = chunks if None in bad_chunk_ids else [chunk for chunk in chunks if chunk.id in bad_chunk_ids]
+    repair_scope = {chunk.id: chunk for chunk in repair_chunks}
     repair_payload = {
-        **payload,
-        "instruction": "Sửa các mục lỗi bên dưới theo đúng quy tắc, giữ câu trích nguyên văn. Bỏ mục không có bằng chứng.",
+        **build_payload(subject_info, build_sections(repair_chunks), others, vocabulary),
+        "accepted": [{"chunk_id": row["chunk_id"], "quote": row["quote"], "facts": describe_row(row)}
+                     for row in kept if row["chunk_id"] in repair_scope],
         "invalid": invalid,
+        "instruction": REPAIR_INSTRUCTION,
     }
-    repaired = validate(await call_llm_json(system, canonical(repair_payload)))
-    repaired_quotes = {row["quote"] for row in repaired if "quote" in row}
+    repaired = validate(await call_llm_json(system, canonical(repair_payload)), repair_scope)
+    accepted_quotes = {" ".join(row["quote"].split()) for row in kept}
+    fixed: list[dict] = []
+    for row in repaired:
+        quote = get_row_quote(row)
+        if row.get("chunk_id") not in repair_scope or quote in accepted_quotes:
+            logger.warning("Bỏ mục lượt sửa trả thêm (ngoài chunk lỗi hoặc trùng mục đã nhận): %s", quote[:80])
+            continue
+        fixed.append(row)
+    fixed_quotes = {get_row_quote(row) for row in fixed}
+    still_invalid = [row for row in invalid if get_row_quote(row) not in fixed_quotes]
+    return kept + still_invalid + fixed
+
+
+REPAIR_INSTRUCTION = ("Chỉ trả lại các mục trong `invalid` đã sửa theo đúng quy tắc, giữ câu trích nguyên văn; bỏ mục không có bằng chứng. "
+                      "Các câu trong `accepted` đã được nhận: không trả lại, không lặp lại dữ kiện của chúng.")
+
+
+def build_sections(chunks: list[Chunk]) -> list[dict]:
+    """Chunk liền nhau cùng mục gộp vào một section, giữ thứ tự đọc."""
+    sections: list[dict] = []
+    for chunk in chunks:
+        if not sections or sections[-1]["context"] != chunk.title:
+            sections.append({"context": chunk.title, "chunks": []})
+        sections[-1]["chunks"].append({"chunk_id": chunk.id, "text": chunk.text})
+    return sections
+
+
+def get_row_quote(row: dict) -> str:
+    draft = row.get("draft")
+    quote = row.get("quote") or (draft.get("quote") if isinstance(draft, dict) else "") or ""
+    return " ".join(str(quote).split())
+
+
+def describe_row(row: dict) -> str:
+    """Tên các giá trị của một mục đã nhận, để lượt sửa biết dữ kiện nào đã có."""
+    if "nodes" in row:
+        names = [node.get("name_vi") or node["id"] for node in row["nodes"] if not node["id"].startswith(("disease:", "pattern:"))]
+    else:
+        names = [node.get("term", "") for node in row.get("draft", {}).get("nodes", []) if node.get("kind") != "Disease"]
+    return ", ".join(name for name in names if name)
+
+
+def get_signature(row: dict) -> frozenset[tuple[str, str, str]]:
+    # node mẫu đổi thành "P" để hai biểu hiện cùng thành phần so được với nhau dù ID băm khác (vd thêm thuộc tính)
+    def name(ident: str) -> str:
+        return "P" if ident.startswith("pattern:") else ident
+    return frozenset((name(edge["source"]), edge["relation"], name(edge["target"])) for edge in row["edges"])
+
+
+def drop_duplicate_candidates(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Bỏ candidate nằm gọn trong candidate khác cùng chunk: câu trích chứa trong câu kia và dữ kiện là tập con."""
     kept: list[dict] = []
-    for row in results:
-        if "error" in row and isinstance(row["draft"], dict):
-            original_quote = " ".join(str(row["draft"].get("quote", "")).split())
-            if original_quote in repaired_quotes:
-                continue
-        kept.append(row)
-    return kept + repaired
+    dropped: list[dict] = []
+    # mục nhiều dữ kiện xét trước để mục nhỏ hơn rơi vào; cùng cỡ thì giữ mục đến trước (lượt đầu)
+    for row in sorted(candidates, key=lambda row: -len(row["edges"])):
+        quote, signature = get_row_quote(row), get_signature(row)
+        twin = next((other for other in kept if other["source"]["chunk_id"] == row["source"]["chunk_id"]
+                     and quote in get_row_quote(other) and signature <= get_signature(other)), None)
+        if twin is None:
+            kept.append(row)
+        else:
+            dropped.append({"id": row["id"], "duplicate_of": twin["id"], "quote": quote})
+    return kept, dropped
 
 
-def filter_named_diseases(diseases: dict[str, dict], context: str, chunks: list[Chunk]) -> dict[str, dict]:
-    grounding = f" {normalize_name(' '.join([context, *(chunk.text for chunk in chunks)]))} "
+def filter_named_diseases(diseases: dict[str, dict], chunks: list[Chunk]) -> dict[str, dict]:
+    grounding = f" {normalize_name(' '.join([*(chunk.title for chunk in chunks), *(chunk.text for chunk in chunks)]))} "
     named: dict[str, dict] = {}
     for disease_id, disease in diseases.items():
         for name in (disease["name_vi"], disease["name_en"], *disease.get("synonyms", [])):
@@ -431,6 +559,46 @@ def filter_named_diseases(diseases: dict[str, dict], context: str, chunks: list[
                 named[disease_id] = disease
                 break
     return named
+
+
+# số thứ tự đầu tiêu đề: "3.", "3.1.2.", "a)", "B.", "IV."
+_HEADING_NUMBER = re.compile(r"^\s*(?:\d+(?:\.\d+)*\.?|[a-zđ]\)|[A-Z]\.|[IVXL]+\.)\s+")
+
+
+def get_title_keys(title: str) -> list[str]:
+    """Các khoá so tên của một tiêu đề hoặc tên bệnh: bỏ số thứ tự, bỏ/lấy riêng phần trong ngoặc, bỏ tiền tố "bệnh"/"hội chứng"."""
+    title = _HEADING_NUMBER.sub("", title)
+    forms = [title, re.sub(r"\(.*?\)", " ", title), *re.findall(r"\((.*?)\)", title)]
+    keys: list[str] = []
+    for form in forms:
+        key = normalize_name(form)
+        keys += [key, re.sub(r"^(benh|hoi chung) ", "", key)]
+    return [key for key in dict.fromkeys(keys) if key]
+
+
+def build_disease_name_index(diseases: dict[str, dict]) -> dict[str, set[str]]:
+    names: dict[str, set[str]] = defaultdict(set)
+    for disease_id, disease in diseases.items():
+        if disease["disease_kind"] == "group":
+            continue
+        for name in (disease["name_vi"], disease["name_en"], *disease.get("synonyms", [])):
+            for key in get_title_keys(name or ""):
+                names[key].add(disease_id)
+    return names
+
+
+def find_subject(path: list[str], names: dict[str, set[str]]) -> str | None:
+    """Bệnh chủ thể = mục gần nhất (từ mục của chunk đi ngược lên gốc) có tiêu đề khớp đúng một bệnh."""
+    for title in reversed(path):
+        for key in get_title_keys(title):
+            ids = names.get(key)
+            if not ids:
+                continue
+            if len(ids) == 1:
+                return next(iter(ids))
+            logger.warning("Tiêu đề %r khớp nhiều bệnh %s: không chọn bệnh chủ thể", title, sorted(ids))
+            return None
+    return None
 
 
 def get_llm_items(llm_output: object) -> object:

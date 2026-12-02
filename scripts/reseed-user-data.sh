@@ -1,7 +1,7 @@
 #!/bin/sh
 # Xoá dữ liệu người dùng rồi nạp lại seed demo:
 #   - Postgres: toàn bộ bảng của database identity, consultation, clinical
-#   - Qdrant:   mọi điểm trong collection ca bệnh đã chốt (derma_finalize_reports)
+#   - Qdrant:   dọn các điểm ca bệnh từ phiên bản cũ nếu collection còn tồn tại
 #   - Neo4j:    graph bệnh nhân trong Neo4j (container kb-business)
 #   - Postgres knowledge: graph_unmapped_terms
 #   - Postgres ai: checkpoint hội thoại và bộ nhớ bệnh nhân của agent (schema langgraph)
@@ -10,7 +10,7 @@
 #   - identity:      tài khoản + 4 hồ sơ (identity_service/.../db/seed/V2__seed_demo.sql, là migration Flyway nên không sửa nội dung)
 #   - consultation:  scripts/seed/consultation.sql  (hội thoại AI, tin nhắn, kênh theo dõi sau khám)
 #   - clinical:      scripts/seed/clinical.sql      (đợt bệnh, giả thuyết, dữ kiện, lịch hẹn đủ trạng thái, lần khám, báo cáo kết luận)
-#   - Qdrant + Neo4j: gọi POST /internal/cases/reindex của knowledge để dựng từ báo cáo kết luận mẫu (cần knowledge đang chạy và key embedding)
+#   - Neo4j: gọi POST /internal/cases/reindex của knowledge để dựng từ báo cáo kết luận mẫu (cần knowledge đang chạy)
 #   - Neo4j (graph theo dõi fact): scripts/seed/patient_facts.json qua POST /internal/patient-facts/apply của knowledge (cần knowledge đang chạy; fact theo vai trò graph core, `graph_id` ghi sẵn trong file, fact chưa chuẩn hoá được lưu trong graph_unmapped_terms)
 # Giữ nguyên schema, flyway_schema_history, bảng tài liệu trong database knowledge, chunk sách trong Qdrant, đồ thị sách/DermO trong Neo4j, bucket sách (derma-documents, derma-books).
 # Cần `make infra` và các service đã chạy Flyway ít nhất một lần.
@@ -60,12 +60,12 @@ docker exec -i "$CONTAINER" psql -U postgres -d consultation -v ON_ERROR_STOP=1 
 echo "==> nạp seed clinical"
 docker exec -i "$CONTAINER" psql -U postgres -d clinical -v ON_ERROR_STOP=1 < scripts/seed/clinical.sql
 
-# Qdrant: xoá điểm, giữ collection và index. Bộ lọc luôn đúng vì mọi điểm đều có case_id khác "__none__".
+# Qdrant cũ: xoá điểm nếu collection còn tồn tại. Bộ lọc luôn đúng vì mọi điểm đều có case_id khác "__none__".
 echo "==> Qdrant: xoá điểm trong $QDRANT_COLLECTION"
 status=$(curl -s -o /tmp/reseed-qdrant.out -w '%{http_code}' -X POST "$QDRANT_URL/collections/$QDRANT_COLLECTION/points/delete?wait=true" \
   -H "api-key: ${QDRANT_API_KEY:-}" -H 'content-type: application/json' \
   -d '{"filter":{"must_not":[{"key":"case_id","match":{"value":"__none__"}}]}}')
-if [ "$status" != "200" ]; then
+if [ "$status" != "200" ] && [ "$status" != "404" ]; then
   echo "Qdrant trả HTTP $status: $(cat /tmp/reseed-qdrant.out)" >&2
   exit 1
 fi
@@ -129,7 +129,7 @@ else
   echo "knowledge ($KNOWLEDGE_URL) chưa chạy: fact mẫu chưa vào graph theo dõi; bật knowledge rồi chạy lại bước này (xem scripts/seed/patient_facts.json)." >&2
 fi
 
-echo "==> knowledge: reindex ca bệnh mẫu vào Qdrant + Neo4j"
+echo "==> knowledge: đồng bộ báo cáo mẫu vào đồ thị bệnh nhân"
 if curl -sf -m 5 -o /dev/null "$KNOWLEDGE_URL/docs" || curl -sf -m 5 -o /dev/null "$KNOWLEDGE_URL/openapi.json"; then
   if curl -sS -m 600 -X POST "$KNOWLEDGE_URL/internal/cases/reindex" -H "X-Internal-Key: ${INTERNAL_API_KEY:-derma-internal-key-change-in-production}"; then
     echo
@@ -137,7 +137,7 @@ if curl -sf -m 5 -o /dev/null "$KNOWLEDGE_URL/docs" || curl -sf -m 5 -o /dev/nul
     echo "Reindex lỗi: chạy lại bằng 'make reindex-cases' khi knowledge sẵn sàng." >&2
   fi
 else
-  echo "knowledge ($KNOWLEDGE_URL) chưa chạy: chạy 'make reindex-cases' sau khi bật knowledge để có ca bệnh trong Qdrant và Neo4j." >&2
+  echo "knowledge ($KNOWLEDGE_URL) chưa chạy: chạy 'make reindex-cases' sau khi bật knowledge để đồng bộ đồ thị bệnh nhân." >&2
 fi
 
 

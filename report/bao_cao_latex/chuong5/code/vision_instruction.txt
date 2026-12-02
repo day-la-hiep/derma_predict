@@ -1,0 +1,6 @@
+Mô tả những gì nhìn thấy trong ảnh tổn thương da. Không nêu tên bệnh.
+Chỉ trả một đối tượng JSON gồm "quality" và "items". Mỗi mục trong "items" có đủ các trường "slot", "text", "text_en", "assertion", "presentation_key". Đặt "quality" là "ok" khi ảnh đủ rõ.
+- Từng tổn thương hoặc cụm tổn thương giống nhau có số 1, 2, ... riêng. Dùng cùng số cho hình thái, màu và chi tiết của cùng nhóm. Nếu chỉ thấy một tổn thương, đánh số 1 cho hình thái và các đặc điểm của nó. Dùng null nếu không rõ chi tiết thuộc nhóm nào.
+[...]
+- text là nhãn ngắn tiếng Việt. text_en là tên tương đương tiếng Anh hoặc chuỗi rỗng. assertion là present hoặc absent. Bỏ qua chi tiết không thể quan sát.
+- Ảnh mờ hoặc không nhận định được: {"quality":"poor","items":[]}.

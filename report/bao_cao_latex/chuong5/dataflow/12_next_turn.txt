@@ -1,0 +1,6 @@
+{
+  "message": "Hơi ngứa.",
+  "new_fact": {"slot": "symptom", "text": "ngứa", "assertion": "present", "source_ref": "m2", "presentation_id": "m1:1"},
+  "presentation_id": "m1:1",
+  "roles_after_merge": ["LESION", "COLOR", "SITE", "WITH_SYMPTOM"]
+}

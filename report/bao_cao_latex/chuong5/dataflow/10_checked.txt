@@ -1,0 +1,12 @@
+{
+  "decision": "ask",
+  "question": {
+    "node_id": "m1:1:WITH_SYMPTOM",
+    "text": "Vùng dát đỏ có ngứa hoặc rát không?",
+    "ack": "Mình đã ghi nhận bạn có một dát đỏ ở tay.",
+    "reason": "Cảm giác tại vùng này giúp đối chiếu mô tả rõ hơn.",
+    "presentation_id": "m1:1",
+    "slot": "symptom"
+  },
+  "asked": ["m1:1:WITH_SYMPTOM"]
+}

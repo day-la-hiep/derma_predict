@@ -1,0 +1,30 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{n}{BATCH} \PY{o}{=} \PY{l+m+mi}{64}
+\PY{n}{CONCURRENCY} \PY{o}{=} \PY{l+m+mi}{4}  \PY{c+c1}{\PYZsh{} số lô gọi embedding cùng lúc; 429 đã có backoff trong EmbeddingClient}
+
+
+\PY{k}{async} \PY{k}{def} \PY{n+nf}{embed\PYZus{}chunks}\PY{p}{(}\PY{n}{chunks}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{]}\PY{p}{,} \PY{n}{embedding}\PY{p}{:} \PY{n}{EmbeddingClient}\PY{p}{,}
+                       \PY{n}{on\PYZus{}progress}\PY{p}{:} \PY{n}{Callable}\PY{p}{[}\PY{p}{[}\PY{n+nb}{int}\PY{p}{,} \PY{n+nb}{int}\PY{p}{,} \PY{n+nb}{str}\PY{p}{]}\PY{p}{,} \PY{k+kc}{None}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{float}\PY{p}{]}\PY{p}{]}\PY{p}{,} \PY{n+nb}{int}\PY{p}{,} \PY{n+nb}{str}\PY{p}{]}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Vector cho từng chunk (theo `context\PYZus{}text`) \PYZhy{}\PYZgt{} (vectors, số chiều, tên model).\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{gate} \PY{o}{=} \PY{n}{asyncio}\PY{o}{.}\PY{n}{Semaphore}\PY{p}{(}\PY{n}{CONCURRENCY}\PY{p}{)}
+    \PY{n}{embedded\PYZus{}count} \PY{o}{=} \PY{l+m+mi}{0}
+
+    \PY{k}{async} \PY{k}{def} \PY{n+nf}{embed\PYZus{}batch}\PY{p}{(}\PY{n}{batch}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{float}\PY{p}{]}\PY{p}{]}\PY{p}{:}
+        \PY{k}{nonlocal} \PY{n}{embedded\PYZus{}count}
+        \PY{k}{async} \PY{k}{with} \PY{n}{gate}\PY{p}{:}
+            \PY{n}{vectors} \PY{o}{=} \PY{k}{await} \PY{n}{embedding}\PY{o}{.}\PY{n}{aembed}\PY{p}{(}\PY{p}{[}\PY{n}{chunk}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{context\PYZus{}text}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{k}{for} \PY{n}{chunk} \PY{o+ow}{in} \PY{n}{batch}\PY{p}{]}\PY{p}{)}
+        \PY{n}{embedded\PYZus{}count} \PY{o}{+}\PY{o}{=} \PY{n+nb}{len}\PY{p}{(}\PY{n}{batch}\PY{p}{)}
+        \PY{n}{on\PYZus{}progress}\PY{p}{(}\PY{n}{embedded\PYZus{}count}\PY{p}{,} \PY{n+nb}{len}\PY{p}{(}\PY{n}{chunks}\PY{p}{)}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tạo vector cho đoạn nội dung}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}  \PY{c+c1}{\PYZsh{} ném StageCancelled khi bấm Dừng}
+        \PY{k}{return} \PY{n}{vectors}
+
+    \PY{k}{try}\PY{p}{:}
+        \PY{k}{async} \PY{k}{with} \PY{n}{asyncio}\PY{o}{.}\PY{n}{TaskGroup}\PY{p}{(}\PY{p}{)} \PY{k}{as} \PY{n}{tg}\PY{p}{:}
+            \PY{n}{tasks} \PY{o}{=} \PY{p}{[}\PY{n}{tg}\PY{o}{.}\PY{n}{create\PYZus{}task}\PY{p}{(}\PY{n}{embed\PYZus{}batch}\PY{p}{(}\PY{n}{chunks}\PY{p}{[}\PY{n}{start} \PY{p}{:} \PY{n}{start} \PY{o}{+} \PY{n}{BATCH}\PY{p}{]}\PY{p}{)}\PY{p}{)} \PY{k}{for} \PY{n}{start} \PY{o+ow}{in} \PY{n+nb}{range}\PY{p}{(}\PY{l+m+mi}{0}\PY{p}{,} \PY{n+nb}{len}\PY{p}{(}\PY{n}{chunks}\PY{p}{)}\PY{p}{,} \PY{n}{BATCH}\PY{p}{)}\PY{p}{]}
+    \PY{k}{except} \PY{n}{ExceptionGroup} \PY{k}{as} \PY{n}{eg}\PY{p}{:}
+        \PY{k}{raise} \PY{n}{eg}\PY{o}{.}\PY{n}{exceptions}\PY{p}{[}\PY{l+m+mi}{0}\PY{p}{]} \PY{k+kn}{from} \PY{k+kc}{None}  \PY{c+c1}{\PYZsh{} service bắt StageCancelled/StageError, không bắt ExceptionGroup}
+    \PY{c+c1}{\PYZsh{} đọc theo thứ tự tạo task nên vector khớp thứ tự chunk}
+    \PY{n}{vectors}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{float}\PY{p}{]}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{k}{for} \PY{n}{task} \PY{o+ow}{in} \PY{n}{tasks}\PY{p}{:}
+        \PY{n}{vectors}\PY{o}{.}\PY{n}{extend}\PY{p}{(}\PY{n}{task}\PY{o}{.}\PY{n}{result}\PY{p}{(}\PY{p}{)}\PY{p}{)}
+    \PY{k}{return} \PY{n}{vectors}\PY{p}{,} \PY{n}{embedding}\PY{o}{.}\PY{n}{dim}\PY{p}{,} \PY{n}{embedding}\PY{o}{.}\PY{n}{model}
+\end{Verbatim}

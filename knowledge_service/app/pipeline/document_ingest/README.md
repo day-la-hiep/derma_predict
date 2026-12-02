@@ -1,10 +1,10 @@
 # pipeline/document_ingest — sách giáo khoa → đoạn nội dung theo mục lục
 
-Pipeline số hoá sách: lấy khung **part → section → mục** (kèm số trang) từ **mục lục** của sách,
+Pipeline số hoá sách: lấy khung **chương → bệnh → mục con** (kèm trang PDF) từ **file outline** do người soạn upload,
 rồi chunk tự do trong khung đó. Mỗi chunk mang metadata của mục chứa nó.
 
 ```
-PDF → ingest (chữ từng trang) → toc (LLM đọc mục lục, người duyệt) → độ lệch + neo (luật) → chunks → index (Qdrant)
+PDF → ingest (chữ từng trang) → toc (outline upload, neo vào dòng tiêu đề) → chunks (mỗi mục một vùng) → index (Qdrant)
 ```
 
 Graph tri thức không phải bước của pipeline: dựng từ `chunks.jsonl` bằng `standard_graph extract` + `standard_graph rebuild` (`graph_seed/README.md`).
@@ -12,14 +12,14 @@ Graph tri thức không phải bước của pipeline: dựng từ `chunks.jsonl
 | Bước | Module | Ra (trong MinIO `document/<document>/`) | LLM |
 |---|---|---|---|
 | ingest | `stages/step1_ingest.py` | `pages.jsonl` | không |
-| toc | `stages/step2_toc.py` + `mapping.py` | `toc.auto.json` (máy), `toc.json` (đã áp override + độ lệch + neo) | đọc vài chục trang mục lục |
+| toc | `stages/step2_toc.py` (`read_outline`) + `mapping.py` (`build_outline_toc`) | `outline.md` (upload), `toc.auto.json`, `toc.json` (đã neo + độ lệch) | không |
 | chunks | `stages/step3_chunks.py` | `chunks.jsonl`, `review/chunks.json` | không |
 | index | `stages/step4_index.py` (+ `DocumentService`) | `index.json` + các point trong Qdrant | không (embedding qua OpenRouter) |
-- `toc` **không phụ thuộc** `ingest`: đọc mục lục chỉ OCR riêng vài trang. `mapping.py` (độ lệch + neo) cần `pages.jsonl` nên
-  được tính lại mỗi khi sửa mục lục (`reapply`) và ngay trước khi chunk — rất rẻ, không gọi LLM.
+- `toc` phụ thuộc `ingest`: neo outline vào `pages.jsonl`; neo được tính lại ngay trước khi chunk. Mục lục cũ do LLM đọc (`pages_source` llm/user)
+  vẫn dựng lại bằng đường độ lệch + neo cũ và override của người duyệt. Chi tiết: `docs/notice/toc-outline.md`.
 - Không chắc thì báo, không đoán im lặng: `suspect` (số trang không tăng dần), `out_of_range`, `anchored=false` → chunk `boundary`.
-- Sửa tay lưu ở bảng `document_overrides` nên chạy lại LLM không mất; đổi khung không phải OCR lại.
-- Giới hạn: chỉ có những mục mà mục lục liệt kê; một độ lệch duy nhất cho cả sách; số trang OCR sai nhưng vẫn tăng dần chưa bắt được.
+- Outline sửa bằng cách upload lại file; đổi khung không phải OCR lại.
+- Giới hạn: chỉ có những mục mà outline liệt kê; một độ lệch duy nhất cho cả sách; mỗi sách cần người soạn outline.
 
 ## Cách chạy
 
@@ -51,13 +51,13 @@ nằm ở `app/`:
 (hoặc model trong `types.py`), trả dữ liệu, báo tiến độ/nhật ký qua hai callback `on_progress(done, total, message)` và `on_log(message)`; dừng = callback ném `StageCancelled`.
 Test gọi thẳng hàm thuần (`tests/test_pure_stages.py`, không cần dịch vụ nào) và chạy cả luồng qua service bằng `MemoryMinio` + SQLite file tạm (thay Postgres) + `QdrantClient(":memory:")` + embedding giả.
 
-Trong `pipeline/document_ingest/`: `stages/` (step1_ingest `extract_pages`, step2_toc `read_toc`, step3_chunks `cut_chunks`, step4_index `embed_chunks`),
+Trong `pipeline/document_ingest/`: `stages/` (step1_ingest `extract_pages`, step2_toc `read_outline`, step3_chunks `cut_chunks`, step4_index `embed_chunks`),
 `mapping.py` (độ lệch + neo, `build_toc`, `build_tree`), `types.py` (model dữ liệu giữa các hàm: `PageRow`, `TocEntry`, `TocAuto`, `TocDoc`, `TocNode`... mọi field có `description`), `textutil.py`, `profile.py` (cấu hình sách mặc định).
 
 ## Lưu trữ (không còn workspace trên đĩa)
 
 Mọi thứ nằm trong **MinIO**, bucket `MINIO_DOCUMENTS_BUCKET` (mặc định `derma-documents`), dưới `document/<document_id>/`: `source.pdf`, `page_img/p<N>.png`,
-`pages.jsonl`, `toc.auto.json`, `toc.json`, `chunks.jsonl`, `index.json`, `review/`, `logs/`, `docling_parts/` (checkpoint OCR Mistral, giữ tên cũ)
+`pages.jsonl`, `outline.md`, `toc.auto.json`, `toc.json`, `chunks.jsonl`, `index.json`, `review/`, `logs/`, `docling_parts/` (checkpoint OCR Mistral, giữ tên cũ)
 (điểm lưu để OCR tiếp tục được). Cache LLM ở `_cache/llm/`. Chunk được embed (`EMBEDDING_MODEL`, mặc định `qwen/qwen3-embedding-8b` qua OpenRouter, 4096 chiều) và nạp vào **Qdrant** collection
 `QDRANT_DOCUMENT_COLLECTION` (mặc định `derma_document_chunks_v4`; vector dense + sparse `bm25`, IDF do Qdrant tính — Qdrant không thêm sparse vector vào collection đã tạo nên bản cũ `derma_document_chunks` cần index lại sang collection mới), payload có `document_id`, `toc_path`, trang, `source_pdf`.
 

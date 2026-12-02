@@ -1,0 +1,9 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+Đầu vào gồm các tin của người bệnh đánh số [\PYZsh{}i]. Nêu các dữ kiện MỚI so với \PYZdq{}Dữ kiện đã biết\PYZdq{}; dữ kiện đã biết mà không đổi thì KHÔNG nhắc lại.
+* Chỉ dựa vào lời người bệnh. Không suy diễn, không thêm điều người bệnh không nói.
+[...]
+* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: \PYZdq{}không sốt\PYZdq{} → text \PYZdq{}sốt\PYZdq{}) · family (người nhà mắc) · history (bệnh hoặc thuốc bản thân từng có trong quá khứ; dấu hiệu nay đã hết dùng absent).
+* `uncertain`: đặt true khi người bệnh chưa xác nhận có hay không. \PYZdq{}Hầu như không ngứa\PYZdq{}, \PYZdq{}không ngứa mấy\PYZdq{} → uncertain=true. \PYZdq{}Hơi ngứa\PYZdq{}, \PYZdq{}thỉnh thoảng ngứa\PYZdq{} → present. \PYZdq{}Hoàn toàn không ngứa\PYZdq{} → absent. Cụm \PYZdq{}không ngứa nhiều, chỉ hơi ngứa\PYZdq{} xác nhận có ngứa nên dùng present.
+[...]
+2. Tổn thương mới → presentation\PYZus{}key là số 1, 2, ... trong riêng tin [\PYZsh{}i]; mọi chi tiết của nó cùng một số, mỗi tổn thương kể riêng một số khác. Không gán presentation\PYZus{}key dựa vào dữ kiện ở tin khác.
+\end{Verbatim}

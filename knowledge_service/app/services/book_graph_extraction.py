@@ -6,7 +6,9 @@ from time import monotonic
 
 from app.dto.base.document import DocumentChunk
 from app.infra.llm_client import LLMClient, LLMError
-from app.pipeline.standard_graph.extract import TermIndex, extract_unit_async
+from app.pipeline.standard_graph.extract import (
+    TermIndex, build_disease_name_index, drop_duplicate_candidates, extract_unit_async, find_subject,
+)
 from app.pipeline.standard_graph.schema import SCHEMA_VERSION, Chunk, Vocabulary
 from app.repositories.document_repository import DocumentRepository
 from app.services.standard_graph_service import candidate_id
@@ -23,14 +25,28 @@ def get_book_chunks(repo: DocumentRepository, document_id: str) -> tuple[str, li
     return repo.get_title(document_id), chunks, {"source_object": files.key("chunks.jsonl"), "source_sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def split_units(chunks: list[DocumentChunk], size: int) -> list[dict]:
-    # Lô không vượt ranh giới mục nhỏ nhất (toc_path đầy đủ) để câu trích không lẫn giữa hai mục
+def split_units(chunks: list[DocumentChunk], subjects: dict[str, str | None], max_tokens: int) -> list[dict]:
+    # Lô gom nhiều mục liền nhau của cùng một bệnh chủ thể (mỗi mục giữ path riêng trong payload) để chia phần prompt cố định;
+    # chunk chưa có bệnh chủ thể vẫn gom theo từng mục như trước vì LLM phải tự nhận bệnh từ chữ
     units: list[dict] = []
     for c in chunks:
-        if not units or units[-1]["path"] != c.toc_path or len(units[-1]["chunk_ids"]) >= size:
-            units.append({"id": f"u{len(units) + 1:05d}", "path": c.toc_path, "chunk_ids": []})
+        subject = subjects[c.chunk_id]
+        key = subject or "path:" + " > ".join(c.toc_path)
+        if not units or units[-1]["key"] != key or units[-1]["tokens"] + c.tokens > max_tokens:
+            units.append({"id": f"u{len(units) + 1:05d}", "key": key, "subject": subject, "path": c.toc_path, "chunk_ids": [], "tokens": 0})
         units[-1]["chunk_ids"].append(c.chunk_id)
+        units[-1]["tokens"] += c.tokens
     return units
+
+
+def get_unmatched_sections(chunks: list[DocumentChunk], subjects: dict[str, str | None]) -> list[dict]:
+    """Mục cao nhất (dưới chương) có chunk mà chưa có bệnh chủ thể, kèm số chunk, để người duyệt biết bệnh nào chưa tra được."""
+    counts: dict[str, int] = {}
+    for c in chunks:
+        if subjects[c.chunk_id] is None and len(c.toc_path) >= 2:
+            title = " > ".join(c.toc_path[:2])
+            counts[title] = counts.get(title, 0) + 1
+    return [{"section": title, "chunks": count} for title, count in counts.items()]
 
 
 def to_chunk(c: DocumentChunk) -> Chunk:
@@ -46,7 +62,7 @@ def get_diseases(values: Vocabulary) -> dict[str, dict]:
 
 def extract_book(
     repo: DocumentRepository, document_id: str, values: Vocabulary, llm: LLMClient, *,
-    chunks_per_call: int = 3, limit_calls: int = 0, workers: int = 4,
+    unit_tokens: int = 3000, limit_calls: int = 0, workers: int = 4,
     timeout_seconds: float = 75,
     on_progress: Callable[[int, int], None] = lambda _done, _total: None,
 ) -> dict:
@@ -56,7 +72,9 @@ def extract_book(
     diseases = get_diseases(values)
     title, book_chunks, source_ref = get_book_chunks(repo, document_id)
     chunks = {c.chunk_id: to_chunk(c) for c in book_chunks}
-    units = split_units(book_chunks, chunks_per_call)
+    disease_names = build_disease_name_index(diseases)
+    subjects = {c.chunk_id: find_subject(c.toc_path, disease_names) for c in book_chunks}
+    units = split_units(book_chunks, subjects, unit_tokens)
     if limit_calls:  # chạy thử: lấy rải đều khắp sách, vì đầu sách thường là phần tổng quát
         units = [units[i * len(units) // limit_calls] for i in range(min(limit_calls, len(units)))]
     index = TermIndex(values)
@@ -73,8 +91,7 @@ def extract_book(
                 async with gate:
                     try:
                         items = await extract_unit_async(
-                            [chunks[i] for i in unit["chunk_ids"]], diseases, index, call_llm_json,
-                            context=" > ".join(unit["path"]),
+                            [chunks[i] for i in unit["chunk_ids"]], diseases, index, call_llm_json, subject=unit["subject"],
                         )
                         return unit, items, True
                     except LLMError as exc:
@@ -103,10 +120,15 @@ def extract_book(
             candidates[ident] = {**candidate, "id": ident, "decision": "approved" if status == "candidate" else "pending"}
 
     asyncio.run(process_units())
+    valid = [candidate for candidate in candidates.values() if candidate["status"] == "candidate"]
+    _, duplicates = drop_duplicate_candidates(valid)
+    duplicate_ids = {row["id"] for row in duplicates}
     return {
         "schema_version": SCHEMA_VERSION, "values_version": values.version, "model": llm.model_id,
         "book": {"document_id": document_id, "title": title, **source_ref},
         "units": len(units), "failed_units": sorted(failed), "reviewer": "",
+        "subject_chunks": sum(1 for subject in subjects.values() if subject), "unmatched_sections": get_unmatched_sections(book_chunks, subjects),
         "elapsed_seconds": round(monotonic() - elapsed, 1), "llm_stats": dict(llm.stats),
-        "candidates": sorted(candidates.values(), key=lambda c: (c["source"]["original_page"], c["source"]["chunk_id"], c["status"])),
+        "duplicates": duplicates,
+        "candidates": sorted((c for c in candidates.values() if c["id"] not in duplicate_ids), key=lambda c: (c["source"]["original_page"], c["source"]["chunk_id"], c["status"])),
     }

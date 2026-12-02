@@ -1,0 +1,22 @@
+## Nhóm tổn thương của người bệnh
+- m1:1: LESION=dát [text]; COLOR=đỏ [text]; SITE=tay [text]
+
+## Ứng viên graph (mức A)
+- disease:demo_A Bệnh minh họa A: nhóm m1:1, khớp partial, thiếu ['ngứa'], đã phủ định —, căn cứ E1
+
+## Đã tra trong lượt này
+- S1 [gather] graph_match ['m1:1'] (so khớp graph) → E1
+- S2 [gather] hybrid_search 'dát đỏ tay / macule red upper limb' (nhóm m1:1) → E2
+- S3 [gather] hybrid_search 'Bệnh minh họa A' (ứng viên) → E2
+
+## Kho bằng chứng
+- E1 [A/graph_match] Tài liệu giả lập trang PDF 1 | từ S1 | Bệnh minh họa A — mẫu 'Mẫu minh họa A', khớp partial: LESION=dát, COLOR=đỏ, SITE=tay; thiếu: ngứa. “Nội dung căn cứ giả lập dùng để minh họa liên kết dữ liệu.”
+- E2 [B/hybrid_search graph_anchor] Tài liệu giả lập 1 | từ S2#1; S3#1 | [Mục minh họa] Nội dung căn cứ giả lập dùng để minh họa liên kết dữ liệu.
+
+## Mâu thuẫn (code phát hiện)
+- (không có)
+
+## Có thể hỏi (presentation_id: role)
+- m1:1: WITH_SYMPTOM, DISTRIBUTION, CONFIGURATION
+
+## Vòng tra thêm: đã dùng 0/2

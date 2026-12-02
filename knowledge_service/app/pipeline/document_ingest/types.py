@@ -46,7 +46,7 @@ class TocEntry(PipelineModel):
     """Một mục của mục lục (part / section / bệnh / mục con), theo thứ tự đọc."""
 
     id: str = Field(description="Mã mục tCCCC; mục người duyệt thêm có mã riêng")
-    level: int = Field(ge=0, le=3, description="0 = part, 1 = section, 2 = mục có số trang (bệnh), 3 = mục con")
+    level: int = Field(ge=0, le=9, description="Cấp mục; outline: số dấu `#` (1 = chương, 2 = bệnh, 3+ = mục con); mục lục cũ do LLM đọc: 0-3")
     kind: str = Field(description="Tên cấp tương ứng với level: part | section | topic | sub")
     title: str = Field(description="Tên mục, đã chuẩn hoá khoảng trắng")
     printed_page: int | None = Field(default=None, description="Số trang in ghi trong mục lục; None nếu mục không có số (part/section) hoặc số La Mã")
@@ -72,7 +72,7 @@ class TocAuto(PipelineModel):
     """`toc.auto.json`: kết quả máy đọc mục lục, chưa áp override của người duyệt."""
 
     toc_pages: list[int] = Field(description="Các trang PDF là mục lục")
-    pages_source: str = Field(default="", description="Ai chọn trang mục lục: llm | user")
+    pages_source: str = Field(default="", description="Nguồn mục lục: outline (file upload) | llm | user (mục lục cũ)")
     entries: list[TocEntry] = Field(description="Các mục theo thứ tự đọc")
     meta: TocMeta = Field(default_factory=TocMeta, description="Cảnh báo và lý do")
 
@@ -95,7 +95,7 @@ class TocNode(PipelineModel):
 
     id: str = Field(description="Mã mục (cùng `TocEntry.id`)")
     title: str = Field(description="Tên mục")
-    level: int = Field(description="Cấp mục 0-3")
+    level: int = Field(description="Cấp mục (xem `TocEntry.level`)")
     kind: str = Field(description="part | section | topic | sub")
     page: int = Field(description="Trang PDF nơi mục bắt đầu")
     line: int = Field(description="Dòng bắt đầu trong trang; -1 = chỉ biết trang, chưa neo được dòng")

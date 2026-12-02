@@ -98,7 +98,7 @@ Ngoài cách chạy thủ công, toàn bộ service và worker đóng gói bằn
 
 \subsection{Nạp dữ liệu cho Knowledge Base}
 
-Có hai đường nạp dữ liệu. Đường thứ nhất qua giao diện quản lý sách: tải lên tệp PDF, chạy lần lượt sáu bước và xác nhận kết quả từng bước. Đường thứ hai dùng lệnh \texttt{make reindex-cases}: nạp lại các ca bệnh đã chốt kết luận từ service lâm sàng vào Qdrant và đồ thị bệnh nhân trong Neo4j, yêu cầu service tri thức đang chạy. Lệnh \texttt{make reseed-users} đặt lại dữ liệu người dùng và nạp lại bộ dữ liệu mẫu.
+Có hai đường nạp dữ liệu. Đường thứ nhất qua giao diện quản lý sách: tải lên tệp PDF, chạy lần lượt sáu bước và xác nhận kết quả từng bước. Đường thứ hai dùng lệnh \texttt{make reindex-cases}: đồng bộ lại đồ thị hành trình trong Neo4j từ các báo cáo kết luận đã lưu. Lệnh này cần dịch vụ tri thức đang chạy. Lệnh \texttt{make reseed-users} đặt lại dữ liệu người dùng và nạp lại bộ dữ liệu mẫu.
 
 \section{Giao diện hệ thống}
 
@@ -184,7 +184,7 @@ Cuộc gọi video chạy trên WebRTC, ghép nối qua máy chủ TURN của h�
 
 \subsection{Bác sĩ chốt báo cáo kết luận}
 
-Sau khi thăm khám, bác sĩ nhập chẩn đoán, ghi chú và xác nhận lại các dữ kiện lâm sàng do AI đề xuất. Hệ thống lưu ảnh chụp báo cáo, mở kênh theo dõi sau khám 30 ngày và đóng lần khám. Nếu đánh dấu là ca tham khảo, dữ liệu được ẩn danh và nạp sang kho tri thức.
+Sau khi thăm khám, bác sĩ nhập chẩn đoán, ghi chú và xác nhận lại các dữ kiện lâm sàng do AI đề xuất. Hệ thống lưu ảnh chụp báo cáo, mở kênh theo dõi sau khám 30 ngày và đóng lần khám. Dữ kiện của lần khám được đồng bộ vào đồ thị hành trình của bệnh nhân.
 % TODO: chèn ảnh màn hình form chốt báo cáo kết luận của bác sĩ.
 
 \subsection{Quản trị viên quản lý Knowledge Base}

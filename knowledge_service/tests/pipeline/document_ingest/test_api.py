@@ -80,7 +80,8 @@ class ApiTest(Base):
         self.base = "/api/v1/admin/documents"
 
     def seed_chunks(self) -> None:
-        self.run_toc({"pages": "2-3"})
+        # sửa mục lục bằng PATCH chỉ còn cho mục lục cũ do LLM đọc; sách dùng outline thì sửa file rồi upload lại
+        self.load_legacy_toc()
         self.fix_pustular()
         self.runner.run_stage("tbook", "chunks", {}, force=True)
 

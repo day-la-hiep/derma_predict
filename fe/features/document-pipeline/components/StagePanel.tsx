@@ -24,6 +24,8 @@ const SUMMARY_LABELS: Record<string, string> = {
   parts: "Số mục cấp 1",
   sections: "Số mục cấp 2",
   topics: "Số mục cấp 3–4",
+  levels: "Số mục theo cấp",
+  unanchored: "Mục chưa định vị",
   suspect: "Mục cần kiểm tra",
   offset: "Chênh lệch số trang",
   anchored: "Mục đã định vị",
@@ -67,8 +69,9 @@ function readableSummary(summary: Record<string, unknown>): Record<string, unkno
       const t = v as { min?: number; median?: number; max?: number };
       val = `${t.min} / ${t.median} / ${t.max}`;
     } else if (k === "page_range" && Array.isArray(v)) val = v.join("–");
-    else if (k === "pages_source") val = v === "user" ? "bạn nhập" : "AI tìm";
+    else if (k === "pages_source") val = v === "outline" ? "file outline" : v === "user" ? "bạn nhập" : "AI tìm";
     else if (k === "engine") val = v === "mistral" ? "Mistral OCR" : v;
+    else if (k === "unanchored" && Array.isArray(v)) val = `${v.length}: ${v.slice(0, 5).join("; ")}${v.length > 5 ? "…" : ""}`;
     else if (v && typeof v === "object" && !Array.isArray(v))
       val = Object.entries(v as Record<string, unknown>).map(([a, n]) => `${a}: ${n}`).join(", ") || "—";
     out[SUMMARY_LABELS[k] ?? k] = val;

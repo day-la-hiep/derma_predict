@@ -1,0 +1,38 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{def} \PY{n+nf}{match\PYZus{}graph\PYZus{}presentation}\PY{p}{(}
+    \PY{n}{patient\PYZus{}presentation\PYZus{}id}\PY{p}{:} \PY{n+nb}{str}\PY{p}{,} \PY{n}{resolved}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{tuple}\PY{p}{[}\PY{n}{PatientComponent}\PY{p}{,} \PY{n+nb}{str} \PY{o}{|} \PY{k+kc}{None}\PY{p}{]}\PY{p}{]}\PY{p}{,} \PY{n}{row}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{,} \PY{n}{evidence}\PY{p}{:} \PY{n}{BookEvidence}\PY{p}{,}
+\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n}{PresentationMatch} \PY{o}{|} \PY{k+kc}{None}\PY{p}{:}
+    \PY{n}{pattern\PYZus{}components} \PY{o}{=} \PY{p}{\PYZob{}}\PY{p}{(}\PY{n}{part}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{role}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{part}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)} \PY{k}{for} \PY{n}{part} \PY{o+ow}{in} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{components}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{\PYZcb{}}
+    \PY{c+c1}{\PYZsh{} Mỗi lần so khớp dùng một dẫn chứng để tránh ghép đặc điểm từ nhiều đoạn sách.}
+    \PY{n}{supported\PYZus{}components} \PY{o}{=} \PY{p}{\PYZob{}}
+        \PY{p}{(}\PY{n}{part}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{role}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{part}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}
+        \PY{k}{for} \PY{n}{part} \PY{o+ow}{in} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{components}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+        \PY{k}{if} \PY{n}{evidence}\PY{o}{.}\PY{n}{id} \PY{o+ow}{in} \PY{n}{part}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{evidence\PYZus{}ids}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+    \PY{p}{\PYZcb{}}
+
+    \PY{n}{matched\PYZus{}facts}\PY{p}{:} \PY{n+nb}{set}\PY{p}{[}\PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{str} \PY{o}{|} \PY{k+kc}{None}\PY{p}{]}\PY{p}{]} \PY{o}{=} \PY{n+nb}{set}\PY{p}{(}\PY{p}{)}
+    \PY{n}{contradicted\PYZus{}facts}\PY{p}{:} \PY{n+nb}{set}\PY{p}{[}\PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{str} \PY{o}{|} \PY{k+kc}{None}\PY{p}{]}\PY{p}{]} \PY{o}{=} \PY{n+nb}{set}\PY{p}{(}\PY{p}{)}
+    \PY{k}{for} \PY{n}{component}\PY{p}{,} \PY{n}{node\PYZus{}id} \PY{o+ow}{in} \PY{n}{resolved}\PY{p}{:}
+        \PY{n}{fact} \PY{o}{=} \PY{p}{(}\PY{n}{component}\PY{o}{.}\PY{n}{role}\PY{p}{,} \PY{n}{node\PYZus{}id}\PY{p}{)}
+        \PY{k}{if} \PY{o+ow}{not} \PY{n}{component}\PY{o}{.}\PY{n}{present} \PY{o+ow}{and} \PY{n}{fact} \PY{o+ow}{in} \PY{n}{pattern\PYZus{}components}\PY{p}{:}
+            \PY{n}{contradicted\PYZus{}facts}\PY{o}{.}\PY{n}{add}\PY{p}{(}\PY{n}{fact}\PY{p}{)}
+        \PY{k}{if} \PY{n}{component}\PY{o}{.}\PY{n}{present} \PY{o+ow}{and} \PY{n}{fact} \PY{o+ow}{in} \PY{n}{supported\PYZus{}components}\PY{p}{:}
+            \PY{n}{matched\PYZus{}facts}\PY{o}{.}\PY{n}{add}\PY{p}{(}\PY{n}{fact}\PY{p}{)}
+
+    \PY{n}{matched\PYZus{}facts} \PY{o}{\PYZhy{}}\PY{o}{=} \PY{n}{contradicted\PYZus{}facts}
+    \PY{n}{has\PYZus{}lesion\PYZus{}or\PYZus{}symptom} \PY{o}{=} \PY{n+nb}{any}\PY{p}{(}\PY{n}{role} \PY{o+ow}{in} \PY{n}{\PYZus{}ANCHORS} \PY{k}{for} \PY{n}{role}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{matched\PYZus{}facts}\PY{p}{)}
+    \PY{k}{if} \PY{o+ow}{not} \PY{n}{has\PYZus{}lesion\PYZus{}or\PYZus{}symptom}\PY{p}{:}
+        \PY{k}{return} \PY{k+kc}{None}
+
+    \PY{c+c1}{\PYZsh{} Các vị trí trong cùng mẫu có thể thay thế nhau.}
+    \PY{n}{has\PYZus{}expected\PYZus{}site} \PY{o}{=} \PY{n+nb}{any}\PY{p}{(}\PY{n}{role} \PY{o}{==} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SITE}\PY{l+s+s2}{\PYZdq{}} \PY{k}{for} \PY{n}{role}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{pattern\PYZus{}components}\PY{p}{)}
+    \PY{n}{has\PYZus{}matched\PYZus{}site} \PY{o}{=} \PY{n+nb}{any}\PY{p}{(}\PY{n}{role} \PY{o}{==} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SITE}\PY{l+s+s2}{\PYZdq{}} \PY{k}{for} \PY{n}{role}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{matched\PYZus{}facts}\PY{p}{)}
+    \PY{k}{if} \PY{n}{has\PYZus{}matched\PYZus{}site}\PY{p}{:}
+        \PY{n}{contradicted\PYZus{}facts} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{fact} \PY{k}{for} \PY{n}{fact} \PY{o+ow}{in} \PY{n}{contradicted\PYZus{}facts} \PY{k}{if} \PY{n}{fact}\PY{p}{[}\PY{l+m+mi}{0}\PY{p}{]} \PY{o}{!=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SITE}\PY{l+s+s2}{\PYZdq{}}\PY{p}{\PYZcb{}}
+
+    \PY{n}{missing\PYZus{}facts} \PY{o}{=} \PY{n}{pattern\PYZus{}components} \PY{o}{\PYZhy{}} \PY{n}{matched\PYZus{}facts} \PY{o}{\PYZhy{}} \PY{n}{contradicted\PYZus{}facts}
+    \PY{n}{missing\PYZus{}site} \PY{o}{=} \PY{n}{has\PYZus{}expected\PYZus{}site} \PY{o+ow}{and} \PY{o+ow}{not} \PY{n}{has\PYZus{}matched\PYZus{}site}
+    \PY{n}{missing\PYZus{}other\PYZus{}facts} \PY{o}{=} \PY{n+nb}{any}\PY{p}{(}\PY{n}{role} \PY{o}{!=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SITE}\PY{l+s+s2}{\PYZdq{}} \PY{k}{for} \PY{n}{role}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{missing\PYZus{}facts}\PY{p}{)}
+    \PY{n}{complete} \PY{o}{=} \PY{o+ow}{not} \PY{p}{(}\PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{contextual}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o+ow}{or} \PY{n}{missing\PYZus{}site} \PY{o+ow}{or} \PY{n}{missing\PYZus{}other\PYZus{}facts} \PY{o+ow}{or} \PY{n}{contradicted\PYZus{}facts}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} ...}
+\end{Verbatim}

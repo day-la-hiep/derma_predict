@@ -25,8 +25,9 @@ def get_index(terms: list[dict]) -> TermIndex:
 
 def extract_candidate(term: str, term_en: str = "", ident: str = "c1") -> dict:
     index = get_index(TERMS)
-    body = {"quote": QUOTE, "polarity": "present", "parts": [{"relation": "LESION", "term": term, "term_en": term_en}]}
-    chunk = Chunk(id="k1", section_id="", title="", disease_id=DISEASE, page=3, original_page=3, text=QUOTE)
+    quote = f"{QUOTE}, {term}"  # cách gọi phải có trong câu trích (luật chặn thuật ngữ bịa)
+    body = {"quote": quote, "polarity": "present", "parts": [{"relation": "LESION", "term": term, "term_en": term_en}]}
+    chunk = Chunk(id="k1", section_id="", title="", disease_id=DISEASE, page=3, original_page=3, text=quote)
     draft = build_graph_draft_from_llm_item(body, DISEASE, index)
     item = resolve_graph_candidate(draft, chunk, DISEASES, index)
     return {"id": ident, "status": "unresolved", "source": {"chunk_id": "k1", "disease_id": DISEASE, "original_page": 3}, **item}

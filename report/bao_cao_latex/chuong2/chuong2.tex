@@ -23,7 +23,7 @@ Trong hệ thống hỗ trợ tiền chẩn đoán và tư vấn bệnh da liễ
 2 & Bệnh nhân & Là người sử dụng hệ thống để nhận hỗ trợ tiền chẩn đoán và trao đổi thông tin về bệnh da liễu:
 \begin{itemize}[leftmargin=*,nosep]
   \item Hỏi đáp với chatbot, gửi hình ảnh tổn thương da và mô tả triệu chứng để nhận dự đoán và khuyến nghị sơ bộ.
-  \item Tra cứu thông tin bệnh lý, các ca bệnh tương tự từ Knowledge Base và đặt lịch khám với bác sĩ chuyên khoa.
+  \item Tra cứu thông tin bệnh lý từ cơ sở tri thức và đặt lịch khám với bác sĩ chuyên khoa.
   \item Xem và quản lý hồ sơ bệnh án, lịch sử khám và các hình ảnh bệnh đã lưu trữ của bản thân hoặc người thân.
   \item Trao đổi trực tiếp với bác sĩ thông qua kênh chat hoặc cuộc gọi video (video call). Trong trường hợp bác sĩ chưa tiếp nhận ngay, bệnh nhân tiếp tục trao đổi với chatbot.
   \item Thông tin từ cuộc trò chuyện với chatbot được hệ thống tự động tổng hợp thành dữ kiện lâm sàng (\textit{clinical facts}) và báo cáo hỗ trợ bác sĩ trước khi tư vấn.
@@ -377,16 +377,33 @@ Như vậy, biểu đồ UC chi tiết cho modul tư vấn trực tiếp và g�
 \end{longtable}
 \end{spacing}
 
-\subsubsection{UC5: Chốt báo cáo kết luận và nạp ca bệnh}
+\subsubsection{UC5: Chốt báo cáo kết luận}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/nap_ca_benh.jpg}
-  \caption{Sơ đồ use case chi tiết -- UC5: Chốt báo cáo kết luận và nạp ca bệnh}
+  \begin{tikzpicture}[
+    usecase/.style={ellipse, draw, fill=blue!8, align=center, minimum height=9mm, inner xsep=6pt, font=\small},
+    include/.style={dashed, -{Stealth[length=2mm]}},
+    annotation/.style={font=\footnotesize, fill=white, inner sep=1pt}
+  ]
+    \draw (-4.6,0.35) circle (0.13);
+    \draw (-4.6,0.22) -- (-4.6,-0.28) (-4.86,0.08) -- (-4.34,0.08)
+          (-4.86,-0.56) -- (-4.6,-0.28) -- (-4.34,-0.56);
+    \node[font=\small, anchor=north] at (-4.6,-0.63) {Bác sĩ};
+    \node[usecase] (finalize) at (0,0) {Chốt báo cáo kết luận};
+    \node[usecase] (login) at (0,1.8) {Đăng nhập};
+    \node[usecase] (view) at (-2.0,-2.0) {Bác sĩ xem giao diện\\ca khám};
+    \node[usecase] (diagnosis) at (3.0,-2.0) {Bác sĩ kết luận\\ca khám};
+    \draw (-4.34,0.08) -- (finalize.west);
+    \draw[include] (finalize) -- node[annotation,right] {$\ll$include$\gg$} (login);
+    \draw[include] (finalize) -- node[annotation,left] {$\ll$include$\gg$} (view);
+    \draw[include] (finalize) -- node[annotation,right] {$\ll$include$\gg$} (diagnosis);
+  \end{tikzpicture}
+  \caption{Sơ đồ use case chi tiết -- UC5: Chốt báo cáo kết luận}
   \label{fig:uc5}
 \end{figure}
 
-Chức năng chốt báo cáo kết luận và nạp ca bệnh có các giao diện tương tác với bác sĩ:
+Chức năng chốt báo cáo kết luận có các giao diện tương tác với bác sĩ:
 
 \begin{itemize}[nosep,leftmargin=*]
   \item Đăng nhập -> Đề xuất UC đăng nhập
@@ -400,24 +417,24 @@ Chức năng chốt báo cáo kết luận và nạp ca bệnh có các giao di�
   \item Bác sĩ kết luận ca khám -> Đề xuất UC bác sĩ kết luận ca khám
 \end{itemize}
 
-Như vậy, biểu đồ UC chi tiết cho modul chốt báo cáo kết luận và nạp ca bệnh được trình bày trong Hình trên. Các UC được mô tả như sau:
+Như vậy, biểu đồ UC chi tiết cho modul chốt báo cáo kết luận được trình bày trong Hình trên. Các UC được mô tả như sau:
 
 \begin{itemize}[nosep,leftmargin=*]
   \item \textbf{Bác sĩ xem giao diện ca khám}: UC này cho phép bác sĩ theo dõi và xem thông tin giao diện của các ca khám cần xử lý.
 \end{itemize}
 
 \begin{itemize}[nosep,leftmargin=*]
-  \item \textbf{Bác sĩ kết luận ca khám}: UC này cho phép bác sĩ nhập thông tin chẩn đoán, chốt báo cáo kết luận cho ca khám và nạp dữ liệu ca bệnh vào hệ thống.
+  \item \textbf{Bác sĩ kết luận ca khám}: UC này cho phép bác sĩ nhập thông tin chẩn đoán, chốt báo cáo kết luận cho ca khám.
 \end{itemize}
 
 \begin{spacing}{1.5}
 \renewcommand{\arraystretch}{1.15}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.77\textwidth}|}
 \hline
-\textbf{Use case} & Chốt báo cáo kết luận và nạp ca bệnh \\ \hline
+\textbf{Use case} & Chốt báo cáo kết luận \\ \hline
 \textbf{Tác nhân} & Bác sĩ \\ \hline
 \textbf{Tiền điều kiện} & Bác sĩ đã thăm khám (\texttt{Encounter} đang mở). \\ \hline
-\textbf{Hậu điều kiện} & Báo cáo kết luận (\texttt{FinalizeReport}) được lưu; ca bệnh được nạp vào Knowledge Base (nếu được chọn làm ca tham khảo). \\ \hline
+\textbf{Hậu điều kiện} & Báo cáo kết luận (\texttt{FinalizeReport}) được lưu và dữ kiện được đồng bộ vào đồ thị hành trình của bệnh nhân. \\ \hline
 \textbf{Kịch bản chính} &
 \begin{enumerate}[nosep,leftmargin=*]
   \item Bác sĩ nhập nhận định: ``Viêm da cơ địa (Eczema) mức độ trung bình'', hướng điều trị, ghi chú.
@@ -425,7 +442,7 @@ Như vậy, biểu đồ UC chi tiết cho modul chốt báo cáo kết luận v
   \item Hệ thống trích xuất thêm dữ kiện mới từ mô tả bác sĩ.
   \item Hệ thống lưu snapshot báo cáo kết luận (hồ sơ bệnh nhân, mức khẩn cấp, dữ kiện kèm nguồn trích dẫn).
   \item Hệ thống mở kênh theo dõi sau khám (\texttt{doctor\_followup}) với thời hạn 30 ngày.
-  \item Bác sĩ đánh dấu ca bệnh tham khảo; hệ thống nạp ca bệnh vào Knowledge Base.
+  \item Hệ thống đồng bộ dữ kiện của lần khám vào đồ thị hành trình của bệnh nhân.
   \item \texttt{Encounter} chuyển trạng thái \texttt{closed}.
 \end{enumerate} \\ \hline
 \textbf{Ngoại lệ} &
@@ -543,7 +560,7 @@ Mối quan hệ giữa các lớp thực thể trong hệ thống phản ánh ch
   \item \textbf{Quan hệ \texttt{Episode} -- \texttt{ClinicalFact} (1--$n$):} Một đợt bệnh biểu diễn một giai đoạn tổn thương da cụ thể, chứa nhiều dữ kiện lâm sàng (\texttt{ClinicalFact}). Dữ kiện dài hạn như tiền sử dị ứng, thuốc đang dùng được gắn với hồ sơ bệnh nhân và không thuộc đợt bệnh nào.
   \item \textbf{Quan hệ \texttt{ClinicalFact} -- \texttt{ClinicalProvenance} (1--$n$):} Mỗi dữ kiện lâm sàng có thể được ghi nhận từ nhiều nguồn khác nhau. Mỗi dòng lưu vết ghi lại một lần một nguồn (\texttt{chat}, \texttt{doctor}, \texttt{profile}) xác lập giá trị của dữ kiện, kèm trích dẫn nguyên văn và thời điểm ghi nhận.
   \item \textbf{Quan hệ \texttt{Message} -- \texttt{ClinicalProvenance} ($n$--1):} Mỗi dòng lưu vết trỏ tới tối đa một tin nhắn nguồn ở dịch vụ tư vấn, lưu dưới dạng id mềm và không ràng buộc khoá ngoại. Nhờ đó bác sĩ truy vết được dữ kiện do chatbot trích xuất về đúng tin nhắn và hình ảnh mà bệnh nhân đã gửi, phục vụ đối soát và kiểm chứng lâm sàng.
-  \item \textbf{Quan hệ \texttt{Encounter} -- \texttt{FinalizeReport} (1--1):} Khi kết thúc lần khám, bác sĩ chốt báo cáo kết luận (\texttt{FinalizeReport}) gắn với \texttt{Encounter}. Báo cáo này lưu giữ snapshot toàn bộ nhận định chẩn đoán và dữ kiện lâm sàng đã được bác sĩ xác nhận. Nếu được đánh dấu là ca tham khảo chuẩn (\dbname{is\_reference\_case}), dữ liệu sẽ được ẩn danh và nạp sang kho tri thức vector (Qdrant) và đồ thị PJKG để phục vụ các ca tương tự sau này.
+  \item \textbf{Quan hệ \texttt{Encounter} -- \texttt{FinalizeReport} (1--1):} Khi kết thúc lần khám, bác sĩ chốt báo cáo kết luận (\texttt{FinalizeReport}) gắn với \texttt{Encounter}. Báo cáo này lưu giữ snapshot toàn bộ nhận định chẩn đoán và dữ kiện lâm sàng đã được bác sĩ xác nhận. Dữ kiện của lần khám được đồng bộ vào đồ thị hành trình của bệnh nhân.
   \item \textbf{Quan hệ \texttt{Document} -- \texttt{DocumentStage} (1--$n$):} Một tài liệu giáo trình (\texttt{Document}) sở hữu nhiều bước xử lý (\texttt{DocumentStage}). Cặp \dbname{document\_id} và \dbname{stage\_id} là duy nhất, nên mỗi bước chỉ có một bản ghi trạng thái trên một tài liệu.
   \item \textbf{Quan hệ \texttt{DocumentStage} -- \texttt{DocumentOverride} (1--1):} Mỗi bước có tối đa một bản ghi \texttt{DocumentOverride} lưu các can thiệp chỉnh sửa tay của chuyên gia; khoá chính của bảng chính là \dbname{document\_stage\_id}. Nhờ vậy chạy lại máy không làm mất công sức hiệu đính của người duyệt.
 \end{itemize}
@@ -1301,10 +1318,10 @@ Dịch vụ giữ checkpoint của đồ thị lập luận và bộ nhớ dài 
   \label{fig:seq_clinical_service}
 \end{figure}
 
-\subsection{Chốt báo cáo kết luận và nạp ca bệnh}
+\subsection{Chốt báo cáo kết luận}
 
 \subsubsection{Mô tả luồng}
-Sau khi thăm khám, bác sĩ nhập nhận định, lý do, mô tả lâm sàng và chọn lọc các dữ kiện AI đề xuất. \dbname{clinical\_service} gọi \dbname{ai\_service} trích xuất dữ kiện mới từ mô tả, lưu snapshot báo cáo kết luận, mở kênh theo dõi sau khám và gửi ca bệnh sang \dbname{knowledge\_service} để nạp vào kho tri thức tham khảo.
+Sau khi thăm khám, bác sĩ nhập nhận định, lý do, mô tả lâm sàng và chọn lọc các dữ kiện AI đề xuất. \dbname{clinical\_service} gọi \dbname{ai\_service} trích xuất dữ kiện mới từ mô tả, lưu snapshot báo cáo kết luận, mở kênh theo dõi sau khám và gửi dữ kiện sang \dbname{knowledge\_service} để đồng bộ đồ thị hành trình của bệnh nhân.
 
 \subsubsection{Biểu đồ tuần tự}
 Biểu đồ tuần tự mô tả các bước phối hợp giữa Bác sĩ, Clinical Service, AI Service, Consultation Service và Knowledge Service khi hoàn tất một ca khám bệnh.

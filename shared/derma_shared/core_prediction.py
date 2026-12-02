@@ -67,6 +67,7 @@ class PresentationMatch(BaseModel):
     graph_presentation_name: str
     coverage: Literal["complete", "partial"]
     missing: list[str]
+    contradicted: list[str] = Field(default_factory=list)
     contextual: bool
     matched: list[MatchedComponent]
     evidence: BookEvidence

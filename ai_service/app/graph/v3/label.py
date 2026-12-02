@@ -87,9 +87,10 @@ def build_graph_items(prediction: CorePrediction | None, call: str | None) -> li
         evidence = match.evidence
         matched = ", ".join(f"{component.role}={component.text}" for component in match.matched)
         missing = f"; thiếu: {', '.join(match.missing)}" if match.missing else ""
+        contradicted = f"; phủ định: {', '.join(match.contradicted)}" if match.contradicted else ""
         contextual = "; phụ thuộc ngữ cảnh" if match.contextual else ""
         text = (f"{candidate.name} — mẫu '{match.graph_presentation_name}', khớp {match.coverage}: "
-                f"{matched}{missing}{contextual}. “{evidence.quote}”")
+                f"{matched}{missing}{contradicted}{contextual}. “{evidence.quote}”")
         items.append(EvidenceItem(
             source="graph_match", key=get_graph_evidence_key(candidate), title=evidence.title,
             pages=f"trang PDF {evidence.original_page}", text=text, calls=[CallRef(call=call)] if call else [],

@@ -5,6 +5,8 @@ name: derma-hospital
 # Khởi động thủ công: docker compose up -d
 # Dừng thủ công: docker compose stop
 # Không tự khởi động container khi bật máy.
+# Dữ liệu lưu ở deploy/internal_data/<service> (bind mount, đã gitignore).
+# Chuyển dữ liệu từ named volume cũ sang đây: scripts/move-volumes-to-internal-data.sh (tắt stack trước).
 
 services:
   postgres:
@@ -18,7 +20,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - derma-postgres_data:/var/lib/postgresql/data
+      - ./internal_data/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d derma_hospital_db"]
       interval: 5s
@@ -35,7 +37,7 @@ services:
     ports:
       - "6379:6379"
     volumes:
-      - derma-redis_data:/data
+      - ./internal_data/redis:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -55,7 +57,7 @@ services:
       - "5672:5672"    # AMQP
       - "15672:15672"  # Management UI
     volumes:
-      - derma-rabbitmq_data:/var/lib/rabbitmq
+      - ./internal_data/rabbitmq:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -74,7 +76,7 @@ services:
       - "6333:6333"  # REST
       - "6334:6334"  # gRPC
     volumes:
-      - derma-qdrant_data:/qdrant/storage
+      - ./internal_data/qdrant:/qdrant/storage
     networks:
       - derma-net
 
@@ -89,8 +91,8 @@ services:
       - "7474:7474"  # Browser UI
       - "7687:7687"  # Bolt
     volumes:
-      - derma-neo4j_data:/data
-      - derma-neo4j_import:/import
+      - ./internal_data/neo4j/data:/data
+      - ./internal_data/neo4j/import:/import
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
       interval: 5s
@@ -100,7 +102,7 @@ services:
       - derma-net
 
   # graph duy nhất (tri thức đã duyệt + graph bệnh nhân), knowledge đọc qua NEO4J_URL=bolt://127.0.0.1:17688.
-  # NEO4J_AUTH chỉ áp lúc khởi tạo volume mới; volume có sẵn giữ mật khẩu cũ (NEO4J_PASSWORD trong knowledge_service/.env).
+  # NEO4J_AUTH chỉ áp lúc khởi tạo thư mục dữ liệu mới; dữ liệu có sẵn giữ mật khẩu cũ (NEO4J_PASSWORD trong knowledge_service/.env).
   neo4j-kb:
     image: neo4j:5-community
     container_name: derma-neo4j-kb-business
@@ -115,7 +117,7 @@ services:
       - "127.0.0.1:17475:7474"  # Browser UI
       - "127.0.0.1:17688:7687"  # Bolt
     volumes:
-      - derma-neo4j-kb-business-data:/data
+      - ./internal_data/neo4j-kb:/data
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
       interval: 5s
@@ -136,8 +138,9 @@ services:
       - "9000:9000"  # S3 API
       - "9001:9001"  # Console UI
     volumes:
-      - derma-minio_data:/data
+      - ./internal_data/minio:/data
     healthcheck:
+
       test: ["CMD", "mc", "ready", "local"]
       interval: 5s
       timeout: 5s
@@ -165,17 +168,6 @@ services:
       - --max-port=49200
       - --no-cli
       - --fingerprint
-
-volumes:
-  derma-postgres_data:
-  derma-redis_data:
-  derma-rabbitmq_data:
-  derma-qdrant_data:
-  derma-neo4j_data:
-  derma-neo4j_import:
-  derma-minio_data:
-  derma-neo4j-kb-business-data:
-    name: derma-neo4j-kb-business-data
 
 networks:
   derma-net:

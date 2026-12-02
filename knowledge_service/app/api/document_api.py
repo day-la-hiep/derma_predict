@@ -16,13 +16,14 @@ from app.dto.api import (
     DocumentSettings,
     DocumentSummary,
     FigureListOutput,
+    OutlineOutput,
     RunStageInput,
     SourcePageOutput,
     TocOutput,
     TocUpdate,
 )
 from app.services.document_ingest_pipeline_service import DocumentIngestPipelineService
-from app.services.document_service import DocumentService
+from app.services.document_service import MAX_OUTLINE_BYTES, DocumentService
 
 router = APIRouter(prefix="/admin/documents", tags=["admin-documents"], dependencies=[Depends(require_admin)])
 
@@ -187,6 +188,25 @@ async def update_toc(
     document_id: str, body: TocUpdate, svc: Service
 ) -> ApiResponse[DocumentOutput]:
     return ApiResponse(data=await asyncio.to_thread(svc.update_toc, document_id, body))
+
+
+@router.get(
+    "/documents/{document_id}/outline",
+    response_model=ApiResponse[OutlineOutput],
+    operation_id="getOutline",
+)
+async def get_outline(document_id: str, documents: Documents) -> ApiResponse[OutlineOutput]:
+    return ApiResponse(data=await asyncio.to_thread(documents.get_outline, document_id))
+
+
+@router.put(
+    "/documents/{document_id}/outline",
+    response_model=ApiResponse[OutlineOutput],
+    operation_id="uploadOutline",
+)
+async def upload_outline(document_id: str, documents: Documents, file: UploadFile = File(...)) -> ApiResponse[OutlineOutput]:
+    data = await file.read(MAX_OUTLINE_BYTES + 1)  # đọc dư 1 byte để service phát hiện file quá lớn
+    return ApiResponse(data=await asyncio.to_thread(documents.save_outline, document_id, data))
 
 
 @router.get(

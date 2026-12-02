@@ -1,0 +1,198 @@
+{
+  "01_input": "Tin nhắn m1: Có một dát đỏ ở tay.\nẢnh đính kèm: không có.\nDữ kiện đã biết: chưa có.\nCâu vừa hỏi: chưa có.",
+  "02_slots": {
+    "items": [
+      {
+        "slot": "morphology",
+        "text": "dát",
+        "assertion": "present",
+        "presentation_key": 1,
+        "ref": 1
+      },
+      {
+        "slot": "color",
+        "text": "đỏ",
+        "assertion": "present",
+        "presentation_key": 1,
+        "ref": 1
+      },
+      {
+        "slot": "location",
+        "text": "tay",
+        "assertion": "present",
+        "presentation_key": 1,
+        "ref": 1
+      }
+    ]
+  },
+  "03_group": {
+    "presentation_id": "m1:1",
+    "components": [
+      {
+        "role": "LESION",
+        "text": "dát",
+        "present": true,
+        "graph_id": "Lesion:demo_macule",
+        "source_ref": "m1"
+      },
+      {
+        "role": "COLOR",
+        "text": "đỏ",
+        "present": true,
+        "graph_id": "Color:demo_red",
+        "source_ref": "m1"
+      },
+      {
+        "role": "SITE",
+        "text": "tay",
+        "present": true,
+        "graph_id": "BodySite:demo_arm",
+        "source_ref": "m1"
+      }
+    ]
+  },
+  "04_safety": {
+    "urgency": "routine",
+    "red_flags": []
+  },
+  "05_query": {
+    "graph_match": {
+      "presentations": [
+        "m1:1"
+      ]
+    },
+    "hybrid_search": {
+      "query": "dát đỏ tay / macule red upper limb",
+      "entities": [
+        {
+          "text": "macule",
+          "vi": "dát",
+          "type": "symptom"
+        },
+        {
+          "text": "red",
+          "vi": "đỏ",
+          "type": "symptom"
+        },
+        {
+          "text": "upper limb",
+          "vi": "tay",
+          "type": "symptom"
+        }
+      ]
+    }
+  },
+  "06_candidate": {
+    "candidates": [
+      {
+        "disease_id": "disease:demo_A",
+        "name": "Bệnh minh họa A",
+        "match": {
+          "patient_presentation_id": "m1:1",
+          "graph_presentation_id": "presentation:demo_A",
+          "coverage": "partial",
+          "missing": [
+            "ngứa"
+          ],
+          "contradicted": []
+        }
+      }
+    ]
+  },
+  "07_evidence": [
+    {
+      "id": "E1",
+      "source": "graph_match",
+      "key": "graph:disease:demo_A:quote_demo",
+      "calls": [
+        {
+          "call": "S1",
+          "rank": null
+        }
+      ],
+      "graph_anchor": false
+    },
+    {
+      "id": "E2",
+      "source": "hybrid_search",
+      "key": "chunk_demo_01",
+      "calls": [
+        {
+          "call": "S2",
+          "rank": 1
+        },
+        {
+          "call": "S3",
+          "rank": 1
+        }
+      ],
+      "graph_anchor": true
+    }
+  ],
+  "08_context": "## Nhóm tổn thương của người bệnh\n- m1:1: LESION=dát [text]; COLOR=đỏ [text]; SITE=tay [text]\n[...]\n## Ứng viên graph (mức A)\n- disease:demo_A Bệnh minh họa A: nhóm m1:1, khớp partial, thiếu ['ngứa'], đã phủ định —, căn cứ E1\n[...]\n## Có thể hỏi (presentation_id: role)\n- m1:1: WITH_SYMPTOM, DISTRIBUTION, CONFIGURATION\n[...]\n## Vòng tra thêm: đã dùng 0/2",
+  "09_decision": {
+    "next": "ask",
+    "question": {
+      "presentation_id": "m1:1",
+      "role": "WITH_SYMPTOM",
+      "ack": "Mình đã ghi nhận bạn có một dát đỏ ở tay.",
+      "reason": "Cảm giác tại vùng này giúp đối chiếu mô tả rõ hơn.",
+      "text": "Vùng dát đỏ có ngứa hoặc rát không?"
+    },
+    "ranking": [
+      {
+        "disease_id": "disease:demo_A",
+        "cites": [
+          "E1"
+        ]
+      }
+    ],
+    "reply_notes": ""
+  },
+  "10_checked": {
+    "decision": "ask",
+    "question": {
+      "node_id": "m1:1:WITH_SYMPTOM",
+      "text": "Vùng dát đỏ có ngứa hoặc rát không?",
+      "ack": "Mình đã ghi nhận bạn có một dát đỏ ở tay.",
+      "reason": "Cảm giác tại vùng này giúp đối chiếu mô tả rõ hơn.",
+      "presentation_id": "m1:1",
+      "slot": "symptom"
+    },
+    "asked": [
+      "m1:1:WITH_SYMPTOM"
+    ]
+  },
+  "11_response": "Mình đã ghi nhận bạn có một dát đỏ ở tay.\n\nCảm giác tại vùng này giúp đối chiếu mô tả rõ hơn. Vùng dát đỏ có ngứa hoặc rát không?\n\nNếu bạn không chắc, cứ trả lời \"không rõ\", mình vẫn đối chiếu tiếp với thông tin hiện có.",
+  "12_next_turn": {
+    "message": "Hơi ngứa.",
+    "new_fact": {
+      "slot": "symptom",
+      "text": "ngứa",
+      "assertion": "present",
+      "source_ref": "m2",
+      "presentation_id": "m1:1"
+    },
+    "presentation_id": "m1:1",
+    "roles_after_merge": [
+      "LESION",
+      "COLOR",
+      "SITE",
+      "WITH_SYMPTOM"
+    ]
+  },
+  "13_retrieve": {
+    "next": "retrieve",
+    "tool_calls": [
+      {
+        "tool": "hybrid_search",
+        "query": "Đặc điểm cảm giác tại tổn thương dạng dát",
+        "entities": [],
+        "disease_ids": []
+      }
+    ],
+    "decision": "retrieve_more",
+    "rounds": 1
+  },
+  "14_answer": "**Những gì mình đã ghi nhận**\n- Bạn mô tả **dát màu đỏ ở tay**.\n\n**Kết quả đối chiếu với tài liệu**\n- **Bệnh minh họa A**. Có một phần tương đồng với lời kể **dát, đỏ, tay**. Mình còn thiếu thông tin về ngứa để đối chiếu rõ hơn. *Tài liệu giả lập*, trang PDF 1 — “Nội dung căn cứ giả lập dùng để minh họa liên kết dữ liệu.”\n\nNếu muốn xác định nguyên nhân, bạn có thể mang theo mô tả và ảnh tổn thương (nếu có) khi đi khám da liễu.\n\n**Tham khảo thêm từ giáo trình (chưa đối chiếu graph)**\nĐây là nội dung tham khảo giả lập để minh họa cách gắn nguồn [E2].\n- [E2] Tài liệu giả lập 1\n\nThông tin trên chỉ mang tính tham khảo, không phải chẩn đoán y khoa."
+}

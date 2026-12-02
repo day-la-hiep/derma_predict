@@ -1,0 +1,185 @@
+\chapter[\MakeUppercase{Tổ chức và truy xuất tri thức cho RAG bằng kho vector và đồ thị tri thức}]{Tổ chức và truy xuất tri thức cho RAG bằng kho vector và đồ thị tri thức}
+\label{ch:chuong4}
+
+Dịch vụ tri thức chuẩn bị dữ liệu từ giáo trình da liễu và báo cáo kết luận của bác sĩ. Dịch vụ AI khai thác dữ liệu này để tìm đoạn sách, đối chiếu biểu hiện và tra ca bệnh tương tự. Chương này trình bày lược đồ, quá trình tạo dữ liệu và ba cách khai thác. Chương~\ref{ch:chuong5} trình bày cách chatbot sử dụng kết quả trong hội thoại.
+
+\section{Cơ sở lý thuyết}
+\label{sec:c4-ly-thuyet}
+
+\subsection{Mô hình ngôn ngữ lớn và vai trò trong chatbot}
+\label{sec:c4-rag}
+
+Mô hình ngôn ngữ lớn (Large Language Model, LLM) là mô hình học sâu được huấn luyện trên tập văn bản quy mô lớn. Trong quá trình huấn luyện, mô hình điều chỉnh nhiều tham số để học cách từ ngữ và ý nghĩa liên hệ trong từng ngữ cảnh. LLM sinh văn bản bằng cách dự đoán đơn vị văn bản tiếp theo (token) dựa trên đầu vào và phần đã sinh.
+
+Trong chatbot da liễu, LLM đảm nhiệm ba công việc.
+\begin{itemize}
+  \item \textbf{Trích xuất dữ kiện.} Mô hình chuyển lời kể thành dữ kiện có cấu trúc. Ví dụ, từ câu \emph{tôi bị ngứa ở cổ tay}, mô hình nhận diện ngứa là triệu chứng và cổ tay là vị trí.
+  \item \textbf{Đề xuất bước tiếp theo.} Mô hình xem xét dữ kiện và kết quả tra cứu để đề xuất hỏi thêm, tra cứu bổ sung hoặc trả lời. Hệ thống kiểm tra đề xuất trước khi thực hiện.
+  \item \textbf{Soạn nội dung phản hồi.} Mô hình diễn đạt câu hỏi cần hỏi thêm hoặc viết phần tham khảo dựa trên kết quả tra cứu. Hệ thống ghép nội dung này vào phản hồi. Các gợi ý về bệnh không phải chẩn đoán y khoa.
+\end{itemize}
+
+Khi trả lời dựa vào kiến thức từ quá trình huấn luyện, LLM có thể bỏ sót tài liệu chuyên ngành hoặc thông tin xuất hiện sau đó. Câu văn có thể trôi chảy dù nhận định sai hoặc thiếu nguồn. Ví dụ, khi gợi ý một bệnh, chatbot cần chỉ ra tài liệu nào mô tả biểu hiện liên quan.
+
+Vì vậy, hệ thống tổ chức giáo trình, mẫu biểu hiện và ca bệnh đã kết luận thành một cơ sở tri thức có thể tra cứu. Truy xuất tăng cường sinh văn bản (RAG) đưa kết quả tra cứu vào ngữ cảnh để LLM sử dụng khi trả lời. Tên sách và số trang giúp người đọc kiểm tra dẫn chứng từ giáo trình.
+
+\subsection{Tìm kiếm ngữ nghĩa và tìm kiếm từ khóa}
+
+Mô hình mã hóa văn bản (embedding) biểu diễn câu hỏi và đoạn văn bằng các vector đặc. Tìm kiếm ngữ nghĩa dùng độ tương đồng cosine để xếp các đoạn gần câu hỏi trong không gian vector. Cách này hỗ trợ truy vấn có cách diễn đạt khác với văn bản nguồn.
+
+Tìm kiếm từ khóa biểu diễn mỗi đoạn bằng vector thưa. Chỉ những mục từ có mặt trong đoạn mới có trọng số. BM25 kết hợp tần suất từ trong đoạn, độ dài đoạn và mức độ hiếm của từ trong kho. Điểm tăng chậm dần khi một từ lặp lại nhiều lần. Tên thuốc và thuật ngữ chuyên ngành là các dấu hiệu hữu ích cho cách tìm kiếm này.
+
+\subsection{Đồ thị tri thức}
+
+Đồ thị tri thức biểu diễn thực thể bằng nút và biểu diễn liên kết có kiểu bằng cạnh. Một mẫu biểu hiện có thể nối với nhiều thành phần như hình thái tổn thương, vị trí và triệu chứng. Nút trung gian này giữ các thành phần của cùng một mẫu cạnh nhau. Cạnh mang thông tin nguồn giúp truy ngược từ quan hệ đã lưu về đoạn mô tả trong giáo trình.
+
+\subsection{Gộp thứ hạng và xếp hạng lại}
+
+Các nhánh truy xuất dùng những thang điểm khác nhau. Phương pháp gộp hạng nghịch đảo (Reciprocal Rank Fusion, RRF) lấy vị trí của kết quả trong từng danh sách làm căn cứ gộp.
+\begin{equation}
+  \operatorname{RRF}(d)=\sum_{i:\,d\in L_i}\frac{1}{k+\operatorname{rank}_i(d)} .
+  \label{eq:c4-rrf}
+\end{equation}
+Trong đó, $d$ là một kết quả, $L_i$ là danh sách của nhánh $i$, thứ hạng bắt đầu từ 1 và $k$ là hằng số làm trơn. Sau khi gộp, mô hình xếp hạng lại (reranker) đánh giá độ liên quan của từng kết quả với truy vấn trên một tập ứng viên đã rút gọn.
+
+\section{Lược đồ cơ sở tri thức}
+\label{sec:c4-luoc-do}
+
+\subsection{Đoạn giáo trình và ca bệnh trong Qdrant}
+
+Qdrant lưu đoạn giáo trình và ca bệnh trong hai bộ sưu tập riêng. Một điểm dữ liệu (point) đại diện cho một đoạn hoặc một báo cáo kết luận. Mỗi điểm gồm vector đặc, vector thưa BM25 và dữ liệu đi kèm (payload). Dịch vụ tri thức mặc định dùng \texttt{qwen/qwen3-embedding-8b} với 4.096 chiều và cấu hình cosine cho vector đặc. Qdrant bổ sung trọng số độ hiếm của từ khi tính điểm cho vector thưa.
+
+\begin{table}[H]
+\centering
+\caption{Dữ liệu đi kèm của các điểm trong Qdrant}
+\label{tab:c4-qdrant}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}p{0.49\linewidth}@{}}
+\toprule
+\textbf{Bản ghi} & \textbf{Khóa truy vết} & \textbf{Dữ liệu đi kèm chính} \\
+\midrule
+Đoạn giáo trình & Mã đoạn và mã tài liệu & Nội dung, văn bản kèm ngữ cảnh mục lục, đường dẫn mục, khoảng trang PDF, khoảng trang in và tham chiếu PDF gốc. \\
+Ca bệnh đã kết luận & Mã báo cáo kết luận & Chẩn đoán của bác sĩ, tuổi, giới tính, dữ kiện lâm sàng, nhận định, hướng xử trí, văn bản lập chỉ mục và thông tin mô tả ảnh. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Số trang in phục vụ trích dẫn. Khoảng trang PDF và tham chiếu tệp phục vụ mở lại tài liệu. MinIO giữ PDF gốc và các tệp trung gian. PostgreSQL lưu siêu dữ liệu tài liệu, trạng thái từng bước và phần hiệu chỉnh mục lục.
+
+\subsection{Biểu hiện, thuật ngữ và căn cứ trong Neo4j}
+
+Đồ thị dùng nút bệnh và nút mẫu biểu hiện để tổ chức tri thức lâm sàng. Mẫu biểu hiện liên kết với các giá trị dùng chung, gồm hình thái tổn thương, màu sắc, cách sắp xếp, vị trí, phân bố và triệu chứng. Quan hệ phân cấp vị trí cho biết một vùng cơ thể thuộc vùng nào. Mỗi loại nút dùng mã định danh duy nhất trong phạm vi loại đó.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=10mm and 7mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=28mm, minimum height=8mm, font=\small},
+  link/.style={-{Latex[length=2mm]}, thin},
+  rel/.style={font=\footnotesize\ttfamily, fill=white, inner sep=1pt}
+]
+\node[box] (disease) {Bệnh};
+\node[box, below=of disease] (pattern) {Mẫu biểu hiện};
+\node[box, below=16mm of pattern] (site) {Vị trí};
+\node[box, left=14mm of site] (lesion) {Hình thái};
+\node[box, right=14mm of site] (symptom) {Triệu chứng};
+\draw[link] (disease) -- node[rel, right] {HAS\_PRESENTATION} (pattern);
+\draw[link] (pattern) -- node[rel, above, sloped] {LESION} (lesion);
+\draw[link] (pattern) -- node[rel, right] {SITE} (site);
+\draw[link] (pattern) -- node[rel, above, sloped] {WITH\_SYMPTOM} (symptom);
+\end{tikzpicture}
+\caption{Lược đồ rút gọn của một mẫu biểu hiện trong Neo4j}
+\label{fig:c4-mau-bieu-hien}
+\end{figure}
+
+Mỗi quan hệ trích từ giáo trình lưu ba danh sách song song gồm tên sách, số trang gốc và câu trích. Ba giá trị ở cùng vị trí tạo thành một căn cứ. Một cạnh có thể tích lũy nhiều căn cứ. Khi đối chiếu một mẫu, dịch vụ tri thức dùng bộ ba này để nhận biết các cạnh cùng xuất phát từ một đoạn dẫn chứng.
+
+\section{Tiếp nhận và chuyển đổi dữ liệu}
+\label{sec:c4-chuyen-doi}
+
+\subsection{Từ PDF đến kho đoạn giáo trình}
+
+Dịch vụ tri thức nhận tài liệu và chuyển tác vụ cho worker qua RabbitMQ. Mỗi bước ghi kết quả để quản trị viên kiểm tra. Trong quy trình thông thường, bước sau bắt đầu khi các bước phụ thuộc đã được xác nhận.
+
+\begin{enumerate}
+  \item \textbf{Đọc nội dung.} Worker gửi từng nhóm trang PDF đến dịch vụ Mistral OCR. Cấu hình mặc định dùng 20 trang mỗi nhóm và cho phép tối đa bốn lượt OCR đồng thời. Kết quả đã lưu của từng nhóm có thể dùng lại khi phạm vi trang và cấu hình tương ứng còn khớp.
+  \item \textbf{Đọc mục lục.} LLM nhận chữ từ các trang mục lục đã qua OCR và đề xuất danh sách mục. Hệ thống dựng cây mục, ước lượng độ lệch giữa trang in và trang PDF, rồi tìm dòng tiêu đề tương ứng trong thân sách. Người duyệt có thể lưu hiệu chỉnh riêng cho mục lục.
+  \item \textbf{Chia đoạn.} Worker dùng cây mục đã duyệt để xác định phạm vi nội dung. Ngưỡng chia mặc định là 400 token ước lượng. Người duyệt nhận danh sách đoạn cần kiểm tra, chẳng hạn đoạn quá ngắn hoặc có ranh giới đáng ngờ.
+  \item \textbf{Lập chỉ mục.} Dịch vụ tạo vector đặc từ văn bản có ngữ cảnh mục lục theo lô 64 đoạn. Sau đó dịch vụ thay các điểm của tài liệu trong Qdrant và ghi vector thưa BM25 cho từng đoạn.
+\end{enumerate}
+
+Do OCR chạy qua API bên ngoài, nội dung PDF được chuyển sang dịch vụ Mistral trong bước đọc. Chất lượng chữ nhận dạng ảnh hưởng đến việc xác định mục lục, chia đoạn và kiểm tra câu trích ở các luồng sau.
+
+\subsection{Từ đoạn giáo trình đến đồ thị tri thức}
+
+Dịch vụ nạp một bộ thuật ngữ có mã, tên tiếng Việt, tên tiếng Anh và từ đồng nghĩa. Bộ này dùng ICD-10 WHO cho mã bệnh, HPO cho các biểu hiện phù hợp và UBERON cho vị trí giải phẫu. Các thuật ngữ hình thái có thể dùng ID nội bộ dựa trên bảng thuật ngữ ILDS. Bộ từ vựng còn dùng mã NCBI Taxonomy cho tác nhân và mã DrugBank cho thuốc. Những mã ICD-10 được gán ở mức rộng hơn cần được xem xét khi đánh giá dữ liệu.
+
+Quản trị viên có thể chạy tác vụ trích đồ thị sau khi xác nhận bước chia đoạn. Tác vụ đọc các đoạn từ MinIO và gom một lô tối đa ba đoạn liền nhau trong cùng mục. LLM đề xuất mẫu biểu hiện hoặc quan hệ cùng câu trích. Dịch vụ kiểm tra câu trích trong đoạn nguồn, loại nút, loại cạnh và khả năng ánh xạ sang mã trong bộ thuật ngữ.
+
+\begin{itemize}
+  \item \textbf{Ứng viên hợp lệ} được thử nạp tự động. Neo4j hợp nhất cạnh cùng đầu mút và cùng loại, đồng thời bổ sung căn cứ mới nếu chưa có.
+  \item \textbf{Thuật ngữ chưa ánh xạ} được đưa vào màn hình duyệt. Người duyệt có thể chọn giá trị cho tài liệu hoặc bổ sung từ đồng nghĩa vào bộ thuật ngữ dùng chung.
+  \item \textbf{Mục lỗi} giữ lý do để đối chiếu. Ví dụ, hai khẳng định trái dấu trên cùng một cạnh cần được xử lý trước khi hợp nhất.
+\end{itemize}
+
+Dịch vụ kiểm tra mã băm của nội dung đã chia trước khi áp dụng đề xuất hoặc nạp kết quả. Điều này giúp phát hiện trường hợp tài liệu đã được chia lại trong thời gian chờ xử lý. Kiểm tra kỹ thuật xác nhận cấu trúc và khả năng truy vết câu trích. Việc xác nhận cách diễn giải nội dung sách cần đánh giá chuyên môn.
+
+\subsection{Từ báo cáo kết luận đến kho ca bệnh}
+
+Dịch vụ lâm sàng chuyển báo cáo đã chốt sang dịch vụ tri thức. Dịch vụ tri thức lấy chẩn đoán, dữ kiện lâm sàng, nhận định, lời dặn và mô tả ảnh để tạo một văn bản cho mỗi ca. Các trường họ tên và số điện thoại không được đưa vào văn bản lập chỉ mục. Hệ thống mã hóa văn bản thành vector đặc và vector thưa, rồi ghi một điểm theo mã báo cáo. Tác vụ lập chỉ mục lại đọc các báo cáo đã chốt để bổ sung những ca bị bỏ sót khi gọi giữa hai dịch vụ.
+
+\section{Khai thác cơ sở tri thức}
+\label{sec:c4-khai-thac}
+
+\subsection{Tra cứu đoạn giáo trình}
+
+Dịch vụ AI tạo truy vấn từ biểu hiện người bệnh hoặc tên bệnh ứng viên. Thực thể tiếng Việt và tiếng Anh đã có trong lượt chat được dùng lại để mở rộng truy vấn từ khóa và tìm điểm bắt đầu trên đồ thị. Ba nhánh truy xuất chạy song song.
+
+\begin{enumerate}
+  \item \textbf{Ngữ nghĩa.} Dịch vụ tri thức mã hóa truy vấn và lấy các đoạn gần nhất theo cosine trong Qdrant.
+  \item \textbf{Từ khóa.} Dịch vụ tạo vector thưa cho truy vấn đã mở rộng và dùng Qdrant để xếp đoạn theo BM25.
+  \item \textbf{Đồ thị.} Dịch vụ khớp tên hoặc từ đồng nghĩa sau chuẩn hóa. Từ các cạnh chạm nút đã khớp, dịch vụ lấy câu trích và dùng từng câu làm truy vấn BM25. Với mỗi câu, hệ thống xét tối đa năm đoạn ứng viên và giữ đoạn đầu tiên chứa câu trích sau chuẩn hóa. Câu trích nằm vắt qua hai đoạn hoặc thuộc sách chưa được lập chỉ mục có thể không tìm được đoạn tương ứng.
+\end{enumerate}
+
+Mỗi nhánh trả tối đa 20 đoạn. Dịch vụ AI gộp theo mã đoạn, dùng RRF với $k=60$ và giữ tối đa 20 đoạn để xếp hạng lại. Cấu hình mặc định gọi \texttt{mongodb/rerank-2.5-lite} qua OpenRouter. Khi không có kết quả xếp hạng lại, hệ thống giữ thứ tự RRF. Nếu một nhánh xảy ra lỗi, dịch vụ ghi nhận lỗi và tiếp tục với các nhánh còn lại. Mỗi lượt tra sách của luồng tiền chẩn đoán lấy tối đa ba đoạn, kèm tên sách, mục và trang. Kết quả còn ghi nhận đoạn nào xuất hiện trong nhánh đồ thị.
+
+Trong phiên bản hiện tại, nhánh tìm đoạn sách vẫn lọc nút theo tiền tố nhãn của lược đồ trước. Bộ nạp hiện tạo nhãn không có tiền tố này. Trên cơ sở dữ liệu chỉ có nhãn mới, nhánh đồ thị trả rỗng và luồng tra sách gộp kết quả từ hai nhánh ngữ nghĩa và BM25.
+
+\subsection{Đánh giá tra cứu giáo trình}
+\label{sec:c4-danh-gia}
+
+% Nguồn số liệu: docs/benchmark/bao-cao-benchmark-retrieval.md, lần chạy ragas-v1.
+Thí nghiệm ngày 17/10/2026 dùng 24 câu hỏi và bản chụp gồm 378 đoạn từ giáo trình của Bộ Y tế. Cấu hình hỗn hợp trong thí nghiệm gộp hai nhánh ngữ nghĩa và BM25, sau đó dùng Qwen3-Reranker-8B. Hit@5 là tỷ lệ câu hỏi có ít nhất một đoạn đúng trong năm kết quả đầu. MRR@10 lấy trung bình nghịch đảo thứ hạng của đoạn đúng đầu tiên, với điểm 0 nếu mười kết quả đầu đều sai.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả tra cứu trên bộ 24 câu hỏi ngày 17/10/2026}
+\label{tab:c4-benchmark}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Hit@5} & \textbf{MRR@10} \\
+\midrule
+Ngữ nghĩa & 0,83 & 0,70 \\
+BM25 với truy vấn gốc & 0,83 & 0,63 \\
+Ngữ nghĩa và BM25, gộp RRF rồi xếp hạng lại & 1,00 & 0,90 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Các kết quả trên áp dụng cho cấu hình và bộ câu hỏi của thí nghiệm. Để đo tác động của nhánh đồ thị, cần đồng bộ điều kiện chọn nhãn và so sánh cấu hình có nhánh này với cấu hình hai nhánh trên cùng kho và cùng bộ câu hỏi.
+
+\subsection{Đối chiếu biểu hiện để gợi ý bệnh ứng viên}
+
+Dịch vụ AI gửi các nhóm biểu hiện đã nhận diện từ lời kể và ảnh. Dịch vụ tri thức đối chiếu từng nhóm với các mẫu trong Neo4j bằng thuật ngữ và quan hệ vị trí. Vị trí cụ thể của người bệnh có thể khớp với vùng rộng hơn trong mẫu nhờ quan hệ phân cấp.
+
+Một mẫu được giữ khi có ít nhất một hình thái hoặc triệu chứng phù hợp và các thành phần khớp có chung căn cứ với quan hệ bệnh--mẫu biểu hiện. Dữ kiện phủ định rõ một thành phần của mẫu sẽ loại mẫu đó. Mẫu có điều kiện ngữ cảnh chỉ được đánh dấu khớp một phần. Dịch vụ ưu tiên số cặp loại thành phần và giá trị khớp, sau đó ưu tiên mức khớp đầy đủ. Kết quả trả tối đa ba bệnh cùng dữ kiện khớp, phần còn thiếu và dẫn chứng từ sách.
+
+Dịch vụ AI có thể yêu cầu mở rộng quanh các bệnh ứng viên để lấy thêm mẫu biểu hiện và các thành phần của chúng. Kết quả mở rộng hỗ trợ chọn câu hỏi phân biệt cho lượt tiếp theo. Bệnh ứng viên và mức khớp là gợi ý hỗ trợ, không phải chẩn đoán y khoa.
+
+\subsection{Tra cứu ca bệnh tương tự}
+
+Dịch vụ AI gom mô tả biểu hiện thành truy vấn văn bản rồi tìm trong kho ca bệnh đã kết luận. Luồng này dùng tìm kiếm ngữ nghĩa và BM25, gộp RRF rồi xếp hạng lại khi có kết quả từ reranker. Mỗi lượt tra giữ tối đa hai ca. Vector của ca được tạo từ văn bản, trong đó có thể có mô tả hoặc nhãn ảnh do bác sĩ xác nhận. Dữ liệu ảnh không được chuyển vào phần suy luận của luồng tra ca tương tự.
+
+\section{Kết luận chương}
+
+Kho vector cung cấp đoạn giáo trình và ca bệnh để tra cứu theo văn bản. Đồ thị lưu các mẫu biểu hiện cùng dẫn chứng để đối chiếu với dữ kiện người bệnh. Nhánh tìm đoạn sách từ đồ thị còn phụ thuộc vào việc đồng bộ nhãn nút. Đánh giá định lượng trong chương ghi nhận kết quả của cấu hình tra cứu hai nhánh.

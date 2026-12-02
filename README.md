@@ -5,11 +5,11 @@
 | Module | Người dùng | Làm gì | Service |
 |---|---|---|---|
 | **M1. Tài khoản & hồ sơ bệnh nhân** | mọi người dùng | đăng ký / đăng nhập (JWT), vai trò bệnh nhân / bác sĩ / admin, một tài khoản nhiều hồ sơ bệnh nhân, dị ứng / tiền sử | `identity` |
-| **M2. Chatbot tư vấn AI** | bệnh nhân | chat với trợ lý AI (kèm ảnh da): agent LangGraph lọc intent, suy luận nhiều bước, tra sách / đồ thị tri thức / ca bệnh tương tự / phân loại ảnh, hỏi lại khi thiếu thông tin | `consultation` + `ai` |
+| **M2. Chatbot tư vấn AI** | bệnh nhân | chat với trợ lý AI (kèm ảnh da): agent LangGraph lọc intent, suy luận nhiều bước, tra sách / đồ thị tri thức / phân loại ảnh, hỏi lại khi thiếu thông tin | `consultation` + `ai` |
 | **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | xin tư vấn từ hội thoại AI; bác sĩ nhận ca, nhắn trực tiếp, gọi video (WebRTC), chốt báo cáo kết luận | `consultation` + `clinical` |
 | **M4. Kho tri thức: số hoá tài liệu** | admin | upload PDF → đọc chữ → AI đọc mục lục (người duyệt) → cắt đoạn theo mục lục → nạp Qdrant | `knowledge` |
 | **M5. Đồ thị tri thức** | admin, chatbot | PrimeKG + DermO, cạnh quan hệ AI trích từ sách, schema loại thực thể / quan hệ do admin định nghĩa | `knowledge` |
-| **M6. Ca bệnh & dữ liệu ảnh** | bác sĩ | báo cáo kết luận đã chốt (kèm ảnh) được nạp Qdrant + đồ thị bệnh nhân để chatbot tra ca tương tự | `clinical` → `knowledge` |
+| **M6. Ca bệnh & dữ liệu ảnh** | bác sĩ | lưu báo cáo kết luận và ảnh khám, đồng bộ dữ kiện vào đồ thị bệnh nhân | `clinical` → `knowledge` |
 | **M7. Đặt lịch khám** | bệnh nhân, bác sĩ | bệnh nhân đặt lịch cho một đợt bệnh đã đủ thông tin; bác sĩ xác nhận, bắt đầu khám, chốt kết luận (đóng lần khám, lịch hẹn, đợt bệnh) | `clinical` |
 
 > Kết quả AI chỉ là gợi ý hỗ trợ, **không phải chẩn đoán y khoa**. Guideline đang chờ bác sĩ duyệt.
@@ -29,7 +29,7 @@ Kiến trúc hiện tại là **microservice**. Monolith cũ (`archive/core/`) �
                        └──────────────────────────────────────────────────────────┘
 
  consultation ──REST /internal/turns──▶ ai :3055 (LangGraph)
- ai ──REST──▶ knowledge (tìm kiếm sách / đồ thị / ca bệnh), consultation (lịch sử, kết quả lượt), clinical (fact, giả thuyết)
+ ai ──REST──▶ knowledge (tìm kiếm sách / đồ thị), consultation (lịch sử, kết quả lượt), clinical (fact, giả thuyết)
  ai ──Redis Stream conversation:events:{id}──▶ consultation ──SSE──▶ FE
  clinical ──REST──▶ knowledge (nạp ca đã chốt), consultation (đóng phiên), identity (hồ sơ)
  knowledge ──RabbitMQ document_ingest_queue──▶ Ingest Worker (pipeline sách)
@@ -114,7 +114,7 @@ Chạy cả 6 service bằng Docker thay cho các lệnh `make <service>`: `make
 
 **Tài khoản mẫu** (migration Flyway của identity, mật khẩu `123456`): `user-1` (bệnh nhân), `doctor-1` (bác sĩ), `admin-1` (admin). Đăng nhập ở `http://localhost:3010`; `/doctor/*` cần tài khoản bác sĩ, `/admin/*` cần admin.
 
-**Dữ liệu tri thức**: database `knowledge` mới còn trống. Sách đã số hoá ở monolith cũ cần copy bảng (`documents`, `document_stages`, `document_overrides`, `files`) từ `derma_hospital_db` sang `knowledge` (trong `psql`: `COPY (SELECT <cột> FROM …) TO STDOUT` rồi `COPY … FROM STDIN`, liệt kê cột tường minh vì thứ tự cột hai DB khác nhau); file nằm ở MinIO và vector ở Qdrant nên giữ nguyên. Đồ thị nền PrimeKG + DermO nạp bằng script trong `archive/core/graph_base/` (xem [README của nó](archive/core/graph_base/README.md); makefile không còn target này). Nạp lại Qdrant + đồ thị bệnh nhân từ các báo cáo đã chốt: `make reindex-cases`.
+**Dữ liệu tri thức**: database `knowledge` mới còn trống. Sách đã số hoá ở monolith cũ cần copy bảng (`documents`, `document_stages`, `document_overrides`, `files`) từ `derma_hospital_db` sang `knowledge` (trong `psql`: `COPY (SELECT <cột> FROM …) TO STDOUT` rồi `COPY … FROM STDIN`, liệt kê cột tường minh vì thứ tự cột hai DB khác nhau); file nằm ở MinIO và vector ở Qdrant nên giữ nguyên. Đồ thị nền PrimeKG + DermO nạp bằng script trong `archive/core/graph_base/` (xem [README của nó](archive/core/graph_base/README.md); makefile không còn target này). Đồng bộ lại đồ thị bệnh nhân từ các báo cáo đã chốt: `make reindex-cases`.
 
 Một số tính năng cần thêm cấu hình: tool `classify_skin_image` cần checkpoint CNN ở `ml/model/model_output/` (`SKIN_CNN_CHECKPOINT_PATH`); mô tả ảnh bằng model vision cần `AGENT_VISION_MODEL` (mặc định trỏ model chạy local qua Ollama, không chạy thì bước này báo lỗi rồi bỏ qua, CNN vẫn chạy); gọi video giữa hai mạng khác nhau cần TURN (`TURN_URL`, `TURN_SECRET`; coturn có trong `deploy/docker-compose.yml`).
 
@@ -189,7 +189,7 @@ Chi tiết trong các skill ở `.claude/skills/`:
 
 ## 6. Hạn chế đã biết
 
-- Không có transaction phân tán và không có outbox: chốt báo cáo lưu ở clinical trước; nếu gọi knowledge lỗi thì ca thiếu trong Qdrant tới khi `make reindex-cases`; nếu đóng phiên ở consultation lỗi thì trả 502 và bác sĩ gửi lại (không tạo báo cáo thứ hai).
+- Không có transaction phân tán và không có outbox: chốt báo cáo lưu ở clinical trước; nếu gọi knowledge lỗi thì dữ kiện lần khám có thể thiếu trong đồ thị bệnh nhân tới khi `make reindex-cases`; nếu đóng phiên ở consultation lỗi thì trả 502 và bác sĩ gửi lại (không tạo báo cáo thứ hai).
 - Ảnh chỉ gắn vào đợt bệnh khi xác định được duy nhất (giả thuyết trùng nhãn CNN top-1, hoặc hội thoại chỉ có một vùng); không thì bỏ ảnh và ghi cảnh báo ở clinical.
 - Database `knowledge` cần copy dữ liệu sách thủ công từ DB cũ; chưa có script.
 - Chưa kiểm: `interrupt()` resume bằng câu hỏi chọn, cuộc gọi video qua service mới, build image Docker và chạy `docker-compose.services.yml`.
@@ -205,7 +205,7 @@ Chi tiết trong các skill ở `.claude/skills/`:
 - [contracts/README.md](contracts/README.md) — hợp đồng liên service (endpoint `/internal`, Redis, event SSE, JWT).
 - [deploy/DEPLOY.md](deploy/DEPLOY.md) — deploy bằng Docker Compose (hiện mới mô tả stack monolith cũ).
 - [docs/overview/](docs/overview/) — [tổng quan](docs/overview/system-overview.md), [bảng DB](docs/overview/db-tables.md), [yêu cầu](docs/overview/requirements.md), [phân rã chức năng](docs/overview/phan-ra-chuc-nang.md) (mô tả monolith cũ).
-- [docs/module/](docs/module/) — [chat](docs/module/chat.md), [tư vấn với bác sĩ](docs/module/doctor-consultation.md), [pipeline sách](docs/module/book-ingest-pipeline.md), [đồ thị tri thức](docs/module/knowledge-graph.md) (mô tả monolith cũ; logic nghiệp vụ vẫn đúng).
+- [docs/module/](docs/module/) — [chat](docs/module/chat.md), [tư vấn với bác sĩ](docs/module/doctor-consultation.md), [pipeline sách](docs/module/book-ingest-pipeline.md), [đồ thị tri thức](docs/module/knowledge-graph.md) (pipeline sách và đồ thị đã cập nhật theo knowledge service; chat và tư vấn còn mô tả monolith cũ).
 - [docs/pending/](docs/pending/) — ý tưởng chưa làm; [docs/benchmark/](docs/benchmark/) — đo retrieval.
 - [fe/docs/backend-contract.md](fe/docs/backend-contract.md) — hợp đồng REST + SSE với FE.
 - `archive/core/` — monolith cũ: [kiến trúc agent](archive/core/app/kien-truc-agent.md), [kiến trúc memory](archive/core/app/kien-truc-memory.md), [pipeline](archive/core/pipeline/document_ingest/README.md), [benchmark](archive/core/benchmark/).

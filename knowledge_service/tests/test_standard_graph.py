@@ -88,7 +88,7 @@ class StandardGraphTest(unittest.TestCase):
 
     def test_core_scope_excludes_extended_nodes_and_relations(self) -> None:
         self.assertEqual(19, len(CORE_TYPES))
-        self.assertEqual(27, len(CORE_RELATIONS))
+        self.assertEqual(29, len(CORE_RELATIONS))  # + PRECURSOR_OF, COMPLICATION_OF (bệnh → bệnh, bật 2026-12-01)
         self.assertNotIn("Source", CORE_TYPES)
         data = self.draft.model_dump()
         data["nodes"].append({"ref": "source", "kind": "Source", "term": "source:example"})

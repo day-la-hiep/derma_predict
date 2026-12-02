@@ -2,9 +2,11 @@ import asyncio
 import unittest
 from typing import Any
 
-from derma_shared.core_prediction import PatientComponent, PatientPresentation, ResolveValuesInput
+from derma_shared.core_prediction import BookEvidence, PatientComponent, PatientPresentation, ResolveValuesInput
 
-from app.services.core_prediction_service import build_name_index, match_presentations, rank_candidate, resolve_component, resolve_values
+from app.services.core_prediction_service import (
+    build_name_index, match_graph_presentation, match_presentations, rank_candidate, resolve_component, resolve_values,
+)
 
 ROWS = [
     {"role": "COLOR", "id": "Color:red", "name": "đỏ", "names": ["red", "đỏ", "Red", "đỏ tươi"]},
@@ -71,6 +73,33 @@ class FakeGraph:
 
 
 class MatchPresentationsTest(unittest.TestCase):
+    def test_denied_symptom_keeps_a_partial_match_and_records_the_conflict(self) -> None:
+        presentation = PatientPresentation.model_validate({"presentation_id": "g1", "components": [
+            {"fact_id": "f1", "role": "LESION", "text": "mụn nước", "present": True, "source_ref": "m"},
+            {"fact_id": "f2", "role": "WITH_SYMPTOM", "text": "ngứa", "present": False, "source_ref": "m"},
+        ]})
+        out = asyncio.run(match_presentations(FakeGraph(), [presentation]))  # type: ignore[arg-type]
+        match = out.candidates[0].match
+        self.assertEqual(match.coverage, "partial")
+        self.assertEqual(match.contradicted, ["ngứa"])
+        self.assertEqual(match.missing, [])
+        self.assertEqual([component.text for component in match.matched], ["mụn nước"])
+
+    def test_denied_alternative_site_does_not_penalize_a_matching_site(self) -> None:
+        evidence = BookEvidence(id="e", document_id="d", title="BYT", original_page=1, quote="Đoạn ví dụ")
+        pattern = {"presentation_id": "p", "presentation_name": "sẩn", "contextual": False, "components": [
+            {"role": "LESION", "id": "papule", "name": "sẩn", "evidence_ids": ["e"]},
+            {"role": "SITE", "id": "hand", "name": "tay", "evidence_ids": ["e"]},
+            {"role": "SITE", "id": "foot", "name": "chân", "evidence_ids": ["e"]},
+        ]}
+        lesion = PatientComponent(fact_id="l", role="LESION", text="sẩn", present=True, source_ref="m")
+        hand = PatientComponent(fact_id="h", role="SITE", text="tay", present=True, source_ref="m")
+        foot = PatientComponent(fact_id="f", role="SITE", text="chân", present=False, source_ref="m")
+        match = match_graph_presentation("g", [(lesion, "papule"), (hand, "hand"), (foot, "foot")], pattern, evidence)
+        assert match is not None
+        self.assertEqual((match.coverage, match.contradicted, match.missing), ("complete", [], []))
+        self.assertIsNone(match_graph_presentation("g", [(hand, "hand"), (foot, "foot")], pattern, evidence))
+
     def test_only_components_sharing_the_quote_count_and_evidence_comes_from_edge(self) -> None:
         def comp(role: str, text: str) -> dict[str, Any]:
             return {"fact_id": text, "role": role, "text": text, "present": True, "source_ref": "m"}

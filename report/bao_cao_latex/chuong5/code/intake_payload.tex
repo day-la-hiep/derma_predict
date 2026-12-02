@@ -1,0 +1,24 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+    \PY{n}{lines} \PY{o}{=} \PY{p}{[}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Hôm nay: }\PY{l+s+si}{\PYZob{}}\PY{n}{datetime}\PY{o}{.}\PY{n}{now}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{astimezone}\PY{p}{(}\PY{p}{)}\PY{l+s+si}{:}\PY{l+s+s2}{\PYZpc{}d/\PYZpc{}m/\PYZpc{}Y}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+    \PY{k}{if} \PY{n}{question}\PY{p}{:}
+        \PY{n}{lines} \PY{o}{+}\PY{o}{=} \PY{p}{[}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Câu hệ thống vừa hỏi người bệnh: }\PY{l+s+si}{\PYZob{}}\PY{n}{question}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+    \PY{n}{known\PYZus{}text} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+se}{\PYZbs{}n}\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZhy{} }\PY{l+s+si}{\PYZob{}}\PY{n}{item}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}} \PY{k}{for} \PY{n}{item} \PY{o+ow}{in} \PY{n}{known}\PY{p}{)} \PY{o+ow}{or} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{(chưa có)}\PY{l+s+s2}{\PYZdq{}}
+    \PY{n}{lines} \PY{o}{+}\PY{o}{=} \PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Dữ kiện đã biết:}\PY{l+s+se}{\PYZbs{}n}\PY{l+s+s2}{\PYZdq{}} \PY{o}{+} \PY{n}{known\PYZus{}text}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+    \PY{k}{for} \PY{n}{number}\PY{p}{,} \PY{n}{message} \PY{o+ow}{in} \PY{n+nb}{enumerate}\PY{p}{(}\PY{n}{messages}\PY{p}{,} \PY{l+m+mi}{1}\PY{p}{)}\PY{p}{:}
+        \PY{n}{lines}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{[\PYZsh{}}\PY{l+s+si}{\PYZob{}}\PY{n}{number}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{] }\PY{l+s+si}{\PYZob{}}\PY{n}{message}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+
+    \PY{n}{prompt} \PY{o}{=} \PY{n}{EXTRACT\PYZus{}SLOTS} \PY{o}{+} \PY{n}{EXTRACT\PYZus{}PRESENTATIONS}
+    \PY{n}{graph\PYZus{}values} \PY{o}{=} \PY{n}{render\PYZus{}graph\PYZus{}values}\PY{p}{(}\PY{k}{await} \PY{n}{get\PYZus{}graph\PYZus{}vocabulary}\PY{p}{(}\PY{p}{)}\PY{p}{)}
+    \PY{k}{if} \PY{n}{graph\PYZus{}values}\PY{p}{:}
+        \PY{n}{prompt} \PY{o}{+}\PY{o}{=} \PY{n}{GRAPH\PYZus{}VALUES\PYZus{}TEXT}\PY{o}{.}\PY{n}{replace}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+si}{\PYZob{}values\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{graph\PYZus{}values}\PY{p}{)}
+    \PY{n}{result} \PY{o}{=} \PY{k}{await} \PY{n}{invoke\PYZus{}structured\PYZus{}with\PYZus{}retry}\PY{p}{(}\PY{n}{ctx}\PY{p}{,} \PY{n}{Slots}\PY{p}{,} \PY{p}{[}\PY{n}{SystemMessage}\PY{p}{(}\PY{n}{content}\PY{o}{=}\PY{n}{prompt}\PY{p}{)}\PY{p}{,} \PY{n}{HumanMessage}\PY{p}{(}\PY{n}{content}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+se}{\PYZbs{}n}\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{lines}\PY{p}{)}\PY{p}{)}\PY{p}{]}\PY{p}{)}
+
+    \PY{n}{slots}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{Slot}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{k}{for} \PY{n}{slot} \PY{o+ow}{in} \PY{n}{result}\PY{o}{.}\PY{n}{items}\PY{p}{:}
+        \PY{k}{if} \PY{n}{slot}\PY{o}{.}\PY{n}{uncertain} \PY{o+ow}{or} \PY{o+ow}{not} \PY{n}{slot}\PY{o}{.}\PY{n}{text}\PY{o}{.}\PY{n}{strip}\PY{p}{(}\PY{p}{)}\PY{p}{:}
+            \PY{k}{continue}
+        \PY{c+c1}{\PYZsh{} ref ngoài phạm vi = model bịa số; giữ dữ kiện nhưng không gắn nguồn sai}
+        \PY{n}{ref} \PY{o}{=} \PY{n}{slot}\PY{o}{.}\PY{n}{ref} \PY{k}{if} \PY{l+m+mi}{1} \PY{o}{\PYZlt{}}\PY{o}{=} \PY{n}{slot}\PY{o}{.}\PY{n}{ref} \PY{o}{\PYZlt{}}\PY{o}{=} \PY{n+nb}{len}\PY{p}{(}\PY{n}{messages}\PY{p}{)} \PY{k}{else} \PY{l+m+mi}{0}
+        \PY{n}{slots}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{slot}\PY{o}{.}\PY{n}{model\PYZus{}copy}\PY{p}{(}\PY{n}{update}\PY{o}{=}\PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{source}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{text}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ref}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{ref}\PY{p}{\PYZcb{}}\PY{p}{)}\PY{p}{)}
+    \PY{k}{return} \PY{n}{slots}
+\end{Verbatim}

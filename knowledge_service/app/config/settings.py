@@ -40,7 +40,7 @@ class Settings(SharedSettings):
     MISTRAL_API_KEY: str = ""
     MISTRAL_OCR_MODEL: str = "mistral-ocr-latest"
 
-    # Provider LLM và embedding (OpenRouter), dùng cho bước đọc mục lục và bước index
+    # Provider LLM và embedding (OpenRouter), dùng cho trích graph và bước index
     EMBEDDING_MODEL: str = "qwen/qwen3-embedding-8b"
     EMBEDDING_DIM: int = 4096
     AGENT_MODEL: str = "openrouter:google/gemma-4-26b-a4b-it"
@@ -51,6 +51,10 @@ class Settings(SharedSettings):
     GRAPH_LLM_TIMEOUT_SECONDS: float = Field(default=75, gt=0)
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
+    # Model trích graph từ sách; rỗng = AGENT_MODEL. Gọi thẳng Google: "gemini:<tên>", vd "gemini:gemini-3.8-flash"
+    GRAPH_LLM_MODEL: str = ""
+    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    GEMINI_API_KEY: str = ""
 
 
 settings = Settings()

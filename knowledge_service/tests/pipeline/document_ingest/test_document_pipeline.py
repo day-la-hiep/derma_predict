@@ -1,10 +1,9 @@
-"""Test luồng mục lục: LLM đọc mục lục -> độ lệch + neo (luật) -> chunk theo khung mục lục.
+"""Test luồng mục lục: outline cây mục (upload) -> neo vào dòng tiêu đề -> chunk theo từng mục.
 
-LLM giả + sách tổng hợp (không cần PDF/mạng). Chạy từ `core/`:
-    python -m unittest tests.pipeline.document_ingest.test_document_pipeline -v"""
+Sách tổng hợp (không cần PDF/mạng). Chạy từ `knowledge_service/`:
+    uv run python -m unittest tests.pipeline.document_ingest.test_document_pipeline -v"""
 
 import hashlib
-import json
 import re
 import shutil
 import tempfile
@@ -17,7 +16,6 @@ from qdrant_client import QdrantClient
 from app.infra.qdrant_client import QdrantVectorClient
 from app.services.document_chunk_index import DocumentChunkIndex
 from app.services.document_service import DocumentService
-from app.infra.llm_client import LLMClient, LLMError
 from derma_shared.errors import PipelineError
 from app.models.document_stage import get_blocking_deps
 from app.services.document_chunk_index import DocumentChunkIndex
@@ -28,10 +26,11 @@ from app.services.document_ingest_pipeline_service import DocumentIngestPipeline
 
 from app.models.document_profile import Profile
 from app.pipeline.document_ingest.stages import StageError
-from app.pipeline.document_ingest.stages import step2_toc as T
-from app.pipeline.document_ingest.types import TocDoc, TocEntry
-from app.pipeline.document_ingest.stages.step3_chunks import build_chunks, est_tokens, build_toc_nodes
-from tests.pipeline.document_ingest.memory_infra import MemoryBlobCache, MemoryMinio
+from app.pipeline.document_ingest import mapping
+from app.pipeline.document_ingest.stages.step2_toc import parse_outline
+from app.pipeline.document_ingest.types import TocAuto, TocEntry
+from app.pipeline.document_ingest.stages.step3_chunks import est_tokens
+from tests.pipeline.document_ingest.memory_infra import MemoryMinio
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
@@ -39,6 +38,7 @@ from app.models.base import Base as BaseModel
 from app.models.document import Document, DocumentOverride, DocumentStage
 from app.models.file import File
 
+# Mục lục in trong sách (trang PDF 2-3): chỉ còn dùng cho test mục lục cũ do LLM đọc
 TOC_ROWS = [
     "| PART I GENERAL DERMATOLOGY | |",
     "| SECTION 1 ECZEMA | 1 |",
@@ -54,6 +54,14 @@ BODY = {  # trang PDF -> dòng đầu; độ lệch thật = 3 (trang in 1 = PDF
     8: ["SECTION 2 PSORIASIS", "Psoriasis Vulgaris"],
     10: ["Pustular Psoriasis"],
 }
+OUTLINE = """<!-- sách thử: số # = cấp, pN = trang PDF chứa tiêu đề -->
+# SECTION 1 ECZEMA  p4
+## Contact Dermatitis  p4
+## Atopic Dermatitis  p6
+# SECTION 2 PSORIASIS  p8
+## Psoriasis Vulgaris  p8
+## Pustular Psoriasis  p10  [skip]
+"""
 
 
 def _pages() -> list[dict]:
@@ -78,7 +86,7 @@ def _pages() -> list[dict]:
     return [
         {
             **r,
-            "page_printed": r["page"],
+            "page_printed": r["page"] - 3,  # số trang in đọc từ chân trang
             "header": "",
             "noise": False,
             "noise_reason": None,
@@ -88,36 +96,17 @@ def _pages() -> list[dict]:
     ]
 
 
-def toc_llm(system: str, user: str) -> str:
-    if "MỤC LỤC (danh sách" in system:
-        return json.dumps(
-            {
-                "toc_pages": [2, 3],
-                "reason": "có CONTENTS và các hàng tên | số trang",
-            }
-        )
-    if "đọc các trang MỤC LỤC" in system:
-        entries = []
-        for pg in json.loads(user.split("(JSON):\n", 1)[1])["pages"]:
-            for line in pg["text"].split("\n"):
-                m = re.match(r"\|\s*(.+?)\s*\|\s*(\d+)?\s*\|", line)
-                if m:
-                    t = m.group(1)
-                    entries.append(
-                        {
-                            "level": 0
-                            if t.startswith("PART")
-                            else 1
-                            if t.startswith("SECTION")
-                            else 2,
-                            "title": t,
-                            "printed_page": int(m.group(2))
-                            if m.group(2)
-                            else None,
-                        }
-                    )
-        return json.dumps({"entries": entries})
-    raise AssertionError("prompt lạ: " + system[:60])
+def legacy_toc_auto() -> TocAuto:
+    """`toc.auto.json` của mục lục cũ do LLM đọc (sách nạp trước khi có outline) — vẫn phải dựng được `toc.json`."""
+    entries = []
+    for number, row in enumerate(TOC_ROWS, 1):
+        match = re.match(r"\|\s*(.+?)\s*\|\s*(\d+)?\s*\|", row)
+        assert match is not None
+        title = match[1]
+        level = 0 if title.startswith("PART") else 1 if title.startswith("SECTION") else 2
+        entries.append(TocEntry(id=f"t{number:04d}", level=level, kind=mapping.KINDS[level], title=title,
+                                printed_page=int(match[2]) if match[2] else None))
+    return TocAuto(toc_pages=[2, 3], pages_source="user", entries=entries)
 
 
 DIM = 8
@@ -163,336 +152,151 @@ class Base(unittest.TestCase):
         self.files = self.repo.files_for("tbook")
         self.repo.create("Test", {}, Profile(document_id="tbook"), {}, document_id="tbook")
         self.files.write_jsonl("pages.jsonl", _pages())
-        self.llm = LLMClient("fake", cache=MemoryBlobCache(), fn=toc_llm)
+        self.files.put_text("outline.md", OUTLINE)
 
-    def run_toc(
-        self, opts: dict | None = None, llm: LLMClient | None = None
-    ) -> dict:
-        return self.runner.run_stage(
-            "tbook", "toc", opts or {}, force=True, llm=llm or self.llm
-        )
+    def run_toc(self) -> dict:
+        return self.runner.run_stage("tbook", "toc", {}, force=True)
+
+    def load_legacy_toc(self) -> dict:
+        self.files.write_json("toc.auto.json", legacy_toc_auto().model_dump())
+        self.repo.update_stage("tbook", "toc", state="pending_review")
+        self.runner.reapply("tbook", "toc")
+        return self.repo.status("tbook")["stages"]["toc"]["summary"]
+
+    def entry(self, title: str) -> dict:
+        return next(x for x in self.files.read_json("toc.json")["entries"] if x["title"] == title)
 
     def fix_pustular(self) -> None:
-        pid = next(
-            x["id"]
-            for x in self.files.read_json("toc.json")["entries"]
-            if x["title"] == "Pustular Psoriasis"
-        )
-        self.repo.overrides.update("tbook", "toc", {pid: {"printed_page": 7}})
+        self.repo.overrides.update("tbook", "toc", {self.entry("Pustular Psoriasis")["id"]: {"printed_page": 7}})
         self.runner.reapply("tbook", "toc")
 
 
 class TocStageTest(Base):
-    def test_user_pages_skip_the_page_finder(self) -> None:
-        calls: list[str] = []
-
-        def spy(system: str, user: str) -> str:
-            calls.append(system[:20])
-            return toc_llm(system, user)
-
-        out = self.run_toc(
-            {"pages": "2-3"},
-            LLMClient("fake", cache=MemoryBlobCache(), fn=spy),
-        )
-        self.assertEqual(
-            (out["toc_pages"], out["pages_source"], out["entries"]),
-            ("2-3", "user", 7),
-        )
-        self.assertTrue(all("tìm" not in c for c in calls))
-
-    def test_llm_finds_toc_pages_and_builds_tree(self) -> None:
+    def test_outline_builds_tree_and_anchors_every_heading(self) -> None:
         out = self.run_toc()
-        self.assertEqual(
-            (out["toc_pages"], out["pages_source"]), ("2-3", "llm")
-        )
-        e = {x["title"]: x for x in self.files.read_json("toc.json")["entries"]}
-        self.assertEqual(
-            (out["parts"], out["sections"], out["topics"]), (1, 2, 4)
-        )
-        self.assertEqual(
-            e["Atopic Dermatitis"]["path"],
-            [
-                "PART I GENERAL DERMATOLOGY",
-                "SECTION 1 ECZEMA",
-                "Atopic Dermatitis",
-            ],
-        )
-        self.assertEqual(
-            e["Psoriasis Vulgaris"]["parent_id"], e["SECTION 2 PSORIASIS"]["id"]
-        )
+        self.assertEqual((out["pages_source"], out["entries"], out["anchored"], out["offset"]), ("outline", 6, 6, 3))
+        atopic = self.entry("Atopic Dermatitis")
+        self.assertEqual(atopic["path"], ["SECTION 1 ECZEMA", "Atopic Dermatitis"])
+        self.assertEqual((atopic["pdf_page"], atopic["anchor_line"], atopic["printed_page"]), (6, 0, 3))
+        self.assertEqual(self.entry("Psoriasis Vulgaris")["parent_id"], self.entry("SECTION 2 PSORIASIS")["id"])
+        self.assertEqual((self.entry("SECTION 2 PSORIASIS")["anchor_line"], self.entry("Psoriasis Vulgaris")["anchor_line"]), (0, 1))
 
-    def test_suspect_page_flagged_and_fix_is_anchored(self) -> None:
-        out = self.run_toc({"pages": "2-3"})
-        bad = next(
-            x
-            for x in self.files.read_json("toc.json")["entries"]
-            if x["title"] == "Pustular Psoriasis"
-        )
+    def test_heading_glued_to_following_text_is_anchored_by_line_start(self) -> None:
+        pages = _pages()
+        pages[9]["text"] = "PUSTULAR PSORIASIS ICD-10: L40.1 • A rare and severe form of psoriasis.\nbody"
+        self.files.write_jsonl("pages.jsonl", pages)
+        self.run_toc()
+        self.assertEqual((self.entry("Pustular Psoriasis")["pdf_page"], self.entry("Pustular Psoriasis")["anchor_line"]), (10, 0))
+
+    def test_heading_pushed_to_next_page_is_still_found(self) -> None:
+        self.files.put_text("outline.md", OUTLINE.replace("Pustular Psoriasis  p10", "Pustular Psoriasis  p9"))
+        self.run_toc()
+        self.assertEqual((self.entry("Pustular Psoriasis")["pdf_page"], self.entry("Pustular Psoriasis")["anchored"]), (10, True))
+
+    def test_same_title_twice_is_anchored_in_reading_order(self) -> None:
+        pages = _pages()
+        pages[4]["text"] = "Contact Dermatitis\nClinical features\ntext a\nAtopic Dermatitis\nClinical features\ntext b"
+        self.files.write_jsonl("pages.jsonl", pages)
+        self.files.put_text("outline.md", "# SECTION 1 ECZEMA  p4\n## Contact Dermatitis  p5\n### Clinical features  p5\n"
+                                          "## Atopic Dermatitis  p5\n### Clinical features  p5\n")
+        self.run_toc()
+        lines = [e["anchor_line"] for e in self.files.read_json("toc.json")["entries"] if e["title"] == "Clinical features"]
+        self.assertEqual(lines, [1, 4])
+
+    def test_unanchored_heading_is_reported_not_guessed(self) -> None:
+        self.files.put_text("outline.md", OUTLINE.replace("## Atopic Dermatitis  p6", "## Seborrheic Dermatitis  p6"))
+        out = self.run_toc()
+        self.assertEqual(out["anchored"], 5)
+        self.assertEqual(out["unanchored"], ["Seborrheic Dermatitis (p6)"])
+        self.assertTrue(any("chưa neo" in w for w in out["warnings"]))
+
+    def test_bad_outline_is_rejected_with_line_number(self) -> None:
+        with self.assertRaisesRegex(StageError, "dòng 3"):
+            parse_outline("<!-- chú thích\nhai dòng -->\n## Thiếu số trang\n")
+        self.files.put_text("outline.md", OUTLINE + "## Ngoài sách  p99\n")
+        with self.assertRaisesRegex(StageError, "ngoài 1–11"):
+            self.run_toc()
+
+    def test_missing_outline_stops_with_a_clear_error(self) -> None:
+        self.files.delete("outline.md")
+        with self.assertRaisesRegex(StageError, "Chưa upload outline"):
+            self.run_toc()
+
+    def test_legacy_toc_still_gets_offset_anchor_and_reviewer_fix(self) -> None:
+        out = self.load_legacy_toc()
+        self.assertEqual(out["offset"], 3)  # bỏ phiếu từ thân sách
+        bad = self.entry("Pustular Psoriasis")
         self.assertTrue(bad["suspect"])
-        self.assertEqual(out["suspect"], 1)
         self.repo.overrides.update(self.document_id, "toc", {bad["id"]: {"printed_page": 7}})
         self.runner.reapply("tbook", "toc")
-        self.assertEqual(self.repo.status("tbook")["stages"]["toc"]["summary"]["suspect"], 0)
-        fixed = next(
-            x
-            for x in self.files.read_json("toc.json")["entries"]
-            if x["id"] == bad["id"]
-        )
-        self.assertEqual(
-            (fixed["printed_page"], fixed["pdf_page"], fixed["anchored"]),
-            (7, 10, True),
-        )
-
-    def test_offset_voted_from_body_and_user_override_wins(self) -> None:
-        out = self.run_toc({"pages": "2-3"})
-        self.assertEqual(out["offset"], 3)
-        self.assertEqual(
-            self.files.read_json("toc.json")["offset_info"]["source"], "auto"
-        )
-        self.assertGreaterEqual(out["anchored"], 5)
-        self.repo.overrides.update(self.document_id, "toc", {"_offset": 4})
-        self.runner.reapply("tbook", "toc")
-        doc = self.files.read_json("toc.json")
-        self.assertEqual(
-            (doc["offset"], doc["offset_info"]["source"]), (4, "user")
-        )
-
-    def test_part_and_section_without_page_are_anchored_by_title(self) -> None:
-        self.run_toc({"pages": "2-3"})
-        e = {x["title"]: x for x in self.files.read_json("toc.json")["entries"]}
-        sec = e[
-            "SECTION 2 PSORIASIS"
-        ]  # có số trang 5 nên neo bằng số trang; part không có số trang
-        self.assertTrue(sec["anchored"])
-        self.assertEqual((sec["pdf_page"], sec["anchor_line"]), (8, 0))
-
-    def test_heading_glued_to_following_text_is_anchored_only_when_uppercase(
-        self,
-    ) -> None:
-        pages = _pages()
-        pages[9]["text"] = (
-            "PUSTULAR PSORIASIS ICD-10: L40.1 • A rare and severe form of psoriasis with sterile pustules on the palms and soles.\nbody"
-        )
-        self.files.write_jsonl(
-            "pages.jsonl", pages
-        )  # trang 10 (PDF) = tiêu đề viết HOA dính liền đoạn văn
-        self.run_toc({"pages": "2-3"})
-        self.fix_pustular()
-        e = next(
-            x
-            for x in self.files.read_json("toc.json")["entries"]
-            if x["title"] == "Pustular Psoriasis"
-        )
-        self.assertEqual(
-            (e["pdf_page"], e["anchor_line"], e["anchored"]), (10, 0, True)
-        )
-        pages[9]["text"] = (
-            "Pustular psoriasis is a rare and severe form of psoriasis with sterile pustules on the palms and soles of patients.\nbody"
-        )
-        self.files.write_jsonl(
-            "pages.jsonl", pages
-        )  # câu văn thường mở đầu bằng tên bệnh: KHÔNG phải tiêu đề
-        self.runner.reapply("tbook", "toc")
-        e = next(
-            x
-            for x in self.files.read_json("toc.json")["entries"]
-            if x["title"] == "Pustular Psoriasis"
-        )
-        self.assertFalse(e["anchored"])
-
-    def test_no_pages_yet_means_no_offset_not_a_guess(self) -> None:
-        self.files.delete("pages.jsonl")
-        self.files.write_jsonl(
-            "pages.jsonl", [r for r in _pages() if r["page"] <= 3]
-        )  # chỉ có trang mục lục
-        out = self.run_toc({"pages": "2-3"})
-        self.assertIsNone(out["offset"])
-        self.assertTrue(any("độ chênh lệch" in w for w in out["warnings"]))
-
-    def test_delete_and_add_entries(self) -> None:
-        self.run_toc({"pages": "2-3"})
-        ents = self.files.read_json("toc.json")["entries"]
-        vulgaris = next(x for x in ents if x["title"] == "Psoriasis Vulgaris")
-        self.repo.overrides.update(self.document_id, 
-            "toc",
-            {
-                "_deleted": [ents[0]["id"]],
-                "_added": [
-                    {
-                        "id": "x1",
-                        "title": "Nail Psoriasis",
-                        "level": 2,
-                        "printed_page": 6,
-                        "after": vulgaris["id"],
-                    }
-                ],
-            },
-        )
-        self.runner.reapply("tbook", "toc")
-        titles = [
-            x["title"] for x in self.files.read_json("toc.json")["entries"]
-        ]
-        self.assertNotIn("PART I GENERAL DERMATOLOGY", titles)
-        self.assertEqual(
-            titles[titles.index("Psoriasis Vulgaris") + 1], "Nail Psoriasis"
-        )
-
-    def test_llm_failure_on_a_page_is_reported_not_lost(self) -> None:
-        def flaky(system: str, user: str) -> str:
-            if (
-                "đọc các trang MỤC LỤC" in system
-                and '"page": 3,' in user
-                and '"page": 2,' not in user
-            ):
-                raise LLMError("hỏng")
-            return toc_llm(system, user)
-
-        pages = _pages()
-        pages[1]["text"] += "\n" + "x" * 9000  # ép đọc từng trang
-        self.files.write_jsonl("pages.jsonl", pages)
-        out = self.run_toc(
-            {"pages": "2-3"},
-            LLMClient("fake", cache=MemoryBlobCache(), fn=flaky),
-        )
-        self.assertTrue(any("trang mục lục 3" in w for w in out["warnings"]))
-        self.assertEqual(out["entries"], 4)
-
-    def test_flag_suspects_keeps_the_longest_increasing_run(self) -> None:
-        ents = [TocEntry(id=f"t{i}", level=2, kind="topic", title=f"e{i}", printed_page=p) for i, p in enumerate((1, 2, 3, 99, 4, 5, 2, 6))]
-        T.flag_suspects(ents)
-        self.assertEqual(
-            [i for i, e in enumerate(ents) if e.suspect], [3, 6]
-        )
+        fixed = self.entry("Pustular Psoriasis")
+        self.assertEqual((fixed["printed_page"], fixed["pdf_page"], fixed["anchored"]), (7, 10, True))
+        self.assertEqual((self.entry("SECTION 2 PSORIASIS")["pdf_page"], self.entry("SECTION 2 PSORIASIS")["anchor_line"]), (8, 0))
 
 
 class ChunksTest(Base):
     def chunks(self) -> list[dict]:
-        self.run_toc({"pages": "2-3"})
-        self.fix_pustular()
+        self.run_toc()
         out = self.runner.run_stage("tbook", "chunks", {}, force=True)
         self.assertEqual(out["offset"], 3)
         return self.files.read_jsonl("chunks.jsonl")
 
-    def test_chunks_carry_part_section_topic_and_pages(self) -> None:
+    def test_chunks_carry_full_path_and_pages(self) -> None:
         chunks = self.chunks()
-        self.assertFalse(
-            any(
-                "CONTENTS" in c["text"] or "| SECTION" in c["text"]
-                for c in chunks
-            )
-        )
         atopic = next(c for c in chunks if c["toc_path"][-1] == "Atopic Dermatitis")
-        self.assertEqual(
-            atopic["toc_path"],
-            ["PART I GENERAL DERMATOLOGY", "SECTION 1 ECZEMA", "Atopic Dermatitis"],
-        )
-        self.assertEqual(
-            (atopic["page_start"], atopic["page_end"]), (6, 7)
-        )  # tới trước mục kế (Section 2 ở PDF 8)
-        self.assertEqual(
-            (atopic["page_printed_start"], atopic["boundary"]), (3, False)
-        )
-        self.assertEqual(atopic["pages_hint"], [6, 8])
-        self.assertEqual(atopic["toc_path"][-1], "Atopic Dermatitis")
+        self.assertEqual(atopic["toc_path"], ["SECTION 1 ECZEMA", "Atopic Dermatitis"])
+        self.assertEqual((atopic["page_start"], atopic["page_end"]), (6, 7))  # tới trước mục kế (Section 2 ở PDF 8)
+        self.assertEqual((atopic["page_printed_start"], atopic["boundary"]), (3, False))
         pust = next(c for c in chunks if c["toc_path"][-1] == "Pustular Psoriasis")
-        self.assertEqual(pust["toc_path"][1], "SECTION 2 PSORIASIS")
+        self.assertEqual(pust["toc_path"][0], "SECTION 2 PSORIASIS")
         self.assertIn("running text", pust["text"])
 
-    def test_no_chunk_crosses_a_toc_boundary(self) -> None:
-        for c in self.chunks():
+    def test_no_chunk_crosses_a_heading(self) -> None:
+        chunks = self.chunks()
+        for c in chunks:
             self.assertEqual(len(c["toc_node_ids"]), 1)
-        text = {c["toc_path"][-1]: c["text"] for c in self.chunks() if c["toc_path"]}
-        self.assertNotIn(
-            "Body paragraph of page 8", text["Atopic Dermatitis"]
-        )  # trang 8 thuộc Section 2
+        text = {c["toc_path"][-1]: c["text"] for c in chunks}
+        self.assertNotIn("Body paragraph of page 8", text["Atopic Dermatitis"])  # trang 8 thuộc Section 2
         self.assertNotIn("Atopic", text["Contact Dermatitis"])
 
-    def test_text_before_first_entry_is_reported_not_silently_dropped(
-        self,
-    ) -> None:
-        self.run_toc({"pages": "2-3"})
+    def test_parent_own_text_is_a_separate_chunk_and_never_holds_child_text(self) -> None:
+        pages = _pages()
+        pages[3]["text"] = "SECTION 1 ECZEMA\nEczema is an umbrella term for itchy dermatitis.\nContact Dermatitis\ncontact text"
+        self.files.write_jsonl("pages.jsonl", pages)
+        chunks = self.chunks()
+        section = [c for c in chunks if c["toc_path"] == ["SECTION 1 ECZEMA"]]
+        self.assertEqual(len(section), 1)
+        self.assertIn("umbrella term", section[0]["text"])
+        self.assertNotIn("contact text", section[0]["text"])
+        self.assertFalse(any(c["toc_path"] == ["SECTION 2 PSORIASIS"] for c in chunks))  # cha không có chữ riêng: không có chunk
+
+    def test_text_before_first_entry_is_reported_not_silently_dropped(self) -> None:
+        self.run_toc()
         out = self.runner.run_stage("tbook", "chunks", {}, force=True)
-        self.assertEqual(out["outside_toc_lines"], 1)  # trang bìa
+        self.assertEqual(out["outside_toc_lines"], 9)  # trang bìa + 8 dòng mục lục in (trang 2-3) đứng trước mục đầu tiên
         self.assertTrue(any("trước mục đầu tiên" in w for w in out["warnings"]))
 
-    def test_unanchored_entry_is_marked_boundary_and_queued_for_review(
-        self,
-    ) -> None:
-        self.run_toc({"pages": "2-3"})  # Pustular chưa sửa: nghi ngờ + chưa neo
+    def test_unanchored_entry_is_marked_boundary_and_queued_for_review(self) -> None:
+        self.files.put_text("outline.md", OUTLINE.replace("Pustular Psoriasis  p10", "Pustular Form  p10"))
+        self.run_toc()
         out = self.runner.run_stage("tbook", "chunks", {}, force=True)
         self.assertGreaterEqual(out["boundary_chunks"], 1)
-        review = self.files.read_json("review/chunks.json")
-        self.assertTrue(
-            any(
-                "vị trí bắt đầu" in r["reason"] or "cần kiểm tra" in r["reason"]
-                for r in review
-            )
-        )
+        self.assertTrue(any("vị trí bắt đầu" in r["reason"] for r in self.files.read_json("review/chunks.json")))
 
     def test_max_tokens_splits_inside_an_entry_only(self) -> None:
         prof = Profile(document_id="tbook")
         prof.chunking.max_tokens = 50
         self.repo.update_meta(self.document_id, profile=prof.model_dump(mode="json"))
-        long = [
-            {
-                **r,
-                "text": r["text"]
-                + "\n"
-                + " ".join(f"word{i}" for i in range(60))
-                + ".",
-            }
-            for r in _pages()
-        ]
+        long = [{**r, "text": r["text"] + "\n" + " ".join(f"word{i}" for i in range(60)) + "."} for r in _pages()]
         self.files.write_jsonl("pages.jsonl", long)
         chunks = self.chunks()
         self.assertTrue(all(c["tokens"] <= 60 for c in chunks))
         pust = [c for c in chunks if c["toc_path"][-1] == "Pustular Psoriasis"]
         self.assertGreater(len(pust), 1)
-        self.assertEqual({c["toc_path"][1] for c in pust}, {"SECTION 2 PSORIASIS"})
+        self.assertEqual({tuple(c["toc_path"]) for c in pust}, {("SECTION 2 PSORIASIS", "Pustular Psoriasis")})
 
-    def test_boundary_level_merges_deep_entries_into_their_parent_region(
-        self,
-    ) -> None:
-        self.run_toc({"pages": "2-3"})
-        self.fix_pustular()
-        doc = TocDoc.model_validate(self.files.read_json("toc.json"))
-        prof = Profile(document_id="tbook")
-        prof.chunking.boundary_level = 1  # chỉ part/section là ranh giới: các mục bệnh trong cùng section được gom
-        units = [
-            (r["page"], i, ln)
-            for r in self.files.read_jsonl("pages.jsonl")
-            if r["page"] > 3
-            for i, ln in enumerate(r["text"].split("\n"))
-        ]
-        chunks, _ = build_chunks(
-            build_toc_nodes(doc, 11),
-            units,
-            prof.chunking,
-            document_id="tbook",
-            document_title="Test",
-            printed_offset=3,
-        )
-        merged = next(c for c in chunks if "SECTION 1 ECZEMA" in c.toc_path)
-        self.assertGreaterEqual(len(merged.toc_node_ids), 2)
-        self.assertEqual(
-            merged.toc_path[-1], "SECTION 1 ECZEMA"
-        )  # tiền tố chung của các mục gom lại
-        self.assertTrue(
-            all(
-                "SECTION 1 ECZEMA" in c.toc_path
-                for c in chunks
-                if "SECTION 1 ECZEMA" in c.text
-            )
-        )
-
-    def test_missing_offset_stops_with_a_clear_error(self) -> None:
-        self.run_toc({"pages": "2-3"})
-        self.repo.overrides.update(self.document_id, 
-            "toc", {"_offset": 200}
-        )  # mọi mục rơi ra ngoài file
-        self.runner.reapply("tbook", "toc")
-        with self.assertRaises(StageError):
-            self.runner.run_stage("tbook", "chunks", {}, force=True)
+    def test_old_profile_with_boundary_level_still_loads(self) -> None:
+        self.assertEqual(Profile.model_validate({"document_id": "x", "chunking": {"boundary_level": 1}}).chunking.max_tokens, 400)
 
     def test_est_tokens_is_monotonic(self) -> None:
         self.assertLess(est_tokens("a b c"), est_tokens("a b c d e f g h"))
@@ -508,10 +312,10 @@ class RunnerGateTest(Base):
         self.assertEqual(get_blocking_deps("toc", self.repo.status(self.document_id)["stages"]), ["ingest"])  # mục lục đọc pages.jsonl
 
     def test_rerunning_toc_makes_chunks_stale(self) -> None:
-        self.run_toc({"pages": "2-3"})
+        self.run_toc()
         self.runner.approve("tbook", "toc")
         self.runner.run_stage("tbook", "chunks", {}, force=True)
-        self.run_toc({"pages": "2-3"})
+        self.run_toc()
         self.assertEqual(
             self.repo.status(self.document_id)["stages"]["chunks"]["state"], "stale"
         )

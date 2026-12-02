@@ -1,0 +1,10 @@
+## Nhóm tổn thương của người bệnh
+- m1:1: LESION=dát [text]; COLOR=đỏ [text]; SITE=tay [text]
+[...]
+## Ứng viên graph (mức A)
+- disease:demo_A Bệnh minh họa A: nhóm m1:1, khớp partial, thiếu ['ngứa'], đã phủ định —, căn cứ E1
+[...]
+## Có thể hỏi (presentation_id: role)
+- m1:1: WITH_SYMPTOM, DISTRIBUTION, CONFIGURATION
+[...]
+## Vòng tra thêm: đã dùng 0/2

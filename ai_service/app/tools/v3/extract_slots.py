@@ -20,6 +20,7 @@ class Slot(BaseModel):
     text: str = Field(max_length=120)
     text_en: str = Field(default="", max_length=120)
     assertion: Literal["present", "absent", "family", "history"] = "present"
+    uncertain: bool = Field(default=False, description="Người bệnh chưa xác nhận có hay không dấu hiệu này")
     # Code gán sau khi trích (lời kể / ảnh), không để LLM điền nên ẩn khỏi schema gửi model
     source: SkipJsonSchema[Literal["text", "image"]] = "text"
     answers_question: bool = False
@@ -57,7 +58,7 @@ async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str]
 
     slots: list[Slot] = []
     for slot in result.items:
-        if not slot.text.strip():
+        if slot.uncertain or not slot.text.strip():
             continue
         # ref ngoài phạm vi = model bịa số; giữ dữ kiện nhưng không gắn nguồn sai
         ref = slot.ref if 1 <= slot.ref <= len(messages) else 0

@@ -28,7 +28,7 @@ public class InternalController {
     private final ClinicalRecordService records;
     private final FinalizeReportService finalizeReports;
 
-    /** knowledge đọc từng trang báo cáo đã chốt để reindex ca tham khảo (page bắt đầu từ 1). */
+    /** knowledge đọc từng trang báo cáo đã chốt để đồng bộ lại đồ thị bệnh nhân (page bắt đầu từ 1). */
     @GetMapping("/finalize-reports")
     ApiResponse<List<CaseInput>> listFinalizeReports(@RequestParam(defaultValue = "1") int page, @RequestParam(name = "page_size", defaultValue = "50") int pageSize) {
         return new ApiResponse<>(finalizeReports.listCases(page, Math.min(Math.max(pageSize, 1), 200)));

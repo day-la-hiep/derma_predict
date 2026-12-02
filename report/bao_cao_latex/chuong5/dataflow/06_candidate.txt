@@ -1,0 +1,15 @@
+{
+  "candidates": [
+    {
+      "disease_id": "disease:demo_A",
+      "name": "Bệnh minh họa A",
+      "match": {
+        "patient_presentation_id": "m1:1",
+        "graph_presentation_id": "presentation:demo_A",
+        "coverage": "partial",
+        "missing": ["ngứa"],
+        "contradicted": []
+      }
+    }
+  ]
+}

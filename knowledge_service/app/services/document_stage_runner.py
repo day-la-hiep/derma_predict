@@ -16,7 +16,7 @@ from app.infra.mistral_ocr_client import MistralOcrClient
 from app.config.settings import settings
 from app.models.document_profile import Profile
 from app.models.document_stage import STAGE_BY_ID
-from app.services.document_service import DocumentService, get_local_pdf, read_profile
+from app.services.document_service import OUTLINE_FILE, DocumentService, get_local_pdf, read_profile
 from app.services.file_store_service import FileStoreService
 from app.pipeline.document_ingest import mapping
 from app.pipeline.document_ingest.types import OcrBlock, PageRow, TocAuto, TocDoc
@@ -98,12 +98,6 @@ class DocumentStageRunner:
 
         return progress
 
-    @staticmethod
-    def require_llm(run: StageRunState) -> LLMClient:
-        if run.llm is None:
-            raise StageError("Bước này cần LLM nhưng profile đặt llm.enabled=false")
-        return run.llm
-
     def make_pdf_converter(self, run: StageRunState, pdf: Path) -> step1_ingest.Convert:
         files = run.files
         if not settings.MISTRAL_API_KEY:
@@ -149,12 +143,11 @@ class DocumentStageRunner:
         ])
         return summary
 
-    async def run_toc(self, run: StageRunState) -> dict[str, Any]:
-        llm = self.require_llm(run)
-        # LLMClient là client đồng bộ: chạy ở thread để không chặn event loop của worker
-        auto = await asyncio.to_thread(
-            step2_toc.read_toc, self.read_pages(run), llm, run.options.get("pages"), run.progress, run.log,
-        )
+    def run_toc(self, run: StageRunState) -> dict[str, Any]:
+        text = run.files.get_text(OUTLINE_FILE)
+        if text is None:
+            raise StageError("Chưa upload outline cây mục của sách — hãy upload file outline (.md) rồi chạy lại bước Mục lục.")
+        auto = step2_toc.read_outline(self.read_pages(run), text)
         run.files.write_json("toc.auto.json", auto.model_dump())
         return self.reapply_toc(run)
 
@@ -175,10 +168,7 @@ class DocumentStageRunner:
         rows = self.read_pages(run)
         has_text = bool(rows) or run.files.exists("source.pdf")
         doc = self.build_toc_file(run, rows, step2_toc.count_pages(rows, run.get_pdf) if has_text else 0)
-        summary = step2_toc.summarize_toc(doc)
-        if run.llm is not None:
-            summary["llm"] = run.llm.stats
-        return summary
+        return step2_toc.summarize_toc(doc)
 
     def run_chunks(self, run: StageRunState) -> dict[str, Any]:
         files = run.files
