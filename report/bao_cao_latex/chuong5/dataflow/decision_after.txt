@@ -1,0 +1,10 @@
+{
+  "decision": "ask",
+  "asked": [
+    "m1:1:WITH_SYMPTOM"
+  ],
+  "question": {
+    "presentation_id": "m1:1",
+    "slot": "symptom"
+  }
+}

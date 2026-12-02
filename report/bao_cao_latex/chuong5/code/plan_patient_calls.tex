@@ -4,7 +4,7 @@
     \PY{n}{calls}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{PlannedCall}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{\PYZob{}}
         \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tool}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{graph\PYZus{}match}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
         \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{purpose}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{so khớp graph}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
-        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{args}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{presentations}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{p}\PY{o}{.}\PY{n}{presentation\PYZus{}id} \PY{k}{for} \PY{n}{p} \PY{o+ow}{in} \PY{n}{presentations}\PY{p}{]}\PY{p}{\PYZcb{}}\PY{p}{,}
+        \PY{c+c1}{\PYZsh{} ...}
         \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{job}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{get\PYZus{}knowledge\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{match\PYZus{}core\PYZus{}presentations}\PY{p}{(}\PY{n}{graph\PYZus{}input}\PY{p}{)}\PY{p}{,}
     \PY{p}{\PYZcb{}}\PY{p}{]}
     \PY{k}{for} \PY{n}{presentation} \PY{o+ow}{in} \PY{n}{presentations}\PY{p}{:}
@@ -12,15 +12,9 @@
         \PY{n}{calls}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{\PYZob{}}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tool}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{hybrid\PYZus{}search}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{purpose}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{nhóm }\PY{l+s+si}{\PYZob{}}\PY{n}{presentation}\PY{o}{.}\PY{n}{presentation\PYZus{}id}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
-            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{args}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{query}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{query}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{entities}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{entity}\PY{o}{.}\PY{n}{model\PYZus{}dump}\PY{p}{(}\PY{p}{)} \PY{k}{for} \PY{n}{entity} \PY{o+ow}{in} \PY{n}{entities}\PY{p}{]}\PY{p}{\PYZcb{}}\PY{p}{,}
+            \PY{c+c1}{\PYZsh{} ...}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{job}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{search\PYZus{}book}\PY{p}{(}\PY{n}{query}\PY{p}{,} \PY{n}{entities}\PY{p}{)}\PY{p}{,}
         \PY{p}{\PYZcb{}}\PY{p}{)}
-    \PY{k}{if} \PY{n}{ctx}\PY{o}{.}\PY{n}{patient\PYZus{}profile\PYZus{}id}\PY{p}{:}
-        \PY{n}{calls}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{\PYZob{}}
-            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tool}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{patient\PYZus{}context}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
-            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{purpose}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{hồ sơ bệnh nhân}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
-            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{args}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{patient\PYZus{}profile\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{ctx}\PY{o}{.}\PY{n}{patient\PYZus{}profile\PYZus{}id}\PY{p}{\PYZcb{}}\PY{p}{,}
-            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{job}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{get\PYZus{}patient\PYZus{}context}\PY{p}{(}\PY{n}{ctx}\PY{p}{)}\PY{p}{,}
-        \PY{p}{\PYZcb{}}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} ...}
     \PY{k}{return} \PY{n}{calls}
 \end{Verbatim}

@@ -1,12 +1,12 @@
 \chapter[\MakeUppercase{Thiết kế chatbot hỗ trợ tiền chẩn đoán da liễu}]{Thiết kế chatbot hỗ trợ tiền chẩn đoán da liễu}
 \label{ch:chuong5}
 
-Chương này trình bày cách chatbot xử lý lời kể và ảnh đính kèm trong một lượt hỗ trợ tiền chẩn đoán. Hệ thống chuẩn hóa các đặc điểm đã trích để tra cứu, sau đó tập hợp bằng chứng để chọn bước tiếp theo. Mỗi tầng có ví dụ riêng trình bày dữ liệu đầu vào và kết quả xử lý.
+Chương này trình bày cách chatbot xử lý lời kể và ảnh để tra cứu bằng chứng và tạo phản hồi hỗ trợ tiền chẩn đoán.
 
 \section{Tổng quan luồng dữ liệu}
 \label{sec:luong-tong-quat}
 
-Dịch vụ hội thoại nhận và lưu tin nhắn từ giao diện qua Gateway, rồi chuyển yêu cầu sang dịch vụ agent. Trong khi agent xử lý, dịch vụ hội thoại chuyển các sự kiện từ Redis Stream về giao diện qua SSE.
+Dịch vụ hội thoại lưu tin nhắn, chuyển yêu cầu sang agent và gửi các sự kiện xử lý về giao diện qua SSE.
 
 Hình~\ref{fig:luong-tien-chan-doan} mô tả các bước agent điều phối bằng LangGraph. Khi có ảnh đính kèm, hệ thống mô tả tổn thương và phân loại ảnh song song với việc trích đặc điểm từ lời kể. Các bước sau nhận dữ kiện hoặc bằng chứng từ trạng thái của lượt.
 
@@ -40,29 +40,14 @@ Hình~\ref{fig:luong-tien-chan-doan} mô tả các bước agent điều phối 
 \label{fig:luong-tien-chan-doan}
 \end{figure}
 
-\begin{enumerate}
-  \item \textbf{Trích đặc điểm từ lời kể.} LLM nhận lời kể và tách các đặc điểm như hình thái, màu, vị trí và triệu chứng. Mỗi đặc điểm giữ tham chiếu tới tin nhắn và khóa nhóm nếu xác định được tổn thương.
-  \item \textbf{Mô tả tổn thương từ ảnh.} Mô hình thị giác ghi nhận đặc điểm quan sát được, chẳng hạn hình thái và màu sắc. Các đặc điểm này được chuyển sang bước chuẩn hóa cùng với dữ kiện từ lời kể.
-  \item \textbf{Phân loại ảnh bằng CNN.} CNN trả nhãn dự đoán và xác suất theo từng ảnh. Hệ thống đưa kết quả vào bước tổ chức bằng chứng để tham khảo khi đánh giá.
-  \item \textbf{Tra mã nút và gom nhóm.} Hệ thống tra mã trong Neo4j theo kiểu nút và tên đặc điểm. Các dữ kiện thuộc cùng tổn thương được tập hợp thành một nhóm để đối chiếu cùng nhau khi tra cứu.
-  \item \textbf{Tra cứu ban đầu.} Hệ thống dùng nhóm biểu hiện để đối chiếu các mẫu trên đồ thị và tìm đoạn giáo trình liên quan. Đồ thị cung cấp bệnh ứng viên và những đặc điểm còn thiếu. Giáo trình cung cấp nội dung và nguồn để giải thích kết quả đối chiếu.
-  \item \textbf{Tổ chức bằng chứng.} Hệ thống gộp các đoạn trùng và gắn mã cho từng mục bằng chứng, đồng thời giữ thông tin lần tra đã trả về mục đó. Bước đánh giá dùng các mã này để dẫn lại đúng nguồn và nhận biết dữ kiện mâu thuẫn.
-  \item \textbf{Đánh giá và chọn bước tiếp.} Mô hình đọc nhóm biểu hiện, ứng viên và bằng chứng để đề xuất hỏi thêm, tra bổ sung hoặc trả lời. Mã nguồn kiểm tra đề xuất trước khi thực hiện. Bước này giúp chọn cách xử lý phù hợp với thông tin còn thiếu trong lượt.
-  \item \textbf{Tra cứu bổ sung khi cần.} Nếu cần thêm căn cứ từ giáo trình hoặc đồ thị, hệ thống thực hiện lời gọi đã kiểm tra. Kết quả quay về bước tổ chức bằng chứng để gộp với kết quả cũ trước khi mô hình đánh giá lại.
-  \item \textbf{Tạo phản hồi.} Hệ thống gửi câu hỏi về đặc điểm còn thiếu hoặc tổng hợp kết quả đối chiếu từ bằng chứng đã có. Nếu chatbot hỏi thêm, hệ thống giữ nhóm và loại đặc điểm đang hỏi để gắn câu trả lời ở lượt sau vào đúng tổn thương.
-\end{enumerate}
+Đặc điểm trích từ lời kể và ảnh được gom thành nhóm biểu hiện để tra cứu. CNN cung cấp nhãn dự đoán theo từng ảnh cho bước tổ chức bằng chứng. Dựa trên ngữ cảnh của lượt, chatbot hỏi thêm, tra cứu bổ sung hoặc tạo phản hồi.
 
 \section{Tầng tiếp nhận và biểu diễn dữ kiện}
 \label{sec:tien-chan-doan}
 
 Tầng này nhận lời kể và ảnh đính kèm nếu có. Kết quả trích từ lời kể và ảnh được chuẩn hóa thành nhóm biểu hiện để tra cứu. Nhãn và xác suất từ CNN được giữ riêng để đối chiếu khi tổ chức bằng chứng.
 
-Đoạn mã khởi chạy ba nhánh song song rồi chờ nhận kết quả. Khi tin nhắn không có ảnh, nhánh CNN trả danh sách rỗng để bước tiếp theo vẫn nhận cùng cấu trúc đầu ra (Mã nguồn~\ref{lst:c5-ba-nhanh}).
-
-% Nguồn: ai_service/app/graph/v3/intake.py:167-178
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong5/code/parallel_intake}{Chạy song song các nhánh tiếp nhận}{lst:c5-ba-nhanh}
-\end{minipage}
+Khi có ảnh, ba nhánh ở Hình~\ref{fig:luong-tien-chan-doan} chạy song song.
 
 \subsection{Trích xuất đặc điểm từ lời kể và ảnh}
 \label{sec:trich-du-kien}
@@ -85,7 +70,12 @@ Chỉ dẫn yêu cầu mô hình giữ thông tin người bệnh đã nêu, ph�
 
 Đoạn mã ghép câu hỏi trước, dữ kiện đã biết và tin nhắn mới để gửi mô hình. Sau khi nhận kết quả có cấu trúc, mã bỏ mục trống hoặc chưa chắc chắn và kiểm tra tham chiếu tin nhắn (Mã nguồn~\ref{lst:c5-ngu-canh-loi-ke}).
 
-% Nguồn: ai_service/app/tools/v3/extract_slots.py:40-66
+% Nguồn: ai_service/app/tools/v3/extract_slots.py:40-40
+% Nguồn: ai_service/app/tools/v3/extract_slots.py:45-51
+% Nguồn: ai_service/app/tools/v3/extract_slots.py:53-53
+% Nguồn: ai_service/app/tools/v3/extract_slots.py:57-57
+% Nguồn: ai_service/app/tools/v3/extract_slots.py:59-62
+% Nguồn: ai_service/app/tools/v3/extract_slots.py:64-66
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong5/code/intake_payload}{Ghép ngữ cảnh và yêu cầu đầu ra có cấu trúc}{lst:c5-ngu-canh-loi-ke}
 \end{minipage}
@@ -100,14 +90,14 @@ Chỉ dẫn yêu cầu mô hình giữ thông tin người bệnh đã nêu, ph�
 \small (a) Nội dung tin nhắn gửi mô hình
 \input{chuong5/dataflow/02b_context}
 \small (b) Danh sách đặc điểm hàm trả về
-\input{chuong5/dataflow/02c_slots_run}
+\input{chuong5/dataflow/02c_slots_run_excerpt}
 \end{singlespace}
 \end{minipage}
-\caption{Ngữ cảnh gửi mô hình và đầu ra của hàm trích đặc điểm}
+\caption{Ngữ cảnh gửi mô hình và một số đặc điểm được trích}
 \label{fig:c5-data-02b_run}
 \end{figure}
 
-Hàm trả ba đặc điểm gồm hình thái \emph{dát}, màu \emph{đỏ} và vị trí \emph{tay}. Cả ba có \texttt{ref = 1}, trỏ về tin nhắn \texttt{[\#1]}, và chung \texttt{presentation\_key = 1}, tức cùng mô tả một tổn thương. Mã nguồn gán \texttt{source = text} để giữ nguồn lời kể. Tên tiếng Anh trong \texttt{text\_en} hỗ trợ bước tra cứu. Khi tin nhắn có mã \texttt{m1}, hệ thống dùng khóa nhóm để tạo mã \texttt{m1:1} cho bước gom nhóm.
+Dấu ba chấm trong các hình kết quả biểu thị những phần tử đã lược để trình bày. Hàm trả ba đặc điểm gồm hình thái \emph{dát}, màu \emph{đỏ} và vị trí \emph{tay}. Cả ba có \texttt{ref = 1}, trỏ về tin nhắn \texttt{[\#1]}, và chung \texttt{presentation\_key = 1}, tức cùng mô tả một tổn thương. Mã nguồn gán \texttt{source = text} để giữ nguồn lời kể. Tên tiếng Anh trong \texttt{text\_en} hỗ trợ bước tra cứu. Khi tin nhắn có mã \texttt{m1}, hệ thống dùng khóa nhóm để tạo mã \texttt{m1:1} cho bước gom nhóm.
 
 \subsubsection{Trích xuất đặc điểm từ ảnh}
 
@@ -122,25 +112,25 @@ Chỉ dẫn yêu cầu mô hình chỉ ghi đặc điểm nhìn thấy trong ả
 \codeblock{chuong5/code/vision_instruction}{Chỉ dẫn mô tả đặc điểm quan sát được trong ảnh}{lst:c5-prompt-anh}
 \end{minipage}
 
-\textbf{Ví dụ.} Hình~\ref{fig:c5-anh-vao} là ảnh vảy nến ở hai cẳng chân trong bộ dữ liệu SkinCAP~\cite{zhou2024skincap}, gốc từ Fitzpatrick17k~\cite{groh2021fitzpatrick}. Chú thích của bộ dữ liệu mô tả nhiều mảng đỏ sẫm phủ vảy trắng bạc ở mặt duỗi hai cẳng chân. Hình~\ref{fig:c5-anh-ra} là kết quả chạy mô hình thị giác trên ảnh này.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.6\linewidth,keepaspectratio]{chuong5/hinh/skincap_833_vay_nen.png}
-  \caption{Ảnh đầu vào mẫu: vảy nến ở hai cẳng chân (SkinCAP, ảnh 833)}
-  \label{fig:c5-anh-vao}
-\end{figure}
+\textbf{Ví dụ.} Hình~\ref{fig:c5-anh-vao} đặt ảnh SkinCAP~\cite{zhou2024skincap,groh2021fitzpatrick} cạnh kết quả mô hình thị giác. Chú thích của bộ dữ liệu ghi nhận các mảng đỏ sẫm phủ vảy trắng bạc ở hai cẳng chân.
 
 % Chạy describe_images (local:medgemma:4b, CPU) ngày 02/12/2026 trên tệp ảnh mẫu.
 \begin{figure}[H]
 \centering
-\begin{minipage}{\linewidth}
+\begin{minipage}[c]{0.29\linewidth}
+  \centering
+  \includegraphics[width=\linewidth,keepaspectratio]{chuong5/hinh/skincap_833_vay_nen.png}
+
+  \small (a) Ảnh SkinCAP 833
+\end{minipage}\hfill
+\begin{minipage}[c]{0.67\linewidth}
 \begin{singlespace}
-\input{chuong5/dataflow/04_image_slots}
+\small (b) Một số đặc điểm trích được
+\input{chuong5/dataflow/04_image_slots_excerpt}
 \end{singlespace}
 \end{minipage}
-\caption{Đặc điểm mô hình thị giác trích từ ảnh mẫu}
-\label{fig:c5-anh-ra}
+\caption{Ảnh đầu vào và đặc điểm trích từ ảnh}
+\label{fig:c5-anh-vao}
 \end{figure}
 
 Mô hình ghi nhận mụn mủ, sẩn ở bàn chân và bỏ sót vảy so với chú thích của bộ dữ liệu. Trường \texttt{source} mang giá trị \texttt{image}, giúp giữ nguồn của từng đặc điểm khi gom nhóm cùng dữ kiện từ lời kể.
@@ -168,10 +158,10 @@ Neo4j trả mã, tên và từ đồng nghĩa của các kiểu nút nhận qua 
 \centering
 \begin{minipage}{\linewidth}
 \begin{singlespace}
-\input{chuong5/dataflow/03_group}
+\input{chuong5/dataflow/03_group_excerpt}
 \end{singlespace}
 \end{minipage}
-\caption{Nhóm biểu hiện sau khi gắn mã nút từ Neo4j}
+\caption{Một số thành phần trong nhóm sau khi gắn mã nút}
 \label{fig:c5-data-03_group}
 \end{figure}
 
@@ -181,17 +171,17 @@ Dịch vụ khớp tên tiếng Việt \emph{tay} với từ đồng nghĩa củ
 
 CNN xử lý ảnh song song với nhánh trích đặc điểm. Hệ thống giữ tối đa ba nhãn có xác suất cao nhất theo từng ảnh. Kết quả được lưu riêng để đối chiếu với ứng viên từ đồ thị ở bước tổ chức bằng chứng. Cách xây dựng CNN được trình bày ở Chương~\ref{ch:chuong3}.
 
-\textbf{Ví dụ.} Hệ thống chạy CNN trên ảnh SkinCAP ở Hình~\ref{fig:c5-anh-vao}. Hình~\ref{fig:c5-cnn-ra} trình bày ba nhãn đứng đầu cùng xác suất và chỉ số ảnh.
+\textbf{Ví dụ.} Hệ thống chạy CNN trên ảnh SkinCAP ở Hình~\ref{fig:c5-anh-vao}. Hình~\ref{fig:c5-cnn-ra} trình bày hai nhãn đứng đầu trong ba nhãn trả về.
 
 % Chạy classify_images với EfficientNet-B0 mặc định ngày 02/12/2026 trên tệp ảnh mẫu.
 \begin{figure}[H]
 \centering
 \begin{minipage}{\linewidth}
 \begin{singlespace}
-\input{chuong5/dataflow/04_cnn}
+\input{chuong5/dataflow/04_cnn_excerpt}
 \end{singlespace}
 \end{minipage}
-\caption{Ba nhãn CNN có xác suất cao nhất trên ảnh mẫu}
+\caption{Hai nhãn CNN có xác suất cao nhất trên ảnh mẫu}
 \label{fig:c5-cnn-ra}
 \end{figure}
 
@@ -199,15 +189,17 @@ Nhãn đứng đầu là \texttt{Bullous}, với xác suất 0,585, tương ứn
 
 \section{Tầng truy xuất và tổ chức bằng chứng}
 
+\tightchildheading
 \subsection{Tra cứu ban đầu theo hai pha}
 
 Ở pha đầu, hệ thống dùng nhóm biểu hiện để tìm bệnh ứng viên trên đồ thị và tìm đoạn giáo trình theo đặc điểm. Nếu có ứng viên, pha sau dùng mã và tên bệnh để mở rộng kết quả đồ thị và tra thêm giáo trình. Kết quả của hai pha được chuyển sang bước tổ chức bằng chứng.
 
 Đoạn mã lưu kết quả đối chiếu đồ thị ở pha đầu. Danh sách bệnh ứng viên từ kết quả này là đầu vào để lập các lời gọi của pha sau (Mã nguồn~\ref{lst:c5-tra-hai-pha}).
 
-% Nguồn: ai_service/app/graph/v3/gather.py:24-47
+% Nguồn: ai_service/app/graph/v3/gather.py:24-26
+% Nguồn: ai_service/app/graph/v3/gather.py:33-43
+% Nguồn: ai_service/app/graph/v3/gather.py:45-47
 % Nguồn: ai_service/app/graph/v3/gather.py:56-56
-% Nguồn: ai_service/app/graph/v3/gather.py:59-63
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong5/code/gather_sources}{Chuyển từ tra theo dữ kiện sang tra theo bệnh ứng viên}{lst:c5-tra-hai-pha}
 \end{minipage}
@@ -218,7 +210,10 @@ Với mỗi nhóm, hệ thống gửi các thành phần sang đồ thị để 
 
 Đoạn mã lập một lời gọi đối chiếu đồ thị cho toàn bộ các nhóm biểu hiện và một lời gọi tra giáo trình cho mỗi nhóm. Yêu cầu gửi sang đồ thị mang đủ các thành phần của nhóm; nhật ký chỉ ghi mã nhóm. Nếu lượt có mã hồ sơ bệnh nhân, đoạn mã lập thêm lời gọi lấy dữ kiện hồ sơ (Mã nguồn~\ref{lst:c5-lap-tra-nhom}).
 
-% Nguồn: ai_service/app/graph/v3/gather.py:66-89
+% Nguồn: ai_service/app/graph/v3/gather.py:66-70
+% Nguồn: ai_service/app/graph/v3/gather.py:72-78
+% Nguồn: ai_service/app/graph/v3/gather.py:80-81
+% Nguồn: ai_service/app/graph/v3/gather.py:89-89
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong5/code/plan_patient_calls}{Lập lời gọi tra cứu theo nhóm biểu hiện}{lst:c5-lap-tra-nhom}
 \end{minipage}
@@ -236,52 +231,31 @@ Câu truy vấn đọc các mẫu từ bệnh, thành phần theo \texttt{\$role
 % Nguồn biểu thức nội suy: knowledge_service/app/services/core_prediction_service.py:21-22
 \codeblock{chuong5/code/cypher_match_presentations}{Đọc mẫu biểu hiện và căn cứ từ Neo4j}{lst:c5-cypher-match-presentations}
 
-\textbf{Ví dụ.} Xét nhóm \texttt{m1:1} ở Hình~\ref{fig:c5-data-03_group}, gồm hình thái dát, màu đỏ và vị trí ở tay. Hệ thống gửi nhóm này để đối chiếu đồ thị và dùng các tên đặc điểm để tạo truy vấn giáo trình.
+Sau khi Neo4j trả các mẫu, dịch vụ đối chiếu từng nhóm của người bệnh với các mẫu có dẫn chứng. Đoạn mã giữ kết quả khớp tốt nhất cho mỗi bệnh và trả tối đa ba ứng viên (Mã nguồn~\ref{lst:c5-so-khop-dac-diem}).
 
-Hình~\ref{fig:c5-data-05_query} minh họa truy vấn được tạo từ cùng nhóm dữ kiện. Nhật ký ghi mã nhóm \texttt{m1:1}. Yêu cầu đối chiếu gửi các thành phần đã minh họa ở Hình~\ref{fig:c5-data-03_group}.
-
-\begin{figure}[H]
-\centering
-\begin{minipage}{\linewidth}
-\begin{singlespace}
-\input{chuong5/dataflow/05_query}
-\end{singlespace}
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:97-97
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:126-141
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong5/code/match_patient_presentations}{Đối chiếu nhóm biểu hiện và chọn bệnh ứng viên}{lst:c5-so-khop-dac-diem}
 \end{minipage}
-\caption{Đầu vào tra cứu được tạo từ nhóm biểu hiện}
-\label{fig:c5-data-05_query}
-\end{figure}
 
-Đồ thị trả bệnh ứng viên kèm nhóm đã khớp và đặc điểm còn thiếu. Kết quả chạy ở Hình~\ref{fig:c5-data-06_candidate} trả ba ứng viên chốc, vảy nến và bệnh gai đen. Mức khớp được ghi theo mẫu biểu hiện của từng ứng viên.
-
-\begin{figure}[H]
-\centering
-\begin{minipage}{\linewidth}
-\begin{singlespace}
-\input{chuong5/dataflow/06_candidate_real}
-\end{singlespace}
-\end{minipage}
-\caption{Kết quả đối chiếu đồ thị, lược phần dẫn chứng}
-\label{fig:c5-data-06_candidate}
-\end{figure}
-
-Cùng nhóm biểu hiện, nhánh giáo trình chạy truy vấn \emph{dát đỏ tay / macule red hand}. Bảng~\ref{tab:c5-pha1-giao-trinh} ghi ba đoạn trả về sau khi xếp hạng lại. Các đoạn đều thuộc tài liệu \emph{Hướng dẫn chẩn đoán và điều trị các bệnh da liễu}. Bảng chỉ hiển thị phần mã đoạn sau mã tài liệu.
+\textbf{Ví dụ.} Nhóm \texttt{m1:1} ở Hình~\ref{fig:c5-data-03_group} được gửi sang Neo4j để đối chiếu. Cùng lúc, nhánh giáo trình chạy truy vấn \emph{dát đỏ tay / macule red hand}. Bảng~\ref{tab:c5-pha1-giao-trinh} tổng hợp kết quả hai nhánh.
 
 \begin{table}[H]
 \centering
-\caption{Các đoạn giáo trình trả về ở pha tra theo nhóm biểu hiện}
+\caption{Kết quả tra cứu theo nhóm biểu hiện ở pha 1}
 \label{tab:c5-pha1-giao-trinh}
-\begin{tabular}{@{}lp{0.64\linewidth}l@{}}
+\begin{tabular}{@{}p{0.24\linewidth}p{0.70\linewidth}@{}}
 \toprule
-Mã đoạn & Mục trong giáo trình & Trang \\
+Nhánh & Kết quả \\
 \midrule
-\texttt{c00190} & Lupus ban đỏ hệ thống, Chẩn đoán xác định & 83--84 \\
-\texttt{c00373} & Bệnh vảy nến, Lâm sàng & 161--162 \\
-\texttt{c00004} & Bệnh chốc, Chẩn đoán xác định & 8--9 \\
+Đối chiếu đồ thị & Chốc (\texttt{disease:4592}), vảy nến (\texttt{disease:5083}) và bệnh gai đen (\texttt{disease:7035}). Ba ứng viên có mẫu khớp với nhóm đã gửi. \\
+Tra giáo trình & \texttt{c00190}: lupus ban đỏ hệ thống, trang 83--84. \texttt{c00373}: vảy nến, trang 161--162. \texttt{c00004}: chốc, trang 8--9. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Các đoạn này được lưu cùng mã lần tra để dùng ở bước tổ chức bằng chứng. Tên bệnh trong đoạn sách phục vụ việc đọc và đối chiếu căn cứ. Danh sách bệnh đưa sang pha 2 lấy từ kết quả của nhánh đồ thị.
+Danh sách ứng viên từ đồ thị là đầu vào pha 2. Ba đoạn giáo trình từ tài liệu \emph{Hướng dẫn chẩn đoán và điều trị các bệnh da liễu} được giữ để tổ chức bằng chứng.
 
 \subsubsection{Pha 2. Tra cứu theo bệnh ứng viên}
 
@@ -289,7 +263,9 @@ Khi pha đầu trả bệnh ứng viên, hệ thống tìm thêm đoạn giáo t
 
 Đoạn mã tạo một truy vấn giáo trình cho mỗi ứng viên và gộp các mã bệnh vào một lời gọi mở rộng đồ thị (Mã nguồn~\ref{lst:c5-lap-tra-ung-vien}).
 
-% Nguồn: ai_service/app/graph/v3/gather.py:92-113
+% Nguồn: ai_service/app/graph/v3/gather.py:92-97
+% Nguồn: ai_service/app/graph/v3/gather.py:100-106
+% Nguồn: ai_service/app/graph/v3/gather.py:108-113
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong5/code/plan_candidate_calls}{Lập lời gọi tra cứu theo bệnh ứng viên}{lst:c5-lap-tra-ung-vien}
 \end{minipage}
@@ -336,17 +312,15 @@ Hình~\ref{fig:c5-data-07_evidence} trích hai mục trong kho bằng chứng. \
 
 \subsection{Đối chiếu kết quả CNN với đồ thị}
 
-CNN có 22 lớp; mỗi lớp được tra trong bảng bệnh chuẩn để lấy một mã bệnh. Lớp \texttt{Unknown\_Normal} không ứng với bệnh nào. Trong 21 lớp còn lại, 11 lớp là bệnh cụ thể, như vảy nến hay bạch biến. Mười lớp là nhóm bệnh, như \texttt{Bullous} gồm pemphigus, bọng nước dạng pemphigus, viêm da dạng herpes và ly thượng bì bọng nước. Ứng viên từ đồ thị thì luôn là bệnh cụ thể, nên so trùng mã sẽ bỏ sót trường hợp CNN và đồ thị cùng chỉ một nhóm.
+Nhãn CNN có thể chỉ một bệnh hoặc một nhóm bệnh. Đồ thị trả ứng viên ở mức bệnh cụ thể.
 
-Hệ thống giải quyết bằng quan hệ \texttt{IS\_A} trong Neo4j. Khi nạp bộ thuật ngữ, hệ thống nạp thêm nút nhóm và cạnh \texttt{IS\_A} từ bệnh con lên nhóm theo bảng bệnh chuẩn. Lược đồ đồ thị không đổi; đồ thị có thêm 13 nút bệnh và 33 cạnh \texttt{IS\_A}. Kết quả CNN được dùng ở ba chỗ:
+Quan hệ \texttt{IS\_A} nối bệnh cụ thể với nhóm bệnh, giúp đối chiếu hai kết quả ở cùng mức phân loại. Hệ thống dùng kết quả CNN trong các trường hợp sau.
 
 \begin{itemize}
   \item \textbf{Đồng thuận.} Mỗi ứng viên mang thêm danh sách mã tổ tiên theo \texttt{IS\_A}. Ứng viên khớp từ một ảnh được ghi nhận đồng thuận khi nhãn đứng đầu của CNN cho ảnh đó trùng với mã ứng viên hoặc một mã tổ tiên (Mã nguồn~\ref{lst:c5-cnn-dong-thuan}).
   \item \textbf{Mâu thuẫn.} Khi CNN xếp đầu một nhãn với xác suất đủ cao mà không ứng viên nào của cùng ảnh thuộc nhãn đó, kể cả qua quan hệ nhóm, hệ thống ghi một mục mâu thuẫn để bước đánh giá xem xét.
   \item \textbf{Mở rộng.} Khi bước đánh giá yêu cầu mở rộng theo mã nhóm, truy vấn đi xuống các bệnh con theo \texttt{IS\_A} để lấy mẫu biểu hiện của chúng.
 \end{itemize}
-
-Sau thay đổi này, 11 trong 21 nhãn CNN đi tới được mẫu biểu hiện trong đồ thị. Mười nhãn còn lại có nút nhưng chưa có mẫu, vì giáo trình đã nạp chưa có dữ kiện trích cho các bệnh đó. Các điểm dự đoán từ CNN vẫn được trình bày riêng dưới dạng thông tin tham khảo.
 
 Đoạn mã lấy nhãn đứng đầu theo từng ảnh rồi đối chiếu với mã bệnh hoặc mã tổ tiên của ứng viên. Kết quả chỉ ghi nhận đồng thuận khi ứng viên có thành phần khớp từ chính ảnh đó (Mã nguồn~\ref{lst:c5-cnn-dong-thuan}).
 
@@ -359,6 +333,7 @@ Sau thay đổi này, 11 trong 21 nhãn CNN đi tới được mẫu biểu hi�
 
 \section{Tầng đánh giá và ra quyết định}
 
+\tightchildheading
 \subsection{Chuẩn bị ngữ cảnh đánh giá}
 
 Hệ thống tập hợp nhóm biểu hiện, bệnh ứng viên, bằng chứng và lịch sử tra cứu thành ngữ cảnh cho LLM. Ngữ cảnh còn chỉ rõ đặc điểm nào có thể hỏi thêm và dữ kiện nào đang mâu thuẫn. Mô hình dùng thông tin này để đề xuất bước tiếp theo.
@@ -373,13 +348,7 @@ Chỉ dẫn yêu cầu mô hình chọn một trong ba hành động. Khi hỏi 
 \codeblock{chuong5/code/reflect_instruction}{Chỉ dẫn chọn bước tiếp theo}{lst:c5-prompt-danh-gia}
 \end{minipage}
 
-Đoạn mã chèn dữ liệu của lượt vào chỉ dẫn hệ thống, ghép với lịch sử hội thoại và yêu cầu mô hình trả quyết định theo cấu trúc đã định (Mã nguồn~\ref{lst:c5-ghep-context}).
-
-% Nguồn: ai_service/app/graph/v3/deliberate.py:344-344
-% Nguồn: ai_service/app/graph/v3/deliberate.py:353-357
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong5/code/reflect_payload}{Ghép context với chỉ dẫn đánh giá}{lst:c5-ghep-context}
-\end{minipage}
+Hệ thống ghép ngữ cảnh vào chỉ dẫn và gửi cùng lịch sử hội thoại để lấy quyết định có cấu trúc.
 
 \textbf{Ví dụ.} Xét nhóm \texttt{m1:1} với hình thái dát, màu đỏ và vị trí ở tay. Ví dụ giữ ứng viên chốc cùng căn cứ đồ thị \texttt{E1} và các đoạn giáo trình từ hai lần tra ở trên.
 
@@ -410,61 +379,33 @@ Mô hình đề xuất hỏi thêm, tra cứu bổ sung hoặc trả lời. Mã 
 \codeblock{chuong5/code/reflect_validation}{Kiểm tra trích dẫn và giới hạn tra bổ sung}{lst:c5-kiem-tra-quyet-dinh}
 \end{minipage}
 
-\textbf{Ví dụ.} Nhóm dát đỏ ở tay chưa có dữ kiện về cảm giác, và triệu chứng nằm trong danh sách được phép hỏi. Để minh họa nhánh hỏi, đưa vào đề xuất hỏi vùng dát có ngứa hoặc rát không. Hình~\ref{fig:c5-data-09_decision} cho thấy đầu ra gồm mã nhóm, loại đặc điểm cần hỏi và nội dung câu hỏi. Phần xếp hạng tham chiếu bệnh ứng viên cùng bằng chứng \texttt{E1}.
+\textbf{Ví dụ.} Nhóm dát đỏ ở tay chưa có thông tin về triệu chứng. Phần (a) của Hình~\ref{fig:c5-kiem-tra-hoi-them} là đề xuất hỏi thêm về nhóm \texttt{m1:1}. Vì loại đặc điểm được phép hỏi và căn cứ \texttt{E1} hợp lệ, trạng thái ở phần (b) giữ quyết định hỏi và ghi khóa đã hỏi. Hình chỉ hiển thị các trường cần đối chiếu.
 
 \begin{figure}[H]
 \centering
 \begin{minipage}{\linewidth}
 \begin{singlespace}
-\input{chuong5/dataflow/09_decision}
+\small (a) Đề xuất hỏi thêm
+\input{chuong5/dataflow/decision_before}
+\small (b) Trạng thái sau kiểm tra
+\input{chuong5/dataflow/decision_after}
 \end{singlespace}
 \end{minipage}
-\caption{Đề xuất hỏi thêm theo cấu trúc đầu ra của mô hình}
-\label{fig:c5-data-09_decision}
+\caption{Đề xuất hỏi thêm và trạng thái sau khi kiểm tra}
+\label{fig:c5-kiem-tra-hoi-them}
 \end{figure}
 
-Trong trường hợp này, mã bệnh và dẫn chứng đều hợp lệ. Kết quả ở Hình~\ref{fig:c5-data-10_checked} ghi nhận quyết định hỏi và bổ sung khóa vào danh sách đã hỏi.
-
-\begin{figure}[H]
-\centering
-\begin{minipage}{\linewidth}
-\begin{singlespace}
-\input{chuong5/dataflow/10_checked}
-\end{singlespace}
-\end{minipage}
-\caption{Trạng thái cập nhật sau khi kiểm tra quyết định}
-\label{fig:c5-data-10_checked}
-\end{figure}
-
-\textbf{Chuyển tiếp.} Mã nhóm giữ nguyên là \texttt{m1:1}. Loại đặc điểm \texttt{WITH\_SYMPTOM} được chuyển thành trường triệu chứng dùng khi nhận câu trả lời. Khóa đã hỏi giúp hạn chế lặp lại cùng câu hỏi cho nhóm này.
+Trường \texttt{slot} trong trạng thái cho biết câu trả lời tiếp theo sẽ bổ sung triệu chứng vào nhóm \texttt{m1:1}. Khóa trong \texttt{asked} giúp hạn chế hỏi lặp.
 
 \subsection{Tra cứu bổ sung và đánh giá lại}
 
 Khi quyết định tra cứu đã qua kiểm tra, hệ thống gọi chức năng tìm đoạn giáo trình hoặc mở rộng đồ thị theo bệnh. Kết quả được đưa trở lại kho bằng chứng để mô hình đánh giá lại. Số vòng và số lời gọi được giới hạn trong từng lượt theo Mã nguồn~\ref{lst:c5-kiem-tra-quyet-dinh}.
 
-Đoạn mã đọc những lời gọi đã qua kiểm tra rồi chọn hàm tra giáo trình hoặc mở rộng đồ thị. Mỗi lời gọi mới được gắn mã nối tiếp nhật ký hiện có (Mã nguồn~\ref{lst:c5-chay-tra-bo-sung}).
-
-% Nguồn: ai_service/app/graph/v3/deliberate.py:391-410
-% Nguồn: ai_service/app/graph/v3/deliberate.py:426-427
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong5/code/run_extra_search}{Thực hiện lời gọi tra cứu bổ sung}{lst:c5-chay-tra-bo-sung}
-\end{minipage}
-
-\textbf{Ví dụ.} Mô hình đề nghị tìm giáo trình về cảm giác tại tổn thương dạng dát. Hình~\ref{fig:c5-data-13_retrieve} ghi lại đề nghị và trạng thái sau kiểm tra. Với lời gọi này, hệ thống chuyển sang tra giáo trình và ghi nhận đã dùng một vòng. Các đoạn trả về, nếu có, được đưa về bước tổ chức bằng chứng để đánh giá lại.
-
-\begin{figure}[H]
-\centering
-\begin{minipage}{\linewidth}
-\begin{singlespace}
-\input{chuong5/dataflow/13_retrieve}
-\end{singlespace}
-\end{minipage}
-\caption{Đề nghị tra thêm và trạng thái chuyển sang công cụ sau kiểm tra}
-\label{fig:c5-data-13_retrieve}
-\end{figure}
+\textbf{Ví dụ.} Khi đề nghị tìm giáo trình về cảm giác tại tổn thương dạng dát hợp lệ, trạng thái chuyển sang \texttt{retrieve\_more} và ghi nhận đã dùng một vòng. Các đoạn tra được quay về bước tổ chức bằng chứng để đánh giá lại.
 
 \section{Tầng phản hồi và quản lý ngữ cảnh hội thoại}
 
+\tightchildheading
 \subsection{Tạo câu hỏi và phản hồi tổng hợp}
 
 Nếu quyết định là hỏi thêm, hệ thống ghép nội dung ghi nhận, lý do hỏi và câu hỏi về đặc điểm còn thiếu. Nếu quyết định là trả lời, hệ thống tổng hợp các dữ kiện, ứng viên và phần tham khảo có dẫn chứng thành nội dung gửi về giao diện.
@@ -476,35 +417,7 @@ Nếu quyết định là hỏi thêm, hệ thống ghép nội dung ghi nhận,
 \codeblock{chuong5/code/finalize_turn}{Chọn cách tạo phản hồi của lượt}{lst:c5-tao-phan-hoi}
 \end{minipage}
 
-\textbf{Ví dụ.} Xét một quyết định hỏi về nhóm \texttt{m1:1}. Hệ thống đã ghi nhận dát đỏ ở tay và cần hỏi người bệnh về ngứa hoặc rát. Đầu vào gồm nội dung ghi nhận, lý do hỏi và câu hỏi đã kiểm tra.
-
-Mã nguồn ghép các phần này thành phản hồi ở Hình~\ref{fig:c5-data-11_response}. Người bệnh nhận câu hỏi theo ngôn ngữ tự nhiên, còn mã nhóm và mã bằng chứng vẫn ở trạng thái nội bộ.
-
-\begin{figure}[H]
-\centering
-\begin{minipage}{\linewidth}
-\begin{singlespace}
-\input{chuong5/dataflow/11_response}
-\end{singlespace}
-\end{minipage}
-\caption{Phản hồi được ghép bằng mã nguồn từ quyết định hỏi}
-\label{fig:c5-data-11_response}
-\end{figure}
-
-\textbf{Ví dụ.} Chọn hành động trả lời để minh họa cách hàm tổng hợp sử dụng căn cứ về chốc. Hình~\ref{fig:c5-data-14_answer} cho thấy nội dung Markdown được dựng từ \texttt{E1} và đoạn giáo trình \texttt{E4}.
-
-\begin{figure}[H]
-\centering
-\begin{minipage}{\linewidth}
-\begin{singlespace}
-\input{chuong5/dataflow/14_answer}
-\end{singlespace}
-\end{minipage}
-\caption{Ví dụ dựng phản hồi từ ứng viên và dẫn chứng}
-\label{fig:c5-data-14_answer}
-\end{figure}
-
-Các hướng gợi ý chỉ hỗ trợ tiền chẩn đoán, không phải chẩn đoán y khoa.
+\textbf{Ví dụ.} Với quyết định hỏi về nhóm \texttt{m1:1}, phản hồi xác nhận đã ghi nhận dát đỏ ở tay rồi hỏi \emph{Vùng dát đỏ có ngứa hoặc rát không?} Khi chọn trả lời, nội dung tổng hợp nêu ứng viên chốc và dẫn đoạn \texttt{E4} ở trang 8--9. Các hướng gợi ý chỉ hỗ trợ tiền chẩn đoán, không phải chẩn đoán y khoa.
 
 \subsection{Duy trì dữ kiện qua các lượt hội thoại}
 \label{sec:bo-nho}
@@ -512,16 +425,7 @@ Các hướng gợi ý chỉ hỗ trợ tiền chẩn đoán, không phải ch�
 
 Hệ thống giữ các nhóm biểu hiện đã ghi nhận và thông tin về câu hỏi vừa gửi. Ở lượt sau, ngữ cảnh đó giúp mô hình hiểu câu trả lời ngắn đang nói về tổn thương nào. Dữ kiện mới được gộp vào nhóm tương ứng trước khi tra cứu lại.
 
-Đoạn mã chỉ sao chép các trường đã chọn ra khỏi trạng thái xử lý của lượt. Dữ kiện, nhóm biểu hiện và thông tin câu hỏi được giữ để lượt sau tiếp tục đúng nội dung (Mã nguồn~\ref{lst:c5-giu-trang-thai}).
-
-% Nguồn: ai_service/app/graph/chat_graph.py:37-40
-% Nguồn: ai_service/app/graph/chat_graph.py:76-80
-% Nguồn: ai_service/app/state/v3/pre_diagnosis_state.py:56-57
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong5/code/persist_turn_state}{Chọn các trường trạng thái giữ qua lượt}{lst:c5-giu-trang-thai}
-\end{minipage}
-
-Khi có hồ sơ bệnh nhân, truy vấn đọc các cạnh dữ kiện theo mã hồ sơ và trạng thái cần lấy. Kết quả giữ mã nhóm tổn thương để liên hệ dữ kiện đã lưu (Mã nguồn~\ref{lst:c5-cypher-read-patient-facts}).
+Khi có hồ sơ, Neo4j đọc dữ kiện theo mã hồ sơ và giữ mã nhóm tổn thương (Mã nguồn~\ref{lst:c5-cypher-read-patient-facts}).
 
 % Nguồn: knowledge_service/app/services/patient_fact_graph_service.py:62-69
 \codeblock{chuong5/code/cypher_read_patient_facts}{Đọc dữ kiện theo dõi từ Neo4j}{lst:c5-cypher-read-patient-facts}
@@ -545,20 +449,18 @@ Hình~\ref{fig:c5-data-12_next_turn} cho thấy dữ kiện mới có nguồn \t
 
 Ngoài trạng thái hội thoại, dữ kiện có thể được ghi vào đồ thị theo dõi khi có hồ sơ bệnh nhân phù hợp. Phần này phục vụ đối chiếu giữa các lần tư vấn.
 
+\clearpage
 \section{Những hạn chế và vấn đề gặp phải}
 \label{sec:c5-han-che}
 
 \begin{itemize}
-  \item \textbf{Trích và gán nhóm dữ kiện.} Hệ thống loại các mục mà mô hình đánh dấu chưa chắc chắn. Nếu mô hình bỏ sót hoặc gán một đặc điểm vào sai nhóm, truy vấn sau đó có thể thiếu dữ kiện hoặc đối chiếu nhầm tổn thương.
-  \item \textbf{Ngữ cảnh và số lượt tra cứu.} Bước đánh giá xem tối đa 220 ký tự nội dung của mỗi mục bằng chứng. Luồng cho phép tối đa hai vòng tra thêm, mỗi vòng tối đa ba lời gọi. Hệ thống có thể kết thúc lượt khi vẫn còn thông tin cần đối chiếu.
-  \item \textbf{Kiểm tra dẫn chứng.} Mã nguồn kiểm tra bệnh có thuộc tập ứng viên và mã dẫn chứng có tồn tại trong lượt. Việc xác nhận dẫn chứng có thực sự hỗ trợ nhận định vẫn cần đối chiếu nội dung nguồn.
-  \item \textbf{Phạm vi của CNN.} CNN chỉ có 21 lớp ứng với bệnh, và 10 lớp là nhóm. Các lớp này phủ 19 trong 48 bệnh có mẫu biểu hiện trong đồ thị. Những bệnh thường gặp như mày đay, chốc, zona, viêm da tiếp xúc nằm ngoài phạm vi, nhưng CNN vẫn luôn trả một trong 22 lớp. Vì vậy, nhãn CNN chỉ được dùng làm tín hiệu tham khảo.
-  \item \textbf{Phân luồng cấp cứu.} Luồng hiện tại chưa tự động nhận diện và chuyển trường hợp cần xử lý khẩn sang một nhánh riêng.
+  \item \textbf{Trích và gom nhóm dữ kiện.} Mô hình có thể bỏ sót đặc điểm hoặc gán một đặc điểm vào sai tổn thương. Sai sót này làm thay đổi dữ liệu đưa vào tra cứu và có thể dẫn đến câu hỏi bổ sung về nhầm vị trí hoặc tổn thương.
+  \item \textbf{Phạm vi của CNN.} Các lớp CNN phủ 19 trong 48 bệnh có mẫu biểu hiện trên đồ thị. Với bệnh ngoài phạm vi huấn luyện, mô hình vẫn có thể xếp một nhãn khác lên đầu. Vì vậy, kết quả CNN được dùng làm tín hiệu đối chiếu với đặc điểm quan sát được và ứng viên từ đồ thị.
+  \item \textbf{Ngữ cảnh và dẫn chứng.} Mô hình nhận tối đa 220 ký tự nội dung của mỗi mục bằng chứng và có tối đa hai vòng tra thêm. Mã nguồn kiểm tra được mã dẫn chứng có tồn tại trong lượt, còn việc xác định đoạn tài liệu có thực sự hỗ trợ nhận định cần đối chiếu nội dung gốc.
+  \item \textbf{Phân luồng và đánh giá.} Luồng hiện tại chưa có nhánh tự động phân luồng cấp cứu. Các ví dụ trong chương minh họa cách xử lý từng bước. Chưa có đánh giá định lượng về độ chính xác khi trích dữ kiện và chất lượng câu hỏi bổ sung.
 \end{itemize}
-
-Các ví dụ trong chương minh họa cách dữ liệu đi qua từng bước. Chúng chưa cung cấp số liệu về độ chính xác khi trích dữ kiện hoặc chất lượng câu hỏi của chatbot.
 
 \section{Kết luận}
 \label{sec:ket-luan-chuong5}
 
-Luồng chatbot giữ liên hệ giữa lời kể, nhóm tổn thương và bằng chứng được truy xuất. Mô hình đề xuất hỏi thêm, tra cứu hoặc trả lời dựa trên ngữ cảnh của lượt. Hệ thống kiểm tra đề xuất trước khi thực hiện và giữ dữ kiện cần thiết cho lượt kế tiếp. Kết quả của hệ thống chỉ hỗ trợ tiền chẩn đoán, không phải chẩn đoán y khoa.
+Chatbot chuẩn hóa lời kể và đặc điểm quan sát từ ảnh thành nhóm biểu hiện để tra cứu đồ thị và giáo trình. Hệ thống tổ chức kết quả thành các mục bằng chứng có nguồn. Dựa trên ngữ cảnh của lượt, mô hình đề xuất hỏi thêm, tra cứu bổ sung hoặc trả lời. Mã nguồn kiểm tra đề xuất trước khi thực hiện và giữ thông tin cần thiết để tiếp tục hội thoại ở lượt sau. Kết quả chỉ hỗ trợ tiền chẩn đoán, không phải chẩn đoán y khoa.

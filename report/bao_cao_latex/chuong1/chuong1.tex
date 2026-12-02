@@ -4,6 +4,7 @@
 
 \section{Đặt vấn đề và phạm vi bài toán}
 
+\tightchildheading
 \subsection{Đặt vấn đề}
 
 \textbf{Bối cảnh.} Da liễu gồm nhiều nhóm bệnh với biểu hiện đa dạng. Phần lớn tổn thương quan sát được bằng mắt hoặc ghi lại bằng ảnh. Người bệnh khó tiếp cận bác sĩ chuyên khoa nên thường tìm thông tin trên internet trước khi khám.
@@ -51,6 +52,7 @@ Về kỹ thuật, hệ thống gồm bốn thành phần:
 
 \section{Đề xuất giải pháp}
 
+\tightchildheading
 \subsection{Ý tưởng tổng thể}
 
 Hệ thống không để mô hình ngôn ngữ lớn (LLM) trả lời trực tiếp. Một \textbf{tác nhân hội thoại} gọi các nguồn tri thức có thể kiểm chứng, sau đó tổng hợp câu trả lời từ kết quả trả về. Bảng~\ref{tab:giai-phap} ghép từng khó khăn với thành phần xử lý.
@@ -84,6 +86,7 @@ Bác sĩ hỏi lại bệnh sử từ đầu & Báo cáo tiền tư vấn; kênh
 \section{Kiến trúc hệ thống}
 \label{sec:kien-truc-he-thong}
 
+\tightchildheading
 \subsection{Kiến trúc tổng quan}
 
 \begin{itemize}
@@ -124,6 +127,7 @@ Hệ thống gồm các khối công nghệ sau. Mỗi khối đảm nhận mộ
 
 \section{Các kỹ thuật và mô hình trí tuệ nhân tạo}
 
+\tightchildheading
 \subsection{Phân loại ảnh da liễu bằng CNN}
 
 \textbf{AdaptiveCNN} xây dựng trên ResNet-18, thêm hai cơ chế: tích chập đa kernel (AMKC) lấy đặc trưng ở nhiều phạm vi không gian. Mô hình huấn luyện bằng PyTorch, đầu ra gồm 22 lớp bệnh và độ tin cậy. Agent gọi mô hình như một công cụ; kết quả là giả thuyết hỗ trợ. Chi tiết ở Chương~\ref{ch:chuong3}.

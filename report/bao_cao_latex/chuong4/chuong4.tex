@@ -4,8 +4,10 @@
 \section{Cơ sở lý thuyết xây dựng cơ sở tri thức hệ thống hỗ trợ tiền chẩn đoán}
 \label{sec:c4-ly-thuyet}
 
+\tightchildheading
 \subsection{Mô hình ngôn ngữ lớn (Large Language Model, LLM)}
 
+\tightchildheading
 \subsubsection{Khái niệm mô hình ngôn ngữ lớn}
 
 Mô hình ngôn ngữ lớn (Large Language Model, LLM) là mô hình học sâu có nhiều tham số và được huấn luyện trên tập văn bản quy mô lớn. Trong quá trình huấn luyện, mô hình điều chỉnh các tham số để học cách từ ngữ và câu liên hệ với nhau trong từng ngữ cảnh.
@@ -37,7 +39,7 @@ Mục~\ref{sec:c4-rag} trình bày cách RAG đưa kết quả tra cứu vào ng
 \subsection{Truy xuất tăng cường sinh văn bản (Retrieval-Augmented Generation, RAG)}
 \label{sec:c4-rag}
 
-Truy xuất tăng cường sinh văn bản (RAG) kết hợp LLM với một cơ sở tri thức~\cite{lewis2020rag}. Quy trình gồm hai pha. Trong pha truy xuất, hệ thống dùng câu hỏi hoặc mô tả của người bệnh để tìm thông tin liên quan trong cơ sở tri thức. Trong pha sinh, hệ thống đưa thông tin tìm được vào ngữ cảnh để LLM tổng hợp phản hồi.
+RAG tìm thông tin trong cơ sở tri thức rồi đưa kết quả vào ngữ cảnh để LLM tổng hợp phản hồi~\cite{lewis2020rag}.
 
 Hình~\ref{fig:c4-rag-co-ban} tóm tắt quy trình RAG. Khi nhận câu hỏi, bộ truy xuất tìm thông tin liên quan trong cơ sở tri thức. Hệ thống bổ sung thông tin tìm được vào câu hỏi để tạo ngữ cảnh cho LLM sinh phản hồi.
 
@@ -77,37 +79,19 @@ Hệ thống có thể cập nhật cơ sở tri thức mà không cần huấn 
 \subsection{Cơ sở tri thức kết hợp tài liệu và đồ thị tri thức}
 \label{sec:c4-co-so-ket-hop}
 
-Trong da liễu, một triệu chứng có thể xuất hiện ở nhiều bệnh. Việc đối chiếu cần xét triệu chứng cùng hình thái, vị trí và các đặc điểm khác của tổn thương. Hệ thống tổ chức cơ sở tri thức thành hai phần. Kho tài liệu lưu nội dung phi cấu trúc hoặc bán cấu trúc. Đồ thị tri thức biểu diễn các quan hệ y khoa dưới dạng có cấu trúc.
+Kho tài liệu lưu mô tả lâm sàng. Đồ thị tri thức liên kết các đặc điểm của tổn thương để hệ thống đối chiếu chúng theo từng nhóm.
 
 \subsubsection{Kho tài liệu}
 
-Kho tài liệu lưu các đoạn giáo trình. Văn bản giữ mô tả lâm sàng và ngữ cảnh để người đọc đối chiếu. Chỉ mục vector hỗ trợ tìm đoạn có nội dung gần với lời kể của người bệnh. Hình~\ref{fig:c4-kho-tai-lieu} minh họa kho tài liệu trong hệ thống.
+Kho tài liệu lưu các đoạn giáo trình để tìm mô tả lâm sàng gần với lời kể và đối chiếu nguồn.
 
-\begin{figure}[H]
-  \centering
-  \fbox{\parbox[c][30mm][c]{0.85\linewidth}{\centering\itshape Chỗ dành cho ảnh chụp kho tài liệu từ hệ thống}}
-  \caption{Kho tài liệu trong hệ thống}
-  \label{fig:c4-kho-tai-lieu}
-\end{figure}
-
-Mô tả triệu chứng, hình thái và vị trí tổn thương của cùng một bệnh có thể nằm rải rác ở nhiều đoạn. Khi đó, truy xuất từng đoạn độc lập khó tổng hợp đầy đủ mối liên hệ giữa các đặc điểm này~\cite{edge2024graphrag}.
+Khi các đặc điểm của cùng một bệnh nằm rải rác trong nhiều đoạn, việc tra từng đoạn khó làm rõ mối liên hệ giữa chúng~\cite{edge2024graphrag}.
 
 \subsubsection{Đồ thị tri thức}
 
-Để khắc phục hạn chế của việc truy xuất từng đoạn văn bản riêng lẻ, đồ thị tri thức biểu diễn trực tiếp các thực thể y khoa và quan hệ giữa chúng. Các nút biểu diễn bệnh, triệu chứng, hình thái và vị trí tổn thương. Mỗi cạnh có kiểu để chỉ rõ hai nút liên hệ với nhau như thế nào. Các liên kết này cho phép đối chiếu một nhóm đặc điểm với những biểu hiện đã được mô tả. Khi cần xem diễn giải chi tiết hoặc điều kiện áp dụng, có thể tra tài liệu nguồn. Hình~\ref{fig:c4-do-thi-minh-hoa} minh họa các nút và cạnh của đồ thị trong hệ thống.
+Đồ thị dùng nút để biểu diễn bệnh, triệu chứng, hình thái và vị trí tổn thương. Các cạnh cho biết những đặc điểm nào thuộc cùng một mẫu biểu hiện, giúp hệ thống đối chiếu cả nhóm dữ kiện.
 
-\begin{figure}[H]
-  \centering
-  \fbox{\parbox[c][30mm][c]{0.85\linewidth}{\centering\itshape Chỗ dành cho ảnh chụp đồ thị tri thức từ hệ thống}}
-  \caption{Đồ thị tri thức trong hệ thống}
-  \label{fig:c4-do-thi-minh-hoa}
-\end{figure}
-
-Chuẩn hóa thuật ngữ (terminology normalization) dùng tên chuẩn và từ đồng nghĩa để quy các cách gọi cùng nghĩa về một khái niệm. Chẳng hạn, người bệnh có thể kể là \emph{nổi mẩn}, còn giáo trình dùng thuật ngữ mô tả cụ thể như \emph{sẩn đỏ}. Với một cách gọi chung như \emph{nổi mẩn}, cần xem thêm mô tả hình thái để xác định thuật ngữ phù hợp.
-
-Đồ thị tri thức còn cung cấp căn cứ để chatbot định hướng hội thoại. Các mối liên hệ giữa những đặc điểm đã ghi nhận giúp chatbot xác định thông tin cần làm rõ ở lượt tiếp theo.
-
-Tương ứng với hai dạng biểu diễn này, mục~\ref{sec:c4-ky-thuat} trình bày các kỹ thuật truy xuất trên kho tài liệu và đồ thị tri thức. Mục~\ref{sec:c4-luoc-do} trình bày việc triển khai hai dạng lưu trữ bằng Qdrant và Neo4j.
+Tên chuẩn và từ đồng nghĩa giúp nhận ra các cách gọi tương đương. Kết quả đối chiếu trên đồ thị giúp chatbot xác định thông tin cần hỏi thêm, còn giáo trình cung cấp diễn giải chi tiết. Mục~\ref{sec:c4-luoc-do} trình bày cách lưu trữ bằng Qdrant và Neo4j.
 
 \subsection{Các kỹ thuật truy xuất tri thức}
 \label{sec:c4-ky-thuat}
@@ -142,21 +126,12 @@ Mục~\ref{sec:c4-truy-xuat-tai-lieu} trình bày cách hệ thống lấy các 
 
 Truy xuất trên đồ thị bắt đầu bằng việc xác định kiểu nút tương ứng với đặc điểm rồi tra mã nút theo tên. Tên chuẩn và từ đồng nghĩa giúp các cách gọi tương đương cùng truy đến một nút. Sau khi ánh xạ, truy vấn có thể quy định loại nút, kiểu cạnh và hướng của đường đi~\cite{neo4j2026paths}. Đường từ bệnh qua mẫu biểu hiện đến các đặc điểm cho phép đối chiếu cả nhóm dữ kiện. Quan hệ phân cấp vị trí cho phép đối chiếu một vị trí cụ thể với vị trí rộng hơn trong tài liệu.
 
-Mã nguồn~\ref{lst:c4-cypher-luong} trích mẫu đường đi qua biểu hiện và câu truy vấn tìm các vị trí cha. Trong đường đi thứ hai, \texttt{1..} cho phép đi qua một hoặc nhiều cạnh \texttt{PART\_OF}.
-
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:102-102
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:104-104
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:122-122
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong4/code/cypher_luong_do_thi}{Đọc đường đi qua biểu hiện và phân cấp vị trí bằng Cypher}{lst:c4-cypher-luong}
-\end{minipage}
-
 Từ mã bệnh, truy vấn có thể mở rộng đến các mẫu biểu hiện liên kết và lấy căn cứ trên cạnh. Từ một câu trích, hệ thống cũng có thể tra ngược đoạn sách chứa câu đó. Hai cách trả về lần lượt dữ liệu có cấu trúc và văn bản. Mục~\ref{sec:c4-truy-xuat-do-thi} trình bày cách hệ thống thực hiện từng truy vấn.
 
 \section{Xây dựng cơ sở tri thức hỗ trợ tiền chẩn đoán}
 \label{sec:c4-luoc-do}
 
-Hệ thống xây dựng cơ sở tri thức qua hai luồng: khởi tạo bộ thuật ngữ và xử lý giáo trình. Luồng khởi tạo đọc tệp thuật ngữ soạn sẵn và lập chỉ mục dùng chung. Luồng xử lý giáo trình đọc chữ bằng OCR và chia đoạn. Các đoạn phục vụ lập chỉ mục văn bản để tra sách và trích tri thức để nạp vào đồ thị.
+Hệ thống khởi tạo bộ thuật ngữ dùng chung và xử lý giáo trình để tạo kho tài liệu cùng đồ thị tri thức.
 
 Hai luồng giao nhau tại bộ thuật ngữ và chỉ mục thuật ngữ. Nhánh trích đồ thị dùng bộ thuật ngữ để gán mã chuẩn cho các khái niệm trong sách. Khi một cách gọi chưa khớp, hệ thống dùng chỉ mục thuật ngữ để tìm giá trị gợi ý cho người duyệt. Hình~\ref{fig:c4-tong-quan-kho} thể hiện hai điểm giao bằng nét đứt.
 
@@ -263,13 +238,6 @@ Qdrant lưu hai kho (đoạn giáo trình và thuật ngữ), mỗi kho gồm c�
 
 Hình~\ref{fig:c4-mau-bieu-hien} cho thấy các loại nút và tổ hợp quan hệ, gồm cả các cạnh theo dõi bệnh nhân.
 
-Các lệnh kiểm tra trong Mã nguồn~\ref{lst:c4-cypher-luoc-do} lần lượt xem lược đồ trực quan, kiểu thuộc tính của nút và cạnh, rồi liệt kê các ràng buộc đang có trong Neo4j.
-
-% Cypher kiểm tra lược đồ trên Neo4j Browser.
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong4/code/cypher_kiem_tra_luoc_do}{Kiểm tra lược đồ và các ràng buộc trong Neo4j}{lst:c4-cypher-luoc-do}
-\end{minipage}
-
 \textbf{Loại nút và thuộc tính.} Nhãn trong Neo4j xác định loại nút. Các thuộc tính lưu mã, tên, từ đồng nghĩa, mã tham chiếu và nguồn. Bảng~\ref{tab:c4-nut-gia-tri} liệt kê số nút theo từng loại. Ví dụ, nút sẩn thuộc loại \texttt{Lesion}, có mã \texttt{Lesion:papule}, tên tiếng Việt \emph{sẩn} và tên tiếng Anh \emph{Papule}.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{.34\linewidth}>{\raggedright\arraybackslash}p{.59\linewidth}@{}}
@@ -291,7 +259,6 @@ Vị trí và biểu hiện & \texttt{BodySite} (59), \texttt{Symptom} (14), \te
 Tác nhân và xử trí & \texttt{Drug} (36), \texttt{Pathogen} (17), \texttt{Test} (16), \texttt{CareLevel} (4) \\
 Giá trị bổ sung trong từ vựng & \texttt{AgeGroup} (2), \texttt{PhysiologicState} (2), \texttt{Exposure} (1), \texttt{Allergen} (2), \texttt{Mechanism} (1), \texttt{Course} (1), \texttt{TestFinding} (3), \texttt{Advice} (2) \\
 \end{longtable}
-
 
 \textbf{Các loại nút biểu diễn mẫu.} Ví dụ, nút \texttt{Presentation} biểu diễn một mẫu biểu hiện. Các cạnh nối mẫu với những đặc điểm của nó. Ngoài \texttt{id} và \texttt{name}, các trường quan sát được tùy theo loại mẫu, như trình bày ở Bảng~\ref{tab:c4-nut-mau}. Một số trường chỉ có trên các nút mà giáo trình có mô tả tương ứng.
 
@@ -319,10 +286,10 @@ Giá trị bổ sung trong từ vựng & \texttt{AgeGroup} (2), \texttt{Physiolo
 
 Trong khung (a) của Hình~\ref{fig:c4-mau-bieu-hien}, một nút \texttt{Disease} có thể nối tới nhiều nút \texttt{Presentation}. Mỗi mẫu giữ các đặc điểm thuộc cùng một biểu hiện.
 
-\textbf{Kiểu cạnh và chiều quan hệ.} Bảng~\ref{tab:c4-kieu-canh} liệt kê toàn bộ kiểu cạnh của lược đồ lõi. Cột cuối đếm các cạnh đúng theo hai đầu mút của đồ thị tri thức.
+\textbf{Kiểu cạnh và chiều quan hệ.} Bảng~\ref{tab:c4-kieu-canh} liệt kê các cạnh dùng để đối chiếu biểu hiện, đọc vị trí và mở rộng theo nhóm bệnh hoặc ngữ cảnh.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{.255\linewidth}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}p{.30\linewidth}r@{}}
-\caption{Kiểu cạnh lõi, hai đầu mút và số cạnh quan sát được}\label{tab:c4-kieu-canh}\\
+\caption{Các kiểu cạnh chính dùng khi truy xuất}\label{tab:c4-kieu-canh}\\
 \toprule
 \textbf{Nút nguồn} & \textbf{Kiểu cạnh} & \textbf{Nút đích} & \textbf{Số cạnh} \\
 \midrule
@@ -347,52 +314,13 @@ Trong khung (a) của Hình~\ref{fig:c4-mau-bieu-hien}, một nút \texttt{Disea
 \texttt{Contrast}, \texttt{CriteriaSet}, \texttt{Presentation}, \texttt{Test\allowbreak{}Interpretation}, \texttt{TriggerPattern} & \texttt{IN\_\allowbreak{}CONTEXT} & \texttt{Context} & 1 \\
 Nhóm phân cấp & \texttt{IS\_\allowbreak{}A} & Cùng loại với nút nguồn & 12 \\
 \texttt{BodySite} & \texttt{PART\_\allowbreak{}OF} & \texttt{BodySite} & 47 \\
-\texttt{Presentation} & \texttt{EVOLVES\_\allowbreak{}TO} & \texttt{Presentation} & 0 \\
-\texttt{Disease} & \texttt{CAUSED\_\allowbreak{}BY} & \texttt{Pathogen} & 16 \\
-\texttt{Pathogen} & \texttt{PRODUCES} & \texttt{Presentation} & 0 \\
-\texttt{Lesion} & \texttt{SECONDARY\_\allowbreak{}TO} & \texttt{Symptom} & 0 \\
-\texttt{CriteriaSet} & \texttt{APPLIES\_\allowbreak{}TO} & \texttt{Disease} & 0 \\
-\texttt{CriteriaSet} & \texttt{REQUIRES} & Nhóm đích tiêu chuẩn & 1 \\
-\texttt{CriteriaSet} & \texttt{COUNTS\_\allowbreak{}TOWARD} & Nhóm đích tiêu chuẩn & 0 \\
-\texttt{CriteriaSet} & \texttt{IMPLIES} & \texttt{CareLevel} & 1 \\
-\texttt{Contrast} & \texttt{BETWEEN} & \texttt{Disease} & 14 \\
-\texttt{Contrast} & \texttt{ON\_\allowbreak{}FEATURE} & \texttt{ClinicalSign}, \texttt{Presentation}, \texttt{Systemic\allowbreak{}Finding}, \texttt{Test\allowbreak{}Interpretation}, \texttt{TriggerPattern} & 0 \\
-\texttt{TriggerPattern} & \texttt{EXPOSURE} & \texttt{Drug} & 1 \\
-\texttt{TriggerPattern} & \texttt{RESULTS\_\allowbreak{}IN} & \texttt{Presentation}, \texttt{Systemic\allowbreak{}Finding} & 0 \\
-\texttt{TriggerPattern} & \texttt{CHARACTERIZES} & \texttt{Disease} & 1 \\
-\texttt{Test\allowbreak{}Interpretation} & \texttt{OF\_\allowbreak{}TEST} & \texttt{Test} & 1 \\
-\texttt{Test\allowbreak{}Interpretation} & \texttt{INDICATES} & \texttt{Disease}, \texttt{Pathogen} & 1 \\
 \end{longtable}
 
-\begin{itemize}
-  \item \textbf{Các loại nút có thể liên kết.}
-  \begin{itemize}
-    \item \texttt{IS\_A} nối hai nút cùng loại. Các loại áp dụng gồm \texttt{ClinicalSign}, \texttt{Disease}, \texttt{Lesion}, \texttt{Presentation}, \texttt{Symptom} và \texttt{SystemicFinding}.
-    \item \texttt{REQUIRES} và \texttt{COUNTS\_TOWARD} xuất phát từ \texttt{CriteriaSet}. Nút đích có thể thuộc các loại \texttt{BodySite}, \texttt{CareLevel}, \texttt{ClinicalSign}, \texttt{Color}, \texttt{Configuration}, \texttt{Disease}, \texttt{Distribution}, \texttt{Drug}, \texttt{Lesion}, \texttt{Pathogen}, \texttt{Presentation}, \texttt{Symptom}, \texttt{SystemicFinding}, \texttt{Test}, \texttt{TestInterpretation} và \texttt{TriggerPattern}.
-  \end{itemize}
+\textbf{Căn cứ trên cạnh.} Ba danh sách \texttt{sach}, \texttt{trang\_goc} và \texttt{doan\_trich} lưu tên sách, trang và câu trích. Các phần tử ở cùng vị trí tạo thành một căn cứ. Thuộc tính \texttt{polarity} ghi chiều khẳng định hoặc phủ định.
 
-  \item \textbf{Thuộc tính của nút và cạnh.}
-  \begin{itemize}
-    \item \textbf{Căn cứ giáo trình.} Cạnh lưu tên sách, trang gốc và câu trích trong ba danh sách song song \texttt{sach}, \texttt{trang\_goc} và \texttt{doan\_trich}. Tên sách và câu trích là chuỗi, còn trang gốc là số nguyên. Ba phần tử cùng vị trí tạo thành một căn cứ. Cạnh phân cấp có thể lưu thêm \texttt{nguon}.
-    \item \textbf{Theo kiểu cạnh.} \texttt{polarity} ghi chiều khẳng định, phủ định hoặc ý nghĩa của kết quả xét nghiệm. \texttt{characteristic} đánh dấu biểu hiện đặc trưng, \texttt{freq} ghi tần suất, \texttt{laterality} ghi bên tổn thương và \texttt{detail\_vi} mô tả điểm so sánh. Tùy kiểu cạnh, lược đồ còn cho phép ghi nhóm biểu hiện, giá trị so sánh, mức ủng hộ của xét nghiệm, khoảng tiến triển, vai trò và trọng số của điều kiện tính điểm hoặc mức áp dụng của bộ tiêu chuẩn.
-    \item \textbf{Theo loại nút.} \texttt{Context} có thể ghi giai đoạn, thể bệnh, loại da và trạng thái sinh lý. \texttt{Contrast} có thể lưu ghi chú và đánh dấu đặc điểm có thể hỏi. \texttt{TriggerPattern} có thể ghi khoảng thời gian khởi phát và đơn vị.
-  \end{itemize}
+\textbf{Đồ thị theo dõi.} \texttt{HAS\_PRESENTATION} nối hồ sơ bệnh nhân với biểu hiện đã ghi nhận. \texttt{EVOLVES\_TO} nối các biểu hiện qua thời gian. Những cạnh như \texttt{SITE} và \texttt{WITH\_SYMPTOM} nối tới các nút dùng chung để truy xuất.
 
-  \item \textbf{Ràng buộc của lược đồ.}
-  \begin{itemize}
-    \item \texttt{id} duy nhất trong từng loại nút. Mỗi kiểu cạnh quy định loại nút ở hai đầu và giá trị thuộc tính hợp lệ.
-    \item Mẫu biểu hiện cần ít nhất một hình thái hoặc triệu chứng. Điểm so sánh phải nối đúng hai bệnh. Quan hệ phân cấp và tiến triển phải phi chu trình.
-  \end{itemize}
-
-  \item \textbf{Đồ thị theo dõi bệnh nhân.}
-  \begin{itemize}
-    \item \textbf{Nút.} \texttt{Patient} lưu mã hồ sơ. \texttt{PtPresentation} lưu phạm vi, trạng thái và các mốc xuất hiện, ghi nhận hoặc xác nhận biểu hiện.
-    \item \textbf{Cạnh giữa các nút theo dõi.} \texttt{HAS\_PRESENTATION} nối bệnh nhân với biểu hiện. \texttt{EVOLVES\_TO} nối các biểu hiện theo diễn tiến.
-    \item \textbf{Cạnh tới các nút dùng chung.} Từ \texttt{Patient} có \texttt{IN\_AGE\_GROUP}, \texttt{HAS\_SYSTEMIC\_FINDING} và \texttt{WITH\_SYMPTOM}. Từ \texttt{PtPresentation} có \texttt{LESION}, \texttt{COLOR}, \texttt{CONFIGURATION}, \texttt{SITE}, \texttt{DISTRIBUTION} và \texttt{WITH\_SYMPTOM}.
-  \end{itemize}
-\end{itemize}
-
-Khi nạp đồ thị, hệ thống tạo ràng buộc duy nhất cho thuộc tính \texttt{id} của từng loại nút. Mã nguồn~\ref{lst:c4-cypher-rang-buoc} minh họa câu lệnh sinh ra cho loại \texttt{Presentation}. Các quy tắc về thành phần biểu hiện và kiểu cạnh được kiểm tra khi xử lý dữ kiện trích.
+Khi nạp đồ thị, hệ thống kiểm tra loại nút ở hai đầu cạnh và các quy tắc của mẫu biểu hiện. Neo4j đặt ràng buộc mã duy nhất trong từng loại nút, chẳng hạn \texttt{Presentation} (Mã nguồn~\ref{lst:c4-cypher-rang-buoc}).
 
 % Nguồn: knowledge_service/app/services/standard_graph_service.py:116-122, cụ thể hóa nhãn Presentation.
 \noindent\begin{minipage}{\linewidth}
@@ -402,7 +330,7 @@ Khi nạp đồ thị, hệ thống tạo ràng buộc duy nhất cho thuộc t�
 \subsection{Khởi tạo bộ thuật ngữ và tra cứu}
 \label{sec:c4-khoi-tao-thuat-ngu}
 
-Luồng này chuẩn bị bộ giá trị để ánh xạ các cách gọi trong giáo trình. Kết quả gồm bộ thuật ngữ lưu trong MinIO và chỉ mục gợi ý thuật ngữ trong Qdrant.
+Hệ thống lưu bộ thuật ngữ trong MinIO và lập chỉ mục trên Qdrant để hỗ trợ ánh xạ cách gọi trong giáo trình.
 
 Bộ thuật ngữ được điền trực tiếp trong tệp JSON trước khi khởi tạo. Mỗi thuật ngữ có ID, loại, tên tiếng Việt, tên tiếng Anh và nguồn. Tệp có thể bổ sung từ đồng nghĩa, mã chuẩn, ID của vị trí cha và danh sách bệnh.
 
@@ -415,10 +343,7 @@ Hình~\ref{fig:c4-graph-values-mau} trích mục ``dát'' từ bộ thuật ng�
   \label{fig:c4-graph-values-mau}
 \end{figure}
 
-Lệnh khởi tạo đọc tệp cục bộ và dùng các mã đã khai báo. Hệ thống hợp nhất các mục theo ID, kiểm tra dữ liệu, cập nhật chỉ mục Qdrant và lưu bộ giá trị vào MinIO (Mã nguồn~\ref{lst:c4-import-terms}).
-
-% Nguồn: knowledge_service/app/services/document_graph_service.py:201-215
-\codeblock{chuong4/code/resolve_terms}{Nạp bộ thuật ngữ từ tệp JSON}{lst:c4-import-terms}
+Lệnh khởi tạo đọc tệp cục bộ và dùng các mã đã khai báo. Hệ thống hợp nhất các mục theo ID, kiểm tra dữ liệu, cập nhật chỉ mục Qdrant và lưu bộ giá trị vào MinIO.
 
 Để lập chỉ mục, hệ thống ghép tên và từ đồng nghĩa của mỗi thuật ngữ thành văn bản rồi tạo vector dense. Điểm trong Qdrant mang ID và loại thuật ngữ. Khi cập nhật, hệ thống chỉ tạo lại vector cho mục mới hoặc có văn bản thay đổi.
 
@@ -513,31 +438,12 @@ Ba tài liệu ở Hình~\ref{fig:c4-bia-nguon-giao-trinh} đã được lập c
 
 \subsubsection{Bước 1. OCR và chia đoạn giáo trình}
 
-Mistral OCR đọc PDF theo trang và giữ thứ tự các khối nội dung. Hệ thống dùng số trang PDF và số dòng để xác định vị trí văn bản. Số trang in ở chân trang giúp quy đổi vị trí này sang trang trong sách.
+Mistral OCR đọc PDF theo trang và giữ thứ tự các khối. Hệ thống chuẩn hóa tiêu đề trong dàn ý rồi tìm dòng tương ứng trên trang dự kiến hoặc trang kế tiếp. Nếu không tìm được dòng khớp, hệ thống giữ mốc theo trang và đánh dấu ranh giới cần kiểm tra.
 
-\textbf{Xác định chỗ bắt đầu của đề mục.} Dàn ý cho biết tên, cấp và trang dự kiến của mỗi mục. Ví dụ, để định vị mục \textit{a) Chẩn đoán xác định} trong phần \textit{Bệnh chốc}, hệ thống so khớp tiêu đề đã chuẩn hóa với đầu dòng OCR. Mã nguồn~\ref{lst:c4-neo-dan-y} trả về cặp trang và dòng của tiêu đề đầu tiên khớp sau mốc trước đó. Hệ thống tìm trong trang ghi ở dàn ý và trang kế tiếp. Nếu không tìm được dòng, hệ thống giữ mốc theo trang và đánh dấu ranh giới chưa chắc chắn.
-
-% Nguồn: knowledge_service/app/pipeline/document_ingest/mapping.py:201-208
-\codeblock{chuong4/code/anchor_outline}{Tìm dòng bắt đầu của đề mục trong văn bản OCR}{lst:c4-neo-dan-y}
-
-\textbf{Dùng các mốc để chia văn bản.} Cặp trang và dòng vừa tìm là mốc đầu của một vùng. Mã nguồn~\ref{lst:c4-chia-vung} gán mỗi dòng nội dung cho mốc gần nhất đứng trước nó. Nhờ đó, phần \textit{Chẩn đoán xác định} được chia riêng với phần \textit{Chẩn đoán phân biệt} đứng sau, dù cả hai cùng thuộc mục \textit{Chẩn đoán}.
+Sau khi có các mốc, đoạn mã gán từng dòng OCR cho đề mục gần nhất đứng trước nó (Mã nguồn~\ref{lst:c4-chia-vung}). Từng vùng được đóng gói theo kích thước mục tiêu 400 token. Đoạn dưới 60 token, trên 440 token hoặc có ranh giới chưa chắc chắn được đưa vào danh sách kiểm tra. Mỗi đoạn giữ đề mục và cả khoảng trang PDF lẫn trang in để truy vết nguồn.
 
 % Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:86-106
 \codeblock{chuong4/code/split_regions}{Dùng các mốc đã neo để gom nội dung theo đề mục}{lst:c4-chia-vung}
-
-Trong từng vùng, hệ thống đóng gói các dòng thành đoạn khoảng 400 token theo cấu hình mặc định. Mỗi đoạn mang nội dung, đường dẫn đề mục, khoảng trang PDF và khoảng trang in. Các đoạn dưới 60 token, trên 440 token hoặc có ranh giới chưa chắc chắn được đánh dấu để kiểm tra. Mã nguồn~\ref{lst:c4-dong-goi-doan} cho thấy cách hệ thống gom các dòng trong từng vùng, tạo đoạn kèm thông tin nguồn và lập danh sách cần kiểm tra.
-
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:137-138
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:141-144
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:148-151
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:156-157
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:161-161
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:166-170
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:212-213
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step3_chunks.py:230-234
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong4/code/cut_chunks}{Đóng gói từng vùng thành đoạn và lập danh sách cần kiểm tra}{lst:c4-dong-goi-doan}
-\end{minipage}
 
 Tài liệu Bộ Y tế có 738 đoạn, với trung vị 145 token ước lượng mỗi đoạn.
 
@@ -570,18 +476,7 @@ Hình~\ref{fig:c4-output-doan} cho thấy một đề mục có thể tạo mộ
 
 Đoạn ở phần \textit{Chẩn đoán xác định} có thể mô tả bọng nước mà không nhắc lại tên bệnh. Khi lập chỉ mục, hệ thống ghép tên sách và đường dẫn \textit{Bệnh chốc $\rightarrow$ Chẩn đoán $\rightarrow$ Chẩn đoán xác định} vào đầu đoạn. Cả vector dense và vector thưa đều lấy văn bản kèm ngữ cảnh này làm đầu vào.
 
-\textbf{Mã hóa ngữ nghĩa.} Hệ thống làm sạch văn bản kèm ngữ cảnh rồi tạo vector dense bằng Qwen3-Embedding-8B (Mã nguồn~\ref{lst:c4-dense-encode}).
-
-% Nguồn: knowledge_service/app/pipeline/document_ingest/stages/step4_index.py:7-34
-\codeblock{chuong4/code/dense_encode}{Tạo vector dense cho các đoạn giáo trình}{lst:c4-dense-encode}
-
-\textbf{Mã hóa từ khóa.} Hệ thống chuẩn hóa văn bản OCR, tách từ tiếng Việt, rút gọn từ tiếng Anh và lọc từ dừng. Các từ phủ định và đơn vị liều được giữ lại. Biến thể bỏ dấu hỗ trợ truy vấn tiếng Việt không dấu (Mã nguồn~\ref{lst:c4-bm25-preprocess}).
-
-% Nguồn: knowledge_service/app/infra/text_clean.py:18-23
-% Nguồn: knowledge_service/app/infra/bm25/tokenizer.py:11-36
-% Nguồn: knowledge_service/app/infra/bm25/tokenizer.py:49-49
-% Nguồn: knowledge_service/app/infra/bm25/tokenizer.py:54-65
-\codeblock{chuong4/code/bm25_preprocess}{Tiền xử lý văn bản cho BM25}{lst:c4-bm25-preprocess}
+Từ văn bản kèm đường dẫn đề mục, hệ thống tạo hai vector cho mỗi đoạn. Qwen3-Embedding-8B tạo vector dense từ bản đã làm sạch. Nhánh BM25 chuẩn hóa lỗi OCR, tách từ tiếng Việt, rút gọn từ tiếng Anh và lọc từ dừng. Hệ thống giữ từ phủ định, đơn vị liều và bổ sung biến thể bỏ dấu để hỗ trợ truy vấn tiếng Việt nhập không dấu.
 
 Vector thưa lưu phần tần suất đã hiệu chỉnh theo độ dài của đoạn trong công thức~\eqref{eq:c4-bm25} (Mã nguồn~\ref{lst:c4-bm25}). Qdrant áp dụng $\mathrm{IDF}(t)$ khi truy vấn. Mỗi đoạn được lưu cùng hai vector và thông tin nguồn theo Bảng~\ref{tab:c4-qdrant}.
 
@@ -688,6 +583,7 @@ Hình~\ref{fig:c4-output-graph} minh họa kết quả kiểm tra và ánh xạ 
 \section{Xây dựng luồng truy xuất tri thức}
 \label{sec:c4-khai-thac}
 
+\tightchildheading
 \subsection{Truy xuất trên kho tài liệu}
 \label{sec:c4-truy-xuat-tai-lieu}
 
@@ -714,7 +610,7 @@ Kết quả giáo trình gồm nội dung đoạn, tên sách, tên mục và kh
 \subsection{Truy xuất trên đồ thị tri thức bằng mẫu truy vấn}
 \label{sec:c4-truy-xuat-do-thi}
 
-Dịch vụ tri thức dùng các mẫu Cypher có sẵn cho từng mục đích tra cứu. Mỗi mẫu quy định cách chọn nút, kiểu và hướng của cạnh, cùng các trường cần trả về. Dịch vụ gán tham số như mã bệnh hoặc danh sách loại thành phần của mẫu biểu hiện cho mẫu tương ứng với yêu cầu.
+Dịch vụ chọn mẫu Cypher theo yêu cầu và truyền tham số như mã bệnh hoặc loại thành phần của mẫu biểu hiện.
 
 \subsubsection{Cơ chế truy xuất}
 
@@ -764,11 +660,18 @@ Bảng~\ref{tab:c4-mau-truy-van-do-thi} tóm tắt đầu vào, dữ liệu Neo4
   \end{tabular}
 \end{table}
 
-Với mẫu tìm đoạn sách, Neo4j trả câu trích. Dịch vụ dùng câu này để tra BM25 trong Qdrant, rồi giữ đoạn chứa nguyên câu sau khi chuẩn hóa. Truy vấn Neo4j của nhánh này còn lọc nhãn có tiền tố \texttt{graph}. Khi kho chỉ dùng các nhãn hiện tại như \texttt{Disease} và \texttt{Presentation}, nhánh này trả rỗng. Một câu trích vắt qua hai đoạn cũng chưa thể khôi phục theo cách tra này.
+Mẫu đọc theo bệnh nhận danh sách mã, duyệt quan hệ \texttt{IS\_A} để lấy cả các bệnh con và trả mẫu biểu hiện.
+
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:292-295, 304.
+\begin{minipage}{\linewidth}
+\codeblock{chuong4/code/cypher_doc_mau_theo_benh}{Đọc mẫu biểu hiện theo mã bệnh}{lst:c4-cypher-doc-theo-benh}
+\end{minipage}
+
+Mẫu tìm đoạn sách dùng BM25 để tra nguyên câu trích. Nhánh này trả rỗng với lược đồ hiện tại vì truy vấn lọc nhãn có tiền tố \texttt{graph}. Câu trích nằm trên hai đoạn cũng chưa được khôi phục.
 
 \subsubsection{Ví dụ truy vấn và so khớp một nhóm biểu hiện}
 
-Xét nhóm dữ kiện \emph{có dát đỏ}, gồm hình thái \emph{dát} và màu \emph{đỏ}. Mã nguồn~\ref{lst:c4-cypher-doc-mau} cho thấy phần Neo4j đọc các mẫu và thành phần. Tham số \texttt{\$roles} quy định các kiểu cạnh thành phần được đọc, kể cả \texttt{LESION} và \texttt{COLOR}. Mỗi hàng trả về một bệnh, một mẫu, các thành phần và dẫn chứng trên các cạnh. Danh sách tên của từng thành phần giúp dịch vụ tra mã từ cách gọi của người bệnh.
+Với nhóm dữ kiện \emph{dát đỏ}, truy vấn đọc mẫu biểu hiện, các cạnh như \texttt{LESION}, \texttt{COLOR} và dẫn chứng đi kèm (Mã nguồn~\ref{lst:c4-cypher-doc-mau}).
 
 % Nguồn: knowledge_service/app/services/core_prediction_service.py:20-22, 101-112.
 % Cypher thực thi sau khi điền biểu thức cố định đọc polarity và dẫn chứng; xuống dòng lại để trình bày.
@@ -776,15 +679,12 @@ Xét nhóm dữ kiện \emph{có dát đỏ}, gồm hình thái \emph{dát} và 
 \codeblock{chuong4/code/cypher_doc_mau_bieu_hien}{Đọc mẫu biểu hiện, thành phần và dẫn chứng}{lst:c4-cypher-doc-mau}
 \end{minipage}
 
-Trong Hình~\ref{fig:c4-output-graph}, mẫu từ đoạn \texttt{c00004} có hai thành phần \texttt{Lesion:macule} và \texttt{Color:red}. Nếu hai thành phần cùng được hỗ trợ bởi câu trích đang xét, dịch vụ tính cả hai là khớp. Nếu câu trích chỉ hỗ trợ hình thái, dịch vụ chỉ tính một đặc điểm. Khi tra vị trí, vị trí cụ thể của người bệnh có thể khớp với vị trí cha trong tài liệu thông qua \texttt{PART\_OF}.
-
-Dịch vụ giữ mẫu khi có ít nhất một hình thái hoặc triệu chứng khớp theo dẫn chứng. Đặc điểm bị phủ định rõ được ghi riêng với đặc điểm còn thiếu. Mẫu vẫn có thể khớp một phần nếu còn hình thái hoặc triệu chứng phù hợp. Với nhiều vị trí thay thế nhau, một vị trí khớp là đủ. Dịch vụ ưu tiên số đặc điểm khớp, sau đó xét mức khớp và số đặc điểm bị phủ định. Kết quả giữ lần khớp tốt nhất của mỗi bệnh và trả tối đa ba bệnh ứng viên.
-
-Chương~\ref{ch:chuong5} trình bày thời điểm chatbot gọi các truy vấn này và cách đưa kết quả vào ngữ cảnh hội thoại.
+Mẫu từ đoạn \texttt{c00004} có hai thành phần \texttt{Lesion:macule} và \texttt{Color:red} nên khớp với nhóm đã cho khi cả hai cùng có căn cứ (Hình~\ref{fig:c4-output-graph}). Dịch vụ giữ mẫu khớp nhất của mỗi bệnh và trả tối đa ba ứng viên.
 
 \subsection{Phối hợp các luồng truy xuất}
 \label{sec:c4-phoi-hop-truy-xuat}
 
+\tightchildheading
 \subsubsection{Gộp và xếp hạng lại các đoạn giáo trình}
 
 Dịch vụ chạy song song ba nhánh: tìm kiếm ngữ nghĩa, BM25 và tìm theo câu trích từ đồ thị khi có thực thể. RRF ($k=60$) gộp các kết quả theo mã đoạn và giữ tối đa 20 đoạn. Nếu một nhánh lỗi hoặc trả rỗng, hệ thống dùng kết quả của các nhánh còn lại.
@@ -800,34 +700,20 @@ Bộ xếp hạng lại mặc định là \texttt{mongodb/rerank-2.5-lite} qua O
 % Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:48-67
 \codeblock{chuong4/code/merge_rerank}{Gộp ba nhánh bằng RRF và xếp hạng lại}{lst:c4-gop-xep-hang}
 
-\subsubsection{Thứ tự truy xuất trong một lượt tiền chẩn đoán}
+Đồ thị cung cấp bệnh ứng viên và các đặc điểm khớp hoặc còn thiếu. Kho tài liệu cung cấp đoạn giáo trình để đối chiếu và dẫn nguồn. Chương~\ref{ch:chuong5} trình bày cách chatbot dùng hai kết quả trong từng pha tra cứu và khi tạo phản hồi.
 
-\begin{enumerate}
-  \item \textbf{Tra theo dữ kiện người bệnh.} Khi đã có nhóm biểu hiện, chatbot đồng thời so khớp các nhóm trên Neo4j và tra giáo trình theo từng nhóm.
-  \item \textbf{Tra theo bệnh ứng viên.} Khi đồ thị trả về ứng viên, chatbot tra giáo trình theo tên bệnh và đặc điểm đã khớp. Cùng lúc, chatbot mở rộng các mẫu liên kết theo mã bệnh.
-  \item \textbf{Gắn mã căn cứ.} Hệ thống gom các đoạn trùng theo mã đoạn, giữ dấu vết các lần gọi và gắn mã dẫn chứng.
-\end{enumerate}
-
-Khi cần thêm ngữ cảnh, chatbot có thể yêu cầu tra sách hoặc mở rộng đồ thị tối đa hai vòng. Hệ thống chặn yêu cầu trùng trong cùng lượt.
-
-\subsection{Vai trò của kết quả truy xuất trong tiền chẩn đoán}
-
-Kết quả so khớp đồ thị xác định tập bệnh ứng viên. Mẫu mở rộng cho biết các biểu hiện khác của từng bệnh. Đoạn giáo trình bổ sung lời giải thích và nguồn trích dẫn. Chatbot dùng các dữ kiện còn thiếu để chọn câu hỏi phù hợp. Hệ thống kiểm tra mã dẫn chứng và giới hạn tên bệnh trong tập ứng viên khi xếp hạng. Kết quả chỉ hỗ trợ tiền chẩn đoán, không phải chẩn đoán y khoa.
-
+\clearpage
 \section{Những hạn chế và vấn đề gặp phải}
 \label{sec:c4-han-che}
 
 \begin{itemize}
-  \item \textbf{Dàn ý soạn thủ công cho từng sách.} Hệ thống chỉ neo dàn ý vào văn bản, không tự dựng cây đề mục. Hiện chỉ tài liệu Bộ Y tế có dàn ý (788 mục, neo được toàn bộ). Giáo trình Đại học Y Dược TP.HCM chưa có dàn ý nên chưa trích theo luồng này.
-  \item \textbf{Bệnh chủ thể dựa vào tiêu đề.} Tiêu đề phải khớp đúng tên hoặc từ đồng nghĩa của một bệnh trong bộ thuật ngữ. Mục không khớp phải để LLM chọn bệnh từ danh sách tên xuất hiện trong lô. Danh sách này có thể lẫn tên ngắn nằm trong tên dài hơn, ví dụ \textit{trứng cá} trong \textit{trứng cá đỏ}.
-  \item \textbf{Kiểm tra bằng mã không bắt được sai nghĩa.} Mã kiểm tra câu trích, lược đồ và thuật ngữ, nhưng không biết LLM hiểu đúng câu hay không. Lần chạy trên tài liệu Bộ Y tế còn gặp quan hệ biến chứng bị đảo chiều và các tổn thương cùng có mặt bị đọc thành giai đoạn tiến triển.
-  \item \textbf{Tỷ lệ mục bị loại cao.} Trong 684 mục LLM trả về ở lần chạy gần nhất, 250 mục đủ điều kiện nạp, 70 mục còn thuật ngữ chưa ánh xạ và 364 mục không hợp lệ. Dữ kiện trong các mục không hợp lệ chưa vào đồ thị.
-  \item \textbf{Chưa nối dữ kiện khác câu.} Mỗi mục gắn với một câu trích. Các giai đoạn tiến triển nằm ở hai câu khác nhau chưa được nối. Hai mẫu biểu hiện gần giống nhau từ hai đoạn khác nhau vẫn thành hai nút riêng.
-  \item \textbf{Chưa đo chất lượng.} Chưa có tỷ lệ đúng của dữ kiện trích trên mẫu do người đánh giá, cũng chưa có bộ câu hỏi để đo độ chính xác của truy xuất giáo trình. % TODO: bổ sung số liệu
-  \item \textbf{Nhánh tìm đoạn từ câu trích trên cạnh.} Nhánh này trả rỗng với dữ liệu theo lược đồ hiện tại và không xử lý câu trích nằm vắt qua hai đoạn (Mục~\ref{sec:c4-truy-xuat-do-thi}).
+  \item \textbf{Chuẩn bị giáo trình.} Hệ thống cần dàn ý soạn trước để xác định ranh giới đề mục. Tài liệu Bộ Y tế đã có dàn ý, còn giáo trình Đại học Y Dược TP.HCM chưa được xử lý theo luồng này.
+  \item \textbf{Trích xuất tri thức.} Việc xác định bệnh chủ thể dựa vào tiêu đề và cách gọi trong tài liệu. Kiểm tra bằng mã phát hiện lỗi lược đồ và thuật ngữ, nhưng có thể bỏ sót quan hệ bị hiểu sai hoặc nối nhầm diễn tiến. Dữ kiện thuộc nhiều câu và các mẫu gần trùng vẫn cần đối chiếu thêm.
+  \item \textbf{Độ phủ của đồ thị.} Trong 684 mục trích ở lần chạy trên tài liệu Bộ Y tế, 250 mục đủ điều kiện nạp, 70 mục còn thuật ngữ chưa ánh xạ và 364 mục không hợp lệ. Các mục bị loại làm giảm lượng tri thức đưa vào đồ thị.
+  \item \textbf{Truy xuất và đánh giá.} Nhánh tìm đoạn sách từ câu trích trên cạnh đang trả rỗng với lược đồ hiện tại. Chưa có số liệu đánh giá độ chính xác của dữ kiện trích và của kết quả tìm giáo trình trên một bộ mẫu.
 \end{itemize}
 
 \section{Kết luận}
 \label{sec:c4-ket-luan}
 
-Chương này xây dựng cơ sở tri thức gồm hai phần dùng chung một bộ thuật ngữ. Kho tài liệu trong Qdrant chứa các đoạn giáo trình chia theo đề mục, tìm được theo ngữ nghĩa và theo từ khóa. Đồ thị trong Neo4j chứa mẫu biểu hiện của bệnh, mỗi cạnh kèm tên sách, trang và câu trích. LLM chỉ đề xuất dữ kiện; mã kiểm tra câu trích, lược đồ và thuật ngữ trước khi nạp. Khi tiền chẩn đoán, đồ thị cho bệnh ứng viên và các đặc điểm còn thiếu, giáo trình cho lời giải thích và nguồn. Kết quả chỉ hỗ trợ tiền chẩn đoán, không phải chẩn đoán y khoa. Các hạn chế ở Mục~\ref{sec:c4-han-che} là việc cần làm tiếp: soạn dàn ý cho các sách còn lại, đối chiếu dữ kiện theo bệnh và đo chất lượng trên mẫu có người đánh giá.
+Kho Qdrant lưu các đoạn giáo trình để tra theo ngữ nghĩa và từ khóa. Đồ thị Neo4j lưu mẫu biểu hiện cùng dẫn chứng để đối chiếu dữ kiện và tìm bệnh ứng viên. Chương~\ref{ch:chuong5} trình bày cách chatbot dùng hai nguồn này trong luồng hỗ trợ tiền chẩn đoán.
