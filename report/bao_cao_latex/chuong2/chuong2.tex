@@ -1291,23 +1291,105 @@ Dịch vụ giữ checkpoint của đồ thị lập luận và bộ nhớ dài 
   \centering
   \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/tt_client_bac_si_tu_van.jpg}
   \caption{Biểu đồ tuần tự module tư vấn trực tiếp và gọi video với bác sĩ (client)}
-  \label{fig:seq_appointment_client}
+  \label{fig:seq_follow_client}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/tt_consultation_service_bac_si_tu_van.jpg}
   \caption{Biểu đồ tuần tự module tư vấn trực tiếp và gọi video với bác sĩ (\dbname{clinical\_service})}
-  \label{fig:seq_clinical_service}
+  \label{fig:seq_follow_service}
 \end{figure}
 
 \subsection{Chốt báo cáo kết luận và nạp ca bệnh}
 
-\subsubsection{Mô tả luồng}
-Sau khi thăm khám, bác sĩ nhập nhận định, lý do, mô tả lâm sàng và chọn lọc các dữ kiện AI đề xuất. \dbname{clinical\_service} gọi \dbname{ai\_service} trích xuất dữ kiện mới từ mô tả, lưu snapshot báo cáo kết luận, mở kênh theo dõi sau khám và gửi ca bệnh sang \dbname{knowledge\_service} để nạp vào kho tri thức tham khảo.
+\subsubsection{Biểu đồ lớp chi tiết}
+
+\textbf{Thiết kế biểu đồ lớp chi tiết cho client (chốt kết luận):}
+\begin{itemize}[label=\textbullet, itemsep=0.4em]
+  \item \textbf{DoctorCasesPage.tsx}: giao diện danh sách ca khám của bác sĩ, chứa query (Input), summaryId (Sheet), finalizeId (Dialog); mở hộp thoại chốt kết luận qua openFinalize().
+  \item \textbf{EncounterFinalizeDialog.tsx}: hộp thoại chốt kết luận, chứa encounterId: String, draft: JSON, value: JSON, code: String; gọi useEncounterDraft() khi mở và useFinalizeEncounter() khi lưu.
+  \item \textbf{FinalizeReportForm.tsx}: form nhập nội dung kết luận, chứa diagnosis (Input), reasoning (Textarea), description (Textarea), urgency (Select), instructions (List), facts (Table).
+  \item \textbf{hooks.ts}: lớp hook dữ liệu, cung cấp useEncounterDraft(encounterId: String): Query<JSON>, useFinalizeEncounter(encounterId: String): Mutation<FinalizeReport>.
+  \item \textbf{api.ts}: lớp gọi API, cung cấp fetchAPI(): AxiosInstance, encounterDraft(encounterId: String): Promise<JSON>, finalizeEncounter(encounterId: String, body: JSON, diagnosisCode: String): Promise<FinalizeReport>.
+  \item \textbf{FinalizeReport}: id: String, diagnosis: String, notes: String, isReferenceCase: Boolean, doctorName: String, createdAt: String, consultationSessionId: String, conversationId: String, encounterId: String, snapshot: JSON, images: FinalizeReportImage[].
+  \item \textbf{FinalizeReportImage}: id: String, file: File, bodySite: String, description: String, confirmedLabel: String, capturedAt: String.
+\end{itemize}
+
+\vspace{0.5em}\noindent\textcolor{gray}{\rule{\linewidth}{0.4pt}}\vspace{0.5em}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/client_uc5.jpg}
+  \caption{Biểu đồ lớp chi tiết module chốt báo cáo kết luận và nạp ca bệnh (client)}
+  \label{fig:uml_class_finalize_client}
+\end{figure}
+
+\textbf{Thiết kế biểu đồ lớp chi tiết cho \dbname{clinical\_service} (chốt kết luận):}
+\begin{itemize}[label=\textbullet, itemsep=0.4em]
+  \item \textbf{FinalizeController}: tiếp nhận yêu cầu chốt kết luận, thuộc tính service: FinalizeReportService, identity: IdentityClient.
+  \begin{itemize}[label=$\circ$, itemsep=0.2em, leftmargin=1.5em]
+    \item \textbf{finalizeEncounter(u: AuthenticatedUser, encounterId: String, body: JSON): JSON}
+    \begin{itemize}[label=$\blacksquare$, itemsep=0.1em, leftmargin=1.5em]
+      \item input: u: AuthenticatedUser, encounterId: String, body: JSON
+      \item output: JSON
+    \end{itemize}
+    \item \textbf{draftForEncounter(u: AuthenticatedUser, encounterId: String): JSON}
+    \begin{itemize}[label=$\blacksquare$, itemsep=0.1em, leftmargin=1.5em]
+      \item input: u: AuthenticatedUser, encounterId: String
+      \item output: JSON
+    \end{itemize}
+    \item \textbf{doctorName(u: AuthenticatedUser): String}
+    \begin{itemize}[label=$\blacksquare$, itemsep=0.1em, leftmargin=1.5em]
+      \item input: u: AuthenticatedUser
+      \item output: String
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{FinalizeReportService}: chứa logic nghiệp vụ của chức năng, thuộc tính reports: FinalizeReportRepository, images: PatientImageRepository, facts: ClinicalFactRepository, provenances: ClinicalProvenanceRepository, episodes: ClinicalEpisodeRepository, appointments: AppointmentRepository, encounters: EncounterRepository, knowledge: KnowledgeClient, ai: AiClient.
+  \begin{itemize}[label=$\circ$, itemsep=0.2em, leftmargin=1.5em]
+    \item \textbf{finalizeEncounter(encounterId: String, doctorId: String, doctorName: String, body: JSON): FinalizeReport}
+    \begin{itemize}[label=$\blacksquare$, itemsep=0.1em, leftmargin=1.5em]
+      \item input: encounterId: String, doctorId: String, doctorName: String, body: JSON
+      \item output: FinalizeReport
+    \end{itemize}
+    \item \textbf{closeEncounter(encounterId: String, appointmentId: String, profile: ProfileDetail, body: JSON): FinalizeReport}
+    \begin{itemize}[label=$\blacksquare$, itemsep=0.1em, leftmargin=1.5em]
+      \item input: encounterId: String, appointmentId: String, profile: ProfileDetail, body: JSON
+      \item output: FinalizeReport
+    \end{itemize}
+    \item \textbf{publish(report: FinalizeReport): void}
+    \begin{itemize}[label=$\blacksquare$, itemsep=0.1em, leftmargin=1.5em]
+      \item input: report: FinalizeReport
+    \end{itemize}
+  \end{itemize}
+  \item \textbf{FinalizeReportRepository}, \textbf{PatientImageRepository}, \textbf{ClinicalFactRepository}, \textbf{ClinicalProvenanceRepository}, \textbf{ClinicalEpisodeRepository}, \textbf{AppointmentRepository}, \textbf{EncounterRepository}: tầng truy xuất dữ liệu của module, triển khai giao diện JpaRepository cho các thực thể tương ứng.
+  \item \textbf{FinalizeReport}, \textbf{PatientImage}, \textbf{Encounter}, \textbf{Appointment}, \textbf{ClinicalEpisode}, \textbf{ClinicalFact}, \textbf{ClinicalProvenance}: các thực thể báo cáo kết luận, ảnh đính kèm, lần khám, lịch hẹn, đợt bệnh, dữ kiện lâm sàng và nguồn tin.
+\end{itemize}
+
+\vspace{0.5em}\noindent\textcolor{gray}{\rule{\linewidth}{0.4pt}}\vspace{0.5em}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/clinical_service_uc5.jpg}
+  \caption{Biểu đồ lớp chi tiết module chốt báo cáo kết luận và nạp ca bệnh (\dbname{clinical\_service})}
+  \label{fig:uml_class_finalize_service}
+\end{figure}
 
 \subsubsection{Biểu đồ tuần tự}
-Biểu đồ tuần tự mô tả các bước phối hợp giữa Bác sĩ, Clinical Service, AI Service, Consultation Service và Knowledge Service khi hoàn tất một ca khám bệnh.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/tt_client_uc5.jpg}
+  \caption{Biểu đồ tuần tự module chốt báo cáo kết luận và nạp ca bệnh (client)}
+  \label{fig:seq_finalize_client}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/tt_clinical_service_uc5.jpg}
+  \caption{Biểu đồ tuần tự module chốt báo cáo kết luận và nạp ca bệnh (\dbname{clinical\_service})}
+  \label{fig:seq_finalize_service}
+\end{figure}
 
 \subsection{Số hóa giáo trình vào Knowledge Base}
 
