@@ -9,7 +9,7 @@ from app.pipeline.standard_graph.schema import CORE_RELATIONS, Scope, Term, Voca
 from app.scripts.build_derma_ontology import OboTerm
 from app.scripts import build_graph_values
 from app.scripts.build_graph_values import Ontology, check_table, get_auto_icd10, keep_specific, resolve
-from app.scripts.load_graph_vocabulary import get_relation_rows
+from app.scripts.load_graph_vocabulary import get_disease_tree, get_relation_rows
 
 SEED = Path(__file__).resolve().parents[1] / "graph_seed"
 
@@ -164,3 +164,15 @@ class TableRulesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DiseaseTreeTest(unittest.TestCase):
+    def test_cnn_group_gets_node_and_is_a_from_children(self) -> None:
+        # pemphigus (6594) trong scope; nhóm bọng nước (6617) là đích của nhãn CNN Bullous nhưng ngoài scope
+        nodes, edges = get_disease_tree({"disease:6594"})
+        group = next(n for n in nodes if n["id"] == "disease:6617")
+        self.assertEqual(group["disease_kind"], "group")
+        self.assertNotIn("disease:6594", [n["id"] for n in nodes])  # bệnh trong scope nạp từ graph-values, không nạp lại
+        self.assertIn({"source": "disease:6594", "relation": "IS_A", "target": "disease:6617", "nguon": "bang_benh"}, edges)
+        targets = {e["source"]: e["target"] for e in edges}
+        self.assertEqual(len(targets), len(edges))  # mỗi nút một cha

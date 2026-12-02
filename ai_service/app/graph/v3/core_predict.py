@@ -84,7 +84,7 @@ def merge_evolved_groups(facts: list[Fact], groups: dict[str, list[PatientCompon
 
 
 def cnn_agreement(prediction: CorePrediction, scores: list[CnnScore], message_id: str) -> list[str]:
-    """Ứng viên graph khớp trên một ảnh mà CNN cũng xếp hạng 1 cho chính ảnh đó."""
+    """Ứng viên graph khớp trên một ảnh mà CNN cũng xếp hạng 1 cho chính ảnh đó (CNN ra nhóm thì ứng viên là bệnh con cũng tính)."""
     top_labels: set[tuple[str, str]] = set()
     for score in scores:
         if "image_index" not in score or not score["disease_id"] or score.get("rank", 1) != 1:
@@ -94,13 +94,15 @@ def cnn_agreement(prediction: CorePrediction, scores: list[CnnScore], message_id
     agreed: list[str] = []
     for candidate in prediction.candidates:
         for component in candidate.match.matched:
-            if component.source == "image" and (component.source_ref, candidate.disease_id) in top_labels:
+            if component.source != "image":
+                continue
+            if any((component.source_ref, disease_id) in top_labels for disease_id in [candidate.disease_id, *candidate.ancestor_ids]):
                 agreed.append(candidate.disease_id)
                 break
     return agreed
 
 
-def render_prediction(payload: dict[str, Any] | None, soon: bool, cnn_matches: list[str]) -> str:
+def render_prediction(payload: dict[str, Any] | None, cnn_matches: list[str]) -> str:
     result = CorePrediction.model_validate(payload) if payload is not None else None
     if result is None:
         text = "Hiện mình chưa tra được kho tài liệu da liễu để đối chiếu mô tả của bạn."
@@ -111,10 +113,7 @@ def render_prediction(payload: dict[str, Any] | None, soon: bool, cnn_matches: l
         for candidate in result.candidates:
             lines.append(render_candidate(candidate, candidate.disease_id in cnn_matches))
         text = "\n".join(lines)
-        if not soon:
-            text += "\n\nNếu muốn xác định nguyên nhân, bạn có thể mang theo mô tả và ảnh tổn thương (nếu có) khi đi khám da liễu."
-    if soon:
-        text += "\n\nBạn nên đi khám sớm để bác sĩ đánh giá trực tiếp."
+        text += "\n\nNếu muốn xác định nguyên nhân, bạn có thể mang theo mô tả và ảnh tổn thương (nếu có) khi đi khám da liễu."
     return text
 
 

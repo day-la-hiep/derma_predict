@@ -1,0 +1,107 @@
+{
+  "candidate": {
+    "disease_id": "disease:4592",
+    "name": "chốc",
+    "match": {
+      "patient_presentation_id": "m1:1",
+      "graph_presentation_id": "pattern:2081d522392ee8f748d3d20a16304cd01e183bd4cce72f7613c49e28003400e5",
+      "graph_presentation_name": "dát · đỏ",
+      "coverage": "complete",
+      "missing": [],
+      "contradicted": [],
+      "contextual": false,
+      "matched": [
+        {
+          "fact_id": "m1:0",
+          "role": "LESION",
+          "text": "dát",
+          "text_en": "",
+          "present": true,
+          "source_ref": "m1",
+          "source": "text",
+          "graph_id": "Lesion:macule"
+        },
+        {
+          "fact_id": "m1:1",
+          "role": "COLOR",
+          "text": "đỏ",
+          "text_en": "",
+          "present": true,
+          "source_ref": "m1",
+          "source": "text",
+          "graph_id": "Color:red"
+        }
+      ],
+      "evidence": {
+        "id": "ev:316d2a084b417f2b",
+        "document_id": "Huong-dan-chan-doan-dieu-tri-Da-lieu",
+        "title": "Huong-dan-chan-doan-dieu-tri-Da-lieu",
+        "section_title": null,
+        "original_page": 9,
+        "quote": "Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; sau đó bọng nước nhanh chóng phát triển trên dát đỏ."
+      }
+    },
+    "ancestor_ids": []
+  },
+  "books": [
+    [
+      {
+        "chunk_id": "742d810f-a1c1-4096-9029-0297d51745e1:c00190",
+        "title": "Huong-dan-chan-doan-dieu-tri-Da-lieu",
+        "section": "CHƯƠNG 4. BỆNH DA TỰ MIỀN > BỆNH LUPUS BAN ĐỎ > B. LUPUS BAN ĐỎ HỆ THỐNG > 3. CHẨN ĐOÁN > b) Chẩn đoán xác định",
+        "pages": "tr.83-84",
+        "score": 0.697,
+        "text": "###### b) Chẩn đoán xác định\n- Lâm sàng\n+ Tổn thương da và niêm mạc\n. Dát đỏ: rất hay gặp trong lupus đỏ hệ thống. Dát đỏ hình cánh bướm ở hai má, mặt, hơi phù, tồn tại trong nhiều tuần, nhiều tháng. Sau một thời gian, dát xuất hiện ở tay, chân hay bất kỳ một vùng nào trong cơ thể. Các dát rất nhạy cảm với ánh nắng. Một số dát khi khỏi để lại vết thâm, không để lại sẹo.\n. Bọng nước: hiếm gặp hơn.\n. Loét: ở các đầu ngón tay, ngón chân do hội chứng Raynaud.\n. Tổn thương niêm mạc: loét miệng, hầu, họng, mũi, sinh dục, hậu môn, loét thường không đau.\n+ Rụng tóc: có thể rụng thưa hay rụng lan tỏa toàn bộ. Tóc có thể mọc lại khi lui bệnh.\n+ Tổn thương do viêm mạch\n. Hội chứng Raynaud\n. Ban xuất huyết (thâm nhiễm hay hoại tử)\n. Máy đay\n+ Tổn thương mạch không viêm (cần phát hiện hội chứng kháng phospholipid)\n. Mạng vân tím (livedo)\n. Loét cẳng chân\n. Giãn mạch quanh móng và xuất huyết dưới móng\n. Cước\n+ Toàn thân: sốt, mệt mỏi, gầy sút là những biểu hiện hay gặp, đặc biệt trong giai đoạn bệnh tiến triển.\n+ Tổn thương khớp\n. Hơn 90% người bệnh có biểu hiện viêm khớp, đau khi cử động, đi lại.\n. Các khớp hay bị viêm là khớp gối, cổ tay, ngón chân. Các ngón tay có thể biến dạng (cổ ngỗng) giống viêm đa khớp dạng thấp.\n+ Viêm cơ: gặp khoảng 30%. Các cơ bị yếu do viêm, ít đau. Triệu chứng này hồi phục nhanh sau điều trị bằng corticoid.",
+        "via_graph": null
+      },
+      {
+        "chunk_id": "742d810f-a1c1-4096-9029-0297d51745e1:c00373",
+        "title": "Huong-dan-chan-doan-dieu-tri-Da-lieu",
+        "section": "CHƯƠNG 6. BỆNH ĐỎ DA CÓ VẦY > BỆNH VẢY NẾN > 3. CHẤN ĐOÁN > a) Lâm sàng",
+        "pages": "tr.161-162",
+        "score": 0.691,
+        "text": "##### a) Lâm sàng\nThương tổn da: điển hình là những dát đỏ, giới hạn rõ với da lành, trên dát phủ vảy da dễ bong. Đặc điểm của dát thường có màu đỏ hoặc hồng, số lượng thay đổi, kích thước khác nhau, ranh giới rõ với da lành, hình tròn hoặc bầu dục, hoặc hình nhiều vòng cung, ấn kính mắt màu, sờ mềm, không thâm nhiễm, không đau. Vị trí thương tổn thường ở chỗ tỳ đè, vùng hay bị cọ sát như khuỷu tay, đầu gối, mấu chuyển, mặt đuổi các chi, chỗ bị sang chấn hay vết bỏng, sẹo, vết cào gãi gọi là dấu\nhiệu Koebner. Thương tổn có khuynh hướng đối xứng. Đặc điểm của vảy da là khô, gồm nhiều lớp xếp chồng lên nhau, độ dày không đều, dễ bong, màu trắng đục như xà cừ, phủ kín toàn bộ dát đỏ hoặc phủ một phần, thường để lại vùng ngoại vi.\nCạo vảy theo phương pháp của Brocq: dùng thìa nạo cùn (curette) cạo trên thương tổn vảy nền từ vài chục đến hàng trăm lần thì thấy đầu tiên là vảy da bong thành lát mỏng có màu trắng đục. Tiếp tục cạo sẽ thấy một màng mỏng bong ra (gọi là màng bong). Dưới lớp màng bong bề mặt đỏ, nhẵn, bóng, có những điểm rớm máu gọi là hạt sương máu (dấu hiệu Auspitz).",
+        "via_graph": null
+      },
+      {
+        "chunk_id": "742d810f-a1c1-4096-9029-0297d51745e1:c00004",
+        "title": "Huong-dan-chan-doan-dieu-tri-Da-lieu",
+        "section": "CHƯƠNG 1. BỆNH DA NHIỄM KHUẨN > BỆNH CHỐC > 3. CHẨN ĐOÁN > a) Chẩn đoán xác định",
+        "pages": "tr.8-9",
+        "score": 0.685,
+        "text": "##### a) Chẩn đoán xác định\n• Lâm sàng\n• + Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; sau đó bọng nước nhanh chóng phát triển trên dát đỏ.\n• + Bọng nước kích thước 0,5-1cm đường kính, nhăn nheo, xung quanh có quầng đỏ viêm, hoá mủ nhanh sau vài giờ thành bọng mủ.\n• + Bọng nước nhanh chóng dập vỡ, đóng vảy tiết màu vàng nâu hoặc nâu nhạt giống màu mật ong. Nếu cạy vảy sẽ thấy ở dưới là vết trợt nông màu đỏ, bề mặt ẩm ướt. Ở đầu, vảy tiết làm bết tóc.\n• + Khoảng 7-10 ngày sau, vảy tiết bong đi để lại dát hồng, ẩm ướt, nhẵn, ít lâu sau lành hẳn, không để lại sẹo hoặc chỉ để lại dát tăng sắc tố.\n• + Vị trí: tổn thương thường ở vùng da hở như tay, mặt, cổ, chi dưới; đặc biệt chốc ở đầu thường kèm theo chấy.\n• + Tổn thương phối hợp khác như: viêm bờ mi, chốc mép hoặc viêm cầu thận nhất là ở trẻ em nhưng tiên lượng lành tính\n• + Triệu chứng toàn thân: thường không sốt, đôi khi có hạch viêm do phản ứng.\n• + Triệu chứng cơ năng: ngứa nhiều hoặc ít.\n+ Tiến triển: các bọng nước lành sau 1-2 tuần, nhưng bệnh có thể dai dẳng do tự lây truyền, vệ sinh kém.\n- Cận lâm sàng\n+ Nhuộm Gram dịch hoặc mủ tại tổn thương thấy cầu khuẩn Gram dương xếp thành chuỗi hoặc từng đám, kèm theo là bạch cầu đa nhân trung tính.\n+ Nuôi cấy dịch hoặc mủ xác định chủng gây bệnh và làm kháng sinh đồ giúp điều trị những trường hợp khó.",
+        "via_graph": null
+      }
+    ],
+    [
+      {
+        "chunk_id": "742d810f-a1c1-4096-9029-0297d51745e1:c00004",
+        "title": "Huong-dan-chan-doan-dieu-tri-Da-lieu",
+        "section": "CHƯƠNG 1. BỆNH DA NHIỄM KHUẨN > BỆNH CHỐC > 3. CHẨN ĐOÁN > a) Chẩn đoán xác định",
+        "pages": "tr.8-9",
+        "score": 0.767,
+        "text": "##### a) Chẩn đoán xác định\n• Lâm sàng\n• + Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; sau đó bọng nước nhanh chóng phát triển trên dát đỏ.\n• + Bọng nước kích thước 0,5-1cm đường kính, nhăn nheo, xung quanh có quầng đỏ viêm, hoá mủ nhanh sau vài giờ thành bọng mủ.\n• + Bọng nước nhanh chóng dập vỡ, đóng vảy tiết màu vàng nâu hoặc nâu nhạt giống màu mật ong. Nếu cạy vảy sẽ thấy ở dưới là vết trợt nông màu đỏ, bề mặt ẩm ướt. Ở đầu, vảy tiết làm bết tóc.\n• + Khoảng 7-10 ngày sau, vảy tiết bong đi để lại dát hồng, ẩm ướt, nhẵn, ít lâu sau lành hẳn, không để lại sẹo hoặc chỉ để lại dát tăng sắc tố.\n• + Vị trí: tổn thương thường ở vùng da hở như tay, mặt, cổ, chi dưới; đặc biệt chốc ở đầu thường kèm theo chấy.\n• + Tổn thương phối hợp khác như: viêm bờ mi, chốc mép hoặc viêm cầu thận nhất là ở trẻ em nhưng tiên lượng lành tính\n• + Triệu chứng toàn thân: thường không sốt, đôi khi có hạch viêm do phản ứng.\n• + Triệu chứng cơ năng: ngứa nhiều hoặc ít.\n+ Tiến triển: các bọng nước lành sau 1-2 tuần, nhưng bệnh có thể dai dẳng do tự lây truyền, vệ sinh kém.\n- Cận lâm sàng\n+ Nhuộm Gram dịch hoặc mủ tại tổn thương thấy cầu khuẩn Gram dương xếp thành chuỗi hoặc từng đám, kèm theo là bạch cầu đa nhân trung tính.\n+ Nuôi cấy dịch hoặc mủ xác định chủng gây bệnh và làm kháng sinh đồ giúp điều trị những trường hợp khó.",
+        "via_graph": null
+      },
+      {
+        "chunk_id": "4ceeae89-f0d5-47cc-a269-2b4048f39af9:c00258",
+        "title": "Bệnh da liễu thường gặp (Đại học Y Dược TP.HCM)",
+        "section": "11. Bệnh lý niêm mạc miệng",
+        "pages": "tr.207-208",
+        "score": 0.702,
+        "text": "Chốc là một tình trạng nhiễm trùng da nông thường gặp, biểu hiện hai dạng lâm sàng chính là chốc bóng nước và chốc không bóng nước.\nBiểu hiện lâm sàng\nChốc không bóng nước khởi đầu là một dát hay sắn màu đỏ, tiến triển nhanh thành mụn nước. Sau đó, mụn nước vỡ tạo vết trọt và đóng mãi vàng mật ong đặc trưng (Hình 11-3a). Chốc không bóng nước thường xảy ra ở mặt, vùng quanh miệng, quanh lỗ mũi, tay, chân. Thương tổn chốc có thể ở viền môi và môi (Hình 11-3).\n(a)\n(b)\nHình 11-3. Chốc\n(a) Chốc không bóng nước biểu hiện là mụn nước vỡ tạo vết trọt đóng mài vàng mật ong quanh miệng; (b) Chốc mép biểu hiện là vết trọt, tiết dịch mủ, đóng mài vàng mật ong ở khóe miệng.\nChốc bóng nước có biểu hiện là mụn nước nông, tiến triển nhanh thành bóng nước chùng và không có quầng hồng ban xung quanh. Khi bóng nước vỡ, để lại vết trọt kèm đóng mài vàng. Chốc bóng nước thường gặp ở vùng ẩm ướt như vùng nếp gấp (vùng tả lót, nách và nếp gấp cổ) và ít khi biểu hiện ở vùng môi miệng.\nChẩn đoán\nChủ yếu dựa vào biểu hiện lâm sàng. Một số trường hợp cần xét nghiệm vi sinh và kháng sinh đồ. Chẩn đoán phân biệt gồm nhiễm herpes simplex virus, viêm da cơ địa, thủy đậu, v.v..\nĐiều trị\nChốc có biểu hiện khu trú thường được điều trị với thuốc kháng sinh thoa gồm mỡ bacitracin, mupirocin, retapamulin. Trường hợp nặng hoặc lan rộng thường được chỉ định điều trị kháng sinh uống như cephalosporin, dicloxacillin, amoxicillin/ clavunate, hoặc azithromycin (xem thêm Bài 5).\n3.2.3. Nhọt",
+        "via_graph": null
+      },
+      {
+        "chunk_id": "742d810f-a1c1-4096-9029-0297d51745e1:c00033",
+        "title": "Huong-dan-chan-doan-dieu-tri-Da-lieu",
+        "section": "CHƯƠNG 1. BỆNH DA NHIỄM KHUẨN > HỘI CHỨNG BONG VẦY DA DO TỤ CẦU > 3. CHẨN ĐOÁN > b) Chẩn đoán phân biệt",
+        "pages": "tr.21",
+        "score": 0.605,
+        "text": "##### b) Chẩn đoán phân biệt\n- Hội chứng Lyell: nguyên nhân do thuốc, hoại tử phần thượng bì, thương tổn niêm mạc thường gặp, tiên lượng rất nặng.\n- Bỏng nặng.\n- Chốc bọng nước lớn.\n- Ban đỏ do virút: hội chứng viêm long, dát đỏ dạng tinh hồng nhiệt hoặc dạng sỏi.\n- Pemphigus thể đỏ da: bệnh bọng nước tự miễn, hiếm gặp ở trẻ em.",
+        "via_graph": null
+      }
+    ]
+  ],
+  "candidate_query": "chốc dát đỏ"
+}

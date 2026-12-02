@@ -1,0 +1,31 @@
+{
+  "candidates": [
+    {
+      "disease_id": "disease:4592",
+      "name": "chốc",
+      "coverage": "complete",
+      "matched": [
+        "dát (LESION)",
+        "đỏ (COLOR)"
+      ]
+    },
+    {
+      "disease_id": "disease:5083",
+      "name": "vảy nến",
+      "coverage": "complete",
+      "matched": [
+        "dát (LESION)",
+        "đỏ (COLOR)"
+      ]
+    },
+    {
+      "disease_id": "disease:7035",
+      "name": "bệnh gai đen",
+      "coverage": "complete",
+      "matched": [
+        "dát (LESION)",
+        "đỏ (COLOR)"
+      ]
+    }
+  ]
+}

@@ -77,6 +77,8 @@ class DiseaseCandidate(BaseModel):
     disease_id: str
     name: str
     match: PresentationMatch
+    # nhóm / bệnh cha theo IS_A trong graph: nhãn CNN thường là nhóm nên so với cả các mã này
+    ancestor_ids: list[str] = Field(default_factory=lambda: list[str]())
 
 
 class CorePrediction(BaseModel):

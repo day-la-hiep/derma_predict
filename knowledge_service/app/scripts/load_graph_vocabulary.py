@@ -1,6 +1,8 @@
 import re
 from typing import LiteralString, cast
 
+from derma_shared.disease_concepts import PREFIX, get_concept_table
+
 from app.infra.neo4j_client import Neo4jClient
 from app.pipeline.standard_graph.schema import CORE_RELATIONS, Vocabulary
 from app.services.standard_graph_service import ensure_graph_id_constraints
@@ -59,8 +61,35 @@ async def load_relations(neo: Neo4jClient, relations: list[dict], kind_of: dict[
     return count
 
 
+def get_disease_tree(disease_ids: set[str]) -> tuple[list[dict], list[dict]]:
+    """Nút ngoài scope cần cho cây bệnh (tổ tiên của bệnh trong scope, nút nhãn CNN trỏ tới) và mọi cạnh IS_A con → cha giữa các nút đó."""
+    table = get_concept_table()
+    wanted = set(disease_ids)
+    for disease_id in disease_ids:
+        wanted |= {PREFIX + parent for parent in table.get_ancestors(disease_id.removeprefix(PREFIX))}
+    for concept in table.concepts.values():
+        if concept.cnn_classes:
+            # nhãn CNN là nhóm hoặc bệnh chung; phải có nút để so với ứng viên graph qua IS_A
+            wanted.add(PREFIX + concept.concept_id)
+            wanted |= {PREFIX + parent for parent in table.get_ancestors(concept.concept_id)}
+
+    nodes: list[dict] = []
+    edges: list[dict] = []
+    for disease_id in sorted(wanted):
+        concept = table.get(disease_id)
+        if concept is None:
+            continue
+        if disease_id not in disease_ids:
+            nodes.append({"id": disease_id, "kind": "Disease", "name_vi": concept.name_vi, "name_en": concept.name_en,
+                          "synonyms": [*concept.synonyms_vi, *concept.synonyms_en], "disease_kind": concept.kind,
+                          "source": "Bảng bệnh chuẩn (derma_shared/data/disease_concepts.json)"})
+        if concept.parent and PREFIX + concept.parent in wanted:
+            edges.append({"source": disease_id, "relation": "IS_A", "target": PREFIX + concept.parent, "nguon": "bang_benh"})
+    return nodes, edges
+
+
 async def load_values(neo: Neo4jClient, values: Vocabulary) -> None:
-    """Nạp graph-values.json: value, bệnh trong scope, cây vị trí PART_OF và cạnh IS_A thể → bệnh."""
+    """Nạp graph-values.json: value, bệnh trong scope kèm cây nhóm bệnh (IS_A), cây vị trí PART_OF."""
     terms = [t.model_dump() for t in values.terms]
     relations = []
     for term in values.terms:
@@ -68,7 +97,8 @@ async def load_values(neo: Neo4jClient, values: Vocabulary) -> None:
             relations.append({"source": term.id, "relation": "PART_OF", "target": term.parent, "nguon": "tu_vung"})
     for disease in values.diseases:
         terms.append({**disease.model_dump(), "kind": "Disease", "source": "Bảng bệnh chuẩn (derma_shared/data/disease_concepts.json)"})
-        if disease.parent:
-            relations.append({"source": disease.id, "relation": "IS_A", "target": disease.parent, "nguon": "bang_benh"})
+    tree_nodes, tree_edges = get_disease_tree({disease.id for disease in values.diseases})
+    terms += tree_nodes
+    relations += tree_edges
     print("node", await load_vocabulary(neo, terms))
     print("cạnh cấu trúc", await load_relations(neo, relations, {t["id"]: t["kind"] for t in terms}))

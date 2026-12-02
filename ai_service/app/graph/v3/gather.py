@@ -12,7 +12,6 @@ from app.state.v3.evidence_pool import SourceRecord, SourceTool, ToolLog
 from app.state.v3.pre_diagnosis_state import PreDiagnosisState
 from app.tools.hybrid_retrieval.kg import ExtractedEntity
 from app.tools.v3.core_sources import call_logged, expand_diseases, get_patient_context, search_book
-from app.tools.v3.red_flag_rules import check_red_flags
 
 
 class PlannedCall(TypedDict):
@@ -57,24 +56,11 @@ async def gather(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
         sources.append(record)
 
     await report_gather(ctx, logs, len(presentations), len(candidates))
-    update: dict[str, Any] = {
+    return {
         "core_prediction": prediction.model_dump(mode="json") if prediction else None,
         "sources": [source.model_dump(mode="json") for source in sources],
         "tool_calls": [log.model_dump(mode="json") for log in logs],
     }
-
-    red_flags = check_red_flags([], candidates)
-    if red_flags:
-        flag_lines = [f"{flag['name']}: {flag['reason']}" for flag in red_flags]
-        update |= {"decision": "finalize", "finish_reason": "urgent", "urgency": "urgent", "question": {},
-                   "red_flags": [*state.get("red_flags", []), *flag_lines]}
-    return update
-
-
-def route_after_gather(state: PreDiagnosisState) -> str:
-    if state.get("urgency") == "urgent":
-        return "answer"
-    return "label"
 
 
 def plan_patient_calls(ctx: AgentContext, presentations: list[PatientPresentation]) -> list[PlannedCall]:

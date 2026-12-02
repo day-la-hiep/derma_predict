@@ -31,7 +31,7 @@ _PARTS = ((("sáng",), "morning"), (("trưa",), "noon"), (("chiều",), "afterno
 class Fact(BaseModel):
     slot: str
     text: str
-    # Tên tiếng Anh y khoa do bước trích điền: chuẩn hoá giá trị graph, truy vấn hybrid search, khớp từ khoá dấu hiệu nguy hiểm.
+    # Tên tiếng Anh y khoa do bước trích điền: chuẩn hoá giá trị graph và tạo truy vấn hybrid search.
     text_en: str = ""
     # Id node giá trị graph (Lesion, Color…; chỉ slot có vai trò graph), chuẩn hoá một lần ở intake; so khớp graph và graph theo dõi dùng lại id này.
     graph_id: str | None = None

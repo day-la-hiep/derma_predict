@@ -35,12 +35,11 @@ class HybridResult:
     reranked: bool = False
 
 
-async def rerank(query: str, passages: list[str]) -> list[float] | None:
-    """Điểm liên quan 0..1 (Qwen3-Reranker qua OpenRouter) cho từng đoạn, cùng thứ tự `passages`; `None` nếu reranker không dùng được."""
-    if not passages:
-        return []
+async def rerank_candidates(query: str, candidates: Payloads) -> Payloads | None:
+    """Chấm điểm qua OpenRouter và xếp lại ứng viên, hoặc trả None để giữ thứ tự RRF."""
     if not settings.RERANKER_MODEL:
         return None  # tắt rerank: giữ thứ tự RRF
+    passages = [candidate["_passage"] for candidate in candidates]
     # reranker trả 400 cho cả lô nếu query hoặc một đoạn rỗng: chỉ gửi đoạn có chữ, đoạn rỗng giữ điểm 0
     kept = [index for index, passage in enumerate(passages) if passage.strip()]
     if not query.strip() or not kept:
@@ -57,10 +56,15 @@ async def rerank(query: str, passages: list[str]) -> list[float] | None:
         scores = [0.0] * len(passages)
         for item in resp.json()["results"]:
             scores[kept[item["index"]]] = float(item["relevance_score"])
-        return scores
     except Exception as exc:  # noqa: BLE001  # mất mạng, hết quota, model không có trên OpenRouter...
         logger.warning("không dùng được %s: %s", settings.RERANKER_MODEL, exc)
         return None
+
+    # làm tròn TRƯỚC khi sắp xếp: điểm sát nhau thành hoà và giữ thứ tự cũ (RRF / nhánh)
+    scored: list[dict[str, Any]] = []
+    for candidate, score in zip(candidates, scores, strict=True):
+        scored.append({**candidate, "score": round(score, 3)})
+    return sorted(scored, key=lambda candidate: candidate["score"], reverse=True)
 
 
 async def graph_search(entities: list[ExtractedEntity], limit: int, corpus: Corpus = DOCUMENT_CORPUS) -> Payloads:
@@ -98,21 +102,6 @@ def to_candidates(payloads: Payloads, corpus: Corpus = DOCUMENT_CORPUS) -> list[
     return candidates
 
 
-async def rank_candidates(
-    query: str, candidates: list[dict[str, Any]], rerank_fn: Callable[[str, list[str]], Awaitable[list[float] | None]] | None = None
-) -> list[dict[str, Any]] | None:
-    """Xếp theo điểm rerank; `None` nếu reranker không dùng được."""
-    rerank_fn = rerank_fn or rerank
-    scores = await rerank_fn(query, [candidate["_passage"] for candidate in candidates])
-    if scores is None:
-        return None
-    # làm tròn TRƯỚC khi sắp xếp: điểm sát nhau thành hoà và giữ thứ tự cũ (RRF / nhánh)
-    scored: list[dict[str, Any]] = []
-    for candidate, score in zip(candidates, scores, strict=True):
-        scored.append({**candidate, "score": round(score, 3)})
-    return sorted(scored, key=lambda candidate: candidate["score"], reverse=True)
-
-
 def unwrap_leg_result(name: str, result: list[T] | BaseException, notes: list[str]) -> list[T]:
     """Nhánh lỗi -> rỗng + ghi chú, để các nhánh còn lại vẫn cho kết quả."""
     if isinstance(result, BaseException):
@@ -130,7 +119,6 @@ async def run_hybrid(
     bm25_fn: Callable[[str, int], Awaitable[Payloads]] | None = None,
     entities_fn: Callable[[str], Awaitable[list[ExtractedEntity]]] | None = None,
     graph_fn: Callable[[list[ExtractedEntity], int], Awaitable[Payloads]] | None = None,
-    rerank_fn: Callable[[str, list[str]], Awaitable[list[float] | None]] | None = None,
 ) -> HybridResult:
     notes: list[str] = []
     semantic_fn = semantic_fn or (lambda q, n: get_knowledge_client().search_semantic(q, n, corpus=corpus.name))
@@ -158,7 +146,7 @@ async def run_hybrid(
     for candidate in candidates:
         if candidate["_id"] in graph_ids:
             candidate["via_graph"] = True
-    reranked = await rank_candidates(query, candidates, rerank_fn) if candidates else None
+    reranked = await rerank_candidates(query, candidates) if candidates else None
     return HybridResult(
         bm25_query=bm25_query,
         notes=notes,

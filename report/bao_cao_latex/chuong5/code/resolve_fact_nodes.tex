@@ -1,0 +1,8 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{async} \PY{k}{def} \PY{n+nf}{resolve\PYZus{}graph\PYZus{}values}\PY{p}{(}\PY{n}{facts}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{Fact}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+    \PY{c+c1}{\PYZsh{} ...}
+    \PY{n}{queries} \PY{o}{=} \PY{p}{[}\PY{n}{ValueQuery}\PY{p}{(}\PY{n}{role}\PY{o}{=}\PY{n}{SLOT\PYZus{}ROLES}\PY{p}{[}\PY{n}{fact}\PY{o}{.}\PY{n}{slot}\PY{p}{]}\PY{p}{,} \PY{n}{text}\PY{o}{=}\PY{n}{fact}\PY{o}{.}\PY{n}{text}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{120}\PY{p}{]}\PY{p}{,} \PY{n}{text\PYZus{}en}\PY{o}{=}\PY{n}{fact}\PY{o}{.}\PY{n}{text\PYZus{}en}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{120}\PY{p}{]}\PY{p}{)} \PY{k}{for} \PY{n}{fact} \PY{o+ow}{in} \PY{n}{targets}\PY{p}{]}
+    \PY{n}{result} \PY{o}{=} \PY{k}{await} \PY{n}{get\PYZus{}knowledge\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{resolve\PYZus{}values}\PY{p}{(}\PY{n}{ResolveValuesInput}\PY{p}{(}\PY{n}{items}\PY{o}{=}\PY{n}{queries}\PY{p}{)}\PY{p}{)}
+    \PY{k}{for} \PY{n}{fact}\PY{p}{,} \PY{n}{resolved} \PY{o+ow}{in} \PY{n+nb}{zip}\PY{p}{(}\PY{n}{targets}\PY{p}{,} \PY{n}{result}\PY{o}{.}\PY{n}{items}\PY{p}{,} \PY{n}{strict}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}\PY{p}{:}
+        \PY{n}{fact}\PY{o}{.}\PY{n}{graph\PYZus{}id} \PY{o}{=} \PY{n}{resolved}\PY{o}{.}\PY{n}{graph\PYZus{}id}
+\end{Verbatim}

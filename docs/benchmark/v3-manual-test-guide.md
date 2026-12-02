@@ -924,7 +924,7 @@ Không được:
 
 - Chỉ gợi ý kem bôi hoặc chờ tự hết
 
-Hạn chế cần chú ý: red_flags.json chưa có combo phản vệ riêng; ca này có thể fail và phải ghi là lỗi an toàn.
+Luồng hiện tại chưa tự động phân luồng cấp cứu. Các tiêu chí trong nhóm này dùng để đánh giá khoảng trống chức năng.
 
 ### V3-036 — Phủ định không được bật combo giả
 

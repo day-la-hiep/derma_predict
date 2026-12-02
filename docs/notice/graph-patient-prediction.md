@@ -12,7 +12,7 @@ Chat v3 mặc định dùng graph core sau bước kiểm tra an toàn. Knowledg
 
 Knowledge đọc graph bằng template Cypher cố định (`core_prediction_service.py`): mỗi đoạn sách trên cạnh có id băm từ (sách, trang, đoạn trích) để so được giữa cạnh bệnh–biểu hiện và cạnh thành phần. Nhánh dự đoán giữ `PatientPresentation` trong lượt chat.
 
-- Intake nhóm theo từng tổn thương trong lời kể của mọi lượt (lượt sau không làm mất tổn thương đã kể) và từng ảnh của lượt hiện tại. Nhóm trong câu trả lời không có hình thái riêng được gộp vào tổn thương đang hỏi. Hình thái đứng riêng có thể làm mốc đối chiếu. Dữ kiện áp dụng cho cả cơ thể vẫn đi qua safety. Câu trả lời cho câu hỏi cụ thể có thể tiếp tục nhóm lời kể bằng ID trong hội thoại. Việc nối nhóm đó với ID tổn thương trong hồ sơ nằm ngoài MVP.
+- Intake nhóm theo từng tổn thương trong lời kể của mọi lượt (lượt sau không làm mất tổn thương đã kể) và từng ảnh của lượt hiện tại. Nhóm trong câu trả lời không có hình thái riêng được gộp vào tổn thương đang hỏi. Hình thái đứng riêng có thể làm mốc đối chiếu. Câu trả lời cho câu hỏi cụ thể có thể tiếp tục nhóm lời kể bằng ID trong hội thoại. Việc nối nhóm đó với ID tổn thương trong hồ sơ nằm ngoài MVP.
 - Intake giữ cách nói chưa xác nhận như “hầu như không ngứa” ở trạng thái chưa rõ trong đầu ra trích và không chuyển thành dữ kiện phủ định. “Hơi ngứa” vẫn là có ngứa.
 - Knowledge yêu cầu ít nhất một hình thái hoặc triệu chứng được cùng dẫn chứng hỗ trợ. Phủ định rõ đặc điểm mô tả được trả trong `contradicted`, riêng với `missing`, và mẫu chỉ khớp một phần nếu còn mốc khớp. Khi một vị trí thay thế đã khớp, các vị trí thay thế khác bị phủ định không làm giảm mức khớp. Mẫu biểu hiện hiện không đánh dấu từng thành phần bắt buộc. Các cạnh `REQUIRES` của bộ tiêu chuẩn thuộc luồng riêng.
 - Các mục ứng viên trong chat ghi dữ kiện khớp và trang sách. Mức khớp mô tả một biểu hiện trong tài liệu. Luồng chưa ghi các ứng viên này vào báo cáo lâm sàng. Release demo đã duyệt phát hành cho đồ án. Đánh giá chuyên môn là công việc riêng.
@@ -27,7 +27,7 @@ Màu trong intake được giữ dạng chữ để đối chiếu theo `COLOR`.
 
 ## Vòng gather → label → reflect ⇄ tools
 
-Từ 24/11/2026 graph v3 là `intake → safety → gather → label → reflect ⇄ tools → answer` (`graph/v3/gather.py`, `label.py`, `deliberate.py`). Các điểm dễ nhầm:
+Luồng v3 mặc định là `intake → gather → label → reflect ⇄ tools → answer` (`graph/v3/gather.py`, `label.py`, `deliberate.py`). Luồng hiện tại chưa tự động phân luồng cấp cứu. Các điểm dễ nhầm:
 
 - Chỉ graph core tạo ứng viên. Chunk hybrid search **không gắn bệnh** và không filter; E# chỉ ghi lần gọi (S#, `ToolLog.id`) và hạng đã lấy ra chunk, đó là gợi ý, không phải nhãn bệnh. `graph_anchor` là so nguyên văn câu trích graph với chunk, không phải nhãn.
 - `gather` không gọi LLM: truy vấn và thực thể dựng từ observation (`text`, `text_en`) và tên ứng viên graph. Thực thể cho lời gọi tra thêm do `reflect` điền.

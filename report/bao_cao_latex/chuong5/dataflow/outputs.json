@@ -32,28 +32,24 @@
         "role": "LESION",
         "text": "dát",
         "present": true,
-        "graph_id": "Lesion:demo_macule",
+        "graph_id": "Lesion:macule",
         "source_ref": "m1"
       },
       {
         "role": "COLOR",
         "text": "đỏ",
         "present": true,
-        "graph_id": "Color:demo_red",
+        "graph_id": "Color:red",
         "source_ref": "m1"
       },
       {
         "role": "SITE",
         "text": "tay",
         "present": true,
-        "graph_id": "BodySite:demo_arm",
+        "graph_id": "BodySite:upper-limb",
         "source_ref": "m1"
       }
     ]
-  },
-  "04_safety": {
-    "urgency": "routine",
-    "red_flags": []
   },
   "05_query": {
     "graph_match": {
@@ -62,7 +58,7 @@
       ]
     },
     "hybrid_search": {
-      "query": "dát đỏ tay / macule red upper limb",
+      "query": "dát đỏ tay / macule red hand",
       "entities": [
         {
           "text": "macule",
@@ -75,7 +71,7 @@
           "type": "symptom"
         },
         {
-          "text": "upper limb",
+          "text": "hand",
           "vi": "tay",
           "type": "symptom"
         }
@@ -85,15 +81,13 @@
   "06_candidate": {
     "candidates": [
       {
-        "disease_id": "disease:demo_A",
-        "name": "Bệnh minh họa A",
+        "disease_id": "disease:4592",
+        "name": "chốc",
         "match": {
           "patient_presentation_id": "m1:1",
-          "graph_presentation_id": "presentation:demo_A",
-          "coverage": "partial",
-          "missing": [
-            "ngứa"
-          ],
+          "graph_presentation_id": "pattern:2081d522392ee8f748d3d20a16304cd01e183bd4cce72f7613c49e28003400e5",
+          "coverage": "complete",
+          "missing": [],
           "contradicted": []
         }
       }
@@ -103,7 +97,7 @@
     {
       "id": "E1",
       "source": "graph_match",
-      "key": "graph:disease:demo_A:quote_demo",
+      "key": "graph:disease:4592:ev:316d2a084b417f2b",
       "calls": [
         {
           "call": "S1",
@@ -113,13 +107,13 @@
       "graph_anchor": false
     },
     {
-      "id": "E2",
+      "id": "E4",
       "source": "hybrid_search",
-      "key": "chunk_demo_01",
+      "key": "742d810f-a1c1-4096-9029-0297d51745e1:c00004",
       "calls": [
         {
           "call": "S2",
-          "rank": 1
+          "rank": 3
         },
         {
           "call": "S3",
@@ -129,7 +123,7 @@
       "graph_anchor": true
     }
   ],
-  "08_context": "## Nhóm tổn thương của người bệnh\n- m1:1: LESION=dát [text]; COLOR=đỏ [text]; SITE=tay [text]\n[...]\n## Ứng viên graph (mức A)\n- disease:demo_A Bệnh minh họa A: nhóm m1:1, khớp partial, thiếu ['ngứa'], đã phủ định —, căn cứ E1\n[...]\n## Có thể hỏi (presentation_id: role)\n- m1:1: WITH_SYMPTOM, DISTRIBUTION, CONFIGURATION\n[...]\n## Vòng tra thêm: đã dùng 0/2",
+  "08_context": "## Nhóm tổn thương của người bệnh\n- m1:1: LESION=dát [text]; COLOR=đỏ [text]; SITE=tay [text]\n[...]\n## Ứng viên graph (mức A)\n- disease:4592 chốc: nhóm m1:1, khớp complete, thiếu —, đã phủ định —, căn cứ E1\n[...]\n## Kho bằng chứng\n- E1 [A/graph_match] Huong-dan-chan-doan-dieu-tri-Da-lieu trang PDF 9 | từ S1 | chốc — mẫu 'dát · đỏ', khớp complete: LESION=dát, COLOR=đỏ. “Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; sau đó bọng nước nhanh chóng phát triển trên dát đỏ.”\n[...]\n- E4 [B/hybrid_search graph_anchor] Huong-dan-chan-doan-dieu-tri-Da-lieu tr.8-9 | từ S2#3; S3#1 | [CHƯƠNG 1. BỆNH DA NHIỄM KHUẨN > BỆNH CHỐC > 3. CHẨN ĐOÁN > a) Chẩn đoán xác định] ##### a) Chẩn đoán xác định\n• Lâm sàng\n• + Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; s\n[...]\n[...]\n## Có thể hỏi (presentation_id: role)\n- m1:1: WITH_SYMPTOM, DISTRIBUTION, CONFIGURATION\n[...]\n## Vòng tra thêm: đã dùng 0/2",
   "09_decision": {
     "next": "ask",
     "question": {
@@ -141,7 +135,7 @@
     },
     "ranking": [
       {
-        "disease_id": "disease:demo_A",
+        "disease_id": "disease:4592",
         "cites": [
           "E1"
         ]
@@ -194,5 +188,5 @@
     "decision": "retrieve_more",
     "rounds": 1
   },
-  "14_answer": "**Những gì mình đã ghi nhận**\n- Bạn mô tả **dát màu đỏ ở tay**.\n\n**Kết quả đối chiếu với tài liệu**\n- **Bệnh minh họa A**. Có một phần tương đồng với lời kể **dát, đỏ, tay**. Mình còn thiếu thông tin về ngứa để đối chiếu rõ hơn. *Tài liệu giả lập*, trang PDF 1 — “Nội dung căn cứ giả lập dùng để minh họa liên kết dữ liệu.”\n\nNếu muốn xác định nguyên nhân, bạn có thể mang theo mô tả và ảnh tổn thương (nếu có) khi đi khám da liễu.\n\n**Tham khảo thêm từ giáo trình (chưa đối chiếu graph)**\nĐây là nội dung tham khảo giả lập để minh họa cách gắn nguồn [E2].\n- [E2] Tài liệu giả lập 1\n\nThông tin trên chỉ mang tính tham khảo, không phải chẩn đoán y khoa."
+  "14_answer": "**Những gì mình đã ghi nhận**\n- Bạn mô tả **dát màu đỏ ở tay**.\n\n**Kết quả đối chiếu với tài liệu**\n- **chốc**. Có biểu hiện tương đồng với lời kể **dát, đỏ**. *Huong-dan-chan-doan-dieu-tri-Da-lieu*, trang PDF 9 — “Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; sau đó bọng nước nhanh chóng phát triển trên dát đỏ.”\n\nNếu muốn xác định nguyên nhân, bạn có thể mang theo mô tả và ảnh tổn thương (nếu có) khi đi khám da liễu.\n\n**Tham khảo thêm từ giáo trình (chưa đối chiếu graph)**\nGiáo trình mô tả tổn thương ở giai đoạn khởi phát và những biến đổi sau đó [E4].\n- [E4] Huong-dan-chan-doan-dieu-tri-Da-lieu tr.8-9\n\nThông tin trên chỉ mang tính tham khảo, không phải chẩn đoán y khoa."
 }

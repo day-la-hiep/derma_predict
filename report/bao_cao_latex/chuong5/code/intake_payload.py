@@ -1,3 +1,8 @@
+async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str], question: str = "") -> list[Slot]:
+    if not messages:
+        return []
+    # câu vừa hỏi: không có thì trả lời ngắn ("không có") không biết phủ định dấu hiệu nào
+    # mốc để hiểu "hôm qua", "lại bị" và ngày cập nhật của tổn thương trong hồ sơ
     lines = [f"Hôm nay: {datetime.now().astimezone():%d/%m/%Y}"]
     if question:
         lines += [f"Câu hệ thống vừa hỏi người bệnh: {question}", ""]

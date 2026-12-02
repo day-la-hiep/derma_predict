@@ -227,7 +227,11 @@ def find_cnn_conflicts(items: list[EvidenceItem], scores: list[CnnScore], candid
         for candidate in candidates:
             if any(c.source == "image" and c.source_ref == image_ref for c in candidate.match.matched):
                 same_image_candidates.append(candidate)
-        if top["disease_id"] in {candidate.disease_id for candidate in same_image_candidates}:
+        # CNN thường ra nhóm (vd Bullous): ứng viên là bệnh con của nhóm đó thì không mâu thuẫn
+        graph_ids: set[str] = set()
+        for candidate in same_image_candidates:
+            graph_ids |= {candidate.disease_id, *candidate.ancestor_ids}
+        if top["disease_id"] in graph_ids:
             continue
 
         refs = [item.id]

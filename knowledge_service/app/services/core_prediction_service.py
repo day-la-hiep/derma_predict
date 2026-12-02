@@ -106,6 +106,7 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
         WITH d, h, p, collect({{role: type(r), id: n.id, name: n.name,
              names: [n.name, n.name_en] + coalesce(n.synonyms, []), evidence: {_EVIDENCE.format(rel="r")}}}) AS components
         RETURN d.id AS disease_id, d.name AS name, p.id AS presentation_id, p.name AS presentation_name,
+               [(d)-[:IS_A*1..]->(a:Disease) | a.id] AS ancestor_ids,
                EXISTS {{ MATCH (p)-[:IN_CONTEXT]->() }} AS contextual, components, {_EVIDENCE.format(rel="h")} AS evidence
         ORDER BY disease_id, presentation_id
         """,
@@ -132,7 +133,7 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
                 match = match_graph_presentation(presentation.presentation_id, resolved, row, to_book_evidence(evidence))
                 if match is None:
                     continue
-                candidate = DiseaseCandidate(disease_id=row["disease_id"], name=row["name"], match=match)
+                candidate = DiseaseCandidate(disease_id=row["disease_id"], name=row["name"], match=match, ancestor_ids=row["ancestor_ids"])
                 prior = best_by_disease.get(candidate.disease_id)
                 if prior is None or rank_candidate(candidate) < rank_candidate(prior):
                     best_by_disease[candidate.disease_id] = candidate
@@ -285,10 +286,14 @@ def rank_candidate(candidate: DiseaseCandidate) -> tuple[int, bool, int, str, st
 
 async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[GraphDiseaseProfile]:
     # Mở 1 bước quanh bệnh: mọi mẫu biểu hiện kèm thành phần và đoạn sách, làm nền cho bước suy luận.
+    # Mã nhóm (vd nhãn CNN) không có mẫu riêng: đi xuống các bệnh / thể con theo IS_A.
     rows = await neo.run(
         f"""
-        MATCH (d:Disease)-[h:HAS_PRESENTATION]->(p:Presentation)
-        WHERE d.id IN $disease_ids AND {_PRESENT.format(rel="h")}
+        MATCH (g:Disease) WHERE g.id IN $disease_ids
+        MATCH (d:Disease)-[:IS_A*0..]->(g)
+        WITH DISTINCT d
+        MATCH (d)-[h:HAS_PRESENTATION]->(p:Presentation)
+        WHERE {_PRESENT.format(rel="h")}
         OPTIONAL MATCH (p)-[r]->(n)
         WHERE type(r) IN $roles AND {_PRESENT.format(rel="r")}
         WITH d, h, p, collect(DISTINCT CASE WHEN n IS NULL THEN NULL ELSE {{role: type(r), graph_id: n.id, name: n.name}} END) AS components,

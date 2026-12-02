@@ -1,5 +1,0 @@
-Đây là lượt KẾT LUẬN cho người bệnh. Dựa vào thông tin hệ thống bên dưới (người bệnh không thấy phần này):
-* Nếu có dấu hiệu nguy hiểm: câu ĐẦU TIÊN khuyên đi khám / cấp cứu ngay, nêu dấu hiệu đó.
-* Ghi nhận ngắn những gì người bệnh đã kể.
-[...]
-* KHÔNG khẳng định "bạn bị ...", KHÔNG kê thuốc hay hướng điều trị cụ thể. Không có mục "Hướng gợi ý" thì không nêu tên bệnh, chỉ nói cần bác sĩ da liễu khám để phân biệt.

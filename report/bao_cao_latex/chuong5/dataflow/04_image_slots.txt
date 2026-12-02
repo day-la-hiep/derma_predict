@@ -1,0 +1,7 @@
+[
+  {"slot": "morphology", "text": "mụn mủ, sẩn", "text_en": "pustules, papules", "assertion": "present", "source": "image", "presentation_key": null, "ref": 1},
+  {"slot": "color", "text": "màu da", "text_en": "skin color", "assertion": "present", "source": "image", "presentation_key": null, "ref": 1},
+  {"slot": "configuration", "text": "rải rác", "text_en": "scattered", "assertion": "present", "source": "image", "presentation_key": null, "ref": 1},
+  {"slot": "location", "text": "bàn chân", "text_en": "feet", "assertion": "present", "source": "image", "presentation_key": null, "ref": 1},
+  {"slot": "distribution", "text": "lan toả toàn thân", "text_en": "generalized", "assertion": "present", "source": "image", "presentation_key": null, "ref": 1}
+]

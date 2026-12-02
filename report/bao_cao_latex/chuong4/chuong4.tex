@@ -140,7 +140,7 @@ Mục~\ref{sec:c4-truy-xuat-tai-lieu} trình bày cách hệ thống lấy các 
 
 \subsubsection{Truy xuất trên đồ thị tri thức}
 
-Truy xuất trên đồ thị bắt đầu bằng việc ánh xạ dữ kiện vào nút theo vai trò của đặc điểm. Tên chuẩn và từ đồng nghĩa giúp các cách gọi tương đương cùng truy đến một nút. Sau khi ánh xạ, truy vấn có thể quy định loại nút, kiểu cạnh và hướng của đường đi~\cite{neo4j2026paths}. Đường từ bệnh qua mẫu biểu hiện đến các đặc điểm cho phép đối chiếu cả nhóm dữ kiện. Quan hệ phân cấp vị trí cho phép đối chiếu một vị trí cụ thể với vị trí rộng hơn trong tài liệu.
+Truy xuất trên đồ thị bắt đầu bằng việc xác định kiểu nút tương ứng với đặc điểm rồi tra mã nút theo tên. Tên chuẩn và từ đồng nghĩa giúp các cách gọi tương đương cùng truy đến một nút. Sau khi ánh xạ, truy vấn có thể quy định loại nút, kiểu cạnh và hướng của đường đi~\cite{neo4j2026paths}. Đường từ bệnh qua mẫu biểu hiện đến các đặc điểm cho phép đối chiếu cả nhóm dữ kiện. Quan hệ phân cấp vị trí cho phép đối chiếu một vị trí cụ thể với vị trí rộng hơn trong tài liệu.
 
 Mã nguồn~\ref{lst:c4-cypher-luong} trích mẫu đường đi qua biểu hiện và câu truy vấn tìm các vị trí cha. Trong đường đi thứ hai, \texttt{1..} cho phép đi qua một hoặc nhiều cạnh \texttt{PART\_OF}.
 
@@ -714,7 +714,7 @@ Kết quả giáo trình gồm nội dung đoạn, tên sách, tên mục và kh
 \subsection{Truy xuất trên đồ thị tri thức bằng mẫu truy vấn}
 \label{sec:c4-truy-xuat-do-thi}
 
-Dịch vụ tri thức dùng các mẫu Cypher có sẵn cho từng mục đích tra cứu. Mỗi mẫu quy định cách chọn nút, kiểu và hướng của cạnh, cùng các trường cần trả về. Dịch vụ gán tham số như mã bệnh hoặc danh sách vai trò cho mẫu tương ứng với yêu cầu.
+Dịch vụ tri thức dùng các mẫu Cypher có sẵn cho từng mục đích tra cứu. Mỗi mẫu quy định cách chọn nút, kiểu và hướng của cạnh, cùng các trường cần trả về. Dịch vụ gán tham số như mã bệnh hoặc danh sách loại thành phần của mẫu biểu hiện cho mẫu tương ứng với yêu cầu.
 
 \subsubsection{Cơ chế truy xuất}
 
@@ -738,7 +738,7 @@ Hình~\ref{fig:c4-truy-xuat-theo-mau} trình bày bốn bước chung. Đầu v�
   \label{fig:c4-truy-xuat-theo-mau}
 \end{figure}
 
-Bước chuẩn bị tùy theo yêu cầu. Khi tra thuật ngữ, dịch vụ chọn nhãn theo vai trò của đặc điểm. Phần so tên ưu tiên dạng giữ dấu, sau đó mới thử dạng bỏ dấu. Nếu một cách gọi khớp nhiều nút, dịch vụ để trống mã. Khi mở rộng theo bệnh, mã bệnh đã biết được truyền thẳng vào truy vấn.
+Bước chuẩn bị tùy theo yêu cầu. Khi tra thuật ngữ, dịch vụ chọn kiểu nút tương ứng với đặc điểm. Ví dụ, hình thái được tra trong các nút kiểu \texttt{Lesion}. Phần so tên ưu tiên dạng giữ dấu, sau đó mới thử dạng bỏ dấu. Nếu một cách gọi khớp nhiều nút, dịch vụ để trống mã. Khi mở rộng theo bệnh, mã bệnh đã biết được truyền thẳng vào truy vấn.
 
 \subsubsection{Các mẫu truy vấn}
 
@@ -753,7 +753,7 @@ Bảng~\ref{tab:c4-mau-truy-van-do-thi} tóm tắt đầu vào, dữ liệu Neo4
     \toprule
     \textbf{Mục đích} & \textbf{Đầu vào} & \textbf{Nút và cạnh được đọc} & \textbf{Kết quả của dịch vụ} \\
     \midrule
-    Tra mã thuật ngữ & Vai trò và tên Việt hoặc Anh & Nút theo nhãn tương ứng, tên chuẩn và từ đồng nghĩa & Mã nút nếu khớp duy nhất \\
+    Tra mã thuật ngữ & Loại đặc điểm và tên Việt hoặc Anh & Nút thuộc kiểu tương ứng, tên chuẩn và từ đồng nghĩa & Mã nút nếu khớp duy nhất \\
     \addlinespace
     So khớp biểu hiện & Nhóm dữ kiện của người bệnh & Bệnh $\rightarrow$ Mẫu biểu hiện $\rightarrow$ Đặc điểm. Đọc thêm phân cấp vị trí qua \texttt{PART\_OF} & Bệnh ứng viên, đặc điểm khớp, còn thiếu hoặc bị phủ định, kèm dẫn chứng \\
     \addlinespace
@@ -787,14 +787,17 @@ Chương~\ref{ch:chuong5} trình bày thời điểm chatbot gọi các truy v�
 
 \subsubsection{Gộp và xếp hạng lại các đoạn giáo trình}
 
-Trong một lượt tra sách, dịch vụ chạy song song nhánh ngữ nghĩa, BM25 và nhánh tìm theo câu trích từ đồ thị khi có thực thể. Dịch vụ gộp các danh sách có kết quả theo mã đoạn bằng RRF với $k=60$. Bước gộp giữ tối đa 20 đoạn, mỗi mã đoạn xuất hiện một lần. Nếu một nhánh lỗi hoặc trả rỗng, dịch vụ dùng kết quả của các nhánh còn lại.
+Dịch vụ chạy song song ba nhánh: tìm kiếm ngữ nghĩa, BM25 và tìm theo câu trích từ đồ thị khi có thực thể. RRF ($k=60$) gộp các kết quả theo mã đoạn và giữ tối đa 20 đoạn. Nếu một nhánh lỗi hoặc trả rỗng, hệ thống dùng kết quả của các nhánh còn lại.
 
-Cấu hình mặc định dùng \texttt{mongodb/rerank-2.5-lite} qua OpenRouter~\cite{openrouter2026rerank}. Mô hình nhận truy vấn gốc của lượt tra cùng văn bản kèm ngữ cảnh của từng ứng viên, tối đa 3.000 ký tự mỗi đoạn. Dịch vụ sắp xếp theo điểm liên quan giảm dần. Nếu bộ xếp hạng lại không khả dụng, dịch vụ giữ thứ tự RRF. Mỗi lượt tra chuyển tối đa ba đoạn cho chatbot. Mã nguồn~\ref{lst:c4-gop-xep-hang} trình bày công thức RRF, bước chạy song song ba nhánh và bước xếp hạng lại.
+Bộ xếp hạng lại mặc định là \texttt{mongodb/rerank-2.5-lite} qua OpenRouter~\cite{openrouter2026rerank}. Mô hình chấm truy vấn gốc với văn bản kèm ngữ cảnh (tối đa 3.000 ký tự mỗi đoạn). Nếu không lấy được điểm, hệ thống giữ thứ tự RRF. Chatbot nhận tối đa ba đoạn. Mã nguồn~\ref{lst:c4-gop-xep-hang} trích luồng chính và dùng \texttt{\# ...} để đánh dấu phần lược.
 
 % Nguồn: ai_service/app/tools/hybrid_retrieval/fusion.py:7-13
-% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:146-155
-% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:161
-% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:101-113
+% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:114-122
+% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:134-143
+% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:149-150
+% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:156-159
+% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:38-44
+% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:48-67
 \codeblock{chuong4/code/merge_rerank}{Gộp ba nhánh bằng RRF và xếp hạng lại}{lst:c4-gop-xep-hang}
 
 \subsubsection{Thứ tự truy xuất trong một lượt tiền chẩn đoán}

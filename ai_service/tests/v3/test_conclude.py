@@ -22,7 +22,7 @@ class CoreConclusionTest(unittest.TestCase):
                     "source_ref": ref, "source": source}
 
         state = {
-            "messages": [], "decision": "finalize", "urgency": "routine",
+            "messages": [], "decision": "finalize",
             "core_prediction": {"candidates": []},
             "presentations": [
                 {"presentation_id": "arm", "components": [obs("LESION", "dát", "u1"),
@@ -39,7 +39,7 @@ class CoreConclusionTest(unittest.TestCase):
         self.assertTrue(answer.endswith("không phải chẩn đoán y khoa."))
 
     def test_ask_message_has_ack_reason_question_and_hint(self):
-        state: dict[str, Any] = {"messages": [], "decision": "ask", "urgency": "routine", "question": {
+        state: dict[str, Any] = {"messages": [], "decision": "ask", "question": {
             "ack": "Mình đã ghi nhận bạn có dát ở tay.", "reason": "Màu giúp đối chiếu.", "text": "Dát màu gì?"}}
         out = asyncio.run(conclude_module.finalize(state, FakeRuntime(ctx())))  # type: ignore[arg-type]
         self.assertEqual(out["messages"][0].text, "Mình đã ghi nhận bạn có dát ở tay.\n\nMàu giúp đối chiếu. Dát màu gì?\n\n" + conclude_module.ASK_HINT)
@@ -64,16 +64,6 @@ class CoreConclusionTest(unittest.TestCase):
         from app.common.clinical_codes import guess_body_site
         self.assertEqual([getattr(guess_body_site(t), "value", None) for t in ["lòng bàn chân", "lòng bàn tay", "khuỷu tay", "quanh miệng", "xyz"]],
                          ["ban_chan", "ban_tay", "tay", "dau_mat", None])
-
-    def test_urgent_context_has_red_flags_and_no_disease_names(self):
-        state: dict[str, Any] = {"messages": [], "urgency": "urgent", "red_flags": ["nghi SJS/TEN: recent_drug + fever + mucosal"], "facts": [],
-                                 "core_prediction": {"candidates": [{"disease_id": "disease:1", "name": "psoriasis"}]}}
-        text = conclude_module.build_urgent_context(state)  # type: ignore[arg-type]
-        self.assertIn("KHẨN CẤP", text)
-        self.assertIn("nghi SJS/TEN", text)
-        self.assertNotIn("psoriasis", text)
-        self.assertIn("(chưa rõ)", text)
-
 
 if __name__ == "__main__":
     unittest.main()

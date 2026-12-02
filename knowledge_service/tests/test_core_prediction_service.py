@@ -57,7 +57,7 @@ QUOTE = {"title": "BYT", "page": 41, "quote": "Mụn nước rải rác"}
 OTHER = {"title": "BYT", "page": 42, "quote": "Đoạn khác"}
 GRAPH_ROWS = [{
     "disease_id": "disease:scabies", "name": "ghẻ", "presentation_id": "pattern:1", "presentation_name": "mụn nước kẽ ngón",
-    "contextual": False, "evidence": [QUOTE],
+    "contextual": False, "evidence": [QUOTE], "ancestor_ids": [],
     "components": [
         {"role": "LESION", "id": "Lesion:vesicle", "name": "mụn nước", "names": ["mụn nước", "Vesicle"], "evidence": [QUOTE]},
         {"role": "WITH_SYMPTOM", "id": "HP:0000989", "name": "ngứa", "names": ["ngứa"], "evidence": [OTHER]},

@@ -60,6 +60,19 @@ class LabelTest(unittest.TestCase):
         self.assertEqual([(c.kind, c.refs) for c in conflicts], [("cnn_graph", ["E3"])])
         self.assertIn("Eczema 80%", items[-1].text)
 
+    def test_cnn_group_containing_graph_candidate_is_not_a_conflict(self):
+        image_fact = {"fact_id": "i", "role": "LESION", "text": "bọng nước", "present": True, "source": "image",
+                      "source_ref": "m1:image:1", "graph_id": "Lesion:bulla"}
+        candidate = {**PREDICTION["candidates"][0], "match": {**PREDICTION["candidates"][0]["match"], "matched": [image_fact]}}
+        group_score = {"image_index": 1, "rank": 1, "label": "Bullous", "prob": 0.8, "disease_id": "disease:6617"}
+
+        state = make_state(core_prediction={"candidates": [candidate]}, cnn_scores=[group_score])
+        self.assertEqual([c.kind for c in find_conflicts(state, build_evidence(state), True)], ["cnn_graph"])
+
+        child = {**candidate, "ancestor_ids": ["disease:6617"]}
+        state = make_state(core_prediction={"candidates": [child]}, cnn_scores=[group_score])
+        self.assertEqual(find_conflicts(state, build_evidence(state), True), [])
+
     def test_image_text_conflict_cites_both_candidates(self):
         def candidate(disease: str, source: str, concept: str) -> dict[str, Any]:
             fact = {"fact_id": "f", "role": "COLOR", "text": "màu", "present": True, "source": source, "source_ref": "m1", "graph_id": concept}
