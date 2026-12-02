@@ -7,6 +7,7 @@
 
 \section{Phân tích yêu cầu}
 
+\tightchildheading
 \subsection{Tác nhân và yêu cầu của hệ thống}
 
 Trong hệ thống hỗ trợ tiền chẩn đoán và tư vấn bệnh da liễu, các tác nhân (actors) tham gia tương tác trực tiếp hoặc gián tiếp với hệ thống được xác định bao gồm: Người dùng, Bệnh nhân, Bác sĩ và Quản trị viên. Thông tin và vai trò của từng tác nhân được mô tả chi tiết trong Bảng~\ref{tab:tac-nhan}.
@@ -531,6 +532,7 @@ Như vậy, biểu đồ UC chi tiết cho modul số hóa sách giáo khoa vào
 \renewcommand{\tablespacing}{\singlespacing}
 \section{Thiết kế thực thể}
 
+\tightchildheading
 \subsection{Các lớp thực thể liên quan}
 
 Để hiện thực hóa các yêu cầu nghiệp vụ của hệ thống, sơ đồ lớp tổng thể được thiết kế nhằm mô hình hóa đầy đủ các đối tượng thực thể và mối liên kết giữa chúng. Sơ đồ lớp tổng quan của hệ thống được biểu diễn trong Hình~\ref{fig:so_do_lop}.
@@ -567,8 +569,10 @@ Mối quan hệ giữa các lớp thực thể trong hệ thống phản ánh ch
 
 \section{Thiết kế kiến trúc microservice}
 
+\tightchildheading
 \subsection{Phân rã service}
 
+\tightchildheading
 \subsubsection{Nguyên tắc phân rã}
 Hệ thống được phân rã dựa trên nguyên lý thiết kế hướng miền (Domain-Driven Design - DDD). Mỗi dịch vụ chịu trách nhiệm cho một miền nghiệp vụ độc lập, sở hữu cơ sở dữ liệu riêng biệt (Database-per-Service) nhằm đảm bảo tính độc lập về triển khai, bảo trì và khả năng mở rộng quy mô linh hoạt theo nhu cầu tải.
 
@@ -680,6 +684,7 @@ Các dịch vụ nghiệp vụ trao đổi nội bộ thông qua hai cơ chế c
 
 \subsection{Thiết kế dịch vụ API Gateway (\dbname{gateway\_service})}
 
+\tightchildheading
 \subsubsection{Chức năng và cơ chế định tuyến}
 Dịch vụ API Gateway được xây dựng trên nền tảng Spring Cloud Gateway, đóng vai trò là điểm truy cập duy nhất (Single Point of Entry) cho toàn bộ các ứng dụng Client bên ngoài. Gateway thực hiện định tuyến động các yêu cầu dựa trên tiền tố đường dẫn (Path Prefix) tới các dịch vụ nghiệp vụ tương ứng ở phía sau.
 
@@ -688,6 +693,7 @@ Gateway lắng nghe tại cổng \texttt{3040}, thiết lập cấu hình CORS t
 
 \subsection{Thiết kế dịch vụ định danh (\dbname{identity\_service})}
 
+\tightchildheading
 \subsubsection{Chức năng và giao diện lập trình (API)}
 Dịch vụ đảm nhận đăng ký, xác thực danh tính người dùng bằng JSON Web Token (JWT), quản lý cơ chế xoay vòng Refresh Token trên Redis, và quản lý hồ sơ thông tin của các bác sĩ cũng như hồ sơ bệnh nhân cá nhân/gia đình.
 
@@ -719,6 +725,7 @@ Dịch vụ quản trị cơ sở dữ liệu PostgreSQL độc lập (\dbname{i
 
 \subsection{Thiết kế dịch vụ tư vấn (\dbname{consultation\_service})}
 
+\tightchildheading
 \subsubsection{Chức năng và giao diện lập trình (API)}
 Dịch vụ chịu trách nhiệm khởi tạo và lưu trữ các cuộc hội thoại (\texttt{Conversation}), điều phối tin nhắn gửi đến tác nhân AI hoặc bác sĩ, quản lý kênh theo dõi sau khám (\texttt{FollowupChannel}) và xử lý tín hiệu kết nối cho các cuộc gọi video trực tuyến (\texttt{VideoCall}).
 
@@ -759,6 +766,7 @@ Dịch vụ sở hữu cơ sở dữ liệu PostgreSQL (\dbname{consultation\_db
 
 \subsection{Thiết kế dịch vụ lâm sàng (\dbname{clinical\_service})}
 
+\tightchildheading
 \subsubsection{Chức năng và giao diện lập trình (API)}
 Dịch vụ quản lý toàn bộ vòng đời bệnh lý của bệnh nhân: lập lịch hẹn khám (\texttt{Appointment}), tiếp nhận lần khám (\texttt{Encounter}), theo dõi đợt bệnh (\texttt{Episode}), lưu trữ các dữ kiện lâm sàng (\texttt{ClinicalFact}) và chốt báo cáo kết luận khám bệnh (\texttt{FinalizeReport}).
 
@@ -800,6 +808,7 @@ Ngoài khoá chính và khoá ngoại, \dbname{clinical\_db} còn dùng ba chỉ
 
 \subsection{Thiết kế dịch vụ tri thức y khoa (\dbname{knowledge\_service})}
 
+\tightchildheading
 \subsubsection{Chức năng và giao diện lập trình (API)}
 Dịch vụ cung cấp các API phục vụ pipeline số hóa tài liệu giáo trình da liễu, tra cứu ngữ nghĩa đa phương thức (Hybrid Search kết hợp Dense Vector và BM25 Sparse), truy vấn đồ thị tri thức bệnh nhân Neo4j và cung cấp URL trích dẫn trang sách y khoa có thể đối soát trực tiếp.
 
@@ -833,6 +842,7 @@ Dịch vụ lưu siêu dữ liệu tài liệu, tiến trình pipeline và danh 
 
 \subsection{Thiết kế dịch vụ trí tuệ nhân tạo (\dbname{ai\_service})}
 
+\tightchildheading
 \subsubsection{Chức năng và giao diện lập trình (API)}
 Dịch vụ tiếp nhận lượt tương tác qua API nội bộ \texttt{POST /internal/turns}, kích hoạt đồ thị lập luận LangGraph để truy xuất tri thức và sinh lời thoại tư vấn, gọi mô hình phân loại ảnh CNN, và trích xuất tự động các dữ kiện lâm sàng từ mô tả của bác sĩ khi chốt hồ sơ.
 
@@ -860,6 +870,7 @@ Dịch vụ giữ checkpoint của đồ thị lập luận và bộ nhớ dài 
 
 \section{Luồng xử lý các chức năng chính}
 
+\tightchildheading
 \subsection{Đăng nhập và đăng ký}
 
 \textbf{Đăng nhập}
@@ -1026,6 +1037,7 @@ Dịch vụ giữ checkpoint của đồ thị lập luận và bộ nhớ dài 
 
 \subsection{Hỏi đáp với chatbot tiền chẩn đoán}
 
+\tightchildheading
 \subsubsection{Biểu đồ lớp chi tiết}
 
 \textbf{Thiết kế biểu đồ lớp chi tiết cho client (hỏi đáp chatbot):}
@@ -1116,6 +1128,7 @@ Dịch vụ giữ checkpoint của đồ thị lập luận và bộ nhớ dài 
 
 \subsection{Đặt lịch hẹn và tiếp nhận lần khám}
 
+\tightchildheading
 \subsubsection{Biểu đồ lớp chi tiết}
 
 \textbf{Thiết kế biểu đồ lớp chi tiết cho client (đặt lịch hẹn):}
@@ -1225,6 +1238,7 @@ Dịch vụ giữ checkpoint của đồ thị lập luận và bộ nhớ dài 
 
 \subsection{Tư vấn trực tiếp và gọi video với bác sĩ}
 
+\tightchildheading
 \subsubsection{Biểu đồ lớp chi tiết}
 
 \textbf{Thiết kế biểu đồ lớp chi tiết cho client (tư vấn trực tiếp):}
@@ -1320,6 +1334,7 @@ Dịch vụ giữ checkpoint của đồ thị lập luận và bộ nhớ dài 
 
 \subsection{Chốt báo cáo kết luận}
 
+\tightchildheading
 \subsubsection{Mô tả luồng}
 Sau khi thăm khám, bác sĩ nhập nhận định, lý do, mô tả lâm sàng và chọn lọc các dữ kiện AI đề xuất. \dbname{clinical\_service} gọi \dbname{ai\_service} trích xuất dữ kiện mới từ mô tả, lưu snapshot báo cáo kết luận, mở kênh theo dõi sau khám và gửi dữ kiện sang \dbname{knowledge\_service} để đồng bộ đồ thị hành trình của bệnh nhân.
 
@@ -1328,6 +1343,7 @@ Biểu đồ tuần tự mô tả các bước phối hợp giữa Bác sĩ, Cli
 
 \subsection{Số hóa giáo trình vào Knowledge Base}
 
+\tightchildheading
 \subsubsection{Biểu đồ lớp chi tiết}
 
 \textbf{Thiết kế biểu đồ lớp chi tiết cho client (số hóa giáo trình):}

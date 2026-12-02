@@ -1,0 +1,20 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{async} \PY{k}{def} \PY{n+nf}{match\PYZus{}presentations}\PY{p}{(}\PY{n}{neo}\PY{p}{:} \PY{n}{Neo4jClient}\PY{p}{,} \PY{n}{presentations}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{PatientPresentation}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n}{CorePrediction}\PY{p}{:}
+    \PY{c+c1}{\PYZsh{} ...}
+    \PY{n}{best\PYZus{}by\PYZus{}disease}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{DiseaseCandidate}\PY{p}{]} \PY{o}{=} \PY{p}{\PYZob{}}\PY{p}{\PYZcb{}}
+    \PY{k}{for} \PY{n}{presentation} \PY{o+ow}{in} \PY{n}{presentations}\PY{p}{:}
+        \PY{n}{resolved} \PY{o}{=} \PY{p}{[}\PY{p}{(}\PY{n}{component}\PY{p}{,} \PY{n}{resolve\PYZus{}component}\PY{p}{(}\PY{n}{component}\PY{p}{,} \PY{n}{index}\PY{p}{,} \PY{n}{ancestors}\PY{p}{)}\PY{p}{)} \PY{k}{for} \PY{n}{component} \PY{o+ow}{in} \PY{n}{presentation}\PY{o}{.}\PY{n}{components}\PY{p}{]}
+        \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n}{rows}\PY{p}{:}
+            \PY{k}{for} \PY{n}{evidence} \PY{o+ow}{in} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{evidence}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{:}
+                \PY{k}{if} \PY{o+ow}{not} \PY{n}{is\PYZus{}citable\PYZus{}evidence}\PY{p}{(}\PY{n}{evidence}\PY{p}{)}\PY{p}{:}
+                    \PY{k}{continue}
+                \PY{n}{match} \PY{o}{=} \PY{n}{match\PYZus{}graph\PYZus{}presentation}\PY{p}{(}\PY{n}{presentation}\PY{o}{.}\PY{n}{presentation\PYZus{}id}\PY{p}{,} \PY{n}{resolved}\PY{p}{,} \PY{n}{row}\PY{p}{,} \PY{n}{to\PYZus{}book\PYZus{}evidence}\PY{p}{(}\PY{n}{evidence}\PY{p}{)}\PY{p}{)}
+                \PY{k}{if} \PY{n}{match} \PY{o+ow}{is} \PY{k+kc}{None}\PY{p}{:}
+                    \PY{k}{continue}
+                \PY{n}{candidate} \PY{o}{=} \PY{n}{DiseaseCandidate}\PY{p}{(}\PY{n}{disease\PYZus{}id}\PY{o}{=}\PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{disease\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{name}\PY{o}{=}\PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{name}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{match}\PY{o}{=}\PY{n}{match}\PY{p}{,} \PY{n}{ancestor\PYZus{}ids}\PY{o}{=}\PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ancestor\PYZus{}ids}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}
+                \PY{n}{prior} \PY{o}{=} \PY{n}{best\PYZus{}by\PYZus{}disease}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{n}{candidate}\PY{o}{.}\PY{n}{disease\PYZus{}id}\PY{p}{)}
+                \PY{k}{if} \PY{n}{prior} \PY{o+ow}{is} \PY{k+kc}{None} \PY{o+ow}{or} \PY{n}{rank\PYZus{}candidate}\PY{p}{(}\PY{n}{candidate}\PY{p}{)} \PY{o}{\PYZlt{}} \PY{n}{rank\PYZus{}candidate}\PY{p}{(}\PY{n}{prior}\PY{p}{)}\PY{p}{:}
+                    \PY{n}{best\PYZus{}by\PYZus{}disease}\PY{p}{[}\PY{n}{candidate}\PY{o}{.}\PY{n}{disease\PYZus{}id}\PY{p}{]} \PY{o}{=} \PY{n}{candidate}
+    \PY{n}{top\PYZus{}candidates} \PY{o}{=} \PY{n+nb}{sorted}\PY{p}{(}\PY{n}{best\PYZus{}by\PYZus{}disease}\PY{o}{.}\PY{n}{values}\PY{p}{(}\PY{p}{)}\PY{p}{,} \PY{n}{key}\PY{o}{=}\PY{n}{rank\PYZus{}candidate}\PY{p}{)}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{3}\PY{p}{]}
+    \PY{k}{return} \PY{n}{CorePrediction}\PY{p}{(}\PY{n}{candidates}\PY{o}{=}\PY{n}{top\PYZus{}candidates}\PY{p}{)}
+\end{Verbatim}

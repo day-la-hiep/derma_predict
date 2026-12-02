@@ -1,0 +1,6 @@
+[
+  {"slot": "morphology", "text": "mụn mủ, sẩn", "text_en": "pustules, papules", "assertion": "present", "source": "image", "presentation_key": null, "ref": 1},
+  …
+  {"slot": "location", "text": "bàn chân", "text_en": "feet", "assertion": "present", "source": "image", "presentation_key": null, "ref": 1},
+  …
+]

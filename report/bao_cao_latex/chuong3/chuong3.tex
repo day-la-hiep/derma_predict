@@ -8,6 +8,7 @@ Chương này trình bày nghiên cứu và xây dựng mô hình thị giác m�
 \section{Bài toán phân loại hình ảnh da liễu}
 % ===================================================================
 
+\tightchildheading
 Phân loại ảnh da liễu là bài toán thị giác máy tính nhằm xác định lớp bệnh tương ứng với hình ảnh tổn thương da đầu vào. Với sự phát triển của học sâu, mạng nơ-ron tích chập (Convolutional Neural Network -- CNN) được sử dụng rộng rãi nhờ khả năng tự động học các đặc trưng trực quan từ dữ liệu ảnh, thay vì yêu cầu thiết kế thủ công như phương pháp truyền thống.
 
 Bài toán phân loại ảnh da liễu mang một số thách thức riêng biệt so với phân loại ảnh tự nhiên thông thường:
@@ -23,6 +24,7 @@ Bài toán phân loại ảnh da liễu mang một số thách thức riêng bi�
 \section{Cơ sở lý thuyết mạng nơ-ron tích chập}
 % ===================================================================
 
+\tightchildheading
 \subsection{Biểu diễn ảnh dưới dạng tensor}
 
 Ảnh màu thường được biểu diễn dưới dạng tensor ba chiều gồm số kênh màu, chiều cao và chiều rộng. Với ảnh RGB có kích thước $H\times W$, tensor ảnh có dạng:
@@ -129,6 +131,7 @@ ResNet-18 được lựa chọn làm backbone cho AdaptiveCNN vì cung cấp cơ
 \label{sec:kien-truc-adaptivecnn}
 % ===================================================================
 
+\tightchildheading
 \subsection{Tổng quan kiến trúc}
 
 AdaptiveCNN được xây dựng trên nền ResNet-18 pretrained (ImageNet), bổ sung mô-đun AMKC (Adaptive Multi-Kernel Convolution) trước tầng stem. Luồng xử lý tổng thể được mô tả như sau:
@@ -182,6 +185,7 @@ Sơ đồ tổng thể kiến trúc dòng xử lý từ ảnh da đầu vào qua
 \subsection{Cơ chế tích chập đa kernel thích nghi (AMKC)}
 \label{sec:amkc}
 
+\tightchildheading
 \subsubsection{Động cơ thiết kế}
 
 Trong ảnh da liễu, các tổn thương có thể khác nhau về kích thước, hình dạng, đường biên và cấu trúc sắc tố. Kernel $3\times3$ thu nhận thông tin từ vùng lân cận nhỏ, phù hợp để phát hiện chi tiết cục bộ như kết cấu bề mặt và biên tổn thương. Kernel $5\times5$ mở rộng vùng tiếp nhận không gian, giúp nắm bắt cấu trúc lớn hơn và mối quan hệ giữa các vùng lân cận.
@@ -317,6 +321,7 @@ Kiến trúc gồm hai phần:
 \section{Huấn luyện và tối ưu mô hình}
 % ===================================================================
 
+\tightchildheading
 \subsection{Hàm mất mát phân loại}
 
 Với bài toán phân loại nhiều lớp, Cross-Entropy là hàm mất mát phổ biến. Gọi $z_k$ là logit của lớp $k$, xác suất dự đoán được tính bằng Softmax:
@@ -495,6 +500,7 @@ Chi tiết cấu hình kiến trúc, siêu tham số và thiết lập huấn lu
 \label{sec:ketqua}
 % ===================================================================
 
+\tightchildheading
 \subsection{Kết quả thực nghiệm trên bộ dữ liệu HAM10000}
 
 Trên bộ dữ liệu HAM10000, các mô hình được thử nghiệm theo hai phương thức: kiểm định đa hạt giống ngẫu nhiên (multi-seed: 42, 123, 2026, tính giá trị trung bình kèm độ lệch chuẩn $\text{mean} \pm \text{std}$) và kiểm định đơn hạt giống (seed 42). Bảng~\ref{tab:ham10000_results} trình bày kết quả thực nghiệm chi tiết.

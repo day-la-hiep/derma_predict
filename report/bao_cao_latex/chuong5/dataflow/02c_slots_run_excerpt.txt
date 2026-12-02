@@ -1,0 +1,5 @@
+[
+  {"slot": "morphology", "text": "dát", "text_en": "macule", "assertion": "present", "source": "text", "presentation_key": 1, "ref": 1},
+  …
+  {"slot": "location", "text": "tay", "text_en": "hand", "assertion": "present", "source": "text", "presentation_key": 1, "ref": 1}
+]

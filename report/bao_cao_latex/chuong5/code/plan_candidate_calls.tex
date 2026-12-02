@@ -5,8 +5,7 @@
         \PY{n}{query}\PY{p}{,} \PY{n}{entities} \PY{o}{=} \PY{n}{build\PYZus{}candidate\PYZus{}query}\PY{p}{(}\PY{n}{candidate}\PY{p}{)}
         \PY{n}{calls}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{\PYZob{}}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tool}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{hybrid\PYZus{}search}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
-            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{purpose}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ứng viên }\PY{l+s+si}{\PYZob{}}\PY{n}{candidate}\PY{o}{.}\PY{n}{name}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ (}\PY{l+s+si}{\PYZob{}}\PY{n}{candidate}\PY{o}{.}\PY{n}{disease\PYZus{}id}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{)}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
-            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{args}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{query}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{query}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{entities}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{entity}\PY{o}{.}\PY{n}{model\PYZus{}dump}\PY{p}{(}\PY{p}{)} \PY{k}{for} \PY{n}{entity} \PY{o+ow}{in} \PY{n}{entities}\PY{p}{]}\PY{p}{\PYZcb{}}\PY{p}{,}
+            \PY{c+c1}{\PYZsh{} ...}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{job}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{search\PYZus{}book}\PY{p}{(}\PY{n}{query}\PY{p}{,} \PY{n}{entities}\PY{p}{)}\PY{p}{,}
         \PY{p}{\PYZcb{}}\PY{p}{)}
     \PY{k}{if} \PY{n}{candidates}\PY{p}{:}
@@ -14,7 +13,7 @@
         \PY{k}{for} \PY{n}{candidate} \PY{o+ow}{in} \PY{n}{candidates}\PY{p}{:}
             \PY{k}{if} \PY{n}{candidate}\PY{o}{.}\PY{n}{disease\PYZus{}id} \PY{o+ow}{not} \PY{o+ow}{in} \PY{n}{disease\PYZus{}ids}\PY{p}{:}
                 \PY{n}{disease\PYZus{}ids}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{candidate}\PY{o}{.}\PY{n}{disease\PYZus{}id}\PY{p}{)}
-        \PY{n}{calls}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{\PYZob{}}
+            \PY{c+c1}{\PYZsh{} ...}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{tool}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{graph\PYZus{}expand}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{purpose}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{mở rộng graph quanh ứng viên}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
             \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{args}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{disease\PYZus{}ids}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{disease\PYZus{}ids}\PY{p}{\PYZcb{}}\PY{p}{,}
