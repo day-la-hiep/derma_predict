@@ -1,14 +1,17 @@
 .PHONY: infra infra-down services-db services-up services-down services-build test \
         identity consultation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
         identity-test consultation-test clinical-test gateway-test knowledge-test ai-test shared-test \
-        reindex-cases build-derma-ontology data-export data-restore reseed-users
+        reindex-cases build-derma-ontology data-pack data-export data-restore reseed-users
 
 # ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
+compose_env = $(if $(wildcard .env),--env-file .env)
+infra_compose = docker compose -f deploy/docker-compose.yml $(compose_env)
+
 infra:
-	docker compose -f deploy/docker-compose.yml up -d
+	$(infra_compose) up -d --wait
 
 infra-down:
-	docker compose -f deploy/docker-compose.yml down
+	$(infra_compose) down
 
 # tạo database identity/consultation/clinical/knowledge/ai trong Postgres đang chạy; chạy lại không sao, không đụng database có sẵn
 services-db:
@@ -18,7 +21,10 @@ services-db:
 reseed-users:
 	sh scripts/reseed-user-data.sh $(ARGS)
 
-# xuất / khôi phục 4 volume (postgres, minio, qdrant, neo4j) vào scripts/backup; tắt stack trước (make infra-down)
+data-pack:
+	./scripts/transfer-data.sh pack
+
+# Backup cũ dành cho Compose dùng named volume, ví dụ docker-compose.prod.yml.
 data-export:
 	$(if $(VOL_PREFIX),VOL_PREFIX=$(VOL_PREFIX)) ./scripts/transfer-data.sh export
 
@@ -63,15 +69,18 @@ reindex-cases:
 build-derma-ontology:
 	cd knowledge_service && uv run python -m app.scripts.build_derma_ontology $(ARGS)
 
-# ---- chạy bằng Docker: 6 service + worker (cần make infra và make services-db trước; OPENROUTER_API_KEY lấy từ .env ở gốc repo) ----
-services-build:
-	docker compose -f deploy/docker-compose.services.yml --env-file .env build
+# ---- chạy bằng Docker: 6 service + worker (OPENROUTER_API_KEY lấy từ .env ở gốc repo hoặc shell) ----
+services_compose = docker compose -f deploy/docker-compose.services.yml $(compose_env)
 
-services-up:
-	docker compose -f deploy/docker-compose.services.yml --env-file .env up -d
+services-build:
+	$(services_compose) --parallel 1 build
+
+services-up: infra
+	$(MAKE) services-db
+	$(services_compose) up -d --wait
 
 services-down:
-	docker compose -f deploy/docker-compose.services.yml --env-file .env down
+	$(services_compose) down
 
 # ---- test ----
 identity-test:

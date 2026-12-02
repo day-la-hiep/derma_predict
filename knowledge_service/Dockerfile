@@ -1,5 +1,5 @@
 # Image service knowledge: API (:3054) và ingest worker dùng chung, khác nhau ở lệnh chạy (compose override `command`).
-# Build context phải là REPO ROOT: cần `shared` và từ điển đồ thị nền của `archive/core/graph_base`:
+# Build context phải là REPO ROOT để copy `shared`:
 #   docker build -f knowledge_service/Dockerfile -t derma-knowledge .
 FROM python:3.12-slim
 
@@ -12,9 +12,6 @@ COPY knowledge_service .
 ENV UV_HTTP_TIMEOUT=300 \
     UV_HTTP_RETRIES=8
 RUN uv sync --frozen --no-dev
-
-# Từ điển khớp thực thể (`GRAPH_LEXICON_DIR` mặc định trỏ tới đúng đường dẫn này), 219MB
-COPY archive/core/graph_base/data/build /app/archive/core/graph_base/data/build
 
 ENV PATH="/app/knowledge_service/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1

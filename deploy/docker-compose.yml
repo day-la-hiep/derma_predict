@@ -2,7 +2,7 @@
 name: derma-hospital
 
 # Infrastructure cho Derma Hospital
-# Khởi động thủ công: docker compose up -d
+# Khởi động thủ công: docker compose up -d --wait
 # Dừng thủ công: docker compose stop
 # Không tự khởi động container khi bật máy.
 # Dữ liệu lưu ở deploy/internal_data/<service> (bind mount, đã gitignore).
@@ -10,7 +10,7 @@ name: derma-hospital
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.15-alpine
     container_name: derma-postgres
     restart: "no"
     environment:
@@ -22,7 +22,7 @@ services:
     volumes:
       - ./internal_data/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d derma_hospital_db"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d derma_hospital_db"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -49,15 +49,27 @@ services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: derma-rabbitmq
+    hostname: derma-rabbitmq
     restart: "no"
-    environment:
-      RABBITMQ_DEFAULT_USER: derma
-      RABBITMQ_DEFAULT_PASS: derma
+    env_file:
+      - path: ./internal_data/rabbitmq/node.env
+        required: false
+    # Tên node cũ nằm trong Mnesia và phải phân giải được sau khi đổi container.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -n "$${RABBITMQ_NODENAME:-}" ]; then
+          printf '127.0.0.1 %s\n' "$${RABBITMQ_NODENAME#*@}" >> /etc/hosts
+        fi
+        exec docker-entrypoint.sh rabbitmq-server
     ports:
       - "5672:5672"    # AMQP
       - "15672:15672"  # Management UI
     volumes:
       - ./internal_data/rabbitmq:/var/lib/rabbitmq
+      - ./rabbitmq/derma.conf:/etc/rabbitmq/conf.d/30-derma.conf:ro
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/derma-definitions.json:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -67,11 +79,11 @@ services:
       - derma-net
 
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.19.0
     container_name: derma-qdrant
     restart: "no"
     environment:
-      QDRANT__SERVICE__API_KEY: derma_qdrant_2026
+      QDRANT__SERVICE__API_KEY: ${DERMA_QDRANT_API_KEY:-derma_qdrant_2026}
     ports:
       - "6333:6333"  # REST
       - "6334:6334"  # gRPC
@@ -80,35 +92,14 @@ services:
     networks:
       - derma-net
 
-  neo4j:
-    image: neo4j:5-community
-    container_name: derma-neo4j
-    restart: "no"
-    environment:
-      NEO4J_AUTH: neo4j/derma12345
-      NEO4J_PLUGINS: '["apoc"]'
-    ports:
-      - "7474:7474"  # Browser UI
-      - "7687:7687"  # Bolt
-    volumes:
-      - ./internal_data/neo4j/data:/data
-      - ./internal_data/neo4j/import:/import
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    networks:
-      - derma-net
-
-  # graph duy nhất (tri thức đã duyệt + graph bệnh nhân), knowledge đọc qua NEO4J_URL=bolt://127.0.0.1:17688.
+  # Tri thức đã duyệt từ sách và đồ thị bệnh nhân dùng chung Neo4j.
   # NEO4J_AUTH chỉ áp lúc khởi tạo thư mục dữ liệu mới; dữ liệu có sẵn giữ mật khẩu cũ (NEO4J_PASSWORD trong knowledge_service/.env).
   neo4j-kb:
-    image: neo4j:5-community
+    image: neo4j:5.26.30-community
     container_name: derma-neo4j-kb-business
     restart: "no"
     environment:
-      NEO4J_AUTH: neo4j/derma12345
+      NEO4J_AUTH: neo4j/${DERMA_NEO4J_PASSWORD:-derma12345}
       NEO4J_server_bolt_advertised__address: localhost:17688
       NEO4J_server_memory_heap_initial__size: 192m
       NEO4J_server_memory_heap_max__size: 256m
@@ -127,7 +118,8 @@ services:
       - derma-net
 
   minio:
-    image: quay.io/minio/minio:latest
+    # Bản mirror giữ nguyên các layer của image Community cũ trên Quay.
+    image: dappros/minio:RELEASE.2025-09-07T16-13-09Z@sha256:624bad2fe79a8613aa3c5c9b765ebcab365080b8445cf1b05c357cc7753725f0
     container_name: derma-minio
     restart: "no"
     environment:

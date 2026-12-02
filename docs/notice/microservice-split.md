@@ -27,6 +27,7 @@ Hợp đồng liên service: `contracts/README.md`. Quy ước làm việc: skil
 - **Gateway dùng Spring Boot 4.0.6** (Spring Cloud 2025.1 chưa hỗ trợ 4.1); các service Spring còn lại dùng 4.1.2.
 - **DB:** một Postgres, năm database (`make services-db`); dữ liệu cũ trong `derma_hospital_db` không bị đụng, và chưa có script chuyển dữ liệu
   cũ sang database mới (chỉ knowledge cần copy bảng sách/đồ thị bằng `pg_dump`).
+- **Chép dữ liệu Compose:** `deploy/internal_data/` chứa cả database, object storage, vector và Neo4j dùng chung cho sách và bệnh nhân ở cổng `17688`. Giữ các thư mục từ cùng một lần đóng gói để ID và tệp tham chiếu khớp nhau. Các script đối chiếu PrimeKG vẫn cần một nguồn riêng qua `PRIMEKG_NEO4J_*` khi chạy tác vụ dựng ontology. RabbitMQ cũ cần `rabbitmq/node.env` đi cùng thư mục Mnesia để dùng lại đúng tên node. Compose nạp tài khoản dev `derma` để các service kết nối được cả khi bản cũ chỉ có tài khoản `guest`. Xem [hướng dẫn chuyển dữ liệu](../../README.md#chuyển-dữ-liệu-sang-máy-khác).
 
 ## Chưa làm / chưa kiểm
 

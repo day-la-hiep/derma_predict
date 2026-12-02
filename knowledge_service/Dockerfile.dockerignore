@@ -2,7 +2,6 @@
 **
 !shared
 !knowledge_service
-!archive/core/graph_base/data/build
 **/.venv
 **/__pycache__
 **/*.pyc

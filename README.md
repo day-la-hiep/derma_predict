@@ -110,29 +110,43 @@ make frontend             # FE http://localhost:3010, gọi qua gateway :3040
 
 Các cấu hình Python dùng interpreter `<tên>_service/.venv` và thư mục làm việc là thư mục service (để đọc `.env`), nên cần chạy `uv sync` trong `ai_service` và `knowledge_service` một lần trước. Để chúng hiện trong cửa sổ **Services**: bấm `+` → *Run Configuration Type* → chọn *Python*. Hạ tầng (`make infra`, `make services-db`) vẫn chạy ngoài IDE.
 
-Chạy cả 6 service bằng Docker thay cho các lệnh `make <service>`: `make services-build && make services-up` (đọc `OPENROUTER_API_KEY` từ `.env` ở gốc repo).
+Chạy cả 6 service bằng Docker với `make services-build && make services-up`. Lệnh `services-up` bật hạ tầng và tạo các database còn thiếu. Đặt `OPENROUTER_API_KEY` trong `.env` ở gốc repo hoặc trong môi trường shell để dùng chat AI và các chức năng gọi OpenRouter. Đặt thêm `MISTRAL_API_KEY` khi chạy OCR cho PDF mới.
 
 **Tài khoản mẫu** (migration Flyway của identity, mật khẩu `123456`): `user-1` (bệnh nhân), `doctor-1` (bác sĩ), `admin-1` (admin). Đăng nhập ở `http://localhost:3010`; `/doctor/*` cần tài khoản bác sĩ, `/admin/*` cần admin.
 
-**Dữ liệu tri thức**: database `knowledge` mới còn trống. Sách đã số hoá ở monolith cũ cần copy bảng (`documents`, `document_stages`, `document_overrides`, `files`) từ `derma_hospital_db` sang `knowledge` (trong `psql`: `COPY (SELECT <cột> FROM …) TO STDOUT` rồi `COPY … FROM STDIN`, liệt kê cột tường minh vì thứ tự cột hai DB khác nhau); file nằm ở MinIO và vector ở Qdrant nên giữ nguyên. Đồ thị nền PrimeKG + DermO nạp bằng script trong `archive/core/graph_base/` (xem [README của nó](archive/core/graph_base/README.md); makefile không còn target này). Đồng bộ lại đồ thị bệnh nhân từ các báo cáo đã chốt: `make reindex-cases`.
+**Dữ liệu tri thức khi khởi tạo từ đầu**: database `knowledge` mới còn trống. Sách đã số hoá ở monolith cũ cần copy bảng (`documents`, `document_stages`, `document_overrides`, `files`) từ `derma_hospital_db` sang `knowledge` (trong `psql`: `COPY (SELECT <cột> FROM …) TO STDOUT` rồi `COPY … FROM STDIN`, liệt kê cột tường minh vì thứ tự cột hai DB khác nhau); file nằm ở MinIO và vector ở Qdrant nên giữ nguyên. Đồ thị nền PrimeKG + DermO nạp bằng script trong `archive/core/graph_base/` (xem [README của nó](archive/core/graph_base/README.md); makefile không còn target này). Đồng bộ lại đồ thị bệnh nhân từ các báo cáo đã chốt: `make reindex-cases`.
 
 Một số tính năng cần thêm cấu hình: tool `classify_skin_image` cần checkpoint CNN ở `ml/model/model_output/` (`SKIN_CNN_CHECKPOINT_PATH`); mô tả ảnh bằng model vision cần `AGENT_VISION_MODEL` (mặc định trỏ model chạy local qua Ollama, không chạy thì bước này báo lỗi rồi bỏ qua, CNN vẫn chạy); gọi video giữa hai mạng khác nhau cần TURN (`TURN_URL`, `TURN_SECRET`; coturn có trong `deploy/docker-compose.yml`).
 
 ### Chuyển dữ liệu sang máy khác
 
-Dữ liệu nằm ở 4 volume Docker (Postgres, MinIO, Qdrant, Neo4j) nên phải chuyển cả 4. Script đóng gói vào `scripts/backup/` (gitignore):
+Dữ liệu hạ tầng được bind mount trực tiếp từ `deploy/internal_data/`. Đặt từng thư mục dữ liệu vào đúng đường dẫn trước khi bật Compose:
+
+| Dữ liệu | Đường dẫn bên dưới `deploy/internal_data/` |
+|---|---|
+| Các database PostgreSQL | `postgres/` |
+| PDF, ảnh và tệp đính kèm MinIO | `minio/` |
+| Collections và vectors Qdrant | `qdrant/` |
+| Neo4j chứa tri thức đã duyệt từ sách và đồ thị bệnh nhân | `neo4j-kb/` |
+| Redis và RabbitMQ | `redis/`, `rabbitmq/` |
 
 ```bash
-make infra-down            # máy cũ: tắt stack (không -v)
-make data-export
-# copy scripts/backup/ sang cùng vị trí ở máy mới
+# Máy nguồn: dừng các ứng dụng đang ghi dữ liệu, rồi dừng hạ tầng.
+docker compose -f deploy/docker-compose.yml stop
+make data-pack             # tạo scripts/backup/internal_data-<thời-điểm>.tar.gz
 
-# máy mới: clone repo, điền .env của ai_service/knowledge_service, stack đang tắt
-make data-restore          # hỏi 'yes' vì ghi đè 4 volume
-make infra                 # KHÔNG chạy lại make services-db / knowledge-migrate
+# Máy đích: giải nén từ gốc repo khi deploy/internal_data/ chưa có.
+mkdir deploy/internal_data
+sudo tar --numeric-owner -xpf /duong/dan/internal_data-<thoi-diem>.tar.gz -C deploy
+make services-build && make services-up
+cd fe && pnpm install --frozen-lockfile && pnpm dev
 ```
 
-Copy **toàn bộ** 4 volume (cả hội thoại, báo cáo, ảnh đính kèm); Redis và RabbitMQ không theo sang. Máy mới dùng cùng phiên bản image và cùng model embedding / tên collection Qdrant. Prod: thêm `VOL_PREFIX=derma-hospital-prod_`.
+Dùng cùng kiến trúc CPU, phiên bản image, thông tin đăng nhập DB và cấu hình embedding/Qdrant như máy nguồn. Khi chép cả bộ, giữ quyền file, UID/GID và file ẩn. Nếu đích đã có dữ liệu, đổi tên cả thư mục cũ trước để tránh trộn hai bản. Chỉ chia sẻ gói đã được kiểm tra và được phép chia sẻ.
+
+Nếu đang nâng cấp từ Compose có hai Neo4j, dừng container nguồn cũ `derma-neo4j` một lần. Compose hiện dùng `neo4j-kb` ở cổng Bolt `17688`.
+
+Nếu máy nguồn vẫn dùng named volume cũ, dừng hạ tầng bằng `docker compose -f deploy/docker-compose.yml stop` rồi chạy `scripts/move-volumes-to-internal-data.sh` một lần. Giữ container RabbitMQ cũ đã dừng cho tới khi script lấy được tên node. Các lệnh `data-export` và `data-restore` dành cho Compose cũ dùng named volume.
 
 ### Biến môi trường chính
 
@@ -192,7 +206,7 @@ Chi tiết trong các skill ở `.claude/skills/`:
 - Không có transaction phân tán và không có outbox: chốt báo cáo lưu ở clinical trước; nếu gọi knowledge lỗi thì dữ kiện lần khám có thể thiếu trong đồ thị bệnh nhân tới khi `make reindex-cases`; nếu đóng phiên ở consultation lỗi thì trả 502 và bác sĩ gửi lại (không tạo báo cáo thứ hai).
 - Ảnh chỉ gắn vào đợt bệnh khi xác định được duy nhất (giả thuyết trùng nhãn CNN top-1, hoặc hội thoại chỉ có một vùng); không thì bỏ ảnh và ghi cảnh báo ở clinical.
 - Database `knowledge` cần copy dữ liệu sách thủ công từ DB cũ; chưa có script.
-- Chưa kiểm: `interrupt()` resume bằng câu hỏi chọn, cuộc gọi video qua service mới, build image Docker và chạy `docker-compose.services.yml`.
+- Chưa kiểm: `interrupt()` resume bằng câu hỏi chọn và cuộc gọi video qua service mới.
 - Mỗi hội thoại một lượt một lúc; đang chờ trả lời câu hỏi thì không gửi được tin mới. Provider LLM đôi lúc trả 429; agent tự chuyển graph tiền chẩn đoán.
 - Upload PDF đi qua `knowledge`, DB và MinIO không cùng transaction thật; chưa có job dọn object mồ côi.
 - Đồ thị trích từ sách còn thưa và truy vấn khớp theo chuỗi, tên bệnh tiếng Việt thường không khớp.

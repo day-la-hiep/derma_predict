@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Xuất / khôi phục dữ liệu 4 volume (postgres, minio, qdrant, neo4j) vào scripts/backup (đã gitignore).
-#   scripts/transfer-data.sh export           # máy cũ, sau khi tắt stack
-#   scripts/transfer-data.sh restore          # máy mới, sau khi copy ./backup sang, tắt stack
+#   scripts/transfer-data.sh pack             # đóng gói các thư mục bind mount sau khi dừng hạ tầng
+#   scripts/transfer-data.sh export|restore   # backup named volume của Compose cũ
 # Prod: VOL_PREFIX=derma-hospital-prod_ BACKUP_DIR=... scripts/transfer-data.sh export
-# Xem docs/module/chuyen-du-lieu-sang-may-khac.md
 
 set -euo pipefail
 cd "$(dirname "$0")"  # scripts/
@@ -19,6 +17,30 @@ check_stopped() {
 }
 
 case "${1:-}" in
+  pack)
+    deploy_dir="$(cd ../deploy && pwd -P)"
+    data_dir="$deploy_dir/internal_data"
+    mounts=(postgres redis rabbitmq qdrant neo4j-kb minio)
+    archive_paths=()
+    for mount in "${mounts[@]}"; do
+      [[ -d "$data_dir/$mount" ]] || { echo "Thiếu $data_dir/$mount" >&2; exit 1; }
+      running=$(docker ps --filter "volume=$data_dir/$mount" --format '{{.Names}}')
+      if [[ -n "$running" ]]; then
+        echo "$running đang dùng $data_dir/$mount. Dừng stack trước khi đóng gói." >&2
+        exit 1
+      fi
+      archive_paths+=("internal_data/$mount")
+    done
+
+    mkdir -p "$BACKUP_DIR"
+    archive="$BACKUP_DIR/internal_data-$(date +%Y%m%d-%H%M%S).tar.gz"
+    temporary_archive=$(mktemp "$BACKUP_DIR/.internal_data.XXXXXXXX")
+    trap 'rm -f -- "$temporary_archive"' EXIT
+    docker run --rm --mount "type=bind,source=$data_dir,target=/snapshot/internal_data,readonly" alpine \
+      tar -czf - -C /snapshot "${archive_paths[@]}" > "$temporary_archive"
+    ln -- "$temporary_archive" "$archive"
+    ls -lh "$archive"
+    ;;
   export)
     mkdir -p "$BACKUP_DIR"
     for s in "${SERVICES[@]}"; do
@@ -49,5 +71,5 @@ case "${1:-}" in
     echo "Xong. Bật lại: docker compose up -d (không chạy migrate/init-db)."
     ;;
   *)
-    echo "Dùng: $0 export|restore" >&2; exit 1 ;;
+    echo "Dùng: $0 pack|export|restore" >&2; exit 1 ;;
 esac

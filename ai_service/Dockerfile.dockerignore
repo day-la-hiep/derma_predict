@@ -2,7 +2,7 @@
 **
 !shared
 !ai_service
-!ml/model/model_output/AdaptiveCNN_SkinDisease_v5_best.pth
+!ml/model/model_output/
 **/.venv
 **/__pycache__
 **/*.pyc
