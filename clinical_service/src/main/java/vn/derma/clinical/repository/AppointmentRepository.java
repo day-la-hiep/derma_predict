@@ -24,5 +24,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
             + "and a.scheduledAt < :end and (:status is null or a.status = :status) order by a.scheduledAt asc")
     List<Appointment> findForDoctor(@Param("doctorId") String doctorId, @Param("start") Instant start, @Param("end") Instant end, @Param("status") String status);
 
+    @Query("select a from Appointment a where a.status in ('confirmed', 'checked_in', 'in_progress') and a.scheduledAt >= :start and a.scheduledAt < :end "
+            + "order by a.scheduledAt asc")
+    List<Appointment> findForReception(@Param("start") Instant start, @Param("end") Instant end);
+
+    List<Appointment> findByDoctorIdAndStatusInAndScheduledAtGreaterThanEqualAndScheduledAtLessThan(String doctorId,
+            java.util.Collection<String> statuses, Instant start, Instant end);
+
+    boolean existsByDoctorIdAndScheduledAtAndStatusIn(String doctorId, Instant scheduledAt, java.util.Collection<String> statuses);
+
     boolean existsByEpisodeIdAndStatusIn(String episodeId, java.util.Collection<String> statuses);
 }

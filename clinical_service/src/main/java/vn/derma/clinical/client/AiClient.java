@@ -37,16 +37,16 @@ public class AiClient {
         this.http = builder.requestFactory(factory).baseUrl(properties.aiUrl()).defaultHeader("X-Internal-Key", properties.internalApiKey()).build();
     }
 
-    /** `known` là các dữ kiện đã giữ; ai chỉ trả dữ kiện mới hoặc đổi giá trị so với chúng. */
-    public List<DescribedFact> extractFactsFromDescription(String description, List<DescribedFact> known) {
+    /** `known` là các dữ kiện đã giữ; ai chỉ trả dữ kiện mới hoặc đổi giá trị so với chúng. `speaker`: doctor (mô tả sau khám) | patient (mô tả lúc đặt lịch). */
+    public List<DescribedFact> extractFactsFromDescription(String description, List<DescribedFact> known, String speaker) {
         try {
             ApiResponse<Data> body = http.post().uri("/internal/extract-facts-from-description")
-                    .body(Map.of("description", description, "known_facts", known)).retrieve()
+                    .body(Map.of("description", description, "known_facts", known, "speaker", speaker)).retrieve()
                     .body(new ParameterizedTypeReference<ApiResponse<Data>>() {
                     });
             return body == null || body.data() == null || body.data().facts() == null ? List.of() : body.data().facts();
         } catch (RestClientException e) {
-            log.error("Không chuyển được mô tả của bác sĩ thành dữ kiện (ai lỗi hoặc quá hạn)", e);
+            log.error("Không chuyển được mô tả ({}) thành dữ kiện (ai lỗi hoặc quá hạn)", speaker, e);
             throw AppException.badGateway("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại.");
         }
     }

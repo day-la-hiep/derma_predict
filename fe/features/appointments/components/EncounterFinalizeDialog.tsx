@@ -9,13 +9,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { EMPTY_FINALIZE, FinalizeReportForm, SuggestionPanel, isFinalizeComplete } from "@/features/doctor";
 import type { FinalizeInput } from "@/features/doctor";
-import { useEncounterDraft, useFinalizeEncounter } from "../hooks";
+import { useDoctorAppointment, useEncounterDraft, useFinalizeEncounter } from "../hooks";
 import type { EncounterDraft } from "../types";
 
 function Form({ encounterId, draft, onDone }: { encounterId: string; draft: EncounterDraft; onDone: () => void }) {
   const [value, setValue] = useState<FinalizeInput>({ ...EMPTY_FINALIZE, facts: draft.facts });
   const [code, setCode] = useState("");
   const finalize = useFinalizeEncounter(encounterId);
+  // mô tả bệnh nhân nhập lúc đặt lịch, để bác sĩ đối chiếu khi viết kết luận
+  const { data: appointment } = useDoctorAppointment(draft.appointmentId);
 
   const toggleImage = (fileId: string) =>
     setValue((p) => ({
@@ -41,6 +43,12 @@ function Form({ encounterId, draft, onDone }: { encounterId: string; draft: Enco
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+        {appointment?.reason && (
+          <section className="space-y-1.5">
+            <div className="text-xs font-semibold">Mô tả ban đầu của bệnh nhân</div>
+            <p className="whitespace-pre-line rounded-xl border border-border px-3 py-2.5 text-sm leading-relaxed text-muted-foreground">{appointment.reason}</p>
+          </section>
+        )}
         <SuggestionPanel suggestions={draft.suggestions} onPick={setValue} />
         <section className="space-y-1.5">
           <div className="text-xs font-semibold">Mã chẩn đoán</div>

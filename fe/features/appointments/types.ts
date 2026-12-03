@@ -1,13 +1,37 @@
 import type { ClinicalFact, FinalizeDraft, PatientProfile } from "@/features/doctor";
 
-export type AppointmentStatus = "requested" | "confirmed" | "in_progress" | "done" | "cancelled" | "no_show";
+export type AppointmentStatus = "requested" | "confirmed" | "checked_in" | "in_progress" | "done" | "cancelled" | "no_show";
+
+export interface Doctor {
+  id: string;
+  fullName: string;
+  description: string;
+}
+
+/** Ca khám 30 phút của một bác sĩ; `start` là ISO, `label` là giờ bắt đầu theo giờ Việt Nam ("08:30") */
+export interface Slot {
+  start: string;
+  label: string;
+  taken: boolean;
+  past: boolean;
+}
+
+/** Dữ kiện AI trích từ mô tả lúc đặt lịch: lời kể chưa xác minh, chỉ bác sĩ thấy */
+export interface IntakeFact {
+  factType: string;
+  templateLabel: string;
+  detail: string;
+  siteText: string;
+  onsetText: string;
+}
 
 export interface Appointment {
   id: string;
   patientProfileId: string;
-  episodeId: string;
-  bodySite: string;
-  bodySiteLabel: string;
+  /** null khi đặt lịch không qua chat; có đợt sau khi bác sĩ gắn hoặc bắt đầu khám */
+  episodeId: string | null;
+  bodySite: string | null;
+  bodySiteLabel: string | null;
   doctorId: string | null;
   doctorName: string | null;
   scheduledAt: string;
@@ -84,7 +108,9 @@ export interface DoctorAppointment extends Appointment {
 }
 
 export interface DoctorAppointmentDetail extends DoctorAppointment {
-  episode: DoctorEpisode;
+  episode: DoctorEpisode | null;
+  intakeFacts: IntakeFact[];
+  intakeDisclaimer: string;
   longTermFacts: ClinicalFact[];
   otherEpisodes: PatientEpisode[];
 }

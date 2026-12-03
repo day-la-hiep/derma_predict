@@ -40,7 +40,7 @@ export function CaseSummarySheet({
         <SheetHeader className="border-b border-border">
           <SheetTitle className="font-serif text-xl font-bold">{a.patient.fullName}</SheetTitle>
           <SheetDescription>
-            {a.bodySiteLabel} · {formatDateTime(a.scheduledAt)}
+            {a.bodySiteLabel ?? "Chưa gắn vấn đề"} · {formatDateTime(a.scheduledAt)}
           </SheetDescription>
         </SheetHeader>
         <dl className="flex-1 divide-y divide-border overflow-y-auto px-4">

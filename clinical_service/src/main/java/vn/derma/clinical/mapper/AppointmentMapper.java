@@ -15,6 +15,7 @@ import vn.derma.clinical.dto.AppointmentDtos.PatientEpisodeOutput;
 import vn.derma.clinical.client.ConsultationClient.MessageInfo;
 import vn.derma.clinical.dto.AppointmentDtos.HypothesisEvidenceOutput;
 import vn.derma.clinical.dto.AppointmentDtos.HypothesisOutput;
+import vn.derma.clinical.dto.AppointmentDtos.IntakeFactOutput;
 import vn.derma.clinical.dto.AppointmentDtos.PatientProfileDto;
 import vn.derma.clinical.dto.AppointmentDtos.SourceMessageOutput;
 import vn.derma.clinical.client.IdentityClient.ProfileDetail;
@@ -33,7 +34,8 @@ public interface AppointmentMapper {
     @Mapping(target = "episodeId", source = "appointment.episodeId")
     @Mapping(target = "patientProfileId", source = "appointment.patientProfileId")
     @Mapping(target = "bodySite", source = "episode.bodySite")
-    @Mapping(target = "bodySiteLabel", expression = "java(vn.derma.clinical.common.ClinicalCodes.BODY_SITE_LABELS.getOrDefault(episode.bodySite, episode.bodySite))")
+    // lịch đặt không qua chat có thể chưa có đợt bệnh
+    @Mapping(target = "bodySiteLabel", expression = "java(episode == null ? null : vn.derma.clinical.common.ClinicalCodes.BODY_SITE_LABELS.getOrDefault(episode.bodySite, episode.bodySite))")
     @Mapping(target = "doctorId", source = "appointment.doctorId")
     @Mapping(target = "doctorName", source = "appointment.doctorName")
     @Mapping(target = "scheduledAt", source = "appointment.scheduledAt")
@@ -55,8 +57,10 @@ public interface AppointmentMapper {
     @Mapping(target = "bodySiteLabel", source = "item.bodySiteLabel")
     @Mapping(target = "status", source = "item.status")
     @Mapping(target = "episode", source = "episode")
-    DoctorAppointmentDetailOutput toDetail(DoctorAppointmentItemOutput item, DoctorEpisodeOutput episode, List<ClinicalFactOutput> longTermFacts,
-            List<PatientEpisodeOutput> otherEpisodes);
+    @Mapping(target = "intakeFacts", source = "intakeFacts")
+    @Mapping(target = "intakeDisclaimer", expression = "java(vn.derma.clinical.dto.AppointmentDtos.AI_DISCLAIMER)")
+    DoctorAppointmentDetailOutput toDetail(DoctorAppointmentItemOutput item, DoctorEpisodeOutput episode, List<IntakeFactOutput> intakeFacts,
+            List<ClinicalFactOutput> longTermFacts, List<PatientEpisodeOutput> otherEpisodes);
 
     @Mapping(target = "diagnosisLabel", expression = "java(vn.derma.clinical.common.ClinicalCodes.DIAGNOSIS_CODE_LABELS.getOrDefault(hypothesis.diagnosisCode, hypothesis.diagnosisCode))")
     @Mapping(target = "evidence", source = "evidence")

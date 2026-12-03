@@ -12,7 +12,7 @@ import { UrgencyBadge, useMyFinalizeReports, type FinalizeReportItem } from "@/f
 import { doctorPaths } from "@/features/doctor/routes";
 import { useDoctorFollowups, type FollowupChannel } from "@/features/followup";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import { formatDateTime } from "../constants";
+import { DOCTOR_CANCEL_REASONS, formatDateTime } from "../constants";
 import { useAppointmentAction, useDoctorAppointments } from "../hooks";
 import type { AppointmentStatus, DoctorAppointment } from "../types";
 import { CaseSummarySheet } from "./CaseSummarySheet";
@@ -26,6 +26,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "Tất cả" },
   { value: "requested", label: "Chờ xác nhận" },
   { value: "confirmed", label: "Đã hẹn" },
+  { value: "checked_in", label: "Đã đến" },
   { value: "in_progress", label: "Đang khám" },
   { value: "done", label: "Đã khám" },
 ];
@@ -41,7 +42,7 @@ function age(dob: string): string {
 function RowActions({ a, onFinalize, onPreview, onOpenDetail }: { a: DoctorAppointment; onFinalize: () => void; onPreview: () => void; onOpenDetail: () => void }) {
   const act = useAppointmentAction(a.id);
   const [cancelling, setCancelling] = useState(false);
-  const pre = a.status === "requested" || a.status === "confirmed";
+  const pre = a.status === "requested" || a.status === "confirmed" || a.status === "checked_in";
   const icon = "h-8 w-8 rounded-lg p-0";
   const busy = act.isPending ? <Loader2 className="size-4 animate-spin" /> : null;
   return (
@@ -53,7 +54,7 @@ function RowActions({ a, onFinalize, onPreview, onOpenDetail }: { a: DoctorAppoi
           </Button>
         </Hint>
       )}
-      {a.status === "confirmed" && (
+      {a.status === "checked_in" && (
         <Hint content="Bắt đầu khám">
           <Button
             size="sm"
@@ -87,18 +88,20 @@ function RowActions({ a, onFinalize, onPreview, onOpenDetail }: { a: DoctorAppoi
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
-            {a.status === "confirmed" && (
+            {(a.status === "confirmed" || a.status === "checked_in") && (
               <DropdownMenuItem disabled={act.isPending} onClick={() => act.mutate({ kind: "no-show" })} className="text-xs">
                 Bệnh nhân không đến
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => setCancelling(true)} className="text-xs text-destructive focus:text-destructive">
-              Huỷ lịch
-            </DropdownMenuItem>
+            {a.status !== "checked_in" && (
+              <DropdownMenuItem onClick={() => setCancelling(true)} className="text-xs text-destructive focus:text-destructive">
+                Huỷ lịch
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {cancelling && <ReasonDialog title="Huỷ lịch" onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
+      {cancelling && <ReasonDialog title="Huỷ lịch" options={DOCTOR_CANCEL_REASONS} onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
     </div>
   );
 }
@@ -182,7 +185,7 @@ export function DoctorCasesPage() {
             <thead className="bg-card/95">
               <tr className="border-b border-border">
                 <th className={TH}>Bệnh nhân</th>
-                <th className={TH}>Vùng da</th>
+                <th className={TH}>Vấn đề</th>
                 <th className={TH}>Giờ hẹn</th>
                 <th className={TH}>Trạng thái</th>
                 <th className={TH}>Kết luận</th>
@@ -224,7 +227,7 @@ export function DoctorCasesPage() {
                         </p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="text-foreground">{a.bodySiteLabel}</p>
+                        <p className="line-clamp-2 text-foreground">{a.bodySiteLabel ?? a.reason}</p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-muted-foreground">{formatDateTime(a.scheduledAt)}</td>
                       <td className="px-4 py-3.5">

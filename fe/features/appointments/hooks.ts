@@ -6,7 +6,9 @@ import type { FinalizeInput } from "@/features/doctor";
 import { appointmentApi, errorMessage } from "./api";
 
 export const qk = {
-  episodes: (profileId: string) => ["appointments", "episodes", profileId] as const,
+  doctors: ["appointments", "doctors"] as const,
+  slots: (doctorId: string, date: string) => ["appointments", "slots", doctorId, date] as const,
+  reception: (start: string) => ["appointments", "reception", start] as const,
   mine: ["appointments", "mine"] as const,
   doctorList: ["appointments", "doctor"] as const,
   detail: (id: string) => ["appointments", "detail", id] as const,
@@ -18,11 +20,28 @@ function useRefresh() {
   return () => qc.invalidateQueries({ queryKey: ["appointments"] });
 }
 
-export function usePatientEpisodes(profileId: string | null) {
-  return useQuery({
-    queryKey: qk.episodes(profileId ?? ""),
-    queryFn: () => appointmentApi.listEpisodes(profileId!),
-    enabled: !!profileId,
+export function useDoctors() {
+  return useQuery({ queryKey: qk.doctors, queryFn: appointmentApi.listDoctors, staleTime: 5 * 60_000 });
+}
+
+export function useDoctorSlots(doctorId: string, date: string) {
+  return useQuery({ queryKey: qk.slots(doctorId, date), queryFn: () => appointmentApi.listSlots(doctorId, date), enabled: !!doctorId && !!date });
+}
+
+/** `start`: đầu ngày (ISO); làm mới mỗi 30 giây vì chưa có thông báo realtime khi bác sĩ xác nhận lịch */
+export function useReceptionAppointments(start: string) {
+  return useQuery({ queryKey: qk.reception(start), queryFn: () => appointmentApi.listReception(start), refetchInterval: 30_000 });
+}
+
+export function useReceptionAction() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: "check-in" | "no-show" }) => appointmentApi.receptionAction(id, action),
+    onSuccess: (_, v) => {
+      toast.success(v.action === "check-in" ? "Đã check-in" : "Đã ghi nhận không đến");
+      refresh();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
   });
 }
 
@@ -38,7 +57,10 @@ export function useBookAppointment() {
       toast.success("Đã gửi yêu cầu đặt lịch");
       refresh();
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => {
+      toast.error(errorMessage(e));
+      refresh(); // ca có thể vừa bị người khác đặt: tải lại để đánh dấu
+    },
   });
 }
 

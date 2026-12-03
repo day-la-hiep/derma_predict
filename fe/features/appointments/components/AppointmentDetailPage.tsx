@@ -12,7 +12,7 @@ import { doctorPaths } from "@/features/doctor/routes";
 import { CitationButton } from "@/features/citation";
 import { FollowupChat, useFollowupChannel } from "@/features/followup";
 import { cn } from "@/lib/utils";
-import { formatDateTime } from "../constants";
+import { DOCTOR_CANCEL_REASONS, formatDateTime } from "../constants";
 import { useAppointmentAction, useDoctorAppointment } from "../hooks";
 import type { DoctorAppointmentDetail } from "../types";
 import { useResizablePanel } from "../useResizablePanel";
@@ -49,7 +49,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-// cập nhật trạng thái theo vòng đời: Chờ → Đã hẹn → Đang khám → Đã khám (hoặc huỷ / không đến trước khi khám)
+// cập nhật trạng thái theo vòng đời: Chờ → Đã hẹn → (lễ tân check-in) Đã đến → Đang khám → Đã khám (hoặc huỷ / không đến trước khi khám)
 function StatusActions({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinalize: () => void }) {
   const act = useAppointmentAction(d.id);
   const [cancelling, setCancelling] = useState(false);
@@ -62,7 +62,8 @@ function StatusActions({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinali
           {spin ?? <CheckCircle2 className="size-4" />} Xác nhận lịch
         </Button>
       )}
-      {d.status === "confirmed" && (
+      {d.status === "confirmed" && <span className="text-xs text-muted-foreground">Chờ lễ tân check-in khi bệnh nhân đến</span>}
+      {d.status === "checked_in" && (
         <Button variant="brand" size="sm" disabled={act.isPending} onClick={() => act.mutate({ kind: "start" })} className={btn}>
           {spin ?? <Play className="size-4" />} Bắt đầu khám
         </Button>
@@ -72,7 +73,7 @@ function StatusActions({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinali
           <CheckCircle2 className="size-4" /> Kết luận
         </Button>
       )}
-      {d.status === "confirmed" && (
+      {(d.status === "confirmed" || d.status === "checked_in") && (
         <Button variant="outline" size="sm" disabled={act.isPending} onClick={() => act.mutate({ kind: "no-show" })} className={btn}>
           Bệnh nhân không đến
         </Button>
@@ -82,7 +83,7 @@ function StatusActions({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinali
           Huỷ lịch
         </Button>
       )}
-      {cancelling && <ReasonDialog title="Huỷ lịch" onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
+      {cancelling && <ReasonDialog title="Huỷ lịch" options={DOCTOR_CANCEL_REASONS} onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
     </div>
   );
 }
@@ -101,9 +102,11 @@ function CaseHeader({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinalize:
             <span>
               {p.gender === "female" ? "Nữ" : "Nam"} · {age(p.dob)}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-3.5" /> {d.episode.bodySiteLabel}
-            </span>
+            {d.episode && (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="size-3.5" /> {d.episode.bodySiteLabel}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="size-3.5" /> {formatDateTime(d.scheduledAt)}
             </span>
@@ -112,7 +115,7 @@ function CaseHeader({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinalize:
         <StatusActions d={d} onFinalize={onFinalize} />
       </div>
       <dl className="space-y-2 pt-1">
-        {d.reason && <Field label="Lý do khám">{d.reason}</Field>}
+        {d.reason && <Field label="Mô tả của bệnh nhân"><span className="whitespace-pre-line">{d.reason}</span></Field>}
         {p.allergies && (
           <Field label="Dị ứng">
             <span className="inline-flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
@@ -127,14 +130,16 @@ function CaseHeader({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinalize:
   );
 }
 
-// đổi lịch sang đợt khác của cùng hồ sơ: chỉ trước khi bắt đầu khám
+// gắn / đổi lịch sang đợt bệnh (từ chat) của cùng hồ sơ: chỉ trước khi bắt đầu khám
 function SwapEpisode({ d }: { d: DoctorAppointmentDetail }) {
   const act = useAppointmentAction(d.id);
   const options = d.otherEpisodes.filter((e) => e.bookable);
-  if (!(d.status === "requested" || d.status === "confirmed") || options.length === 0) return null;
+  if (!["requested", "confirmed", "checked_in"].includes(d.status) || options.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted-foreground">Bệnh nhân có vấn đề ở vùng khác, đổi lịch sang:</span>
+      <span className="text-muted-foreground">
+        {d.episode ? "Bệnh nhân có vấn đề ở vùng khác, đổi lịch sang:" : "Bệnh nhân từng mô tả trong chat, gắn lịch vào vấn đề:"}
+      </span>
       {options.map((e) => (
         <Button key={e.id} size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate({ kind: "change", episodeId: e.id })} className="h-8 rounded-lg">
           {e.bodySiteLabel}
@@ -249,8 +254,38 @@ function evidenceLabel(text: string): string {
   return label || `${text.slice(0, 120)}…`;
 }
 
+// dữ kiện AI trích từ mô tả lúc đặt lịch (lời kể chưa xác minh); được điền sẵn vào form kết luận
+function IntakeFacts({ d }: { d: DoctorAppointmentDetail }) {
+  if (!d.reason) return null;
+  return (
+    <Section title="Dữ kiện từ mô tả đặt lịch" hint={d.intakeDisclaimer || "AI trích từ lời kể của bệnh nhân, không phải chẩn đoán y khoa."}>
+      {d.intakeFacts.length === 0 ? (
+        <p className="text-sm text-muted-foreground">AI chưa trích được dữ kiện (đang xử lý hoặc mô tả không có thông tin lâm sàng).</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {d.intakeFacts.map((f, i) => (
+            <li key={i} className="flex items-baseline gap-3 py-2 text-sm">
+              <span className="w-20 shrink-0 font-mono text-[10px] uppercase tracking-[0.15em] text-brand">
+                {FACT_TYPE_CONFIG[f.factType as ClinicalFactType]?.label ?? f.factType}
+              </span>
+              <span className="text-foreground">
+                <span className="font-medium">{f.templateLabel}</span>
+                {f.detail && <span className="text-muted-foreground">: {f.detail}</span>}
+                {(f.siteText || f.onsetText) && (
+                  <span className="ml-2 text-xs text-muted-foreground">({[f.siteText, f.onsetText].filter(Boolean).join(" · ")})</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
 function AiSuggestions({ d }: { d: DoctorAppointmentDetail }) {
   const ep = d.episode;
+  if (!ep) return null;
   return (
     <Section title="Gợi ý của AI" hint={ep.disclaimer || "Chỉ là gợi ý hỗ trợ, không phải chẩn đoán y khoa."}>
       {ep.hypotheses.length === 0 ? (
@@ -333,8 +368,9 @@ export function AppointmentDetailPage({ appointmentId }: { appointmentId: string
               <Section title="Kết luận của bác sĩ">
                 <Conclusion d={d} report={report} />
               </Section>
+              <IntakeFacts d={d} />
               <Section title="Dữ kiện">
-                <FactRows facts={[...d.episode.facts, ...d.longTermFacts]} />
+                <FactRows facts={[...(d.episode?.facts ?? []), ...d.longTermFacts]} />
               </Section>
               <AiSuggestions d={d} />
               <Section title="Lịch sử khám">

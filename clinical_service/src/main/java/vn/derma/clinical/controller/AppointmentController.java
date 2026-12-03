@@ -2,6 +2,7 @@ package vn.derma.clinical.controller;
 
 import lombok.AllArgsConstructor;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -27,6 +28,7 @@ import vn.derma.clinical.dto.AppointmentDtos.ChangeEpisodeInput;
 import vn.derma.clinical.dto.AppointmentDtos.DoctorAppointmentDetailOutput;
 import vn.derma.clinical.dto.AppointmentDtos.DoctorAppointmentItemOutput;
 import vn.derma.clinical.dto.AppointmentDtos.PatientEpisodeOutput;
+import vn.derma.clinical.dto.AppointmentDtos.SlotOutput;
 import vn.derma.clinical.service.AppointmentService;
 
 @RestController
@@ -45,6 +47,13 @@ public class AppointmentController {
     @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<AppointmentOutput> book(@CurrentUser AuthenticatedUser user, @Valid @RequestBody BookAppointmentInput body) {
         return new ApiResponse<>(service.book(user.id(), body));
+    }
+
+    @GetMapping("/appointments/slots")
+    // `user` chỉ để bắt buộc đăng nhập
+    ApiResponse<List<SlotOutput>> listSlots(@CurrentUser AuthenticatedUser user, @RequestParam("doctor_id") String doctorId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return new ApiResponse<>(service.listSlots(doctorId, date));
     }
 
     @GetMapping("/appointments")

@@ -1,7 +1,12 @@
 package vn.derma.clinical.service;
 
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import java.util.concurrent.CompletableFuture;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -14,6 +19,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -21,6 +27,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
+import vn.derma.clinical.client.AiClient;
 import vn.derma.clinical.client.ConsultationClient;
 import vn.derma.clinical.client.IdentityClient;
 import vn.derma.clinical.common.AppException;
@@ -35,9 +42,11 @@ import vn.derma.clinical.dto.AppointmentDtos.FileDto;
 import vn.derma.clinical.dto.AppointmentDtos.HypothesisEvidenceOutput;
 import vn.derma.clinical.dto.AppointmentDtos.HypothesisOutput;
 import vn.derma.clinical.dto.AppointmentDtos.ImagePredictionOutput;
+import vn.derma.clinical.dto.AppointmentDtos.IntakeFactOutput;
 import vn.derma.clinical.dto.AppointmentDtos.LabelScoreOutput;
 import vn.derma.clinical.dto.AppointmentDtos.PatientEpisodeOutput;
 import vn.derma.clinical.dto.AppointmentDtos.PatientProfileDto;
+import vn.derma.clinical.dto.AppointmentDtos.SlotOutput;
 import vn.derma.clinical.dto.AppointmentDtos.SourceMessageOutput;
 import vn.derma.clinical.entity.AiHypothesis;
 import vn.derma.clinical.entity.Appointment;
@@ -50,12 +59,20 @@ import vn.derma.clinical.repository.AppointmentRepository;
 import vn.derma.clinical.repository.ClinicalEpisodeRepository;
 import vn.derma.clinical.repository.EncounterRepository;
 
-/** Đặt lịch khám cho một đợt bệnh đã đủ thông tin, và bác sĩ bắt đầu khám từ lịch hẹn. */
+/** Đặt lịch khám (chọn bác sĩ + mô tả), bác sĩ xác nhận, lễ tân check-in, bác sĩ bắt đầu khám. */
+@Slf4j
 @Service
 @AllArgsConstructor
 public class AppointmentService {
 
-    private static final Set<String> ACTIVE = Set.of("requested", "confirmed", "in_progress");
+    private static final Set<String> ACTIVE = Set.of("requested", "confirmed", "checked_in", "in_progress");
+    /** Ca khám 30 phút theo giờ Việt Nam: sáng 08:00–11:30, chiều 13:30–17:00 (giờ bắt đầu của từng ca). */
+    static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    static final List<LocalTime> SLOT_STARTS = java.util.stream.Stream.concat(
+            java.util.stream.Stream.iterate(LocalTime.of(8, 0), t -> t.isBefore(LocalTime.of(11, 30)), t -> t.plusMinutes(30)),
+            java.util.stream.Stream.iterate(LocalTime.of(13, 30), t -> t.isBefore(LocalTime.of(17, 0)), t -> t.plusMinutes(30))).toList();
+    /** Vùng của đợt tạo lúc bắt đầu khám cho lịch không gắn đợt từ chat. */
+    private static final String UNKNOWN_SITE = "nhieu_vung";
     private static final Instant FAR_PAST = Instant.EPOCH;
     private static final Instant FAR_FUTURE = Instant.parse("9999-12-31T00:00:00Z");
     private static final TypeReference<List<Map<String, Object>>> LIST_OF_MAPS = new TypeReference<>() {
@@ -72,6 +89,7 @@ public class AppointmentService {
     private final IdentityClient identity;
     private final ConsultationClient consultation;
     private final AttachmentStore store;
+    private final AiClient ai;
     private final ObjectMapper json;
     private final AppointmentMapper mapper;
 
@@ -85,24 +103,58 @@ public class AppointmentService {
     @Transactional
     public AppointmentOutput book(String userId, BookAppointmentInput input) {
         ownProfile(userId, input.patientProfileId());
-        ClinicalEpisode episode = episodes.findById(input.episodeId()).filter(e -> e.patientProfileId.equals(input.patientProfileId()))
-                .orElseThrow(() -> AppException.notFound("đợt bệnh của hồ sơ này"));
-        String reason = notBookableReason(episode);
-        if (reason != null) {
-            throw AppException.invalid(reason);
+        IdentityClient.UserRef doctor = identity.getUser(input.doctorId()).filter(u -> "doctor".equals(u.role()))
+                .orElseThrow(() -> AppException.notFound("bác sĩ"));
+        ClinicalEpisode episode = null;
+        if (input.episodeId() != null && !input.episodeId().isBlank()) {
+            episode = episodes.findById(input.episodeId()).filter(e -> e.patientProfileId.equals(input.patientProfileId()))
+                    .orElseThrow(() -> AppException.notFound("đợt bệnh của hồ sơ này"));
+            String reason = notBookableReason(episode);
+            if (reason != null) {
+                throw AppException.invalid(reason);
+            }
         }
         if (!input.scheduledAt().isAfter(Instant.now())) {
             throw AppException.invalid("Thời gian hẹn phải ở tương lai.");
         }
+        if (!SLOT_STARTS.contains(LocalTime.ofInstant(input.scheduledAt(), CLINIC_ZONE))) {
+            throw AppException.invalid("Giờ hẹn phải là giờ bắt đầu của một ca khám.");
+        }
+        if (appointments.existsByDoctorIdAndScheduledAtAndStatusIn(doctor.id(), input.scheduledAt(), ACTIVE)) {
+            throw AppException.conflict("Ca này đã có người đặt, hãy chọn ca khác.");
+        }
         Appointment appointment = new Appointment();
-        appointment.patientProfileId = episode.patientProfileId;
-        appointment.episodeId = episode.id;
+        appointment.patientProfileId = input.patientProfileId();
+        appointment.episodeId = episode == null ? null : episode.id;
+        appointment.doctorId = doctor.id();
+        appointment.doctorName = doctor.fullName();
         appointment.scheduledAt = input.scheduledAt();
-        appointment.reason = input.reason() == null ? "" : input.reason().trim();
+        appointment.reason = input.reason().trim();
         appointment.createdAt = Instant.now();
-        appointments.save(appointment);
-        refreshSummary(episode, true);
+        try {
+            appointments.saveAndFlush(appointment);
+        } catch (DataIntegrityViolationException e) {
+            // hai người cùng đặt một ca: chỉ mục uq_appointments_doctor_slot giữ lại người đến trước
+            log.warn("Ca {} của bác sĩ {} vừa được đặt bởi người khác", input.scheduledAt(), doctor.id(), e);
+            throw AppException.conflict("Ca này đã có người đặt, hãy chọn ca khác.");
+        }
+        if (episode != null) {
+            refreshSummary(episode, true);
+        }
+        extractIntakeFactsAfterCommit(appointment.id, appointment.reason);
         return output(appointment, episode, null);
+    }
+
+    /** Các ca trong ngày `date` (giờ Việt Nam) của bác sĩ, đánh dấu ca đã có người đặt hoặc đã qua. */
+    public List<SlotOutput> listSlots(String doctorId, LocalDate date) {
+        Instant dayStart = date.atStartOfDay(CLINIC_ZONE).toInstant();
+        Set<Instant> taken = appointments.findByDoctorIdAndStatusInAndScheduledAtGreaterThanEqualAndScheduledAtLessThan(doctorId, ACTIVE, dayStart,
+                date.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant()).stream().map(a -> a.scheduledAt).collect(Collectors.toSet());
+        Instant now = Instant.now();
+        return SLOT_STARTS.stream().map(t -> {
+            Instant start = date.atTime(t).atZone(CLINIC_ZONE).toInstant();
+            return new SlotOutput(start.toString(), t.toString(), taken.contains(start), !start.isAfter(now));
+        }).toList();
     }
 
     public List<AppointmentOutput> listMine(String userId) {
@@ -147,8 +199,11 @@ public class AppointmentService {
             throw AppException.conflict("Chỉ xác nhận được lịch hẹn đang chờ.");
         }
         appointment.status = "confirmed";
-        appointment.doctorId = doctorId;
-        appointment.doctorName = identity.getUser(doctorId).map(IdentityClient.UserRef::fullName).orElse(null);
+        if (appointment.doctorId == null) {
+            // lịch cũ (trước khi bệnh nhân chọn bác sĩ lúc đặt) chưa có người nhận
+            appointment.doctorId = doctorId;
+            appointment.doctorName = identity.getUser(doctorId).map(IdentityClient.UserRef::fullName).orElse(null);
+        }
         appointments.save(appointment);
         return detailOf(appointment);
     }
@@ -163,18 +218,14 @@ public class AppointmentService {
     @Transactional
     public DoctorAppointmentDetailOutput markNoShow(String doctorId, String appointmentId) {
         Appointment appointment = doctorAppointment(doctorId, appointmentId);
-        if (!"confirmed".equals(appointment.status)) {
-            throw AppException.conflict("Chỉ đánh dấu \"không đến\" cho lịch đã xác nhận.");
-        }
-        appointment.status = "no_show";
-        appointments.save(appointment);
+        noShow(appointment);
         return detailOf(appointment);
     }
 
     @Transactional
     public DoctorAppointmentDetailOutput changeEpisode(String doctorId, String appointmentId, String episodeId) {
         Appointment appointment = doctorAppointment(doctorId, appointmentId);
-        if (!"requested".equals(appointment.status) && !"confirmed".equals(appointment.status)) {
+        if (!Set.of("requested", "confirmed", "checked_in").contains(appointment.status)) {
             throw AppException.conflict("Chỉ đổi được đợt bệnh trước khi bắt đầu khám.");
         }
         ClinicalEpisode episode = episodes.findById(episodeId).filter(e -> e.patientProfileId.equals(appointment.patientProfileId))
@@ -195,10 +246,10 @@ public class AppointmentService {
     @Transactional
     public DoctorAppointmentDetailOutput startEncounter(String doctorId, String appointmentId) {
         Appointment appointment = doctorAppointment(doctorId, appointmentId);
-        if (!"confirmed".equals(appointment.status) || !doctorId.equals(appointment.doctorId)) {
-            throw AppException.conflict("Chỉ bắt đầu khám được lịch bạn đã xác nhận.");
+        if (!"checked_in".equals(appointment.status) || !doctorId.equals(appointment.doctorId)) {
+            throw AppException.conflict("Chỉ bắt đầu khám được lịch của bạn mà lễ tân đã check-in.");
         }
-        ClinicalEpisode episode = episode(appointment.episodeId);
+        ClinicalEpisode episode = appointment.episodeId == null ? episodeForExam(appointment) : episode(appointment.episodeId);
         if (!"open".equals(episode.status)) {
             throw AppException.conflict("Đợt bệnh không còn mở, hãy đổi sang đợt khác hoặc huỷ lịch.");
         }
@@ -221,6 +272,37 @@ public class AppointmentService {
             }
         });
         return detailOf(appointment);
+    }
+
+    // ---------------------------------------------------------------- lễ tân
+
+    /** Lịch còn cần lễ tân xử lý trong khoảng [start, end): đã xác nhận, đã check-in, đang khám, kèm thông tin hồ sơ. */
+    public List<DoctorAppointmentItemOutput> listForReception(Instant start, Instant end) {
+        List<Appointment> found = appointments.findForReception(start, end);
+        Map<String, ClinicalEpisode> episodeById = episodesById(found.stream().map(a -> a.episodeId).toList());
+        Map<String, IdentityClient.ProfileDetail> profiles = identity.getProfiles(found.stream().map(a -> a.patientProfileId).collect(Collectors.toSet()));
+        Map<String, Encounter> encounterByAppointment = encountersOf(found);
+        // lễ tân không xem giả thuyết AI, dữ kiện dài hạn hay mô tả bệnh: chỉ thông tin hành chính
+        return found.stream().map(a -> mapper.toItem(output(a, episodeById.get(a.episodeId), encounterByAppointment.get(a.id)),
+                patientDto(a.patientProfileId, profiles.get(a.patientProfileId), List.of()), null)).map(this::withoutReason).toList();
+    }
+
+    @Transactional
+    public DoctorAppointmentItemOutput checkIn(String appointmentId) {
+        Appointment appointment = get(appointmentId);
+        if (!"confirmed".equals(appointment.status)) {
+            throw AppException.conflict("Chỉ check-in được lịch đã được bác sĩ xác nhận.");
+        }
+        appointment.status = "checked_in";
+        appointments.save(appointment);
+        return receptionItem(appointment);
+    }
+
+    @Transactional
+    public DoctorAppointmentItemOutput markNoShowAtReception(String appointmentId) {
+        Appointment appointment = get(appointmentId);
+        noShow(appointment);
+        return receptionItem(appointment);
     }
 
     // ---------------------------------------------------------------- dùng chung với báo cáo kết luận
@@ -326,7 +408,7 @@ public class AppointmentService {
         appointment.cancelReason = reason.trim();
         appointments.save(appointment);
         // đợt vẫn open: bệnh nhân chat tiếp rồi đặt lại lịch khác
-        return output(appointment, episode(appointment.episodeId), encounters.findByAppointmentId(appointment.id).orElse(null));
+        return output(appointment, episodeOrNull(appointment.episodeId), encounters.findByAppointmentId(appointment.id).orElse(null));
     }
 
     String notBookableReason(ClinicalEpisode episode) {
@@ -338,9 +420,6 @@ public class AppointmentService {
         }
         if (appointments.existsByEpisodeIdAndStatusIn(episode.id, ACTIVE)) {
             return "Đợt bệnh này đã có lịch hẹn.";
-        }
-        if (hypotheses.findByEpisodeIdOrderByRankAsc(episode.id).isEmpty()) {
-            return "Chưa đủ thông tin: hãy mô tả triệu chứng trong chat để AI thu thập trước khi đặt lịch.";
         }
         return null;
     }
@@ -384,14 +463,96 @@ public class AppointmentService {
     }
 
     private DoctorAppointmentDetailOutput detailOf(Appointment a) {
-        ClinicalEpisode episode = episode(a.episodeId);
-        refreshSummary(episode, false);
+        ClinicalEpisode episode = episodeOrNull(a.episodeId);
+        if (episode != null) {
+            refreshSummary(episode, false);
+        }
         IdentityClient.ProfileDetail profile = identity.getProfiles(List.of(a.patientProfileId)).get(a.patientProfileId);
         List<PatientFact> longTerm = longTermOf(List.of(a.patientProfileId)).getOrDefault(a.patientProfileId, List.of());
-        List<AiHypothesis> hypothesisList = hypotheses.findByEpisodeIdOrderByRankAsc(episode.id);
+        List<AiHypothesis> hypothesisList = episode == null ? List.of() : hypotheses.findByEpisodeIdOrderByRankAsc(episode.id);
         DoctorAppointmentItemOutput item = item(a, episode, encounters.findByAppointmentId(a.id).orElse(null), profile, longTerm, hypothesisList);
-        List<ClinicalEpisode> others = episodes.findActiveOfProfile(a.patientProfileId).stream().filter(e -> !e.id.equals(episode.id)).toList();
-        return mapper.toDetail(item, doctorEpisode(episode, patientFacts.lesionFacts(a.patientProfileId)), factOutputs(longTerm), patientEpisodes(others));
+        List<ClinicalEpisode> others = episodes.findActiveOfProfile(a.patientProfileId).stream().filter(e -> episode == null || !e.id.equals(episode.id)).toList();
+        // lịch chưa gắn đợt: chưa có giả thuyết, dữ kiện theo tổn thương của hồ sơ vẫn hiện ở các đợt khác (nếu có)
+        return mapper.toDetail(item, episode == null ? null : doctorEpisode(episode, patientFacts.lesionFacts(a.patientProfileId)), intakeFacts(a),
+                factOutputs(longTerm), patientEpisodes(others));
+    }
+
+    private ClinicalEpisode episodeOrNull(String episodeId) {
+        return episodeId == null ? null : episode(episodeId);
+    }
+
+    /** Lịch không gắn đợt từ chat: dùng đợt "nhiều vùng" đang mở của hồ sơ, chưa có thì tạo (mỗi vùng tối đa 1 đợt hoạt động). */
+    private ClinicalEpisode episodeForExam(Appointment appointment) {
+        ClinicalEpisode episode = episodes.findActive(appointment.patientProfileId, UNKNOWN_SITE).orElseGet(() -> {
+            ClinicalEpisode created = new ClinicalEpisode();
+            created.patientProfileId = appointment.patientProfileId;
+            created.bodySite = UNKNOWN_SITE;
+            created.openedAt = Instant.now();
+            created.updatedAt = created.openedAt;
+            return episodes.save(created);
+        });
+        if (appointments.existsByEpisodeIdAndStatusIn(episode.id, ACTIVE)) {
+            throw AppException.conflict("Hồ sơ đang có một lịch khác gắn đợt bệnh chung, hãy gắn lịch này vào một đợt bệnh trước khi khám.");
+        }
+        appointment.episodeId = episode.id;
+        return episode;
+    }
+
+    private void noShow(Appointment appointment) {
+        if (!"confirmed".equals(appointment.status) && !"checked_in".equals(appointment.status)) {
+            throw AppException.conflict("Chỉ đánh dấu \"không đến\" cho lịch đã xác nhận.");
+        }
+        appointment.status = "no_show";
+        appointments.save(appointment);
+    }
+
+    private DoctorAppointmentItemOutput receptionItem(Appointment a) {
+        IdentityClient.ProfileDetail profile = identity.getProfiles(List.of(a.patientProfileId)).get(a.patientProfileId);
+        DoctorAppointmentItemOutput item = mapper.toItem(output(a, episodeOrNull(a.episodeId), encounters.findByAppointmentId(a.id).orElse(null)),
+                patientDto(a.patientProfileId, profile, List.of()), null);
+        return withoutReason(item);
+    }
+
+    /** Mô tả bệnh là thông tin y tế, lễ tân không cần đọc. */
+    private DoctorAppointmentItemOutput withoutReason(DoctorAppointmentItemOutput i) {
+        return new DoctorAppointmentItemOutput(i.id(), i.patientProfileId(), i.episodeId(), i.bodySite(), i.bodySiteLabel(), i.doctorId(), i.doctorName(),
+                i.scheduledAt(), i.status(), "", i.cancelReason(), i.createdAt(), i.encounterId(), i.patient(), null);
+    }
+
+    private List<IntakeFactOutput> intakeFacts(Appointment a) {
+        return readMaps(a.intakeFacts).stream().map(f -> new IntakeFactOutput(text(f, "fact_type"), text(f, "template_label"), text(f, "detail"),
+                text(f, "site_text"), text(f, "onset_text"))).toList();
+    }
+
+    private static String text(Map<String, Object> map, String key) {
+        Object value = map.get(key);
+        return value == null ? "" : value.toString();
+    }
+
+    /** Gọi AI sau khi lịch đã lưu, ở luồng riêng: đặt lịch không chờ LLM; lỗi chỉ ghi log và để danh sách rỗng. */
+    private void extractIntakeFactsAfterCommit(String appointmentId, String description) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        List<Map<String, String>> facts = ai.extractFactsFromDescription(description, List.of(), "patient").stream()
+                                .map(f -> Map.of("fact_type", f.factType(), "template_label", f.label(), "detail", nullToEmpty(f.detail()),
+                                        "site_text", nullToEmpty(f.siteText()), "onset_text", nullToEmpty(f.onsetText()))).toList();
+                        appointments.findById(appointmentId).ifPresent(a -> {
+                            a.intakeFacts = json.writeValueAsString(facts);
+                            appointments.save(a);
+                        });
+                    } catch (RuntimeException e) {
+                        log.warn("Không trích được dữ kiện từ mô tả đặt lịch {}: {}", appointmentId, e.getMessage());
+                    }
+                });
+            }
+        });
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private HypothesisOutput hypothesisOutput(AiHypothesis h) {
@@ -405,7 +566,13 @@ public class AppointmentService {
     }
 
     private Map<String, ClinicalEpisode> episodesById(Collection<String> ids) {
-        return ids.isEmpty() ? Map.of() : episodes.findAllByIdIn(ids.stream().distinct().toList()).stream().collect(Collectors.toMap(e -> e.id, Function.identity()));
+        // HashMap: người gọi tra bằng episodeId có thể null (lịch chưa gắn đợt), Map.of().get(null) ném NPE
+        Map<String, ClinicalEpisode> out = new HashMap<>();
+        List<String> known = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (!known.isEmpty()) {
+            episodes.findAllByIdIn(known).forEach(e -> out.put(e.id, e));
+        }
+        return out;
     }
 
     private Map<String, List<AiHypothesis>> hypothesesOf(Collection<String> episodeIds) {

@@ -20,6 +20,7 @@ import vn.derma.identity.entity.PatientProfile;
 import vn.derma.identity.entity.User;
 import vn.derma.identity.mapper.IdentityMapper;
 import vn.derma.identity.repository.AdminRepository;
+import vn.derma.identity.repository.ReceptionistRepository;
 import vn.derma.identity.repository.DoctorRepository;
 import vn.derma.identity.repository.PatientProfileRepository;
 import vn.derma.identity.repository.UserRepository;
@@ -34,6 +35,7 @@ public class AuthService {
     private final UserRepository users;
     private final DoctorRepository doctors;
     private final AdminRepository admins;
+    private final ReceptionistRepository receptionists;
     private final PatientProfileRepository profiles;
     private final TokenService tokens;
     private final StringRedisTemplate redis;
@@ -123,6 +125,9 @@ public class AuthService {
     public String getRole(String userId) {
         if (admins.existsById(userId)) {
             return "admin";
+        }
+        if (receptionists.existsById(userId)) {
+            return "receptionist";
         }
         return doctors.existsById(userId) ? "doctor" : "patient";
     }

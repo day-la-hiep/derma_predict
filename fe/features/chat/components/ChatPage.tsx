@@ -127,9 +127,12 @@ export function ChatPage() {
 
         <div className="flex min-w-0 flex-1 flex-col bg-background">
           {view === "profile" ? (
-            <ProfileView onBack={() => router.push(chatPaths.entry)} />
+            <ProfileView
+              onBack={() => router.push(chatPaths.entry)}
+              onBook={() => router.push(chatPaths.appointments)}
+            />
           ) : view === "appointments" ? (
-            <AppointmentsView onBack={() => router.push(chatPaths.entry)} />
+            <AppointmentsView onBack={() => router.push(chatPaths.entry)} onBooked={() => router.push(chatPaths.profiles)} />
           ) : syncing ? (
             <div className="flex-1" aria-busy="true" />
           ) : (

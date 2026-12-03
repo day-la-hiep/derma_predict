@@ -43,7 +43,8 @@ type AuthScreenProps = {
   area?: AuthArea;
 };
 
-const AREA_LABEL: Record<AuthArea, string> = { patient: "Khu vực tài khoản", doctor: "Bác sĩ", admin: "Quản trị" };
+const AREA_LABEL: Record<AuthArea, string> = { patient: "Khu vực tài khoản", doctor: "Bác sĩ", reception: "Lễ tân", admin: "Quản trị" };
+const AREA_GREETING: Record<AuthArea, string> = { patient: "bạn trở lại.", doctor: "khu bác sĩ.", reception: "khu lễ tân.", admin: "khu quản trị." };
 
 const inputClassName =
   "mt-1.5 h-12 w-full rounded-xl border border-input bg-background px-4 text-sm text-foreground shadow-sm shadow-slate-900/[0.02] outline-none transition placeholder:text-muted-foreground/60 focus:border-brand focus:ring-4 focus:ring-brand/10";
@@ -261,7 +262,7 @@ export function AuthScreen({ onAuthenticated, allowRegister = true, area = "pati
                   <>
                     {area === "patient" ? "Chào mừng" : "Đăng nhập"}
                     <br />
-                    <span className="gradient-text">{area === "patient" ? "bạn trở lại." : area === "doctor" ? "khu bác sĩ." : "khu quản trị."}</span>
+                    <span className="gradient-text">{AREA_GREETING[area]}</span>
                   </>
                 )}
               </h2>

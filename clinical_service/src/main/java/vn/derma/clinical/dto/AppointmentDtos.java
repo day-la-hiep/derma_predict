@@ -19,8 +19,13 @@ public final class AppointmentDtos {
   private AppointmentDtos() {
   }
 
-  public record BookAppointmentInput(@NotBlank String patientProfileId, @NotBlank String episodeId,
-                                     @NotNull Instant scheduledAt, @Size(max = 500) String reason) {
+  /** `episodeId` tuỳ chọn: bệnh nhân đặt lịch không cần chat với AI trước. */
+  public record BookAppointmentInput(@NotBlank String patientProfileId, @NotBlank String doctorId, String episodeId,
+                                     @NotNull Instant scheduledAt, @NotBlank @Size(max = 1000) String reason) {
+  }
+
+  /** Một ca khám của bác sĩ; `taken` = đã có lịch còn hiệu lực, `past` = ca đã qua. */
+  public record SlotOutput(String start, String label, boolean taken, boolean past) {
   }
 
   public record CancelAppointmentInput(@NotBlank @Size(max = 500) String reason) {
@@ -64,6 +69,10 @@ public final class AppointmentDtos {
   public record ImagePredictionOutput(String fileId, FileDto file, List<LabelScoreOutput> topK) {
   }
 
+  /** Dữ kiện AI trích từ mô tả lúc đặt lịch (lời kể chưa xác minh). */
+  public record IntakeFactOutput(String factType, String templateLabel, String detail, String siteText, String onsetText) {
+  }
+
   public record SourceMessageOutput(String id, String sender, String content, String createdAt) {
   }
 
@@ -104,6 +113,8 @@ public final class AppointmentDtos {
                                               String encounterId,
                                               PatientProfileDto patient, String topHypothesis,
                                               DoctorEpisodeOutput episode,
+                                              List<IntakeFactOutput> intakeFacts,
+                                              String intakeDisclaimer,
                                               List<ClinicalFactOutput> longTermFacts,
                                               List<PatientEpisodeOutput> otherEpisodes) {
   }

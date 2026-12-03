@@ -40,6 +40,7 @@ import com.nimbusds.jwt.SignedJWT;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import vn.derma.clinical.client.AiClient;
 import vn.derma.clinical.client.ConsultationClient;
 import vn.derma.clinical.client.IdentityClient;
 import vn.derma.clinical.client.PatientFactClient;
@@ -64,10 +65,12 @@ class AppointmentApiTest {
     AttachmentStore store;
     @MockitoBean
     PatientFactClient patientFacts;
+    @MockitoBean
+    AiClient ai;
 
     @BeforeEach
     void setUp() {
-        reset(consultation, identity, store, patientFacts);
+        reset(consultation, identity, store, patientFacts, ai);
         PatientFactFixtures.stub(patientFacts);
         when(consultation.getMessages(any())).thenAnswer(i -> {
             Map<String, ConsultationClient.MessageInfo> out = new HashMap<>();
@@ -134,15 +137,112 @@ class AppointmentApiTest {
     }
 
     Map<String, Object> book(String user, String episodeId, long secondsFromNow) {
-        return Map.of("patient_profile_id", "pp-" + user, "episode_id", episodeId, "scheduled_at", Instant.now().plusSeconds(secondsFromNow).toString(), "reason", "khám");
+        return book(user, episodeId, secondsFromNow, "doc-1");
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger NEXT_SLOT = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Mỗi lần gọi một ca chưa dùng (từ ngày mai, 14 ca/ngày) để các lịch không trùng ca của cùng bác sĩ. */
+    static Instant freshSlot() {
+        int n = NEXT_SLOT.getAndIncrement();
+        java.time.LocalTime[] starts = { java.time.LocalTime.of(8, 0), java.time.LocalTime.of(8, 30), java.time.LocalTime.of(9, 0), java.time.LocalTime.of(9, 30),
+                java.time.LocalTime.of(10, 0), java.time.LocalTime.of(10, 30), java.time.LocalTime.of(11, 0), java.time.LocalTime.of(13, 30), java.time.LocalTime.of(14, 0),
+                java.time.LocalTime.of(14, 30), java.time.LocalTime.of(15, 0), java.time.LocalTime.of(15, 30), java.time.LocalTime.of(16, 0), java.time.LocalTime.of(16, 30) };
+        java.time.ZoneId zone = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+        return java.time.LocalDate.now(zone).plusDays(1 + n / starts.length).atTime(starts[n % starts.length]).atZone(zone).toInstant();
+    }
+
+    /** `secondsFromNow` âm = giờ đã qua; dương = một ca mới chưa ai đặt. */
+    Map<String, Object> book(String user, String episodeId, long secondsFromNow, String doctorId) {
+        Instant when = secondsFromNow < 0 ? Instant.now().plusSeconds(secondsFromNow) : freshSlot();
+        Map<String, Object> body = new HashMap<>(Map.of("patient_profile_id", "pp-" + user, "doctor_id", doctorId,
+                "scheduled_at", when.toString(), "reason", "Nổi mảng đỏ ngứa ở khuỷu tay 3 ngày"));
+        if (episodeId != null) {
+            body.put("episode_id", episodeId);
+        }
+        return body;
     }
 
     @Test
-    void episodeWithoutHypothesisIsNotBookable() throws Exception {
-        String episode = seedEpisode("ap-nohyp", false);
-        JsonNode episodes = data(call(get("/api/v1/patient-profiles/pp-ap-nohyp/episodes"), token("ap-nohyp", "patient"), null));
-        assertEquals(false, episodes.get(0).get("bookable").asBoolean());
-        call(post("/api/v1/appointments"), token("ap-nohyp", "patient"), book("ap-nohyp", episode, 3600)).andExpect(status().isUnprocessableEntity());
+    void patientBooksWithoutChatAndDoctorSeesAiIntakeFactsThenExamCreatesEpisode() throws Exception {
+        when(ai.extractFactsFromDescription(anyString(), any(), org.mockito.ArgumentMatchers.eq("patient")))
+                .thenReturn(List.of(new AiClient.DescribedFact("lesion", "Mảng đỏ", "ngứa", "khuỷu tay", "3 ngày")));
+        String user = "ap-nochat";
+        JsonNode booked = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, null, 3600)).andExpect(status().isCreated()));
+        String id = booked.get("id").asText();
+        assertEquals("doc-1", booked.get("doctor_id").asText());
+        // màn bệnh nhân không có dữ kiện AI
+        assertEquals(null, booked.get("intake_facts"));
+
+        String doctor = token("doc-1", "doctor");
+        JsonNode detail = data(call(get("/api/v1/doctor/appointments/" + id), doctor, null).andExpect(status().isOk()));
+        for (int i = 0; i < 50 && detail.get("intake_facts").isEmpty(); i++) {
+            Thread.sleep(100); // AI trích ở luồng riêng sau khi commit
+            detail = data(call(get("/api/v1/doctor/appointments/" + id), doctor, null));
+        }
+        assertEquals("Mảng đỏ", detail.get("intake_facts").get(0).get("template_label").asText());
+        assertEquals(true, detail.get("episode").isNull());
+        // danh sách khi mọi lịch đều chưa gắn đợt
+        call(get("/api/v1/appointments"), token(user, "patient"), null).andExpect(status().isOk());
+        call(get("/api/v1/doctor/appointments"), doctor, null).andExpect(status().isOk());
+
+        call(post("/api/v1/doctor/appointments/" + id + "/confirm"), doctor, null).andExpect(status().isOk());
+        call(post("/api/v1/reception/appointments/" + id + "/check-in"), token("rec-1", "receptionist"), null).andExpect(status().isOk());
+        JsonNode started = data(call(post("/api/v1/doctor/appointments/" + id + "/start"), doctor, null).andExpect(status().isOk()));
+        assertEquals("nhieu_vung", started.get("episode").get("body_site").asText());
+        assertEquals("in_exam", started.get("episode").get("status").asText());
+    }
+
+    @Test
+    void bookingRequiresAnExistingDoctorAndADescription() throws Exception {
+        String user = "ap-nodoc";
+        when(identity.getUser("ghost")).thenReturn(Optional.empty());
+        call(post("/api/v1/appointments"), token(user, "patient"), book(user, null, 3600, "ghost")).andExpect(status().isNotFound());
+        Map<String, Object> noReason = book(user, null, 3600);
+        noReason.put("reason", " ");
+        call(post("/api/v1/appointments"), token(user, "patient"), noReason).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void receptionChecksInOnlyConfirmedAppointmentsAndOnlyReceptionistsMayDoIt() throws Exception {
+        String user = "ap-rec";
+        String id = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, null, 3600))).get("id").asText();
+        String receptionist = token("rec-1", "receptionist");
+        call(post("/api/v1/reception/appointments/" + id + "/check-in"), receptionist, null).andExpect(status().isConflict());
+        call(post("/api/v1/doctor/appointments/" + id + "/confirm"), token("doc-1", "doctor"), null).andExpect(status().isOk());
+        call(post("/api/v1/reception/appointments/" + id + "/check-in"), token("doc-1", "doctor"), null).andExpect(status().isForbidden());
+        String farEnd = Instant.now().plusSeconds(400L * 24 * 3600).toString();
+        call(get("/api/v1/reception/appointments").param("start", Instant.now().toString()).param("end", farEnd), receptionist, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id=='" + id + "')].reason").value(""));
+        call(post("/api/v1/reception/appointments/" + id + "/check-in"), receptionist, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("checked_in"));
+        call(get("/api/v1/reception/appointments").param("start", Instant.now().toString()), token(user, "patient"), null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void slotsShowTakenOnesAndATakenOrMisalignedSlotCannotBeBooked() throws Exception {
+        String user = "ap-slot", bearer = token(user, "patient");
+        Map<String, Object> first = book(user, null, 3600, "doc-slot");
+        call(post("/api/v1/appointments"), bearer, first).andExpect(status().isCreated());
+        Instant taken = Instant.parse((String) first.get("scheduled_at"));
+        String date = taken.atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate().toString();
+
+        JsonNode slots = data(call(get("/api/v1/appointments/slots").param("doctor_id", "doc-slot").param("date", date), bearer, null).andExpect(status().isOk()));
+        assertEquals(14, slots.size());
+        for (JsonNode slot : slots) {
+            assertEquals(Instant.parse(slot.get("start").asText()).equals(taken), slot.get("taken").asBoolean());
+        }
+        // bác sĩ khác cùng ca thì vẫn trống
+        JsonNode other = data(call(get("/api/v1/appointments/slots").param("doctor_id", "doc-khac").param("date", date), bearer, null));
+        for (JsonNode slot : other) {
+            assertEquals(false, slot.get("taken").asBoolean());
+        }
+
+        Map<String, Object> same = book("ap-slot2", null, 3600, "doc-slot");
+        same.put("scheduled_at", taken.toString());
+        call(post("/api/v1/appointments"), token("ap-slot2", "patient"), same).andExpect(status().isConflict());
+        same.put("scheduled_at", taken.plusSeconds(600).toString());
+        call(post("/api/v1/appointments"), token("ap-slot2", "patient"), same).andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -171,7 +271,7 @@ class AppointmentApiTest {
     @Test
     void graphUnavailableFailsLoudlyInsteadOfShowingARecordWithoutAllergies() throws Exception {
         String user = "ap-down", episode = seedEpisode(user, true);
-        String id = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, episode, 3600))).get("id").asText();
+        String id = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, episode, 3600, "doc-down"))).get("id").asText();
         org.mockito.Mockito.doThrow(vn.derma.clinical.common.AppException.badGateway("Chưa kết nối được hệ thống tri thức")).when(patientFacts).getLongTerm(any());
         call(get("/api/v1/doctor/appointments"), token("doc-down", "doctor"), null).andExpect(status().isBadGateway());
         call(get("/api/v1/doctor/appointments/" + id), token("doc-down", "doctor"), null).andExpect(status().isBadGateway());
@@ -201,6 +301,9 @@ class AppointmentApiTest {
         // bác sĩ khác không đụng được lịch đã có người phụ trách
         call(post("/api/v1/doctor/appointments/" + id + "/no-show"), token("doc-2", "doctor"), null).andExpect(status().isForbidden());
 
+        // chưa check-in thì chưa khám được
+        call(post("/api/v1/doctor/appointments/" + id + "/start"), doctor, null).andExpect(status().isConflict());
+        call(post("/api/v1/reception/appointments/" + id + "/check-in"), token("rec-1", "receptionist"), null).andExpect(status().isOk());
         JsonNode started = data(call(post("/api/v1/doctor/appointments/" + id + "/start"), doctor, null).andExpect(status().isOk()));
         assertEquals("in_progress", started.get("status").asText());
         assertNotNull(started.get("encounter_id").asText());

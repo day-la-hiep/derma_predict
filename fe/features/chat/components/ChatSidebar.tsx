@@ -208,7 +208,7 @@ function SidebarInner({
           <SidebarMenuButton
             size="lg"
             onClick={onOpenAppointments}
-            tooltip="Lịch khám"
+            tooltip="Đặt lịch khám"
             className={cn(
               "rounded-xl transition-colors cursor-pointer",
               activeView === "appointments" ? selectedRow : unselectedRow,
@@ -216,7 +216,7 @@ function SidebarInner({
             )}
           >
             <CalendarDays className="size-4 shrink-0" />
-            {!collapsed && <span className="whitespace-nowrap truncate text-xs">Lịch khám</span>}
+            {!collapsed && <span className="whitespace-nowrap truncate text-xs">Đặt lịch khám</span>}
           </SidebarMenuButton>
         </div>
       </SidebarGroup>
