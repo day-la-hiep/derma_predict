@@ -7,9 +7,11 @@
 #   - Postgres ai: checkpoint hội thoại và bộ nhớ bệnh nhân của agent (schema langgraph)
 #   - MinIO:    ảnh đính kèm tin nhắn (bucket derma-attachments)
 # Sau khi dọn sạch, nạp lại:
-#   - identity:      tài khoản + 4 hồ sơ (identity_service/.../db/seed/V2__seed_demo.sql, là migration Flyway nên không sửa nội dung)
+#   - identity:      tài khoản + 4 hồ sơ (identity_service/.../db/seed/V2__seed_demo.sql, là migration Flyway nên không sửa nội dung),
+#                    lễ tân + doctor-2 (db/seed/V4__seed_receptionist_doctor.sql), bác sĩ thứ ba + 7 bệnh nhân (scripts/seed/identity_booking.sql)
 #   - consultation:  scripts/seed/consultation.sql  (hội thoại AI, tin nhắn, kênh theo dõi sau khám)
 #   - clinical:      scripts/seed/clinical.sql      (đợt bệnh, giả thuyết, dữ kiện, lịch hẹn đủ trạng thái, lần khám, báo cáo kết luận)
+#                    scripts/seed/clinical_booking.sql (lịch theo ca tính từ hôm nay: đủ trạng thái cho lễ tân, bác sĩ, hồ sơ bệnh nhân)
 #   - Neo4j: gọi POST /internal/cases/reindex của knowledge để dựng từ báo cáo kết luận mẫu (cần knowledge đang chạy)
 #   - Neo4j (graph theo dõi fact): scripts/seed/patient_facts.json qua POST /internal/patient-facts/apply của knowledge (cần knowledge đang chạy; fact theo vai trò graph core, `graph_id` ghi sẵn trong file, fact chưa chuẩn hoá được lưu trong graph_unmapped_terms)
 # Giữ nguyên schema, flyway_schema_history, bảng tài liệu trong database knowledge, chunk sách trong Qdrant, đồ thị sách/DermO trong Neo4j, bucket sách (derma-documents, derma-books).
@@ -54,11 +56,15 @@ done
 
 echo "==> nạp seed identity"
 docker exec -i "$CONTAINER" psql -U postgres -d identity -v ON_ERROR_STOP=1 < "$SEED"
+# lễ tân + doctor-2 (seed Flyway V4) và bệnh nhân / bác sĩ cho luồng đặt lịch
+docker exec -i "$CONTAINER" psql -U postgres -d identity -v ON_ERROR_STOP=1 < identity_service/src/main/resources/db/seed/V4__seed_receptionist_doctor.sql
+docker exec -i "$CONTAINER" psql -U postgres -d identity -v ON_ERROR_STOP=1 < scripts/seed/identity_booking.sql
 
 echo "==> nạp seed consultation"
 docker exec -i "$CONTAINER" psql -U postgres -d consultation -v ON_ERROR_STOP=1 < scripts/seed/consultation.sql
 echo "==> nạp seed clinical"
 docker exec -i "$CONTAINER" psql -U postgres -d clinical -v ON_ERROR_STOP=1 < scripts/seed/clinical.sql
+docker exec -i "$CONTAINER" psql -U postgres -d clinical -v ON_ERROR_STOP=1 < scripts/seed/clinical_booking.sql
 
 # Qdrant cũ: xoá điểm nếu collection còn tồn tại. Bộ lọc luôn đúng vì mọi điểm đều có case_id khác "__none__".
 echo "==> Qdrant: xoá điểm trong $QDRANT_COLLECTION"

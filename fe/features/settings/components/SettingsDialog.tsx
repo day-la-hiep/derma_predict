@@ -8,7 +8,6 @@ import {
   Bell,
   Blocks,
   Bot,
-  Check,
   KeyRound,
   Languages,
   Palette,
@@ -29,7 +28,6 @@ import { chatPaths } from "@/features/chat/routes";
 import { useChatStore } from "@/features/chat/store";
 import { getActiveProfileId } from "@/features/patient-profile/store";
 import { useComposerStore } from "@/features/chat/composerStore";
-import { BRAND_OPTIONS, useBrandStore } from "../store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -214,8 +212,6 @@ function SectionHeading({
 
 function SettingsContent({ onClose }: { onClose: () => void }) {
   const { theme, setTheme } = useTheme();
-  const brand = useBrandStore((s) => s.brand);
-  const setBrand = useBrandStore((s) => s.setBrand);
   const router = useRouter();
   const startNewChat = useChatStore((s) => s.startNewChat);
   const setDraft = useComposerStore((s) => s.setDraft);
@@ -338,7 +334,7 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
           <div className="space-y-6">
             <SectionHeading
               title="Giao diện & Màu sắc"
-              description="Tùy biến theme và bảng màu theo Minimalist Modern"
+              description="Chế độ sáng hoặc tối; màu chủ đạo cố định xanh rừng"
             />
             <Field label="Chế độ hiển thị">
               <Select
@@ -350,42 +346,11 @@ function SettingsContent({ onClose }: { onClose: () => void }) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="system">Theo hệ thống</SelectItem>
-                  <SelectItem value="light">Chế độ sáng (Warm Minimalist)</SelectItem>
-                  <SelectItem value="dark">Chế độ tối (Midnight Slate)</SelectItem>
+                  <SelectItem value="light">Chế độ sáng</SelectItem>
+                  <SelectItem value="dark">Chế độ tối</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-foreground">
-                Tông màu nhấn (Accent)
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {BRAND_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => setBrand(option.id)}
-                    className={cn(
-                      "flex items-center justify-between border px-3 py-2.5 text-xs font-medium transition-all cursor-pointer rounded-xl",
-                      brand === option.id
-                        ? "border-brand bg-brand/10 text-brand shadow-xs"
-                        : "border-border text-foreground hover:bg-muted/70"
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-3.5 w-3.5 rounded-full border border-black/10"
-                        style={{ backgroundColor: option.color }}
-                      />
-                      <span>{option.label}</span>
-                    </span>
-                    {brand === option.id && (
-                      <Check className="h-3.5 w-3.5 text-brand" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         )}
 

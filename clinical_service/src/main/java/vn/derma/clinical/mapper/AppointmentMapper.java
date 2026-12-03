@@ -44,6 +44,7 @@ public interface AppointmentMapper {
     @Mapping(target = "cancelReason", source = "appointment.cancelReason")
     @Mapping(target = "createdAt", source = "appointment.createdAt")
     @Mapping(target = "encounterId", source = "encounter.id")
+    @Mapping(target = "checkedInAt", source = "appointment.checkedInAt")
     AppointmentOutput toOutput(Appointment appointment, ClinicalEpisode episode, Encounter encounter);
 
     @Mapping(target = ".", source = "appointment")

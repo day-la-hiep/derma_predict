@@ -51,9 +51,9 @@ public class AppointmentController {
 
     @GetMapping("/appointments/slots")
     // `user` chỉ để bắt buộc đăng nhập
-    ApiResponse<List<SlotOutput>> listSlots(@CurrentUser AuthenticatedUser user, @RequestParam("doctor_id") String doctorId,
+    ApiResponse<List<SlotOutput>> listSlots(@CurrentUser AuthenticatedUser user,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return new ApiResponse<>(service.listSlots(doctorId, date));
+        return new ApiResponse<>(service.listSlots(date));
     }
 
     @GetMapping("/appointments")
@@ -80,23 +80,11 @@ public class AppointmentController {
         return new ApiResponse<>(service.detail(user.id(), id));
     }
 
-    @PostMapping("/doctor/appointments/{id}/confirm")
-    ApiResponse<DoctorAppointmentDetailOutput> confirm(@CurrentUser AuthenticatedUser user, @PathVariable String id) {
-        requireDoctor(user);
-        return new ApiResponse<>(service.confirm(user.id(), id));
-    }
-
     @PostMapping("/doctor/appointments/{id}/cancel")
     ApiResponse<DoctorAppointmentDetailOutput> cancelByDoctor(@CurrentUser AuthenticatedUser user, @PathVariable String id,
             @Valid @RequestBody CancelAppointmentInput body) {
         requireDoctor(user);
         return new ApiResponse<>(service.cancelByDoctor(user.id(), id, body.reason()));
-    }
-
-    @PostMapping("/doctor/appointments/{id}/no-show")
-    ApiResponse<DoctorAppointmentDetailOutput> noShow(@CurrentUser AuthenticatedUser user, @PathVariable String id) {
-        requireDoctor(user);
-        return new ApiResponse<>(service.markNoShow(user.id(), id));
     }
 
     @PostMapping("/doctor/appointments/{id}/change-episode")
@@ -110,6 +98,12 @@ public class AppointmentController {
     ApiResponse<DoctorAppointmentDetailOutput> start(@CurrentUser AuthenticatedUser user, @PathVariable String id) {
         requireDoctor(user);
         return new ApiResponse<>(service.startEncounter(user.id(), id));
+    }
+
+    @PostMapping("/doctor/appointments/{id}/revert-start")
+    ApiResponse<DoctorAppointmentDetailOutput> revertStart(@CurrentUser AuthenticatedUser user, @PathVariable String id) {
+        requireDoctor(user);
+        return new ApiResponse<>(service.revertStart(user.id(), id));
     }
 
     private static void requireDoctor(AuthenticatedUser user) {

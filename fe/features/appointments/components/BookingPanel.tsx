@@ -20,19 +20,15 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { RELATIONSHIP_LABELS } from "@/features/patient-profile/constants";
 import type { PatientProfile } from "@/features/patient-profile/types";
-import { useBookAppointment, useDoctorSlots, useDoctors } from "../hooks";
-import type { Doctor } from "../types";
+import { useBookAppointment, useDoctors, useSlots } from "../hooks";
+import type { Doctor, Slot } from "../types";
 
 /** Số ngày được đặt trước, tính cả hôm nay */
 const BOOKING_DAYS = 30;
 const STRIP_DAYS = 7;
 const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-const SESSIONS = [
-  { id: "morning", label: "Ca sáng (08:00 – 11:30)" },
-  { id: "afternoon", label: "Ca chiều (13:30 – 17:00)" },
-] as const;
-type Session = (typeof SESSIONS)[number]["id"];
 const QUICK_SYMPTOMS = [
   "Mụn viêm / mụn ẩn",
   "Ngứa / phát ban",
@@ -76,8 +72,8 @@ function formatDay(s: string): string {
 }
 
 const STEPS = [
-  { title: "Chọn bác sĩ", hint: "Bác sĩ phụ trách khám" },
   { title: "Chọn ca khám", hint: "Ngày & khung giờ" },
+  { title: "Chọn bác sĩ", hint: "Bác sĩ còn suất trong ca" },
   { title: "Mô tả ban đầu", hint: "Tình trạng da hiện tại" },
 ];
 
@@ -103,7 +99,7 @@ function Stepper({
             className={cn(
               "flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors",
               i === current
-                ? "border-brand bg-brand/5"
+                ? "border-brand bg-brand-tint"
                 : "border-border bg-card hover:border-brand/60",
               i > reachable &&
                 "cursor-not-allowed opacity-60 hover:border-border",
@@ -113,7 +109,7 @@ function Stepper({
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
                 i === current
-                  ? "bg-brand text-white"
+                  ? "bg-brand text-brand-foreground"
                   : i < current
                     ? "bg-brand/15 text-brand"
                     : "bg-muted text-muted-foreground",
@@ -210,7 +206,7 @@ function DoctorCard({
       className={cn(
         "flex flex-col gap-3 rounded-xl border p-4 text-left transition-colors",
         selected
-          ? "border-brand bg-brand/5"
+          ? "border-brand bg-brand-tint"
           : "border-border hover:border-brand/60",
       )}
     >
@@ -273,7 +269,7 @@ function DayStrip({
             className={cn(
               "flex min-w-20 flex-col rounded-lg border px-3 py-2 text-left text-xs transition-colors",
               value === key
-                ? "border-brand bg-brand/5 text-foreground"
+                ? "border-brand bg-brand text-brand-foreground"
                 : "border-border text-muted-foreground hover:border-brand/60",
             )}
           >
@@ -282,7 +278,12 @@ function DayStrip({
                 ? "Hôm nay"
                 : d.toLocaleDateString("vi-VN", { weekday: "long" })}
             </span>
-            <span className="font-mono text-sm font-semibold text-foreground">
+            <span
+              className={cn(
+                "font-mono text-sm font-semibold",
+                value !== key && "text-foreground",
+              )}
+            >
               {pad(d.getDate())}/{pad(d.getMonth() + 1)}
             </span>
           </button>
@@ -295,7 +296,7 @@ function DayStrip({
             className={cn(
               "flex min-w-20 flex-col items-start justify-center rounded-lg border border-dashed px-3 py-2 text-xs transition-colors",
               value && !inStrip
-                ? "border-brand bg-brand/5 text-foreground"
+                ? "border-solid border-brand bg-brand text-brand-foreground"
                 : "border-border text-muted-foreground hover:border-brand/60",
             )}
           >
@@ -332,24 +333,17 @@ function DayStrip({
 }
 
 function SlotGrid({
-  doctorId,
   date,
-  session,
+  doctorCount,
   value,
   onChange,
 }: {
-  doctorId: string;
   date: string;
-  session: Session;
+  doctorCount: number;
   value: string;
-  onChange: (start: string, label: string) => void;
+  onChange: (slot: Slot) => void;
 }) {
-  const {
-    data: slots = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useDoctorSlots(doctorId, date);
+  const { data: slots = [], isLoading, isError, refetch } = useSlots(date);
   if (isLoading)
     return <p className="text-xs text-muted-foreground">Đang tải ca khám…</p>;
   if (isError)
@@ -361,52 +355,36 @@ function SlotGrid({
         </button>
       </p>
     );
-  const shown = slots.filter((s) =>
-    session === "morning" ? s.label < "12:00" : s.label >= "12:00",
-  );
+  // ca đã bắt đầu hoặc mọi bác sĩ đều đủ suất thì ẩn, không đặt được nữa
+  const open = slots.filter((s) => !s.past && s.fullDoctorIds.length < doctorCount);
+  if (open.length === 0)
+    return (
+      <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
+        Ngày này không còn ca trống, hãy chọn ngày khác.
+      </p>
+    );
   return (
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-      {shown.map((s) => {
-        const disabled = s.taken || s.past;
+    <div className="grid gap-2 sm:grid-cols-2">
+      {open.map((s) => {
         const selected = value === s.start;
         return (
           <button
             key={s.start}
             type="button"
-            disabled={disabled}
-            onClick={() => onChange(s.start, s.label)}
+            onClick={() => onChange(s)}
             aria-pressed={selected}
             className={cn(
-              "flex flex-col items-center rounded-lg border py-2.5 text-xs transition-colors",
-              selected
-                ? "border-brand bg-brand/5"
-                : "border-border hover:border-brand/60",
-              disabled &&
-                "cursor-not-allowed border-dashed bg-muted text-muted-foreground hover:border-border",
+              "flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors",
+              selected ? "border-brand bg-brand-tint" : "border-border hover:border-brand/60",
             )}
           >
-            <span
-              className={cn(
-                "font-mono text-sm font-semibold",
-                disabled ? "line-through" : "text-foreground",
-              )}
-            >
-              {s.label}
+            <span className="flex flex-col">
+              <span className="text-[11px] text-muted-foreground">
+                {s.label < "12:00" ? "Buổi sáng" : "Buổi chiều"}
+              </span>
+              <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{s.label}</span>
             </span>
-            <span
-              className={cn(
-                "text-[11px]",
-                selected ? "font-medium text-brand" : "text-muted-foreground",
-              )}
-            >
-              {selected
-                ? "Đã chọn"
-                : s.taken
-                  ? "Đã đặt"
-                  : s.past
-                    ? "Đã qua"
-                    : "Còn trống"}
-            </span>
+            {selected && <span className="text-[11px] font-medium text-brand">Đã chọn</span>}
           </button>
         );
       })}
@@ -433,21 +411,21 @@ function Field({
 }
 
 export function BookingPanel({
-  profile,
+  profiles,
   onCancel,
   onBooked,
 }: {
-  profile: PatientProfile;
+  profiles: PatientProfile[];
   onCancel: () => void;
   onBooked: () => void;
 }) {
+  // bắt buộc chọn người khám ở bước cuối; tài khoản chỉ có một hồ sơ thì chọn sẵn
+  const [profileId, setProfileId] = useState<string | null>(profiles.length === 1 ? profiles[0].id : null);
+  const profile = profiles.find((p) => p.id === profileId) ?? null;
   const [query, setQuery] = useState("");
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [date, setDate] = useState(() => ymd(startOfToday()));
-  const [session, setSession] = useState<Session>("morning");
-  const [slot, setSlot] = useState<{ start: string; label: string } | null>(
-    null,
-  );
+  const [slot, setSlot] = useState<Slot | null>(null);
   const [step, setStep] = useState(0);
   const [symptoms, setSymptoms] = useState<string[]>([]);
   const [description, setDescription] = useState("");
@@ -457,11 +435,12 @@ export function BookingPanel({
   const book = useBookAppointment();
 
   const q = query.trim().toLowerCase();
-  const shownDoctors = q
-    ? doctors.filter((d) =>
-        `${d.fullName} ${d.description ?? ""}`.toLowerCase().includes(q),
-      )
-    : doctors;
+  // chỉ bác sĩ còn suất trong ca đã chọn
+  const shownDoctors = doctors.filter(
+    (d) =>
+      !slot?.fullDoctorIds.includes(d.id) &&
+      (!q || `${d.fullName} ${d.description ?? ""}`.toLowerCase().includes(q)),
+  );
   // các ô phụ ghép vào mô tả để bác sĩ và bước trích dữ kiện đều đọc được
   const reason = [
     description.trim(),
@@ -471,7 +450,7 @@ export function BookingPanel({
   ]
     .filter(Boolean)
     .join("\n");
-  const reachable = !doctor ? 0 : !slot ? 1 : 2;
+  const reachable = !slot ? 0 : !doctor ? 1 : 2;
   return (
     <div className="flex flex-col gap-5 pb-2">
       <div className="space-y-1">
@@ -488,7 +467,53 @@ export function BookingPanel({
       {step === 0 && (
         <Section
           step={1}
-          title="Chọn bác sĩ phù hợp"
+          title="Chọn ngày & ca khám"
+          action={
+            <p className="text-[11px] text-muted-foreground">
+              Mỗi ca 2 giờ; ca đã đủ người đặt sẽ không hiện
+            </p>
+          }
+        >
+          <Field label="Chọn ngày khám">
+            <DayStrip
+              value={date}
+              onChange={(d) => {
+                setDate(d);
+                setSlot(null);
+              }}
+            />
+          </Field>
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-foreground">Chọn ca khám</p>
+            <SlotGrid
+              date={date}
+              doctorCount={doctors.length}
+              value={slot?.start ?? ""}
+              onChange={(s) => {
+                setSlot(s);
+                if (doctor && s.fullDoctorIds.includes(doctor.id)) setDoctor(null);
+                setStep(1);
+              }}
+            />
+            <p className="rounded-lg bg-muted/60 px-3 py-2 text-[11px] text-muted-foreground">
+              Đặt lịch giữ cho bạn một suất trong ca, không hẹn giờ chính xác. Hãy đến quầy lễ tân trong giờ của ca; thứ tự khám theo thời điểm check-in, không theo thời điểm đặt lịch.
+            </p>
+          </div>
+          <div className="flex justify-between">
+            <Button variant="ghost" onClick={onCancel}>
+              Huỷ
+            </Button>
+            <Button variant="brand" disabled={!slot} onClick={() => setStep(1)}>
+              Tiếp tục
+            </Button>
+          </div>
+        </Section>
+      )}
+
+      {step === 1 && slot && (
+        <Section
+          step={2}
+          title="Chọn bác sĩ còn suất trong ca"
           action={
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -502,6 +527,18 @@ export function BookingPanel({
             </div>
           }
         >
+          <Picked
+            items={[
+              {
+                label: "Ca khám",
+                value: (
+                  <>
+                    {slot.label} · <span className="capitalize">{formatDay(date)}</span>
+                  </>
+                ),
+              },
+            ]}
+          />
           {isLoading && (
             <p className="text-xs text-muted-foreground">
               Đang tải danh sách bác sĩ…
@@ -509,7 +546,7 @@ export function BookingPanel({
           )}
           {!isLoading && shownDoctors.length === 0 && (
             <p className="text-xs text-muted-foreground">
-              Không tìm thấy bác sĩ phù hợp.
+              Không có bác sĩ còn suất phù hợp trong ca này.
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
@@ -519,90 +556,21 @@ export function BookingPanel({
                 doctor={d}
                 selected={doctor?.id === d.id}
                 onSelect={() => {
-                  if (doctor?.id !== d.id) setSlot(null);
                   setDoctor(d);
-                  setStep(1);
+                  setStep(2);
                 }}
               />
             ))}
           </div>
           <div className="flex justify-between">
-            <Button variant="ghost" onClick={onCancel}>
-              Huỷ
+            <Button variant="ghost" onClick={() => setStep(0)}>
+              ← Quay lại
             </Button>
             <Button
               variant="brand"
               disabled={!doctor}
-              onClick={() => setStep(1)}
+              onClick={() => setStep(2)}
             >
-              Tiếp tục
-            </Button>
-          </div>
-        </Section>
-      )}
-
-      {step === 1 && doctor && (
-        <Section
-          step={2}
-          title="Chọn ngày & ca khám"
-          action={
-            <p className="text-[11px] text-muted-foreground">
-              Mỗi lượt khám kéo dài 30 phút
-            </p>
-          }
-        >
-          <Picked items={[{ label: "Bác sĩ", value: doctor.fullName }]} />
-          <Field label="Chọn ngày khám">
-            <DayStrip
-              value={date}
-              onChange={(d) => {
-                setDate(d);
-                setSlot(null);
-              }}
-            />
-          </Field>
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-foreground">
-                Chọn ca & khung giờ
-              </p>
-              <div
-                className="flex rounded-lg border border-border p-0.5"
-                role="radiogroup"
-                aria-label="Buổi khám"
-              >
-                {SESSIONS.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={session === s.id}
-                    onClick={() => setSession(s.id)}
-                    className={cn(
-                      "rounded-md px-3 py-1 text-xs transition-colors",
-                      session === s.id
-                        ? "bg-brand/10 font-medium text-brand"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <SlotGrid
-              doctorId={doctor.id}
-              date={date}
-              session={session}
-              value={slot?.start ?? ""}
-              onChange={(start, label) => setSlot({ start, label })}
-            />
-          </div>
-          <div className="flex justify-between">
-            <Button variant="ghost" onClick={() => setStep(0)}>
-              ← Quay lại
-            </Button>
-            <Button variant="brand" disabled={!slot} onClick={() => setStep(2)}>
               Tiếp tục
             </Button>
           </div>
@@ -617,7 +585,6 @@ export function BookingPanel({
         >
           <Picked
             items={[
-              { label: "Bác sĩ", value: doctor.fullName },
               {
                 label: "Ca khám",
                 value: (
@@ -627,8 +594,25 @@ export function BookingPanel({
                   </>
                 ),
               },
+              { label: "Bác sĩ", value: doctor.fullName },
             ]}
           />
+          <Field label="Hồ sơ người khám *" hint={profile ? `${profile.gender === "female" ? "Nữ" : "Nam"} · ${profile.dob} · ${profile.phone ?? "Chưa có số điện thoại"}` : "Chọn hồ sơ của người sẽ đến khám trước khi mô tả tình trạng."}>
+            <Select value={profileId ?? ""} onValueChange={setProfileId}>
+              <SelectTrigger className="w-full sm:w-96" aria-label="Hồ sơ người khám">
+                <SelectValue placeholder="Chọn hồ sơ" />
+              </SelectTrigger>
+              <SelectContent>
+                {profiles.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.full_name} · {RELATIONSHIP_LABELS[p.relationship]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          {/* chưa chọn hồ sơ thì khoá mọi ô mô tả: mô tả gắn với đúng người khám */}
+          <fieldset disabled={!profile} className="flex flex-col gap-5 disabled:opacity-50">
           <Field label="Chọn nhanh triệu chứng thường gặp (không bắt buộc)">
             <div className="flex flex-wrap gap-2">
               {QUICK_SYMPTOMS.map((s) => {
@@ -697,29 +681,16 @@ export function BookingPanel({
               />
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Người khám"
-              hint="Đổi hồ sơ ở thanh bên nếu đặt cho người khác."
-            >
-              <Input value={profile.full_name} readOnly disabled />
-            </Field>
-            <Field label="Số điện thoại">
-              <Input
-                value={profile.phone ?? "Chưa có trong hồ sơ"}
-                readOnly
-                disabled
-              />
-            </Field>
-          </div>
+          </fieldset>
           <div className="flex justify-between">
             <Button variant="ghost" onClick={() => setStep(1)}>
               ← Quay lại
             </Button>
             <Button
               variant="brand"
-              disabled={!description.trim() || book.isPending}
+              disabled={!description.trim() || !profile || book.isPending}
               onClick={() =>
+                profile &&
                 book.mutate(
                   {
                     profileId: profile.id,
@@ -730,8 +701,8 @@ export function BookingPanel({
                   {
                     onSuccess: onBooked,
                     onError: () => {
-                      setSlot(null);
-                      setStep(1); // ca vừa bị người khác đặt: quay lại chọn ca khác
+                      setDoctor(null);
+                      setStep(1); // bác sĩ vừa đủ suất trong ca: quay lại chọn bác sĩ khác
                     },
                   },
                 )

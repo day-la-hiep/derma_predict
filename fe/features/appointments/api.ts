@@ -37,6 +37,7 @@ function adaptAppointment(r: any): Appointment {
     cancelReason: r.cancel_reason ?? null,
     createdAt: r.created_at,
     encounterId: r.encounter_id ?? null,
+    checkedInAt: r.checked_in_at ?? null,
   };
 }
 
@@ -140,8 +141,9 @@ export const appointmentApi = {
     return (await unwrap<any[]>(api.get("/doctors"))).map((d) => ({ id: d.id, fullName: d.full_name, description: d.description ?? "" }));
   },
   /** `date`: YYYY-MM-DD theo giờ Việt Nam */
-  async listSlots(doctorId: string, date: string): Promise<Slot[]> {
-    return unwrap<Slot[]>(api.get("/appointments/slots", { params: { doctor_id: doctorId, date } }));
+  async listSlots(date: string): Promise<Slot[]> {
+    const list = await unwrap<any[]>(api.get("/appointments/slots", { params: { date } }));
+    return list.map((s) => ({ start: s.start, end: s.end, label: s.label, past: s.past, fullDoctorIds: s.full_doctor_ids ?? [] }));
   },
   async book(body: { profileId: string; doctorId: string; scheduledAt: string; reason: string }): Promise<Appointment> {
     const r = await unwrap<any>(
@@ -167,7 +169,7 @@ export const appointmentApi = {
   async detail(id: string): Promise<DoctorAppointmentDetail> {
     return adaptDetail(await unwrap<any>(api.get(`/doctor/appointments/${enc(id)}`)));
   },
-  async action(id: string, action: "confirm" | "no-show" | "start"): Promise<DoctorAppointmentDetail> {
+  async action(id: string, action: "start" | "revert-start"): Promise<DoctorAppointmentDetail> {
     return adaptDetail(await unwrap<any>(api.post(`/doctor/appointments/${enc(id)}/${action}`)));
   },
   async cancelDoctor(id: string, reason: string): Promise<DoctorAppointmentDetail> {
@@ -176,11 +178,11 @@ export const appointmentApi = {
   async changeEpisode(id: string, episodeId: string): Promise<DoctorAppointmentDetail> {
     return adaptDetail(await unwrap<any>(api.post(`/doctor/appointments/${enc(id)}/change-episode`, { episode_id: episodeId })));
   },
-  async listReception(start: string): Promise<DoctorAppointment[]> {
-    return (await unwrap<any[]>(api.get("/reception/appointments", { params: { start } }))).map(adaptDoctorItem);
+  async listReception(start: string, end?: string): Promise<DoctorAppointment[]> {
+    return (await unwrap<any[]>(api.get("/reception/appointments", { params: { start, end } }))).map(adaptDoctorItem);
   },
-  async receptionAction(id: string, action: "check-in" | "no-show"): Promise<DoctorAppointment> {
-    return adaptDoctorItem(await unwrap<any>(api.post(`/reception/appointments/${enc(id)}/${action}`)));
+  async checkIn(id: string): Promise<DoctorAppointment> {
+    return adaptDoctorItem(await unwrap<any>(api.post(`/reception/appointments/${enc(id)}/check-in`)));
   },
   async encounterDraft(encounterId: string): Promise<EncounterDraft> {
     const r = await unwrap<any>(api.get(`/doctor/encounters/${enc(encounterId)}/finalize-draft`));

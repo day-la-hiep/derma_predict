@@ -19,7 +19,9 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.dao.DataIntegrityViolationException;
+import java.time.temporal.ChronoUnit;
+import java.util.concurrent.TimeUnit;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -66,11 +68,14 @@ import vn.derma.clinical.repository.EncounterRepository;
 public class AppointmentService {
 
     private static final Set<String> ACTIVE = Set.of("requested", "confirmed", "checked_in", "in_progress");
-    /** Ca khám 30 phút theo giờ Việt Nam: sáng 08:00–11:30, chiều 13:30–17:00 (giờ bắt đầu của từng ca). */
-    static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    static final List<LocalTime> SLOT_STARTS = java.util.stream.Stream.concat(
-            java.util.stream.Stream.iterate(LocalTime.of(8, 0), t -> t.isBefore(LocalTime.of(11, 30)), t -> t.plusMinutes(30)),
-            java.util.stream.Stream.iterate(LocalTime.of(13, 30), t -> t.isBefore(LocalTime.of(17, 0)), t -> t.plusMinutes(30))).toList();
+    /** Lịch còn giữ suất trong ca: huỷ / không đến thì trả suất. */
+    private static final Set<String> HOLDS_SEAT = Set.of("requested", "confirmed", "checked_in", "in_progress", "done");
+    public static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    /** Ca khám 2 giờ theo giờ Việt Nam (giờ bắt đầu); đặt lịch giữ một suất trong ca, thứ tự khám theo giờ check-in. */
+    public static final List<LocalTime> SHIFT_STARTS = List.of(LocalTime.of(8, 0), LocalTime.of(10, 0), LocalTime.of(13, 30), LocalTime.of(15, 30));
+    public static final int SHIFT_MINUTES = 120;
+    /** Số suất mỗi bác sĩ mỗi ca (trung bình khoảng 24 phút một lượt). */
+    public static final int SHIFT_CAPACITY = 5;
     /** Vùng của đợt tạo lúc bắt đầu khám cho lịch không gắn đợt từ chat. */
     private static final String UNKNOWN_SITE = "nhieu_vung";
     private static final Instant FAR_PAST = Instant.EPOCH;
@@ -117,11 +122,12 @@ public class AppointmentService {
         if (!input.scheduledAt().isAfter(Instant.now())) {
             throw AppException.invalid("Thời gian hẹn phải ở tương lai.");
         }
-        if (!SLOT_STARTS.contains(LocalTime.ofInstant(input.scheduledAt(), CLINIC_ZONE))) {
+        if (!SHIFT_STARTS.contains(LocalTime.ofInstant(input.scheduledAt(), CLINIC_ZONE))) {
             throw AppException.invalid("Giờ hẹn phải là giờ bắt đầu của một ca khám.");
         }
-        if (appointments.existsByDoctorIdAndScheduledAtAndStatusIn(doctor.id(), input.scheduledAt(), ACTIVE)) {
-            throw AppException.conflict("Ca này đã có người đặt, hãy chọn ca khác.");
+        // Hai người cùng đặt suất cuối có thể vượt giới hạn 1 suất: đồ án chấp nhận, muốn chặt thì khoá theo (bác sĩ, ca) trong transaction.
+        if (seatsTaken(doctor.id(), input.scheduledAt()) >= SHIFT_CAPACITY) {
+            throw AppException.conflict("Ca này đã đủ " + SHIFT_CAPACITY + " suất, hãy chọn ca khác.");
         }
         Appointment appointment = new Appointment();
         appointment.patientProfileId = input.patientProfileId();
@@ -131,13 +137,7 @@ public class AppointmentService {
         appointment.scheduledAt = input.scheduledAt();
         appointment.reason = input.reason().trim();
         appointment.createdAt = Instant.now();
-        try {
-            appointments.saveAndFlush(appointment);
-        } catch (DataIntegrityViolationException e) {
-            // hai người cùng đặt một ca: chỉ mục uq_appointments_doctor_slot giữ lại người đến trước
-            log.warn("Ca {} của bác sĩ {} vừa được đặt bởi người khác", input.scheduledAt(), doctor.id(), e);
-            throw AppException.conflict("Ca này đã có người đặt, hãy chọn ca khác.");
-        }
+        appointments.save(appointment);
         if (episode != null) {
             refreshSummary(episode, true);
         }
@@ -145,16 +145,26 @@ public class AppointmentService {
         return output(appointment, episode, null);
     }
 
-    /** Các ca trong ngày `date` (giờ Việt Nam) của bác sĩ, đánh dấu ca đã có người đặt hoặc đã qua. */
-    public List<SlotOutput> listSlots(String doctorId, LocalDate date) {
-        Instant dayStart = date.atStartOfDay(CLINIC_ZONE).toInstant();
-        Set<Instant> taken = appointments.findByDoctorIdAndStatusInAndScheduledAtGreaterThanEqualAndScheduledAtLessThan(doctorId, ACTIVE, dayStart,
-                date.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant()).stream().map(a -> a.scheduledAt).collect(Collectors.toSet());
+    /** Các ca trong ngày `date` (giờ Việt Nam) kèm bác sĩ đã đủ suất; bệnh nhân chọn ca trước rồi chọn bác sĩ còn suất. */
+    public List<SlotOutput> listSlots(LocalDate date) {
         Instant now = Instant.now();
-        return SLOT_STARTS.stream().map(t -> {
+        List<Appointment> held = appointments.findByStatusInAndScheduledAtGreaterThanEqualAndScheduledAtLessThan(HOLDS_SEAT,
+                date.atStartOfDay(CLINIC_ZONE).toInstant(), date.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant());
+        return SHIFT_STARTS.stream().map(t -> {
             Instant start = date.atTime(t).atZone(CLINIC_ZONE).toInstant();
-            return new SlotOutput(start.toString(), t.toString(), taken.contains(start), !start.isAfter(now));
+            Instant end = start.plus(SHIFT_MINUTES, ChronoUnit.MINUTES);
+            // đếm theo khoảng của ca để lịch cũ đặt lệch giờ (ca 30 phút trước đây) vẫn tính vào ca chứa nó
+            Map<String, Long> seatsByDoctor = held.stream().filter(a -> a.doctorId != null && !a.scheduledAt.isBefore(start) && a.scheduledAt.isBefore(end))
+                    .collect(Collectors.groupingBy(a -> a.doctorId, Collectors.counting()));
+            List<String> full = seatsByDoctor.entrySet().stream().filter(e -> e.getValue() >= SHIFT_CAPACITY).map(Map.Entry::getKey).sorted().toList();
+            return new SlotOutput(start.toString(), end.toString(), t + " – " + t.plusMinutes(SHIFT_MINUTES), !start.isAfter(now), full);
         }).toList();
+    }
+
+    /** Đếm theo khoảng của ca, cùng cách với listSlots. */
+    private long seatsTaken(String doctorId, Instant shiftStart) {
+        return appointments.countByDoctorIdAndStatusInAndScheduledAtGreaterThanEqualAndScheduledAtLessThan(doctorId, HOLDS_SEAT, shiftStart,
+                shiftStart.plus(SHIFT_MINUTES, ChronoUnit.MINUTES));
     }
 
     public List<AppointmentOutput> listMine(String userId) {
@@ -193,32 +203,9 @@ public class AppointmentService {
     }
 
     @Transactional
-    public DoctorAppointmentDetailOutput confirm(String doctorId, String appointmentId) {
-        Appointment appointment = doctorAppointment(doctorId, appointmentId);
-        if (!"requested".equals(appointment.status)) {
-            throw AppException.conflict("Chỉ xác nhận được lịch hẹn đang chờ.");
-        }
-        appointment.status = "confirmed";
-        if (appointment.doctorId == null) {
-            // lịch cũ (trước khi bệnh nhân chọn bác sĩ lúc đặt) chưa có người nhận
-            appointment.doctorId = doctorId;
-            appointment.doctorName = identity.getUser(doctorId).map(IdentityClient.UserRef::fullName).orElse(null);
-        }
-        appointments.save(appointment);
-        return detailOf(appointment);
-    }
-
-    @Transactional
     public DoctorAppointmentDetailOutput cancelByDoctor(String doctorId, String appointmentId, String reason) {
         Appointment appointment = doctorAppointment(doctorId, appointmentId);
         cancel(appointment, reason);
-        return detailOf(appointment);
-    }
-
-    @Transactional
-    public DoctorAppointmentDetailOutput markNoShow(String doctorId, String appointmentId) {
-        Appointment appointment = doctorAppointment(doctorId, appointmentId);
-        noShow(appointment);
         return detailOf(appointment);
     }
 
@@ -258,6 +245,10 @@ public class AppointmentService {
         episodes.save(episode);
         appointment.status = "in_progress";
         appointments.save(appointment);
+        // tiếp nhận lại sau khi đã huỷ tiếp nhận: dùng lại lần khám (và kênh trao đổi) cũ, không mở lần mới
+        if (encounters.findByAppointmentId(appointment.id).isPresent()) {
+            return detailOf(appointment);
+        }
         Encounter encounter = new Encounter();
         encounter.appointmentId = appointment.id;
         encounter.patientProfileId = appointment.patientProfileId;
@@ -274,9 +265,28 @@ public class AppointmentService {
         return detailOf(appointment);
     }
 
+    /** Bác sĩ bấm nhầm / cần khám người khác trước: đưa ca đang khám về "đã check-in", giữ giờ check-in nên STT không đổi. */
+    @Transactional
+    public DoctorAppointmentDetailOutput revertStart(String doctorId, String appointmentId) {
+        Appointment appointment = doctorAppointment(doctorId, appointmentId);
+        Encounter encounter = encounters.findByAppointmentId(appointment.id).orElse(null);
+        if (!"in_progress".equals(appointment.status) || encounter == null || !"open".equals(encounter.status)) {
+            throw AppException.conflict("Chỉ huỷ tiếp nhận được ca đang khám, chưa chốt kết luận.");
+        }
+        appointment.status = "checked_in";
+        appointments.save(appointment);
+        // mở khoá giả thuyết: đợt quay lại "open" như trước khi tiếp nhận
+        ClinicalEpisode episode = episode(appointment.episodeId);
+        if ("in_exam".equals(episode.status)) {
+            episode.status = "open";
+            episodes.save(episode);
+        }
+        return detailOf(appointment);
+    }
+
     // ---------------------------------------------------------------- lễ tân
 
-    /** Lịch còn cần lễ tân xử lý trong khoảng [start, end): đã xác nhận, đã check-in, đang khám, kèm thông tin hồ sơ. */
+    /** Mọi lịch trong khoảng [start, end) kèm thông tin hồ sơ; màn check-in tự lọc bỏ lịch chờ xác nhận / đã huỷ. */
     public List<DoctorAppointmentItemOutput> listForReception(Instant start, Instant end) {
         List<Appointment> found = appointments.findForReception(start, end);
         Map<String, ClinicalEpisode> episodeById = episodesById(found.stream().map(a -> a.episodeId).toList());
@@ -291,18 +301,35 @@ public class AppointmentService {
     public DoctorAppointmentItemOutput checkIn(String appointmentId) {
         Appointment appointment = get(appointmentId);
         if (!"confirmed".equals(appointment.status)) {
-            throw AppException.conflict("Chỉ check-in được lịch đã được bác sĩ xác nhận.");
+            throw AppException.conflict("Chỉ check-in được lịch đã hẹn (chưa check-in, chưa huỷ).");
+        }
+        if (!Instant.now().isBefore(shiftEnd(appointment))) {
+            throw AppException.conflict("Ca khám đã kết thúc, lịch được tính là vắng. Hãy đặt lịch ca khác.");
         }
         appointment.status = "checked_in";
+        appointment.checkedInAt = Instant.now();
         appointments.save(appointment);
         return receptionItem(appointment);
     }
 
+    // không ai đánh dấu "vắng" bằng tay: hết ca mà lịch vẫn chưa check-in thì hệ thống tự chuyển, quét 5 phút một lần
+    @Scheduled(fixedDelay = 5, timeUnit = TimeUnit.MINUTES)
     @Transactional
-    public DoctorAppointmentItemOutput markNoShowAtReception(String appointmentId) {
-        Appointment appointment = get(appointmentId);
-        noShow(appointment);
-        return receptionItem(appointment);
+    public void markMissedShifts() {
+        Instant now = Instant.now();
+        List<Appointment> missed = appointments.findByStatusAndScheduledAtLessThan("confirmed", now).stream().filter(a -> !now.isBefore(shiftEnd(a))).toList();
+        missed.forEach(a -> a.status = "no_show");
+        appointments.saveAll(missed);
+        if (!missed.isEmpty()) {
+            log.info("Tự chuyển {} lịch quá ca chưa check-in sang no_show", missed.size());
+        }
+    }
+
+    /** Giờ kết thúc của ca chứa giờ hẹn; lịch cũ lệch ca thì lấy ca bắt đầu gần nhất trước giờ hẹn. */
+    private static Instant shiftEnd(Appointment appointment) {
+        java.time.ZonedDateTime at = appointment.scheduledAt.atZone(CLINIC_ZONE);
+        LocalTime start = SHIFT_STARTS.stream().filter(s -> !s.isAfter(at.toLocalTime())).reduce((a, b) -> b).orElse(at.toLocalTime());
+        return at.toLocalDate().atTime(start).atZone(CLINIC_ZONE).plusMinutes(SHIFT_MINUTES).toInstant();
     }
 
     // ---------------------------------------------------------------- dùng chung với báo cáo kết luận
@@ -498,14 +525,6 @@ public class AppointmentService {
         return episode;
     }
 
-    private void noShow(Appointment appointment) {
-        if (!"confirmed".equals(appointment.status) && !"checked_in".equals(appointment.status)) {
-            throw AppException.conflict("Chỉ đánh dấu \"không đến\" cho lịch đã xác nhận.");
-        }
-        appointment.status = "no_show";
-        appointments.save(appointment);
-    }
-
     private DoctorAppointmentItemOutput receptionItem(Appointment a) {
         IdentityClient.ProfileDetail profile = identity.getProfiles(List.of(a.patientProfileId)).get(a.patientProfileId);
         DoctorAppointmentItemOutput item = mapper.toItem(output(a, episodeOrNull(a.episodeId), encounters.findByAppointmentId(a.id).orElse(null)),
@@ -516,7 +535,7 @@ public class AppointmentService {
     /** Mô tả bệnh là thông tin y tế, lễ tân không cần đọc. */
     private DoctorAppointmentItemOutput withoutReason(DoctorAppointmentItemOutput i) {
         return new DoctorAppointmentItemOutput(i.id(), i.patientProfileId(), i.episodeId(), i.bodySite(), i.bodySiteLabel(), i.doctorId(), i.doctorName(),
-                i.scheduledAt(), i.status(), "", i.cancelReason(), i.createdAt(), i.encounterId(), i.patient(), null);
+                i.scheduledAt(), i.status(), "", i.cancelReason(), i.createdAt(), i.encounterId(), i.patient(), null, i.checkedInAt());
     }
 
     private List<IntakeFactOutput> intakeFacts(Appointment a) {

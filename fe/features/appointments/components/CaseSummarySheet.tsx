@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { UrgencyBadge, type FinalizeReportItem } from "@/features/doctor";
 import type { FollowupChannel } from "@/features/followup";
 import { formatRelativeTime } from "@/lib/utils";
-import { formatDateTime } from "../constants";
+import { formatShift } from "../constants";
 import type { DoctorAppointment } from "../types";
 import { StatusBadge } from "./StatusBadge";
 
@@ -40,7 +40,7 @@ export function CaseSummarySheet({
         <SheetHeader className="border-b border-border">
           <SheetTitle className="font-serif text-xl font-bold">{a.patient.fullName}</SheetTitle>
           <SheetDescription>
-            {a.bodySiteLabel ?? "Chưa gắn vấn đề"} · {formatDateTime(a.scheduledAt)}
+            {a.bodySiteLabel ?? "Chưa gắn vấn đề"} · {formatShift(a.scheduledAt)}
           </SheetDescription>
         </SheetHeader>
         <dl className="flex-1 divide-y divide-border overflow-y-auto px-4">
@@ -51,7 +51,7 @@ export function CaseSummarySheet({
           <Row label="Lý do khám">{a.reason || <span className="text-muted-foreground">Chưa ghi</span>}</Row>
           {a.patient.allergies && (
             <Row label="Dị ứng">
-              <span className="flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
+              <span className="flex items-center gap-1 font-medium text-warning">
                 <TriangleAlert className="size-3.5 shrink-0" /> {a.patient.allergies}
               </span>
             </Row>

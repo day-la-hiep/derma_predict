@@ -22,14 +22,17 @@ public class Appointment extends BaseEntity {
     public String doctorName;
     @Column(name = "scheduled_at", nullable = false)
     public Instant scheduledAt;
-    /** requested | confirmed | checked_in | in_progress | done | cancelled | no_show */
+    /** confirmed (đặt xong là giữ suất) | checked_in | in_progress | done | cancelled | no_show; `requested` chỉ còn trong dữ liệu trước V9. */
     @Column(nullable = false)
-    public String status = "requested";
+    public String status = "confirmed";
     @Column(nullable = false)
     public String reason = "";
     /** Dữ kiện AI trích từ `reason` (JSON list), chỉ hiển thị cho bác sĩ; trích lỗi thì để rỗng. */
     @Column(name = "intake_facts", nullable = false)
     public String intakeFacts = "[]";
+    /** Giờ lễ tân check-in: thứ tự khám mặc định trong ca (FIFO), không theo giờ đặt lịch. */
+    @Column(name = "checked_in_at")
+    public Instant checkedInAt;
     @Column(name = "cancel_reason")
     public String cancelReason;
     @Column(name = "created_at", nullable = false)

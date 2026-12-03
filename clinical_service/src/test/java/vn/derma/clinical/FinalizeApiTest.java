@@ -175,12 +175,11 @@ class FinalizeApiTest {
         return body;
     }
 
-    /** Đặt lịch → bác sĩ xác nhận → lễ tân check-in → bắt đầu khám; trả {mã lịch, mã lần khám}. */
+    /** Đặt lịch → lễ tân check-in → bắt đầu khám; trả {mã lịch, mã lần khám}. */
     String[] startEncounter(String user, String doctor) throws Exception {
         String episode = seedEpisode(user, true);
         String doctorId = com.nimbusds.jwt.SignedJWT.parse(doctor).getJWTClaimsSet().getSubject();
         String appointment = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, episode, 3600, doctorId))).get("id").asText();
-        call(post("/api/v1/doctor/appointments/" + appointment + "/confirm"), doctor, null).andExpect(status().isOk());
         call(post("/api/v1/reception/appointments/" + appointment + "/check-in"), token("rec-1", "receptionist"), null).andExpect(status().isOk());
         String encounter = data(call(post("/api/v1/doctor/appointments/" + appointment + "/start"), doctor, null)).get("encounter_id").asText();
         return new String[] { appointment, encounter };

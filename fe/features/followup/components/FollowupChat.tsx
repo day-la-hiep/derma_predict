@@ -22,7 +22,7 @@ export function FollowupChat({ channel, role }: { channel: FollowupChannel; role
   const qc = useQueryClient();
   const { data: messages = [], isLoading } = useFollowupMessages(id);
   const send = useSendFollowupMessage(id);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const readOnly = channel.status === "read_only";
 
   // Pub/Sub không replay: nối lại thì tải lại lịch sử để khỏi lỡ tin
@@ -42,7 +42,9 @@ export function FollowupChat({ channel, role }: { channel: FollowupChannel; role
   );
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // chỉ cuộn khung tin nhắn: scrollIntoView kéo cả trang khi khung chat nằm giữa trang chi tiết ca khám
+    const list = listRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
   const submit = (content: string, files: UploadedImage[]) =>
@@ -55,7 +57,7 @@ export function FollowupChat({ channel, role }: { channel: FollowupChannel; role
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
         <div className="min-w-0">
           <h3 className="truncate font-serif text-lg font-bold tracking-tight text-foreground">{title}</h3>
-          <p className={cn("flex items-center gap-1 text-xs", readOnly ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+          <p className={cn("flex items-center gap-1 text-xs", readOnly ? "text-warning" : "text-muted-foreground")}>
             {readOnly ? (
               <>
                 <Lock className="size-3" /> Chỉ đọc{channel.followupUntil ? ` · hết hạn ${formatDate(channel.followupUntil)}` : ""}
@@ -74,7 +76,7 @@ export function FollowupChat({ channel, role }: { channel: FollowupChannel; role
         )}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {isLoading ? (
           <div className="space-y-3 p-2">
             {[0, 1, 2].map((i) => (
@@ -86,7 +88,6 @@ export function FollowupChat({ channel, role }: { channel: FollowupChannel; role
         ) : (
           messages.map((m) => <ChatBubble key={m.id} message={m} />)
         )}
-        <div ref={bottomRef} />
       </div>
 
       {readOnly ? (

@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Be_Vietnam_Pro, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const inter = Inter({
-  variable: "--font-inter",
+const body = Be_Vietnam_Pro({
+  variable: "--font-body",
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
+});
+
+const heading = Plus_Jakarta_Sans({
+  variable: "--font-heading",
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600", "700"],
 });
 
 const mono = JetBrains_Mono({
@@ -30,16 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${inter.variable} ${mono.variable} h-full antialiased font-sans`}
+      className={`${body.variable} ${heading.variable} ${mono.variable} h-full antialiased font-sans`}
     >
-      <head>
-        {/* chống FOUC: gắn data-theme (brand) trước khi paint */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var b=localStorage.getItem("derma-ai-brand");if(b==="blue"||b==="emerald"||b==="violet"||b==="red"){document.documentElement.dataset.theme=b}}catch(e){}`,
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>

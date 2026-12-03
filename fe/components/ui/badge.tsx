@@ -14,7 +14,7 @@ const badgeVariants = cva(
         brand:
           "border-brand/30 bg-brand/10 text-brand font-semibold",
         success:
-          "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+          "border-success/30 bg-success/10 text-success",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground",
         destructive:

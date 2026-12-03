@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { ReasonDialog } from "@/features/appointments/components/ReasonDialog";
 import { StatusBadge } from "@/features/appointments/components/StatusBadge";
-import { PATIENT_CANCEL_REASONS } from "@/features/appointments/constants";
+import { formatShift, PATIENT_CANCEL_REASONS } from "@/features/appointments/constants";
 import { useCancelMyAppointment, useMyAppointments } from "@/features/appointments/hooks";
 import { FollowupButton } from "@/features/followup";
 import type { Appointment, AppointmentStatus } from "@/features/appointments/types";
@@ -296,7 +296,7 @@ function VisitDetail({ v, onBook }: { v: Visit; onBook: () => void }) {
           </div>
         </div>
         <h3 className="font-serif text-base font-semibold text-foreground">{visitTitle(v)}</h3>
-        <p className="font-mono text-xs text-muted-foreground">{formatDateTime(v.at)}</p>
+        <p className="font-mono text-xs text-muted-foreground">{v.appointment ? formatShift(v.at) : formatDateTime(v.at)}</p>
       </div>
       <InfoTile label="Bác sĩ phụ trách">{a?.doctorName ?? r?.doctor_name ?? "Chưa có"}</InfoTile>
       {a && (
@@ -325,7 +325,7 @@ function VisitDetail({ v, onBook }: { v: Visit; onBook: () => void }) {
         )}
       </div>
       {r && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand/5 px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-tint px-3 py-2.5">
           <p className="min-w-0 flex-1 text-xs text-foreground">Cần tái khám để bác sĩ đánh giá lại?</p>
           <Button variant="brand" size="sm" onClick={onBook} className="rounded-xl">
             <CalendarDays className="size-4" /> Đặt lịch tái khám
@@ -398,7 +398,7 @@ function Visits({ profileId, onBook }: { profileId: string; onBook: () => void }
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-muted-foreground">{formatDateTime(v.at)}</span>
+                  <span className="font-mono text-[11px] text-muted-foreground">{v.appointment ? formatShift(v.at) : formatDateTime(v.at)}</span>
                   <VisitStatus v={v} />
                 </span>
                 <span className="line-clamp-2 text-xs font-medium text-foreground">{visitTitle(v)}</span>

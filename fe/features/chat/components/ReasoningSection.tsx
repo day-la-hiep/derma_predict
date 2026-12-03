@@ -175,7 +175,7 @@ function StepItem({
           {processing ? (
             <Loader2 className="size-2.5 animate-spin text-brand" />
           ) : (
-            <Check className="size-2.5 text-emerald-600 dark:text-emerald-400" />
+            <Check className="size-2.5 text-success" />
           )}
           <span>{stepNumber}</span>
         </span>
@@ -305,7 +305,7 @@ function StepItem({
                 <div className="rounded-xl border border-border/70 bg-muted/40 overflow-hidden shadow-2xs">
                   <div className="flex items-center justify-between border-b border-border/50 bg-muted/60 px-3 py-1.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                      <span className="font-mono text-[11px] font-semibold text-success uppercase tracking-wider">
                         Output
                       </span>
                       <span className="text-[10px] text-muted-foreground">
@@ -322,8 +322,8 @@ function StepItem({
                         >
                           {outputCopied ? (
                             <>
-                              <Check className="size-3 text-emerald-500 dark:text-emerald-400" />
-                              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Đã chép</span>
+                              <Check className="size-3 text-success" />
+                              <span className="text-success font-medium">Đã chép</span>
                             </>
                           ) : (
                             <>
@@ -451,7 +451,7 @@ export function ReasoningSection({
                   <span className="font-mono text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full shrink-0">
                     {steps.length} bước
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-medium">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono text-success font-medium">
                     <Check className="size-3" />
                     Hoàn tất
                   </span>

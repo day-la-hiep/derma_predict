@@ -140,7 +140,7 @@ function SidebarInner({
               onClick={collapsed ? onToggleCollapse : undefined}
               aria-label={collapsed ? "Mở rộng thanh bên" : brandLabel}
               className={cn(
-                "group/logo relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--brand)] to-[var(--brand-secondary,#4d7cff)] text-brand-foreground shadow-xs outline-hidden transition-all",
+                "group/logo relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-xs outline-hidden transition-all",
                 collapsed ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-accent" : "cursor-default"
               )}
             >

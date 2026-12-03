@@ -47,7 +47,7 @@ const AREA_LABEL: Record<AuthArea, string> = { patient: "Khu vực tài khoản"
 const AREA_GREETING: Record<AuthArea, string> = { patient: "bạn trở lại.", doctor: "khu bác sĩ.", reception: "khu lễ tân.", admin: "khu quản trị." };
 
 const inputClassName =
-  "mt-1.5 h-12 w-full rounded-xl border border-input bg-background px-4 text-sm text-foreground shadow-sm shadow-slate-900/[0.02] outline-none transition placeholder:text-muted-foreground/60 focus:border-brand focus:ring-4 focus:ring-brand/10";
+  "mt-1.5 h-12 w-full rounded-xl border border-input bg-background px-4 text-sm text-foreground shadow-sm shadow-foreground/[0.02] outline-none transition placeholder:text-muted-foreground/60 focus:border-brand focus:ring-4 focus:ring-brand/10";
 
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -154,7 +154,7 @@ export function AuthScreen({ onAuthenticated, allowRegister = true, area = "pati
 
         <header className="relative z-10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="bg-accent-gradient flex size-11 items-center justify-center rounded-2xl text-white shadow-accent">
+            <div className="bg-accent-gradient flex size-11 items-center justify-center rounded-2xl text-brand-foreground shadow-accent">
               <Stethoscope className="size-5" aria-hidden="true" />
             </div>
             <div>
@@ -192,7 +192,7 @@ export function AuthScreen({ onAuthenticated, allowRegister = true, area = "pati
           <div className="absolute right-20 top-[-4px] size-20 rounded-full border border-background/20 bg-background/5 backdrop-blur-sm sm:right-28 sm:size-28 lg:right-36 lg:top-6 lg:size-36" />
           <div className="auth-float absolute left-0 top-2 rounded-2xl border border-background/15 bg-background/10 p-3 shadow-xl backdrop-blur-lg sm:left-4 sm:top-5 sm:p-4 lg:left-2 lg:top-8">
             <div className="flex items-center gap-3">
-              <div className="bg-accent-gradient flex size-10 items-center justify-center rounded-xl text-white">
+              <div className="bg-accent-gradient flex size-10 items-center justify-center rounded-xl text-brand-foreground">
                 <ShieldCheck className="size-5" />
               </div>
               <div>
@@ -205,14 +205,14 @@ export function AuthScreen({ onAuthenticated, allowRegister = true, area = "pati
               </div>
             </div>
           </div>
-          <div className="auth-float-delayed absolute bottom-0 right-0 rounded-2xl border border-background/15 bg-[#0f172a]/80 p-3 shadow-2xl backdrop-blur-xl sm:right-2 sm:p-4 lg:bottom-5 lg:right-8">
+          <div className="auth-float-delayed absolute bottom-0 right-0 rounded-2xl border border-background/15 bg-foreground/80 p-3 shadow-2xl backdrop-blur-xl sm:right-2 sm:p-4 lg:bottom-5 lg:right-8">
             <div className="flex items-center gap-3">
               <div className="flex size-9 items-center justify-center rounded-xl bg-background/10 text-brand">
                 <Stethoscope className="size-4" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-white">Thông tin tham khảo</p>
-                <p className="mt-1 text-[10px] text-white/55">Kết nối kiến thức da liễu</p>
+                <p className="text-xs font-semibold text-background">Thông tin tham khảo</p>
+                <p className="mt-1 text-[10px] text-background/55">Kết nối kiến thức da liễu</p>
               </div>
               <ArrowRight className="ml-2 size-4 text-brand" />
             </div>
@@ -240,7 +240,7 @@ export function AuthScreen({ onAuthenticated, allowRegister = true, area = "pati
         <div className="auth-enter relative z-10 w-full max-w-[460px] rounded-[1.65rem] bg-gradient-to-br from-brand/45 via-brand/10 to-brand/5 p-px shadow-xl shadow-brand/5">
           <div className="rounded-[calc(1.65rem-1px)] bg-card p-5 sm:p-8">
             <div className="mb-7 flex items-center gap-3">
-              <div className="bg-accent-gradient flex size-10 items-center justify-center rounded-xl text-white shadow-accent">
+              <div className="bg-accent-gradient flex size-10 items-center justify-center rounded-xl text-brand-foreground shadow-accent">
                 <LockKeyhole className="size-4" aria-hidden="true" />
               </div>
               <div>
@@ -470,7 +470,7 @@ export function AuthScreen({ onAuthenticated, allowRegister = true, area = "pati
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[var(--brand)] to-[var(--brand-secondary,#4d7cff)] px-4 text-sm font-semibold text-brand-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 hover:shadow-accent-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-65"
+                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 hover:shadow-accent-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-65"
               >
                 {isSubmitting ? (
                   <>

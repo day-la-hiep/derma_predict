@@ -7,8 +7,8 @@ import { appointmentApi, errorMessage } from "./api";
 
 export const qk = {
   doctors: ["appointments", "doctors"] as const,
-  slots: (doctorId: string, date: string) => ["appointments", "slots", doctorId, date] as const,
-  reception: (start: string) => ["appointments", "reception", start] as const,
+  slots: (date: string) => ["appointments", "slots", date] as const,
+  reception: (start: string, end?: string) => ["appointments", "reception", start, end ?? ""] as const,
   mine: ["appointments", "mine"] as const,
   doctorList: ["appointments", "doctor"] as const,
   detail: (id: string) => ["appointments", "detail", id] as const,
@@ -24,21 +24,21 @@ export function useDoctors() {
   return useQuery({ queryKey: qk.doctors, queryFn: appointmentApi.listDoctors, staleTime: 5 * 60_000 });
 }
 
-export function useDoctorSlots(doctorId: string, date: string) {
-  return useQuery({ queryKey: qk.slots(doctorId, date), queryFn: () => appointmentApi.listSlots(doctorId, date), enabled: !!doctorId && !!date });
+export function useSlots(date: string) {
+  return useQuery({ queryKey: qk.slots(date), queryFn: () => appointmentApi.listSlots(date), enabled: !!date });
 }
 
-/** `start`: đầu ngày (ISO); làm mới mỗi 30 giây vì chưa có thông báo realtime khi bác sĩ xác nhận lịch */
-export function useReceptionAppointments(start: string) {
-  return useQuery({ queryKey: qk.reception(start), queryFn: () => appointmentApi.listReception(start), refetchInterval: 30_000 });
+/** `start`: đầu ngày (ISO); làm mới mỗi 30 giây vì chưa có thông báo realtime khi có lịch mới / bác sĩ bắt đầu khám */
+export function useReceptionAppointments(start: string, end?: string, enabled = true) {
+  return useQuery({ queryKey: qk.reception(start, end), queryFn: () => appointmentApi.listReception(start, end), refetchInterval: 30_000, enabled });
 }
 
 export function useReceptionAction() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ id, action }: { id: string; action: "check-in" | "no-show" }) => appointmentApi.receptionAction(id, action),
-    onSuccess: (_, v) => {
-      toast.success(v.action === "check-in" ? "Đã check-in" : "Đã ghi nhận không đến");
+    mutationFn: (id: string) => appointmentApi.checkIn(id),
+    onSuccess: () => {
+      toast.success("Đã check-in");
       refresh();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -82,7 +82,7 @@ export function useDoctorAppointment(id: string | null) {
 }
 
 type Act =
-  | { kind: "confirm" | "no-show" | "start" }
+  | { kind: "start" | "revert-start" }
   | { kind: "cancel"; reason: string }
   | { kind: "change"; episodeId: string };
 

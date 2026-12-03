@@ -25,7 +25,8 @@ public final class AppointmentDtos {
   }
 
   /** Một ca khám của bác sĩ; `taken` = đã có lịch còn hiệu lực, `past` = ca đã qua. */
-  public record SlotOutput(String start, String label, boolean taken, boolean past) {
+  /** Một ca khám trong ngày; `fullDoctorIds`: bác sĩ đã đủ suất ở ca này. Giờ khám chính xác trong ca không cam kết. */
+  public record SlotOutput(String start, String end, String label, boolean past, List<String> fullDoctorIds) {
   }
 
   public record CancelAppointmentInput(@NotBlank @Size(max = 500) String reason) {
@@ -38,7 +39,7 @@ public final class AppointmentDtos {
                                   String bodySite, String bodySiteLabel, String doctorId,
                                   String doctorName, String scheduledAt, String status,
                                   String reason, String cancelReason, String createdAt,
-                                  String encounterId) {
+                                  String encounterId, String checkedInAt) {
   }
 
   public record PatientEpisodeOutput(String id, String bodySite, String bodySiteLabel,
@@ -102,7 +103,7 @@ public final class AppointmentDtos {
                                             String doctorName, String scheduledAt, String status,
                                             String reason, String cancelReason, String createdAt,
                                             String encounterId,
-                                            PatientProfileDto patient, String topHypothesis) {
+                                            PatientProfileDto patient, String topHypothesis, String checkedInAt) {
   }
 
   public record DoctorAppointmentDetailOutput(String id, String patientProfileId, String episodeId,
@@ -111,7 +112,7 @@ public final class AppointmentDtos {
                                               String doctorName, String scheduledAt, String status,
                                               String reason, String cancelReason, String createdAt,
                                               String encounterId,
-                                              PatientProfileDto patient, String topHypothesis,
+                                              PatientProfileDto patient, String topHypothesis, String checkedInAt,
                                               DoctorEpisodeOutput episode,
                                               List<IntakeFactOutput> intakeFacts,
                                               String intakeDisclaimer,

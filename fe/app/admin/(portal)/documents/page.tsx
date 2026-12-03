@@ -32,11 +32,11 @@ function overall(states: DocumentSummary["states"]): StageState {
 }
 
 const BAR: Partial<Record<StageState, string>> = {
-  approved: "bg-emerald-500",
+  approved: "bg-success",
   running: "animate-pulse bg-brand",
-  pending_review: "bg-amber-500",
-  failed: "bg-red-500",
-  stale: "bg-orange-400",
+  pending_review: "bg-warning",
+  failed: "bg-destructive",
+  stale: "bg-warning",
 };
 
 function DocumentRow({
@@ -183,12 +183,12 @@ function DocumentOverview({ document }: { document: DocumentSummary }) {
             </p>
           )}
           {failed && (
-            <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+            <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
               Lỗi ở bước {STEP_INFO[failed.stage_id].label}{failed.error ? `: ${failed.error}` : ""}
             </p>
           )}
           {warnings > 0 && (
-            <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+            <p className="rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning">
               {warnings} cảnh báo trong các bước, xem trong pipeline.
             </p>
           )}

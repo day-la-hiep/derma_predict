@@ -88,7 +88,7 @@ function PageCell({ entry, onSave }: { entry: TocEntry; onSave: (page: number | 
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === "Enter" && commit()}
       inputMode="numeric"
-      className={cn("h-7 w-16 rounded-lg px-2 text-right font-mono text-xs", entry.suspect && "border-amber-500/60 bg-amber-500/10")}
+      className={cn("h-7 w-16 rounded-lg px-2 text-right font-mono text-xs", entry.suspect && "border-warning/60 bg-warning/10")}
       aria-label={`Trang in của ${entry.title}`}
     />
   );
@@ -354,7 +354,7 @@ export function TocEditor({
                 onClick={() => onSelect(e)}
                 className={cn(
                   "cursor-pointer transition-colors hover:bg-muted/30",
-                  e.suspect && "bg-amber-500/[0.07]",
+                  e.suspect && "bg-warning/[0.07]",
                   e.edited && "bg-brand/[0.04]",
                   selectedId === e.id && "bg-brand/10 hover:bg-brand/10"
                 )}
@@ -385,7 +385,7 @@ export function TocEditor({
                   ) : (
                     <TitleCell key={e.title} entry={e} onSave={(title) => update.mutate({ items: [{ id: e.id, title }] })} />
                   )}
-                  {e.suspect && <p className="mt-0.5 truncate pl-0.5 text-[10px] text-amber-600 dark:text-amber-400" style={{ paddingLeft: `${e.level * 14}px` }}>{e.suspect_reason}</p>}
+                  {e.suspect && <p className="mt-0.5 truncate pl-0.5 text-[10px] text-warning" style={{ paddingLeft: `${e.level * 14}px` }}>{e.suspect_reason}</p>}
                 </td>
                 <td className="px-2 py-1.5 text-right">
                   {fromOutline ? (
@@ -407,7 +407,7 @@ export function TocEditor({
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                       <PageChip page={e.page} onOpen={onPreview} active={selectedId === e.id} />
                       <span
-                        className={cn("text-[10px]", e.anchored ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")}
+                        className={cn("text-[10px]", e.anchored ? "text-success" : "text-warning")}
                         title={e.anchored ? "Đã tìm thấy đúng dòng tiêu đề của mục ở trang này" : "Chỉ biết số trang theo mục lục, chưa tìm thấy dòng tiêu đề (vị trí bắt đầu mục chỉ chính xác đến trang)"}
                       >
                         {e.anchored ? "đã định vị" : "chưa định vị"}

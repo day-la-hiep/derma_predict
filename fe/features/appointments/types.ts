@@ -9,11 +9,13 @@ export interface Doctor {
 }
 
 /** Ca khám 30 phút của một bác sĩ; `start` là ISO, `label` là giờ bắt đầu theo giờ Việt Nam ("08:30") */
+/** Một ca khám trong ngày; bác sĩ đã đủ suất ở ca này thì không hiện cho bệnh nhân chọn */
 export interface Slot {
   start: string;
+  end: string;
   label: string;
-  taken: boolean;
   past: boolean;
+  fullDoctorIds: string[];
 }
 
 /** Dữ kiện AI trích từ mô tả lúc đặt lịch: lời kể chưa xác minh, chỉ bác sĩ thấy */
@@ -40,6 +42,8 @@ export interface Appointment {
   cancelReason: string | null;
   createdAt: string;
   encounterId: string | null;
+  /** giờ lễ tân check-in: thứ tự khám trong ca */
+  checkedInAt: string | null;
 }
 
 /** Đợt bệnh nhìn từ bệnh nhân: không có giả thuyết AI */

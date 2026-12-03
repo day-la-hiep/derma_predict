@@ -20,7 +20,7 @@ structure) — trust this skill and the code over it.
 | `app/` | Next.js App Router routes only (`page.tsx` = thin, imports a feature component) | hold business logic or API calls |
 | `app/providers.tsx` | app-wide providers: `QueryClientProvider` (TanStack Query cho mọi trang; khu bác sĩ/quản trị còn client riêng trong `components/layout/app-shell.tsx`), `ThemeProvider`, `TooltipProvider`, `AccessGate`, `Toaster` | |
 | `app/access-gate.tsx` | login gate: redirects to the area's login page (`features/auth` `LoginPage` → `AuthScreen`) until a JWT is stored (see Gotchas) | |
-| `components/ui/` | shadcn primitives (`components.json`: style `new-york`, baseColor `neutral`) — generated/edited via shadcn conventions | hold feature-specific logic |
+| `components/ui/` | shadcn primitives (`components.json`: style `new-york`, baseColor `neutral`) — generated/edited via shadcn conventions; khi `shadcn add` hỏi ghi đè `button.tsx` thì chọn **không** (button đã chỉnh theo design system) | hold feature-specific logic |
 | `features/<name>/` | one folder per feature: `types.ts`, `api.ts` (axios calls + `unwrap`), `hooks.ts` (TanStack Query) or `store.ts` (Zustand), `constants.ts`, `components/` | import another feature's internals directly (go through its exported hooks/store) |
 | `services/` | cross-feature infra: `client.ts` (axios singleton + auth interceptor), `endpoints.ts` (chat REST paths), `chat.sse.ts` (SSE client, implements `ChatService`), `apiAdapters.ts` (wire ↔ domain mapping), `index.ts` (mock/real `ChatService` factory), `mock/` | be feature-specific business logic |
 | `hooks/` | generic cross-feature hooks (e.g. `use-mobile.ts`) | feature-specific hooks (those go in `features/<name>/hooks.ts`) |
@@ -102,6 +102,48 @@ against the mock first).
 call `useRefreshDocument(documentId)` in `onSuccess`, `toast.error(errorMessage(e))` in `onError`), use
 the hook from a component in `components/`.
 
+## Giao diện: design system An Tâm Clinic
+
+Phong cách "Editorial Minimalism & Clinical Calm". **Một màu chủ đạo cố định** (xanh rừng `#00543D`), không có bộ
+chọn màu; chỉ người dùng đổi sáng/tối (`next-themes`). Mọi màu, font, bo góc lấy từ token trong `app/globals.css`
+(`:root` + `.dark`, map sang Tailwind ở `@theme inline`), nên đổi giao diện là sửa token ở đó, không sửa từng component.
+
+- **Chỉ dùng token, không màu cứng.** Không dùng class màu palette (`bg-blue-100`, `text-emerald-600`, `slate-*`...),
+  hex/rgb tuỳ ý (`bg-[#...]`), hay biến thể `dark:` cho màu (token đã tự đổi theo dark). Ánh xạ theo nghĩa:
+
+  | Ý nghĩa | Token |
+  |---|---|
+  | Hành động chính, đang chọn, liên kết | `brand` (`bg-brand text-brand-foreground`), hover `brand-secondary` |
+  | Nền đang chọn / hover nhẹ | `brand-tint` + `text-brand-tint-foreground` (hoặc `accent`) |
+  | Thành công / xong | `success` |
+  | Cảnh báo, chờ | `warning` |
+  | Lỗi, xoá, vắng | `destructive` |
+  | Nhấn phụ (dị ứng, đang khám, ca sắp kín) | `coral` (nền nhạt `coral-container`, chữ `coral-foreground`) |
+  | Chữ phụ / nhãn | `muted-foreground`; placeholder, icon dẫn hướng `outline` |
+  | Viền mảnh, nền khối phụ | `border`; `secondary` / `muted` |
+
+  Badge nhạt dùng dạng `bg-<token>/10 text-<token> border-<token>/40`. Chữ trên nền `brand` luôn là
+  `text-brand-foreground` (không `text-white`: ở dark mode `brand` là xanh bạc hà sáng).
+- **Font** (`app/layout.tsx`, `next/font`): nội dung Be Vietnam Pro (`font-sans`, mặc định); tiêu đề Plus Jakarta Sans qua
+  class `font-serif`/`font-display`; giờ khám, ngày, mã số JetBrains Mono (`font-mono tabular-nums`).
+- **Bo góc "Editorial Sharp"**: `@theme` đã thu `rounded-xl` = 6px, `rounded-2xl`/`3xl` = 8px; chip lọc, badge, avatar dùng
+  `rounded-full`. Không thêm bo góc lớn hơn.
+- **Chiều sâu**: phân tách bằng viền 1px `border` và nền phân tầng (thẻ `bg-card` trên `bg-background`); không bóng đổ nặng,
+  không gradient, không hiệu ứng nhấc nút (`hover:-translate-y`). Nút chính là nền đặc `variant="brand"`;
+  `variant="outline"` là nút phụ (nền trắng, chữ brand, hover `brand-tint`).
+- **Trạng thái đang chọn** (thẻ bác sĩ, chip, ô lọc): `border-brand bg-brand-tint`; lựa chọn chính của một bước (ngày, ca khám)
+  dùng nền đặc `bg-brand text-brand-foreground` để nhìn ra ngay.
+- **Chuyển động**: đổi trạng thái `transition-colors` ~120ms ease-out; không animation trang trí.
+- **Bố cục**: luồng từng bước một cột (tối đa ~960px, `max-w-4xl`), màn quản lý hai cột tối đa `max-w-5xl`/`6xl`. Luồng nhiều
+  bước hiển thị **một bước mỗi lần** (thanh bước bấm được để quay lại), kèm tóm tắt lựa chọn của các bước trước; làm trong
+  vùng nội dung chính, không dùng dialog cho luồng dài.
+- **Ngoại lệ có chủ ý**: khung xem ảnh phóng to (`ImageThumbnail`) và khung gọi video (`CallOverlay`) giữ nền tối cố định;
+  lớp phủ `bg-black/50` của dialog/sheet và nút gạt `bg-white` của switch theo shadcn; bảng màu node canvas đồ thị
+  (`features/doctor/constants.ts`) cần nhiều hue phân biệt nên giữ hex.
+- Thư viện lịch: `components/ui/calendar.tsx` (shadcn, `react-day-picker` + `date-fns/locale` `vi`); khi dùng truyền
+  `weekStartsOn={1}`, `showOutsideDays={false}`, tên thứ ngắn ("T2".."CN") và `classNames={{ today: "font-semibold text-brand" }}`
+  để ngày hôm nay không lẫn với ngày đang chọn.
+
 ## Đặt tên label & nút (tối giản)
 
 Giao diện chỉ giữ **tên gọi ngắn**; hướng dẫn đầy đủ đặt vào hover (`components/ui/hint.tsx` → `<Hint content=...>`).
@@ -139,13 +181,20 @@ Giao diện chỉ giữ **tên gọi ngắn**; hướng dẫn đầy đủ đặ
   vào, tự chuyển tới đoạn chat đã nhớ của hồ sơ đang chọn (`lastConversationByProfile` trong `features/patient-profile/store.ts`).
   `ChatPage` vẽ ở `app/(patient)/layout.tsx` (các page trả `null`) vì page dưới catch-all bị Next dựng lại mỗi lần đổi đường dẫn.
   URL là nguồn quyết định hội thoại đang mở; `store.init()` không tự chọn nữa.
+- Khu bệnh nhân: nút sidebar "Đặt lịch khám" mở `/appointments` = màn đặt lịch 3 bước (`BookingPanel`: bác sĩ → ngày & ca → mô tả),
+  đặt xong chuyển về `/profile`. Danh sách lượt khám (lịch hẹn ghép báo cáo kết luận theo `encounter_id`), huỷ lịch (chọn lý do,
+  `ReasonDialog` + `PATIENT_CANCEL_REASONS`/`DOCTOR_CANCEL_REASONS`) và kênh theo dõi nằm ở màn hồ sơ (`ProfileView`), không có màn
+  danh sách lịch riêng. `/` chuyển sang `/chats` bằng `redirects()` trong `next.config.ts` (không đặt `redirect()` trong
+  `app/page.tsx`: React 19 dev báo "cannot have a negative time stamp").
+- Khu lễ tân `/reception` (`ReceptionShell` + `ReceptionPage`, vai trò `receptionist`): lịch trong ngày, check-in, đánh dấu
+  không đến; không hiển thị mô tả bệnh hay gợi ý AI.
 - Khu bác sĩ: một trang `/doctor` (bảng "Ca khám", `features/appointments/components/DoctorCasesPage.tsx`) trong khung sidebar trái; mỗi dòng ghép
   lịch hẹn + báo cáo kết luận + kênh theo dõi theo `encounter_id`. Click một lần mở modal tóm tắt (`CaseSummaryDialog`, có nút "Xem chi tiết"), nhấp đúp mở màn chi tiết `/doctor/cases/<appointmentId>` (`AppointmentDetailPage`); trên dòng chỉ có thao tác nhanh theo trạng thái, hồ sơ và kênh chat (khung trượt). Kênh chat
   bác sĩ–bệnh nhân chỉ có sau khám và gắn với `encounter`; không còn luồng "yêu cầu tư vấn" từ chat AI.
 - `NEXT_PUBLIC_USE_MOCK=true` makes the whole chat UI work from `localStorage` with zero backend
   calls — great for isolated UI work, but don't trust it to validate an integration change (see
   `/run-fe`).
-- Auth is JWT login/register (`features/auth`, backend `/auth/*`): `app/access-gate.tsx` redirects to the area's own login page (`/login`, `/doctor/login`, `/admin/login`, with `?next=` for same-area paths; a logged-in user on a login page is sent to `next` or the area home) until `services/client.ts` has a token for the current **area**, which it attaches as `Authorization: Bearer` (interceptor clears it on 401). Sessions are stored per area (`derma-auth-{patient|doctor|admin}-{access-token|refresh-token|user}`; area = path: `/admin`, `/doctor`, else patient), so login/logout in one area never touches the others; a login whose role belongs to another area is saved there and the gate redirects to that area's home. Register is only offered on `/login`. Login pages live outside the shells via route groups (`app/doctor/(portal)`, `app/admin/(portal)`; `app/login`), so the doctor/admin layouts do not wrap them. Logout goes straight to the area's login page. Old shared `derma-auth-*` keys are migrated into the right area on first read. The server only issues tokens; chat/document routes do not require one yet. Conversations use the logged-in account's id (`getCurrentUserId()` in `services/client.ts`) as `user_id`; logout reloads the page so the chat store never leaks one account's data to the next.
+- Auth is JWT login/register (`features/auth`, backend `/auth/*`): `app/access-gate.tsx` redirects to the area's own login page (`/login`, `/doctor/login`, `/admin/login`, `/reception/login`, with `?next=` for same-area paths; a logged-in user on a login page is sent to `next` or the area home) until `services/client.ts` has a token for the current **area**, which it attaches as `Authorization: Bearer` (interceptor clears it on 401). Sessions are stored per area (`derma-auth-{patient|doctor|admin|reception}-{access-token|refresh-token|user}`; area = path: `/admin`, `/doctor`, `/reception`, else patient), so login/logout in one area never touches the others; a login whose role belongs to another area is saved there and the gate redirects to that area's home. Register is only offered on `/login`. Login pages live outside the shells via route groups (`app/doctor/(portal)`, `app/admin/(portal)`; `app/login`), so the doctor/admin layouts do not wrap them. Logout goes straight to the area's login page. Old shared `derma-auth-*` keys are migrated into the right area on first read. The server only issues tokens; chat/document routes do not require one yet. Conversations use the logged-in account's id (`getCurrentUserId()` in `services/client.ts`) as `user_id`; logout reloads the page so the chat store never leaks one account's data to the next.
 - `services/chat.sse.ts` uses raw `fetch` + manual SSE frame parsing (`\n\n`-delimited `data:`
   lines), not `EventSource` — because it needs to send a custom `Authorization` header, which
   `EventSource` can't do.

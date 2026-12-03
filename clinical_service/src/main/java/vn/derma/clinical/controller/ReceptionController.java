@@ -26,27 +26,27 @@ import vn.derma.clinical.service.AppointmentService;
 @AllArgsConstructor
 public class ReceptionController {
 
+    private static final int MAX_RANGE_DAYS = 100;
+
     private final AppointmentService service;
 
-    /** Mặc định 24 giờ kể từ `start` (FE gửi đầu ngày theo giờ địa phương). */
+    /** Mặc định 24 giờ kể từ `start` (FE gửi đầu ngày theo giờ địa phương); màn tra cứu gửi thêm `end`, tối đa 100 ngày. */
     @GetMapping("/appointments")
     ApiResponse<List<DoctorAppointmentItemOutput>> list(@CurrentUser AuthenticatedUser user,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant start,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant end) {
         requireReceptionist(user);
-        return new ApiResponse<>(service.listForReception(start, end == null ? start.plus(1, ChronoUnit.DAYS) : end));
+        Instant until = end == null ? start.plus(1, ChronoUnit.DAYS) : end;
+        if (!until.isAfter(start) || until.isAfter(start.plus(MAX_RANGE_DAYS, ChronoUnit.DAYS))) {
+            throw AppException.invalid("Khoảng tra cứu phải từ 1 đến " + MAX_RANGE_DAYS + " ngày.");
+        }
+        return new ApiResponse<>(service.listForReception(start, until));
     }
 
     @PostMapping("/appointments/{id}/check-in")
     ApiResponse<DoctorAppointmentItemOutput> checkIn(@CurrentUser AuthenticatedUser user, @PathVariable String id) {
         requireReceptionist(user);
         return new ApiResponse<>(service.checkIn(id));
-    }
-
-    @PostMapping("/appointments/{id}/no-show")
-    ApiResponse<DoctorAppointmentItemOutput> noShow(@CurrentUser AuthenticatedUser user, @PathVariable String id) {
-        requireReceptionist(user);
-        return new ApiResponse<>(service.markNoShowAtReception(id));
     }
 
     private static void requireReceptionist(AuthenticatedUser user) {
