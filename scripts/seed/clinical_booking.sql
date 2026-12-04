@@ -114,7 +114,10 @@ JOIN appointments a ON a.id = e.appointment_id;
 
 INSERT INTO finalize_reports (id, patient_profile_id, doctor_id, doctor_name, diagnosis, notes, is_reference_case, encounter_id, diagnosis_code, snapshot, created_at)
 SELECT r.id, a.patient_profile_id, a.doctor_id, a.doctor_name, r.diagnosis, r.notes, FALSE, r.encounter_id, r.code,
-       json_build_object('assessment', json_build_object('reasoning', r.reasoning, 'urgency', 'monitor', 'instructions', r.instructions::json, 'description', r.description),
+       -- snapshot chụp hồ sơ lúc chốt như clinical làm thật (knowledge bắt buộc có patient_profile khi đồng bộ đồ thị); hồ sơ khớp identity_booking.sql
+       json_build_object('patient_profile', json_build_object('full_name', p.full_name, 'dob', p.dob, 'gender', p.gender, 'relationship', 'self', 'phone', p.phone,
+                                                              'allergies', '', 'medical_history', ''),
+                         'assessment', json_build_object('reasoning', r.reasoning, 'urgency', 'monitor', 'instructions', r.instructions::json, 'description', r.description),
                          'clinical_facts', '[]'::json, 'removed_facts', '[]'::json)::text,
        a.checked_in_at + interval '35 minutes'
 FROM (VALUES
@@ -126,6 +129,9 @@ FROM (VALUES
         'Nhiều nhân mụn đầu đen vùng mũi, sẩn viêm hai má, da tiết nhiều dầu.', '["Dùng sữa rửa mặt cho da dầu.","Bôi thuốc mỏng vào buổi tối, tăng dần."]', 'Nhân mụn đầu đen và sẩn viêm vùng mũi, má.')
 ) AS r(id, encounter_id, code, diagnosis, notes, reasoning, instructions, description)
 JOIN encounters e ON e.id = r.encounter_id
-JOIN appointments a ON a.id = e.appointment_id;
+JOIN appointments a ON a.id = e.appointment_id
+JOIN (VALUES ('pp-user-3-self', 'Trần Quốc Bảo', '2001-01-30', 'male', '0987 654 321'),
+             ('pp-user-4-self', 'Hoàng Ngọc Linh', '1997-11-05', 'female', '0903 112 233'),
+             ('pp-user-6-self', 'Đặng Minh Khôi', '2004-07-19', 'male', '0868 246 810')) AS p(id, full_name, dob, gender, phone) ON p.id = a.patient_profile_id;
 
 COMMIT;

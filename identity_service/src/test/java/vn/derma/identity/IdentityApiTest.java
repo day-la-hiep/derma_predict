@@ -106,10 +106,10 @@ class IdentityApiTest {
     @Test
     void seededDemoAccountsCanLogInWithTheirRoles() throws Exception {
         for (String[] account : new String[][] {{"user-1", "patient"}, {"doctor-1", "doctor"}, {"admin-1", "admin"}, {"receptionist-1", "receptionist"}}) {
-            send(post("/api/v1/auth/login"), null, Map.of("username", account[0], "password", "123456"))
+            send(post("/api/v1/auth/login"), null, Map.of("username", account[0], "password", "Derma@2026"))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.user.id").value(account[0])).andExpect(jsonPath("$.data.user.role").value(account[1]));
         }
-        String token = json.readTree(send(post("/api/v1/auth/login"), null, Map.of("username", "user-1", "password", "123456"))
+        String token = json.readTree(send(post("/api/v1/auth/login"), null, Map.of("username", "user-1", "password", "Derma@2026"))
                 .andReturn().getResponse().getContentAsString()).get("data").get("access_token").asText();
         send(get("/api/v1/patient-profiles"), token, null).andExpect(jsonPath("$.data.length()").value(4)).andExpect(jsonPath("$.data[0].id").exists());
         // bệnh nhân chọn bác sĩ khi đặt lịch

@@ -95,7 +95,7 @@ Windows PowerShell: thay `./mvnw` bằng `.\mvnw.cmd`.
 
 Worker (dòng 5) cần để nút "Chạy" ở `/admin/documents` có tác dụng. Mỗi lần đổi `.env` hoặc `.env.local` phải restart service tương ứng, vì giá trị chỉ đọc lúc khởi động.
 
-Mở http://localhost:3010. Tài khoản mẫu, mật khẩu `123456`:
+Mở http://localhost:3010. Tài khoản mẫu, mật khẩu `Derma@2026`:
 
 | Tài khoản | Vai trò |
 |---|---|

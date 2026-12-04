@@ -112,7 +112,7 @@ Các cấu hình Python dùng interpreter `<tên>_service/.venv` và thư mục 
 
 Chạy cả 6 service bằng Docker với `make services-build && make services-up`. Lệnh `services-up` bật hạ tầng và tạo các database còn thiếu. Đặt `OPENROUTER_API_KEY` trong `.env` ở gốc repo hoặc trong môi trường shell để dùng chat AI và các chức năng gọi OpenRouter. Đặt thêm `MISTRAL_API_KEY` khi chạy OCR cho PDF mới.
 
-**Tài khoản mẫu** (migration Flyway của identity, mật khẩu `123456`): `user-1` (bệnh nhân), `doctor-1` (bác sĩ), `admin-1` (admin). Đăng nhập ở `http://localhost:3010`; `/doctor/*` cần tài khoản bác sĩ, `/admin/*` cần admin.
+**Tài khoản mẫu** (migration Flyway của identity, mật khẩu `Derma@2026`): `user-1` (bệnh nhân), `doctor-1` (bác sĩ), `admin-1` (admin). Đăng nhập ở `http://localhost:3010`; `/doctor/*` cần tài khoản bác sĩ, `/admin/*` cần admin.
 
 **Dữ liệu tri thức khi khởi tạo từ đầu**: database `knowledge` mới còn trống. Sách đã số hoá ở monolith cũ cần copy bảng (`documents`, `document_stages`, `document_overrides`, `files`) từ `derma_hospital_db` sang `knowledge` (trong `psql`: `COPY (SELECT <cột> FROM …) TO STDOUT` rồi `COPY … FROM STDIN`, liệt kê cột tường minh vì thứ tự cột hai DB khác nhau); file nằm ở MinIO và vector ở Qdrant nên giữ nguyên. Đồ thị nền PrimeKG + DermO nạp bằng script trong `archive/core/graph_base/` (xem [README của nó](archive/core/graph_base/README.md); makefile không còn target này). Đồng bộ lại đồ thị bệnh nhân từ các báo cáo đã chốt: `make reindex-cases`.
 

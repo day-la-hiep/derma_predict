@@ -31,6 +31,14 @@ if [ -z "${QDRANT_API_KEY+x}" ] && [ -f knowledge_service/.env ]; then
   QDRANT_API_KEY=$(grep -E '^QDRANT_API_KEY=' knowledge_service/.env | cut -d= -f2- | tr -d "\"'" || true)
 fi
 
+# mật khẩu Neo4j: dữ liệu có sẵn giữ mật khẩu lúc khởi tạo (NEO4J_PASSWORD trong .env của knowledge), không phải NEO4J_AUTH của compose
+if [ -z "${NEO4J_PASSWORD+x}" ] && [ -f knowledge_service/.env ]; then
+  NEO4J_PASSWORD=$(grep -E '^NEO4J_PASSWORD=' knowledge_service/.env | cut -d= -f2- | tr -d "\"'" || true)
+fi
+cypher() {
+  docker exec -e NEO4J_USERNAME="${NEO4J_USERNAME:-neo4j}" -e NEO4J_PASSWORD="${NEO4J_PASSWORD:-}" "$NEO4J_CONTAINER" cypher-shell "$@"
+}
+
 if [ "$1" != "--yes" ]; then
   printf "Sẽ XOÁ toàn bộ dữ liệu người dùng: database identity/consultation/clinical, bộ nhớ và checkpoint của agent (database ai), ca bệnh trong Qdrant (%s), đồ thị bệnh nhân trong Neo4j, ảnh đính kèm trong MinIO; rồi nạp lại seed. Tiếp tục? [y/N] " "$QDRANT_COLLECTION"
   read -r answer
@@ -43,7 +51,7 @@ for db in identity consultation clinical; do
     || { echo "database $db chưa có flyway_schema_history: chạy service tương ứng một lần trước."; exit 1; }
 done
 
-docker exec "$NEO4J_CONTAINER" cypher-shell "RETURN 1 AS ok" >/dev/null
+cypher "RETURN 1 AS ok" >/dev/null
 docker exec "$CONTAINER" psql -U postgres -d knowledge -tAc "SELECT to_regclass('public.graph_unmapped_terms')" | grep -q graph_unmapped_terms \
   || { echo "Chạy make knowledge-migrate trước khi reseed."; exit 1; }
 
@@ -59,6 +67,8 @@ docker exec -i "$CONTAINER" psql -U postgres -d identity -v ON_ERROR_STOP=1 < "$
 # lễ tân + doctor-2 (seed Flyway V4) và bệnh nhân / bác sĩ cho luồng đặt lịch
 docker exec -i "$CONTAINER" psql -U postgres -d identity -v ON_ERROR_STOP=1 < identity_service/src/main/resources/db/seed/V4__seed_receptionist_doctor.sql
 docker exec -i "$CONTAINER" psql -U postgres -d identity -v ON_ERROR_STOP=1 < scripts/seed/identity_booking.sql
+# V2/V4 là migration Flyway giữ nguyên hash mật khẩu cũ: áp V5 để mọi tài khoản mẫu dùng mật khẩu mới
+docker exec -i "$CONTAINER" psql -U postgres -d identity -v ON_ERROR_STOP=1 < identity_service/src/main/resources/db/seed/V5__seed_stronger_password.sql
 
 echo "==> nạp seed consultation"
 docker exec -i "$CONTAINER" psql -U postgres -d consultation -v ON_ERROR_STOP=1 < scripts/seed/consultation.sql
@@ -77,7 +87,7 @@ if [ "$status" != "200" ] && [ "$status" != "404" ]; then
 fi
 
 echo "==> kb-business: xoá graph bệnh nhân"
-docker exec "$NEO4J_CONTAINER" cypher-shell \
+cypher \
   "MATCH (n:Patient|PtPresentation|PtTriggerEvent) DETACH DELETE n"
 docker exec "$CONTAINER" psql -U postgres -d knowledge -v ON_ERROR_STOP=1 -c "TRUNCATE graph_unmapped_terms"
 
@@ -147,4 +157,4 @@ else
 fi
 
 
-echo "Xong: user-1, doctor-1, admin-1 (mật khẩu 123456), 4 hồ sơ bệnh nhân và dữ liệu mẫu (7 hội thoại AI, 8 đợt bệnh, 7 lịch hẹn ở mọi trạng thái, 3 báo cáo kết luận, 4 kênh theo dõi)."
+echo "Xong: user-1, doctor-1, admin-1 (mật khẩu Derma@2026), 4 hồ sơ bệnh nhân và dữ liệu mẫu (7 hội thoại AI, 8 đợt bệnh, 7 lịch hẹn ở mọi trạng thái, 3 báo cáo kết luận, 4 kênh theo dõi)."
