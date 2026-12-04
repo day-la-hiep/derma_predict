@@ -162,10 +162,10 @@ export function PagePreview({
               const from = quoteRange ? Math.max(0, quoteRange.start - start) : 0;
               const to = quoteRange ? Math.min(line.length, quoteRange.end - start) : 0;
               return (
-                <div key={i} className={cn(i === highlightLine && "rounded bg-amber-300/50 px-0.5")}>
+                <div key={i} className={cn(i === highlightLine && "rounded bg-warning/20 px-0.5")}>
                   {from < to ? <>
                     {line.slice(0, from)}
-                    <mark className="rounded-sm bg-amber-300/65 text-inherit">{line.slice(from, to)}</mark>
+                    <mark className="rounded-sm bg-warning/30 text-inherit">{line.slice(from, to)}</mark>
                     {line.slice(to)}
                   </> : line || " "}
                 </div>

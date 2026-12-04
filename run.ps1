@@ -45,4 +45,4 @@ if (-not $NoFrontend) {
 
 Write-Host ""
 Write-Host "Frontend: http://localhost:3010  (gateway :3040)" -ForegroundColor Cyan
-Write-Host "Tài khoản mẫu: user-1 / doctor-1 / admin-1, mật khẩu 123456" -ForegroundColor Cyan
+Write-Host "Tài khoản mẫu: user-1 / doctor-1 / admin-1, mật khẩu Derma@2026" -ForegroundColor Cyan

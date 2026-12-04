@@ -96,7 +96,7 @@ function TocNav({
   );
 }
 
-const FLAG = "rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-amber-600 dark:text-amber-400";
+const FLAG = "rounded bg-warning/10 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-warning";
 
 function ChunkRow({ c, onPreview, previewPage }: { c: Chunk; onPreview: (p: number) => void; previewPage: number }) {
   const [open, setOpen] = useState(false);
@@ -123,7 +123,7 @@ function ChunkRow({ c, onPreview, previewPage }: { c: Chunk; onPreview: (p: numb
           {c.page_printed_start}
           {c.page_printed_end !== c.page_printed_start && `–${c.page_printed_end}`}
         </TableCell>
-        <TableCell className={cn("text-xs whitespace-nowrap tabular-nums", lengthWarn ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+        <TableCell className={cn("text-xs whitespace-nowrap tabular-nums", lengthWarn ? "text-warning" : "text-muted-foreground")}>
           ~{words}
         </TableCell>
         <TableCell>

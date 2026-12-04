@@ -81,7 +81,7 @@ class FinalizeApiTest {
         reset(consultation, identity, store, knowledge, ai, patientFacts);
         PatientFactFixtures.stub(patientFacts);
         // mô tả của bác sĩ → một tổn thương mới (kèm vị trí bác sĩ viết) và đổi chi tiết + khởi phát của triệu chứng "Ngứa" đã có
-        when(ai.extractFactsFromDescription(anyString(), any())).thenReturn(List.of(new AiClient.DescribedFact("lesion", "Mảng đỏ", "bờ rõ", "khuỷu tay", null),
+        when(ai.extractFactsFromDescription(anyString(), any(), eq("doctor"))).thenReturn(List.of(new AiClient.DescribedFact("lesion", "Mảng đỏ", "bờ rõ", "khuỷu tay", null),
                 new AiClient.DescribedFact("symptom", "ngứa", "liên tục", null, "2 tuần")));
         when(knowledge.getHistoryHints(anyString())).thenReturn(new KnowledgeClient.HistoryHints(List.of("Viêm da cơ địa"), List.of("Tránh xà phòng")));
         when(knowledge.findDiseasesByNames(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(List.of(new KnowledgeClient.DiseaseHint("disease:4980", "Chàm", List.of("ngứa"))));
@@ -147,8 +147,9 @@ class FinalizeApiTest {
         return episodes.get(0).get("id").asText();
     }
 
-    Map<String, Object> book(String user, String episodeId, long secondsFromNow) {
-        return Map.of("patient_profile_id", "pp-" + user, "episode_id", episodeId, "scheduled_at", Instant.now().plusSeconds(secondsFromNow).toString(), "reason", "khám");
+    Map<String, Object> book(String user, String episodeId, long secondsFromNow, String doctorId) {
+        // ca riêng cho từng lịch (cùng bộ đếm với AppointmentApiTest vì hai lớp dùng chung DB H2 của Spring context)
+        return Map.of("patient_profile_id", "pp-" + user, "episode_id", episodeId, "doctor_id", doctorId, "scheduled_at", AppointmentApiTest.freshSlot().toString(), "reason", "khám");
     }
 
     Map<String, Object> form(JsonNode draftFacts, String code) {
@@ -174,11 +175,12 @@ class FinalizeApiTest {
         return body;
     }
 
-    /** Đặt lịch → xác nhận → bắt đầu khám; trả {mã lịch, mã lần khám}. */
+    /** Đặt lịch → lễ tân check-in → bắt đầu khám; trả {mã lịch, mã lần khám}. */
     String[] startEncounter(String user, String doctor) throws Exception {
         String episode = seedEpisode(user, true);
-        String appointment = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, episode, 3600))).get("id").asText();
-        call(post("/api/v1/doctor/appointments/" + appointment + "/confirm"), doctor, null).andExpect(status().isOk());
+        String doctorId = com.nimbusds.jwt.SignedJWT.parse(doctor).getJWTClaimsSet().getSubject();
+        String appointment = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, episode, 3600, doctorId))).get("id").asText();
+        call(post("/api/v1/reception/appointments/" + appointment + "/check-in"), token("rec-1", "receptionist"), null).andExpect(status().isOk());
         String encounter = data(call(post("/api/v1/doctor/appointments/" + appointment + "/start"), doctor, null)).get("encounter_id").asText();
         return new String[] { appointment, encounter };
     }
@@ -220,7 +222,7 @@ class FinalizeApiTest {
         assertEquals(true, byLabel.get("Penicillin").get("present").asBoolean());
         assertEquals("Mảng đỏ bờ rõ ở khuỷu tay, bệnh nhân ngứa liên tục.", report.get("snapshot").get("assessment").get("description").asText());
         // ai nhận đúng mô tả và các dữ kiện đã giữ (không còn tên vùng của đợt)
-        verify(ai, times(1)).extractFactsFromDescription(eq("Mảng đỏ bờ rõ ở khuỷu tay, bệnh nhân ngứa liên tục."), argThat(k -> k.size() == 2));
+        verify(ai, times(1)).extractFactsFromDescription(eq("Mảng đỏ bờ rõ ở khuỷu tay, bệnh nhân ngứa liên tục."), argThat(k -> k.size() == 2), eq("doctor"));
         assertEquals("Penicillin (phát ban)", report.get("snapshot").get("patient_profile").get("allergies").asText());
         assertEquals(1, report.get("snapshot").get("assessment").get("instructions").size());
 
@@ -259,7 +261,7 @@ class FinalizeApiTest {
         noDiagnosis.put("diagnosis", "");
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, noDiagnosis).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Nhận định là bắt buộc")));
-        verify(ai, never()).extractFactsFromDescription(anyString(), any());
+        verify(ai, never()).extractFactsFromDescription(anyString(), any(), eq("doctor"));
     }
 
     @Test
@@ -270,7 +272,7 @@ class FinalizeApiTest {
         String encounter = started[1];
         JsonNode draft = data(call(get("/api/v1/doctor/encounters/" + encounter + "/finalize-draft"), doctor, null).andExpect(status().isOk()));
 
-        when(ai.extractFactsFromDescription(anyString(), any())).thenThrow(AppException.badGateway("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."));
+        when(ai.extractFactsFromDescription(anyString(), any(), eq("doctor"))).thenThrow(AppException.badGateway("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."));
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.detail").value("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."));
         // không tạo báo cáo, không nạp knowledge, lần khám và lịch vẫn đang khám
@@ -280,7 +282,7 @@ class FinalizeApiTest {
 
         // ai phục hồi thì chốt lại được
         // doReturn: `when(ai.…)` sẽ gọi lại mock đang ném lỗi
-        org.mockito.Mockito.doReturn(List.of()).when(ai).extractFactsFromDescription(anyString(), any());
+        org.mockito.Mockito.doReturn(List.of()).when(ai).extractFactsFromDescription(anyString(), any(), eq("doctor"));
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isCreated());
     }
 
@@ -293,7 +295,7 @@ class FinalizeApiTest {
 
         when(patientFacts.getFacts(anyString())).thenThrow(AppException.badGateway("Chưa kết nối được hệ thống tri thức"));
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isBadGateway());
-        verify(ai, never()).extractFactsFromDescription(anyString(), any());
+        verify(ai, never()).extractFactsFromDescription(anyString(), any(), eq("doctor"));
         verify(knowledge, never()).postCase(any(), anyString());
         call(get("/api/v1/doctor/finalize-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
         call(get("/api/v1/appointments"), token(user, "patient"), null).andExpect(jsonPath("$.data[0].status").value("in_progress"));

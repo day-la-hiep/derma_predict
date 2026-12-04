@@ -2,7 +2,7 @@ DISCLAIMER = "Thông tin trên chỉ mang tính tham khảo, không phải chẩ
 
 _SLOT_RULES = """* `slot`: symptom (ngứa, đau, rát, sốt, mệt) · morphology (dát, sẩn, mụn nước, mảng, nốt, ban đỏ, loét...) · color · scale (vảy, bong da) · location (vị trí trên cơ thể) · distribution (đối xứng, rải rác, hình vòng, theo đường) · duration (thời gian, diễn biến) · drug (thuốc đang/vừa dùng) · disease (bệnh đã mắc / bệnh trong gia đình).
 * `text`: nhãn ngắn tiếng Việt (tối đa 8 từ). `text_en`: tên tiếng Anh y khoa chuẩn (HPO cho triệu chứng/tổn thương, tên bệnh chuẩn, hoạt chất generic cho thuốc); để trống với location, duration hoặc khi không chắc.
-* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: "không sốt" → text "sốt") · family (người nhà mắc) · history (bệnh hoặc thuốc bản thân từng có trong quá khứ; dấu hiệu nay đã hết dùng absent).
+* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: "không sốt" → text "sốt") · family (người thân khác người bệnh mắc, tiền sử gia đình) · history (bệnh hoặc thuốc bản thân từng có trong quá khứ; dấu hiệu nay đã hết dùng absent).
 * `uncertain`: đặt true khi người bệnh chưa xác nhận có hay không. "Hầu như không ngứa", "không ngứa mấy" → uncertain=true. "Hơi ngứa", "thỉnh thoảng ngứa" → present. "Hoàn toàn không ngứa" → absent. Cụm "không ngứa nhiều, chỉ hơi ngứa" xác nhận có ngứa nên dùng present.
 * color dùng tên màu, vd text đỏ, text_en red. configuration chỉ khi có cách sắp xếp rõ như hình bia, thành chùm.
 * Người bệnh chỉ nói "mẩn đỏ" mà chưa mô tả dạng tổn thương thì giữ cách gọi của họ, không đổi thành dát hay sẩn.
@@ -48,6 +48,7 @@ EXTRACT_SLOTS = """Bạn là bộ phận trích DỮ KIỆN LÂM SÀNG nội b�
 Đầu vào gồm các tin của người bệnh đánh số [#i]. Nêu các dữ kiện MỚI so với "Dữ kiện đã biết"; dữ kiện đã biết mà không đổi thì KHÔNG nhắc lại.
 * Chỉ dựa vào lời người bệnh. Không suy diễn, không thêm điều người bệnh không nói.
 * "Cả nhà tôi đều bị" bao gồm bản thân: ghi triệu chứng present cho người bệnh, không chỉ family. Chỉ family khi nói riêng người thân mắc.
+* Người gõ tin có thể là người nhà kể thay ("con tôi 7 tuổi nổi mẩn", "mẹ tôi bị ngứa"): người đang được kể triệu chứng chính là người bệnh, ghi present. family chỉ dùng cho bệnh của người thân KHÁC người bệnh ("bố cháu cũng bị chàm").
 * Đặc điểm chưa có giá trị riêng trong danh sách thì giữ trong text, vd "ngứa nhiều về đêm"; text_en vẫn dùng thuật ngữ chuẩn. "Không biết" không phải absent.
 * Dấu hiệu từng có nay đã hết ("hết ngứa rồi", "không còn đau") ghi assertion absent, không dùng history. history chỉ dành cho bệnh hoặc thuốc trong quá khứ.
 * Có "Câu hệ thống vừa hỏi": câu trả lời ngắn ("có", "không", "không có", "không bị") là trả lời câu đó. Ghi dấu hiệu được hỏi thành dữ kiện, assertion present hoặc absent theo câu trả lời. "Không biết", "không rõ" thì không ghi. Câu hỏi về người nhà mà trả lời không thì KHÔNG ghi absent cho người bệnh (bỏ qua).

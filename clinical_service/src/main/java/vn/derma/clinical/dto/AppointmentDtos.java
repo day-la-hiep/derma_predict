@@ -19,8 +19,14 @@ public final class AppointmentDtos {
   private AppointmentDtos() {
   }
 
-  public record BookAppointmentInput(@NotBlank String patientProfileId, @NotBlank String episodeId,
-                                     @NotNull Instant scheduledAt, @Size(max = 500) String reason) {
+  /** `episodeId` tuỳ chọn: bệnh nhân đặt lịch không cần chat với AI trước. */
+  public record BookAppointmentInput(@NotBlank String patientProfileId, @NotBlank String doctorId, String episodeId,
+                                     @NotNull Instant scheduledAt, @NotBlank @Size(max = 1000) String reason) {
+  }
+
+  /** Một ca khám của bác sĩ; `taken` = đã có lịch còn hiệu lực, `past` = ca đã qua. */
+  /** Một ca khám trong ngày; `fullDoctorIds`: bác sĩ đã đủ suất ở ca này. Giờ khám chính xác trong ca không cam kết. */
+  public record SlotOutput(String start, String end, String label, boolean past, List<String> fullDoctorIds) {
   }
 
   public record CancelAppointmentInput(@NotBlank @Size(max = 500) String reason) {
@@ -33,7 +39,7 @@ public final class AppointmentDtos {
                                   String bodySite, String bodySiteLabel, String doctorId,
                                   String doctorName, String scheduledAt, String status,
                                   String reason, String cancelReason, String createdAt,
-                                  String encounterId) {
+                                  String encounterId, String checkedInAt) {
   }
 
   public record PatientEpisodeOutput(String id, String bodySite, String bodySiteLabel,
@@ -62,6 +68,10 @@ public final class AppointmentDtos {
    * `fileId` giữ tên trường cũ cho FE; giá trị là khoá lưu trữ của ảnh.
    */
   public record ImagePredictionOutput(String fileId, FileDto file, List<LabelScoreOutput> topK) {
+  }
+
+  /** Dữ kiện AI trích từ mô tả lúc đặt lịch (lời kể chưa xác minh). */
+  public record IntakeFactOutput(String factType, String templateLabel, String detail, String siteText, String onsetText) {
   }
 
   public record SourceMessageOutput(String id, String sender, String content, String createdAt) {
@@ -93,7 +103,7 @@ public final class AppointmentDtos {
                                             String doctorName, String scheduledAt, String status,
                                             String reason, String cancelReason, String createdAt,
                                             String encounterId,
-                                            PatientProfileDto patient, String topHypothesis) {
+                                            PatientProfileDto patient, String topHypothesis, String checkedInAt) {
   }
 
   public record DoctorAppointmentDetailOutput(String id, String patientProfileId, String episodeId,
@@ -102,8 +112,10 @@ public final class AppointmentDtos {
                                               String doctorName, String scheduledAt, String status,
                                               String reason, String cancelReason, String createdAt,
                                               String encounterId,
-                                              PatientProfileDto patient, String topHypothesis,
+                                              PatientProfileDto patient, String topHypothesis, String checkedInAt,
                                               DoctorEpisodeOutput episode,
+                                              List<IntakeFactOutput> intakeFacts,
+                                              String intakeDisclaimer,
                                               List<ClinicalFactOutput> longTermFacts,
                                               List<PatientEpisodeOutput> otherEpisodes) {
   }

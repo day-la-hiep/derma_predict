@@ -13,10 +13,11 @@ from app.reasoning.description_fact_extractor import DescribedFact, DescribedFac
 
 class FakeStructured:
     def __init__(self, result: Any) -> None:
-        self.result, self.calls = result, 0
+        self.result, self.calls, self.messages = result, 0, []
 
-    async def ainvoke(self, _messages: Any) -> Any:
+    async def ainvoke(self, messages: Any) -> Any:
         self.calls += 1
+        self.messages = messages
         if isinstance(self.result, Exception):
             raise self.result
         return self.result
@@ -74,6 +75,15 @@ class EndpointTest(unittest.TestCase):
         app.include_router(router)
         self.client = TestClient(app)
         self.headers = {"X-Internal-Key": settings.INTERNAL_API_KEY}
+
+    def test_patient_speaker_uses_booking_prompt(self):
+        structured = FakeStructured(DescribedFacts(facts=[fact("Ngứa", "về đêm", "symptom")]))
+        with patch("app.reasoning.description_fact_extractor.get_model", return_value=FakeModel(structured)):
+            r = self.client.post("/internal/extract-facts-from-description", headers=self.headers,
+                                 json={"description": "em bị ngứa về đêm", "speaker": "patient"})
+        self.assertEqual(r.json()["data"]["facts"][0]["label"], "Ngứa")
+        self.assertIn("BỆNH NHÂN TỰ VIẾT", structured.messages[0].content)
+        self.assertIn("Mô tả của bệnh nhân", structured.messages[1].content)
 
     def test_requires_internal_key(self):
         self.assertEqual(self.client.post("/internal/extract-facts-from-description", json={"description": "x"}).status_code, 403)

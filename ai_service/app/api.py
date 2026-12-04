@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, status
 from pydantic import BaseModel
 
 from app.dto.turn_request import TurnRequest
-from app.reasoning.description_fact_extractor import extract_facts_from_description
+from app.reasoning.description_fact_extractor import Speaker, extract_facts_from_description
 from app.turn import handle_turn
 from app.config.settings import settings
 
@@ -83,10 +83,12 @@ class KnownFact(BaseModel):
 class DescriptionFactsRequest(BaseModel):
     description: str
     known_facts: list[KnownFact] = []
+    # doctor: mô tả sau khám (chốt kết luận); patient: mô tả lúc đặt lịch
+    speaker: Speaker = "doctor"
 
 
 @router.post("/extract-facts-from-description")
 async def extract_facts_from_doctor_description(body: DescriptionFactsRequest) -> dict[str, dict[str, list[dict[str, str]]]]:
-    """Clinical gọi lúc bác sĩ chốt kết luận: mô tả của bác sĩ → dữ kiện kèm vị trí/khởi phát nếu bác sĩ viết rõ (lỗi LLM thì 502 để không chốt thiếu dữ kiện)."""
+    """Clinical gọi lúc bác sĩ chốt kết luận (mô tả của bác sĩ) hoặc sau khi bệnh nhân đặt lịch (mô tả lúc đặt) → dữ kiện kèm vị trí/khởi phát nếu viết rõ; lỗi LLM thì 502."""
     known = [{"fact_type": k.fact_type, "template_label": k.label, "detail": k.detail} for k in body.known_facts]
-    return {"data": {"facts": await extract_facts_from_description(body.description, known)}}
+    return {"data": {"facts": await extract_facts_from_description(body.description, known, speaker=body.speaker)}}

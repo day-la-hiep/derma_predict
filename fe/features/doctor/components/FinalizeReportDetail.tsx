@@ -195,7 +195,7 @@ export function FinalizeReportDetail({ report }: { report: FinalizeReportItem | 
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {patient.allergies && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-warning">
               <TriangleAlert className="size-3" /> Dị ứng: {patient.allergies}
             </span>
           )}

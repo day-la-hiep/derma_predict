@@ -1,7 +1,7 @@
 .PHONY: infra infra-down services-db services-up services-down services-build test \
         identity consultation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
         identity-test consultation-test clinical-test gateway-test knowledge-test ai-test shared-test \
-        reindex-cases build-derma-ontology data-pack data-export data-restore reseed-users
+        reindex-cases build-derma-ontology data-pack data-export data-restore reseed-users seed-booking
 
 # ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
 compose_env = $(if $(wildcard .env),--env-file .env)
@@ -20,6 +20,11 @@ services-db:
 # xoá dữ liệu người dùng (identity/consultation/clinical + ca bệnh trong Qdrant + đồ thị bệnh nhân trong Neo4j) rồi nạp lại seed demo (tài khoản + dữ liệu mẫu ở scripts/seed/ + đồng bộ Neo4j); hỏi xác nhận, thêm ARGS=--yes để bỏ hỏi
 reseed-users:
 	sh scripts/reseed-user-data.sh $(ARGS)
+
+# nạp lại lịch hẹn mẫu theo ngày hiện tại (bệnh nhân, bác sĩ thứ ba, lịch đủ trạng thái); chỉ thay các dòng seed2-%, không xoá dữ liệu khác
+seed-booking:
+	docker exec -i derma-postgres psql -U postgres -d identity -v ON_ERROR_STOP=1 -q < scripts/seed/identity_booking.sql
+	docker exec -i derma-postgres psql -U postgres -d clinical -v ON_ERROR_STOP=1 -q < scripts/seed/clinical_booking.sql
 
 data-pack:
 	./scripts/transfer-data.sh pack

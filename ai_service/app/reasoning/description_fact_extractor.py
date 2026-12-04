@@ -26,6 +26,17 @@ DESCRIPTION_SYSTEM = """Bạn là bộ phận chuyển MÔ TẢ CỦA BÁC SĨ t
 * Dữ kiện đã biết mà mô tả không đổi thì KHÔNG nhắc lại. Cùng ý với một dữ kiện đã biết nhưng mô tả có chi tiết khác thì dùng lại ĐÚNG NGUYÊN VĂN nhãn đã biết và `detail` là giá trị đầy đủ mới.
 * Mô tả không có dữ kiện lâm sàng nào thì trả danh sách rỗng."""
 
+# Mô tả bệnh nhân viết lúc đặt lịch: tóm thành dữ kiện cho bác sĩ đọc trước khi khám.
+PATIENT_DESCRIPTION_SYSTEM = """Bạn là bộ phận chuyển MÔ TẢ BỆNH NHÂN TỰ VIẾT KHI ĐẶT LỊCH KHÁM thành DỮ KIỆN LÂM SÀNG cho bác sĩ da liễu đọc trước buổi khám. Người dùng không đọc đầu ra này: chỉ gọi hàm, KHÔNG chào hỏi, KHÔNG viết văn bản.
+
+* Chỉ ghi điều bệnh nhân kể có liên quan đến bệnh: tổn thương (vị trí, hình thái, kích thước, màu, phân bố) là lesion; triệu chứng cơ năng (ngứa, đau, rát...) là symptom; tiền sử / bệnh nền / yếu tố tiếp xúc là history; thuốc đang dùng là medication; dị ứng là allergy. Bỏ qua lời chào, lịch rảnh, câu hỏi hành chính.
+* Tuyệt đối KHÔNG suy diễn chẩn đoán, KHÔNG thêm dữ kiện, mức độ hay con số mà bệnh nhân không viết. Bệnh nhân tự đoán tên bệnh thì ghi là history với `detail` nguyên văn ("bệnh nhân nghĩ là ..."), không coi là kết luận.
+* Nhãn ngắn (tối đa 8 từ). `detail` giữ đúng lời bệnh nhân, không diễn giải thêm.
+* `site_text` và `onset_text` CHỈ điền khi bệnh nhân viết rõ vị trí / thời điểm khởi phát của dữ kiện đó; không suy ra, không tự tính ngày.
+* Mô tả không có dữ kiện lâm sàng nào thì trả danh sách rỗng."""
+
+Speaker = Literal["doctor", "patient"]
+
 
 class DescribedFact(BaseModel):
     template_label: str = Field(description="Tên chuẩn ngắn của dữ kiện (tối đa 8 từ)")
@@ -56,14 +67,15 @@ def get_fact_key(fact_type: str, label: str) -> tuple[str, str]:
     return fact_type, " ".join(label.lower().split())
 
 
-async def extract_facts_from_description(description: str, known: list[dict[str, Any]], model: str | None = None) -> list[dict[str, str]]:
-    """Trả [{fact_type, label, detail, site_text, onset_text}] bác sĩ mô tả mà `known` (dict có `fact_type`, `template_label`, `detail`) chưa có; lỗi LLM thì ném `DescriptionExtractionError`."""
+async def extract_facts_from_description(description: str, known: list[dict[str, Any]], model: str | None = None,
+                                        speaker: Speaker = "doctor") -> list[dict[str, str]]:
+    """Trả [{fact_type, label, detail, site_text, onset_text}] trong mô tả mà `known` (dict có `fact_type`, `template_label`, `detail`) chưa có; lỗi LLM thì ném `DescriptionExtractionError`."""
     text = description.strip()
     if not text:
         return []
     messages = [
-        SystemMessage(content=DESCRIPTION_SYSTEM),
-        HumanMessage(content=f"Dữ kiện đã biết:\n{render_known_facts(known)}\n\nMô tả của bác sĩ:\n{text}\n\nGọi hàm DescribedFacts."),
+        SystemMessage(content=DESCRIPTION_SYSTEM if speaker == "doctor" else PATIENT_DESCRIPTION_SYSTEM),
+        HumanMessage(content=f"Dữ kiện đã biết:\n{render_known_facts(known)}\n\n{'Mô tả của bác sĩ' if speaker == 'doctor' else 'Mô tả của bệnh nhân'}:\n{text}\n\nGọi hàm DescribedFacts."),
     ]
     structured = get_model(model).with_structured_output(DescribedFacts, method="function_calling")
     for attempt in range(_MAX_ATTEMPTS):

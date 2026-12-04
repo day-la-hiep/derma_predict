@@ -33,10 +33,10 @@ INSERT INTO messages (id, conversation_id, sender, message_type, content, status
     ('seed-msg-mat-2', 'seed-conv-spouse-mat', 'ai', 'text', 'Tình trạng này kéo dài bao lâu và có liên quan đến chu kỳ kinh nguyệt không?', 'done', now() - interval '12 days' + interval '1 minute'),
     ('seed-msg-mat-3', 'seed-conv-spouse-mat', 'patient', 'text', 'Khoảng 2 tháng, nặng hơn trước kỳ kinh.', 'done', now() - interval '12 days' + interval '3 minutes'),
     ('seed-msg-mat-4', 'seed-conv-spouse-mat', 'ai', 'text', 'Gợi ý của AI (không phải chẩn đoán y khoa): mụn trứng cá. Bạn nên đặt lịch để bác sĩ đánh giá mức độ và hướng điều trị.', 'done', now() - interval '12 days' + interval '4 minutes'),
-    -- cẳng chân khô nứt (vợ/chồng, chờ bác sĩ xác nhận lịch)
+    -- cẳng chân khô nứt (vợ/chồng, đã đặt lịch)
     ('seed-msg-spchan-1', 'seed-conv-spouse-chan', 'patient', 'text', 'Da cẳng chân tôi khô, nứt nẻ và ngứa, nhất là sau khi tắm.', 'done', now() - interval '1 day'),
     ('seed-msg-spchan-2', 'seed-conv-spouse-chan', 'ai', 'text', 'Gợi ý của AI (không phải chẩn đoán y khoa): da khô hoặc chàm thể khô. Bạn nên dưỡng ẩm và đặt lịch khám nếu ngứa tăng.', 'done', now() - interval '1 day' + interval '2 minutes'),
-    -- con: nổi mẩn cánh tay (đã đặt lịch, bác sĩ đã xác nhận)
+    -- con: nổi mẩn cánh tay (đã đặt lịch)
     ('seed-msg-child-1', 'seed-conv-child-tay', 'patient', 'text', 'Con tôi 7 tuổi, nổi mẩn đỏ ở cánh tay, gãi nhiều, bắt đầu từ 5 ngày trước.', 'done', now() - interval '3 days'),
     ('seed-msg-child-2', 'seed-conv-child-tay', 'ai', 'text', 'Gợi ý của AI (không phải chẩn đoán y khoa): có thể là chàm hoặc côn trùng đốt. Bạn nên đặt lịch để bác sĩ khám trực tiếp.', 'done', now() - interval '3 days' + interval '2 minutes'),
     -- mẹ: đỏ rát mặt (đang được khám)

@@ -40,23 +40,23 @@ export const LEVELS = [
   { v: 2, label: "Cấp 3" },
   { v: 3, label: "Cấp 4" },
 ];
-export const LEVEL_TONE = ["text-violet-600 dark:text-violet-400", "text-brand", "text-foreground", "text-muted-foreground"];
+export const LEVEL_TONE = ["text-coral", "text-brand", "text-foreground", "text-muted-foreground"];
 
 export const STATE_INFO: Record<StageState, { label: string; tone: string }> = {
   not_started: { label: "Chưa bắt đầu", tone: "bg-muted text-muted-foreground border-border" },
   running: { label: "Đang xử lý", tone: "bg-brand/10 text-brand border-brand/30" },
   pending_review: {
     label: "Chờ xác nhận",
-    tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
+    tone: "bg-warning/10 text-warning border-warning/30",
   },
   approved: {
     label: "Đã xác nhận",
-    tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+    tone: "bg-success/10 text-success border-success/30",
   },
   failed: { label: "Lỗi", tone: "bg-destructive/10 text-destructive border-destructive/30" },
   cancelled: { label: "Đã dừng", tone: "bg-muted text-muted-foreground border-border" },
   stale: {
     label: "Cần làm lại",
-    tone: "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30",
+    tone: "bg-warning/10 text-warning border-warning/30",
   },
 };

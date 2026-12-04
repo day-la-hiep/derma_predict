@@ -1,26 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, CheckCircle2, Inbox, Loader2, Play, MapPin, MessageSquareText, PanelRightClose, PanelRightOpen, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ClipboardList, Inbox, Loader2, PanelRightClose, Play, Undo2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Hint } from "@/components/ui/hint";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FACT_TYPE_CONFIG, OriginBadge, PatientJourneyView, describeFactContext, isAbsentFact, UrgencyBadge, useMyFinalizeReports, type ClinicalFact, type ClinicalFactType, type FinalizeReportItem } from "@/features/doctor";
+import { FACT_TYPE_CONFIG, OriginBadge, PatientJourneyView, describeFactContext, isAbsentFact, UrgencyBadge, useMyFinalizeReports, type ClinicalFact, type ClinicalFactType, type FinalizeReport } from "@/features/doctor";
+import { useProfileFinalizeReports } from "@/features/doctor/hooks";
 import { FactSources } from "@/features/doctor/components/FactSources";
 import { doctorPaths } from "@/features/doctor/routes";
 import { CitationButton } from "@/features/citation";
 import { FollowupChat, useFollowupChannel } from "@/features/followup";
-import { cn } from "@/lib/utils";
-import { formatDateTime } from "../constants";
+import { cn, formatDate } from "@/lib/utils";
+import { DOCTOR_CANCEL_REASONS, formatClock, formatDateTime, formatShift, shortCode } from "../constants";
 import { useAppointmentAction, useDoctorAppointment } from "../hooks";
 import type { DoctorAppointmentDetail } from "../types";
-import { useResizablePanel } from "../useResizablePanel";
-import { EncounterFinalizeDialog } from "./EncounterFinalizeDialog";
+import { EncounterFinalizeInline } from "./EncounterFinalizeDialog";
 import { ReasonDialog } from "./ReasonDialog";
 import { StatusBadge } from "./StatusBadge";
-
-const CHAT_DEFAULT_WIDTH = 416;
 
 function age(dob: string): string {
   const d = new Date(dob);
@@ -29,9 +26,9 @@ function age(dob: string): string {
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3 border-t border-border pt-6">
+    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
       <div>
-        <h2 className="font-serif text-xl font-bold tracking-tight text-foreground">{title}</h2>
+        <h2 className="font-serif text-base font-bold tracking-tight text-foreground">{title}</h2>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
       {children}
@@ -49,92 +46,159 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-// cập nhật trạng thái theo vòng đời: Chờ → Đã hẹn → Đang khám → Đã khám (hoặc huỷ / không đến trước khi khám)
-function StatusActions({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinalize: () => void }) {
+// cập nhật trạng thái theo vòng đời: Đã hẹn (đặt xong) → (lễ tân check-in) Đã đến → Đang khám → Đã khám (hoặc huỷ / không đến trước khi khám)
+function StatusActions({ d }: { d: DoctorAppointmentDetail }) {
   const act = useAppointmentAction(d.id);
   const [cancelling, setCancelling] = useState(false);
   const btn = "h-9 gap-1.5 rounded-xl px-4";
   const spin = act.isPending ? <Loader2 className="size-4 animate-spin" /> : null;
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      {d.status === "requested" && (
-        <Button variant="brand" size="sm" disabled={act.isPending} onClick={() => act.mutate({ kind: "confirm" })} className={btn}>
-          {spin ?? <CheckCircle2 className="size-4" />} Xác nhận lịch
-        </Button>
-      )}
-      {d.status === "confirmed" && (
+      {d.status === "confirmed" && <span className="text-xs text-muted-foreground">Chờ lễ tân check-in khi bệnh nhân đến</span>}
+      {d.status === "checked_in" && (
         <Button variant="brand" size="sm" disabled={act.isPending} onClick={() => act.mutate({ kind: "start" })} className={btn}>
-          {spin ?? <Play className="size-4" />} Bắt đầu khám
+          {spin ?? <Play className="size-4" />} Tiếp nhận khám
         </Button>
       )}
-      {d.status === "in_progress" && d.encounterId && (
-        <Button variant="brand" size="sm" onClick={onFinalize} className={btn}>
-          <CheckCircle2 className="size-4" /> Kết luận
+      {d.status === "in_progress" && (
+        <Button variant="outline" size="sm" disabled={act.isPending} onClick={() => act.mutate({ kind: "revert-start" })} className={btn}>
+          {spin ?? <Undo2 className="size-4" />} Huỷ tiếp nhận
         </Button>
       )}
       {d.status === "confirmed" && (
-        <Button variant="outline" size="sm" disabled={act.isPending} onClick={() => act.mutate({ kind: "no-show" })} className={btn}>
-          Bệnh nhân không đến
-        </Button>
-      )}
-      {(d.status === "requested" || d.status === "confirmed") && (
         <Button variant="ghost" size="sm" onClick={() => setCancelling(true)} className={cn(btn, "text-muted-foreground")}>
           Huỷ lịch
         </Button>
       )}
-      {cancelling && <ReasonDialog title="Huỷ lịch" onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
+      {cancelling && <ReasonDialog title="Huỷ lịch" options={DOCTOR_CANCEL_REASONS} onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
     </div>
   );
 }
 
-function CaseHeader({ d, onFinalize }: { d: DoctorAppointmentDetail; onFinalize: () => void }) {
+function CaseHeader({ d }: { d: DoctorAppointmentDetail }) {
   const p = d.patient;
   return (
-    <header className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-serif text-2xl font-bold tracking-tight text-foreground">{p.fullName}</h2>
-            <StatusBadge status={d.status} />
+    // dồn về 2 dòng ngang: tên + thông tin hành chính + dị ứng, rồi một dòng mã / trạng thái / ca
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-2.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <Link href={doctorPaths.queue} aria-label="Quay lại danh sách trong ca" className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+          <ArrowLeft className="size-4" />
+        </Link>
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="font-serif text-xl font-bold tracking-tight text-foreground">{p.fullName}</h1>
+            <span className="text-sm text-muted-foreground">
+              {p.gender === "female" ? "Nữ" : "Nam"} · {age(p.dob)} ({formatDate(p.dob)}){p.phone ? ` · ${p.phone}` : ""}
+              {d.episode ? ` · ${d.episode.bodySiteLabel}` : ""}
+            </span>
+            {p.allergies && (
+              <span className="inline-flex items-center gap-1 self-center rounded-md bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                <TriangleAlert className="size-3.5" /> Dị ứng: {p.allergies}
+              </span>
+            )}
           </div>
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span>
-              {p.gender === "female" ? "Nữ" : "Nam"} · {age(p.dob)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-3.5" /> {d.episode.bodySiteLabel}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="size-3.5" /> {formatDateTime(d.scheduledAt)}
-            </span>
+          <p className="flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-muted-foreground">
+            <span>{shortCode(d.id)}</span>
+            <StatusBadge status={d.status} />
+            {d.checkedInAt && <span>· Check-in {formatClock(d.checkedInAt)}</span>}
+            <span>· {formatShift(d.scheduledAt)}</span>
           </p>
         </div>
-        <StatusActions d={d} onFinalize={onFinalize} />
       </div>
-      <dl className="space-y-2 pt-1">
-        {d.reason && <Field label="Lý do khám">{d.reason}</Field>}
-        {p.allergies && (
-          <Field label="Dị ứng">
-            <span className="inline-flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
-              <TriangleAlert className="size-3.5 shrink-0" /> {p.allergies}
-            </span>
-          </Field>
-        )}
-        {p.medicalHistory && <Field label="Tiền sử">{p.medicalHistory}</Field>}
-      </dl>
-      <SwapEpisode d={d} />
+      <StatusActions d={d} />
     </header>
   );
 }
 
-// đổi lịch sang đợt khác của cùng hồ sơ: chỉ trước khi bắt đầu khám
+// mô tả lúc đặt lịch + tiền sử: những gì bác sĩ cần đọc trước khi tiếp nhận
+function IntakeInfo({ d }: { d: DoctorAppointmentDetail }) {
+  const p = d.patient;
+  return (
+    <Section title="Thông tin tiếp nhận">
+      <dl className="space-y-3">
+        <div className="space-y-1">
+          <dt className="text-xs font-semibold text-foreground">Mô tả ban đầu bệnh nhân nhập</dt>
+          <dd className="whitespace-pre-line rounded-lg bg-muted/60 px-3 py-2 text-sm leading-relaxed text-foreground">{d.reason || "Bệnh nhân không nhập mô tả."}</dd>
+        </div>
+        {p.medicalHistory && (
+          <div className="space-y-1">
+            <dt className="text-xs font-semibold text-foreground">Tiền sử</dt>
+            <dd className="text-sm text-foreground">{p.medicalHistory}</dd>
+          </div>
+        )}
+      </dl>
+      <SwapEpisode d={d} />
+    </Section>
+  );
+}
+
+function RecentVisits({ patientId, currentEncounterId }: { patientId: string; currentEncounterId: string | null }) {
+  const { data: reports = [], isLoading } = useProfileFinalizeReports(patientId);
+  const past = reports.filter((r) => r.encounterId !== currentEncounterId);
+  return (
+    <Section title="Lịch sử khám gần đây">
+      {isLoading ? (
+        <Skeleton className="h-16 rounded-lg" />
+      ) : past.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Chưa có lần khám nào trước đây.</p>
+      ) : (
+        <ul className="space-y-2">
+          {past.map((r: FinalizeReport) => (
+            <li key={r.id} className="rounded-lg bg-muted/60 px-3 py-2">
+              <div className="flex items-baseline justify-between gap-2 text-[11px] text-muted-foreground">
+                <span className="font-mono tabular-nums">{formatDate(r.createdAt)}</span>
+                <span className="truncate">{r.doctorName}</span>
+              </div>
+              <p className="text-sm font-semibold text-foreground">{r.diagnosis}</p>
+              {r.notes && <p className="line-clamp-2 text-xs text-muted-foreground">{r.notes}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+// phần chính bên phải đổi theo trạng thái: tiếp nhận → form kết luận → kết luận đã chốt
+function ExamPanel({ d, report }: { d: DoctorAppointmentDetail; report: FinalizeReport | undefined }) {
+  if (d.status === "in_progress" && d.encounterId) {
+    return (
+      <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="border-b border-border px-6 py-4">
+          <h2 className="font-serif text-base font-bold tracking-tight text-foreground">Kết quả khám & chỉ định điều trị</h2>
+          <p className="text-xs text-muted-foreground">Nhận định, cơ sở nhận định và mô tả là bắt buộc. Phiếu đã lưu không sửa được.</p>
+        </div>
+        <EncounterFinalizeInline encounterId={d.encounterId} onDone={() => undefined} />
+      </section>
+    );
+  }
+  return (
+    <Section title="Kết quả khám & chỉ định điều trị">
+      {d.status === "done" ? (
+        <Conclusion d={d} report={report} />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {d.status === "checked_in"
+            ? "Bệnh nhân đã check-in. Bấm \"Tiếp nhận khám\" để mở phiếu khám."
+            : d.status === "confirmed"
+              ? "Chờ lễ tân check-in khi bệnh nhân đến."
+              : "Lịch không còn hiệu lực."}
+        </p>
+      )}
+    </Section>
+  );
+}
+
+// gắn / đổi lịch sang đợt bệnh (từ chat) của cùng hồ sơ: chỉ trước khi bắt đầu khám
 function SwapEpisode({ d }: { d: DoctorAppointmentDetail }) {
   const act = useAppointmentAction(d.id);
   const options = d.otherEpisodes.filter((e) => e.bookable);
-  if (!(d.status === "requested" || d.status === "confirmed") || options.length === 0) return null;
+  if (!["requested", "confirmed", "checked_in"].includes(d.status) || options.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted-foreground">Bệnh nhân có vấn đề ở vùng khác, đổi lịch sang:</span>
+      <span className="text-muted-foreground">
+        {d.episode ? "Bệnh nhân có vấn đề ở vùng khác, đổi lịch sang:" : "Bệnh nhân từng mô tả trong chat, gắn lịch vào vấn đề:"}
+      </span>
       {options.map((e) => (
         <Button key={e.id} size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate({ kind: "change", episodeId: e.id })} className="h-8 rounded-lg">
           {e.bodySiteLabel}
@@ -144,7 +208,7 @@ function SwapEpisode({ d }: { d: DoctorAppointmentDetail }) {
   );
 }
 
-function Conclusion({ d, report }: { d: DoctorAppointmentDetail; report: FinalizeReportItem | undefined }) {
+function Conclusion({ d, report }: { d: DoctorAppointmentDetail; report: FinalizeReport | undefined }) {
   if (!report) {
     return <p className="text-sm text-muted-foreground">{d.status === "in_progress" ? "Đang khám, chưa chốt kết luận." : "Chưa có kết luận của bác sĩ."}</p>;
   }
@@ -218,7 +282,7 @@ function FactRows({ facts }: { facts: ClinicalFact[] }) {
                         {describeFactContext(f) && <span className="ml-2 text-xs text-muted-foreground">({describeFactContext(f)})</span>}
                         {f.origin === "image" && <OriginBadge origin="ai_inferred" className="ml-2" />}
                       </p>
-                      <span className={cn("shrink-0 text-[11px]", f.verifiedAt ? "font-medium text-emerald-600" : "text-muted-foreground")}>
+                      <span className={cn("shrink-0 text-[11px]", f.verifiedAt ? "font-medium text-success" : "text-muted-foreground")}>
                         {f.verifiedAt ? "Đã xác nhận" : "Chưa xác nhận"}
                       </span>
                     </div>
@@ -249,8 +313,38 @@ function evidenceLabel(text: string): string {
   return label || `${text.slice(0, 120)}…`;
 }
 
+// dữ kiện AI trích từ mô tả lúc đặt lịch (lời kể chưa xác minh); được điền sẵn vào form kết luận
+function IntakeFacts({ d }: { d: DoctorAppointmentDetail }) {
+  if (!d.reason) return null;
+  return (
+    <Section title="Dữ kiện từ mô tả đặt lịch" hint={d.intakeDisclaimer || "AI trích từ lời kể của bệnh nhân, không phải chẩn đoán y khoa."}>
+      {d.intakeFacts.length === 0 ? (
+        <p className="text-sm text-muted-foreground">AI chưa trích được dữ kiện (đang xử lý hoặc mô tả không có thông tin lâm sàng).</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {d.intakeFacts.map((f, i) => (
+            <li key={i} className="flex items-baseline gap-3 py-2 text-sm">
+              <span className="w-20 shrink-0 font-mono text-[10px] uppercase tracking-[0.15em] text-brand">
+                {FACT_TYPE_CONFIG[f.factType as ClinicalFactType]?.label ?? f.factType}
+              </span>
+              <span className="text-foreground">
+                <span className="font-medium">{f.templateLabel}</span>
+                {f.detail && <span className="text-muted-foreground">: {f.detail}</span>}
+                {(f.siteText || f.onsetText) && (
+                  <span className="ml-2 text-xs text-muted-foreground">({[f.siteText, f.onsetText].filter(Boolean).join(" · ")})</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
 function AiSuggestions({ d }: { d: DoctorAppointmentDetail }) {
   const ep = d.episode;
+  if (!ep) return null;
   return (
     <Section title="Gợi ý của AI" hint={ep.disclaimer || "Chỉ là gợi ý hỗ trợ, không phải chẩn đoán y khoa."}>
       {ep.hypotheses.length === 0 ? (
@@ -295,122 +389,165 @@ function AiSuggestions({ d }: { d: DoctorAppointmentDetail }) {
   );
 }
 
+type Tab = "intake" | "intakeFacts" | "ai" | "facts" | "history" | "graph" | "chat";
+
+const EXAM_MIN = 360;
+const EXAM_MAX = 960;
+const EXAM_DEFAULT = 500;
+const clampExam = (w: number) => Math.min(EXAM_MAX, Math.max(EXAM_MIN, Math.round(w)));
+
 export function AppointmentDetailPage({ appointmentId }: { appointmentId: string }) {
   const { data: d, isLoading, isError } = useDoctorAppointment(appointmentId);
-  const { data: channel, isLoading: channelLoading } = useFollowupChannel(d?.encounterId ?? null);
+  const [tab, setTab] = useState<Tab>("intake");
+  const [examCollapsed, setExamCollapsed] = useState(false);
+  const [examWidth, setExamWidth] = useState(EXAM_DEFAULT);
+  const examRef = useRef<HTMLDivElement>(null);
+
+  // kéo thanh chia: bề rộng = mép phải của cột kết quả trừ vị trí chuột (cột không sát mép màn hình vì khung có lề)
+  const startResize = (e: React.PointerEvent<HTMLElement>) => {
+    const right = examRef.current?.getBoundingClientRect().right;
+    if (right === undefined) return;
+    e.preventDefault();
+    const move = (ev: PointerEvent) => setExamWidth(clampExam(right - ev.clientX));
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      document.body.style.removeProperty("user-select");
+    };
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  };
+  const { data: channel } = useFollowupChannel(d?.encounterId ?? null);
   const { data: reports = [] } = useMyFinalizeReports("");
-  const [finalizing, setFinalizing] = useState(false);
-  const panel = useResizablePanel(CHAT_DEFAULT_WIDTH);
   const report = d?.encounterId ? reports.find((r) => r.encounterId === d.encounterId) : undefined;
 
-  // lg trở lên: khung cao bằng màn hình (bù padding của main), hai bên cuộn riêng; nhỏ hơn thì xếp dọc
-  return (
-    // relative z-40: nổi trên dải nền đặc sát đáy của khung (z-30) để không che mất ô nhập
-    <div className={cn("-mx-4 -my-6 sm:-mx-6 lg:relative lg:z-40 lg:-mx-8 lg:flex lg:h-dvh lg:overflow-hidden", panel.dragging && "select-none")}>
-      <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-        <div className="z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-          <Hint content="Về danh sách ca khám">
-            <Link href={doctorPaths.home} aria-label="Về danh sách ca khám" className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-              <ArrowLeft className="size-4" />
-            </Link>
-          </Hint>
-          <h1 className="font-serif text-lg font-bold tracking-tight text-foreground">Chi tiết ca khám</h1>
-        </div>
-        <div className="flex-1 space-y-6 px-4 py-6 sm:px-6 lg:overflow-y-auto lg:px-8">
-          {isLoading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-10 w-72 rounded" />
-              <Skeleton className="h-40 w-full rounded-2xl" />
-            </div>
-          ) : isError || !d ? (
-            <div className="flex flex-col items-center py-20 text-center text-muted-foreground">
-              <Inbox className="mb-2 size-8 opacity-30" />
-              <p className="text-sm">Không tìm thấy ca khám.</p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <CaseHeader d={d} onFinalize={() => setFinalizing(true)} />
-              <Section title="Kết luận của bác sĩ">
-                <Conclusion d={d} report={report} />
-              </Section>
-              <Section title="Dữ kiện">
-                <FactRows facts={[...d.episode.facts, ...d.longTermFacts]} />
-              </Section>
-              <AiSuggestions d={d} />
-              <Section title="Lịch sử khám">
-                <div className="h-[36rem] overflow-hidden rounded-xl border border-border">
-                  <PatientJourneyView patientId={d.patient.id} />
-                </div>
-              </Section>
-            </div>
-          )}
-        </div>
+  if (isLoading)
+    return (
+      <div className="mx-auto max-w-6xl space-y-4">
+        <Skeleton className="h-10 w-72 rounded" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
+    );
+  if (isError || !d)
+    return (
+      <div className="flex flex-col items-center py-20 text-center text-muted-foreground">
+        <Inbox className="mb-2 size-8 opacity-30" />
+        <p className="text-sm">Không tìm thấy ca khám.</p>
+      </div>
+    );
 
-      {d && (
-        <>
-          {!panel.collapsed && (
+  const facts = [...(d.episode?.facts ?? []), ...d.longTermFacts];
+  // mỗi mục một tab; mục không có dữ liệu nguồn (lịch không có mô tả / chưa gắn đợt bệnh) thì ẩn tab
+  const tabs: { id: Tab; label: string; show: boolean }[] = [
+    { id: "intake", label: "Tiếp nhận", show: true },
+    { id: "intakeFacts", label: "AI trích", show: !!d.reason },
+    { id: "ai", label: "Gợi ý AI", show: !!d.episode },
+    { id: "facts", label: `Dữ kiện ${facts.length}`, show: true },
+    { id: "history", label: "Lịch sử", show: true },
+    { id: "graph", label: "Đồ thị", show: true },
+    { id: "chat", label: "Trao đổi", show: true },
+  ];
+
+  return (
+    // vừa một màn hình (trừ py-6 của khung): mỗi cột cuộn riêng thay vì cả trang kéo dài
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 lg:h-[calc(100dvh-3rem)]">
+      <CaseHeader d={d} />
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-0">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div role="tablist" aria-label="Thông tin ca khám" className="flex shrink-0 flex-wrap gap-x-3.5 border-b border-border">
+            {tabs.filter((t) => t.show).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  "-mb-px whitespace-nowrap border-b-2 px-0.5 py-2 text-xs font-medium transition-colors",
+                  tab === t.id ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
+            {tab === "intake" && <IntakeInfo d={d} />}
+            {tab === "intakeFacts" && <IntakeFacts d={d} />}
+            {tab === "ai" && <AiSuggestions d={d} />}
+            {tab === "facts" && (
+              <Section title="Dữ kiện của bệnh nhân" hint="Gồm dữ kiện của đợt bệnh và dữ kiện dài hạn trong hồ sơ.">
+                <FactRows facts={facts} />
+              </Section>
+            )}
+            {tab === "history" && <RecentVisits patientId={d.patient.id} currentEncounterId={d.encounterId} />}
+            {tab === "graph" && (
+              <div className="min-h-[32rem] flex-1 overflow-hidden rounded-xl border border-border bg-card">
+                <PatientJourneyView patientId={d.patient.id} />
+              </div>
+            )}
+            {tab === "chat" &&
+              (channel ? (
+                <div className="flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
+                  <FollowupChat key={channel.conversationId} channel={channel} role="doctor" />
+                </div>
+              ) : (
+                <Section title="Trao đổi với bệnh nhân">
+                  <p className="text-sm text-muted-foreground">Kênh trao đổi mở khi bác sĩ bắt đầu khám.</p>
+                </Section>
+              ))}
+          </div>
+        </div>
+        {examCollapsed ? (
+          <button
+            type="button"
+            onClick={() => setExamCollapsed(false)}
+            aria-label="Mở kết quả khám"
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-brand lg:ml-4 lg:w-11 lg:flex-col lg:py-4"
+          >
+            <ClipboardList className="size-4" />
+            <span className="lg:[writing-mode:vertical-rl]">Kết quả khám & chỉ định</span>
+          </button>
+        ) : (
+          <>
             <div
               role="separator"
               aria-orientation="vertical"
-              aria-label="Kéo để đổi độ rộng khung trao đổi (phím mũi tên, nhấp đúp để đặt lại)"
+              aria-label="Kéo để đổi bề rộng kết quả khám"
+              aria-valuemin={EXAM_MIN}
+              aria-valuemax={EXAM_MAX}
+              aria-valuenow={examWidth}
               tabIndex={0}
-              onPointerDown={panel.startDrag}
-              onDoubleClick={panel.reset}
+              onPointerDown={startResize}
               onKeyDown={(e) => {
-                if (e.key === "ArrowLeft") panel.nudge(24);
-                if (e.key === "ArrowRight") panel.nudge(-24);
+                if (e.key === "ArrowLeft") setExamWidth((w) => clampExam(w + 32));
+                if (e.key === "ArrowRight") setExamWidth((w) => clampExam(w - 32));
               }}
-              className={cn(
-                "group relative hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-border transition-colors hover:bg-brand/60 focus-visible:bg-brand focus-visible:outline-none lg:block",
-                panel.dragging && "bg-brand"
-              )}
+              onDoubleClick={() => setExamWidth(EXAM_DEFAULT)}
+              className="group hidden w-4 shrink-0 cursor-col-resize items-center justify-center outline-none lg:flex"
             >
-              <span className="absolute inset-y-0 -inset-x-1.5" />
+              <span className="h-12 w-1 rounded-full bg-border transition-colors group-hover:bg-brand group-focus-visible:bg-brand" />
             </div>
-          )}
-          <aside
-            style={{ "--chat-w": panel.collapsed ? "3rem" : `${panel.width}px` } as React.CSSProperties}
-            className={cn(
-              "flex min-w-0 flex-col bg-background lg:h-full lg:w-[var(--chat-w)] lg:shrink-0",
-              panel.collapsed ? "lg:border-l lg:border-border" : "min-h-[32rem] w-full border-t border-border lg:border-t-0",
-              !panel.dragging && "lg:transition-[width] lg:duration-200"
-            )}
-          >
-            {panel.collapsed && (
-              <div className="hidden h-full flex-col items-center gap-4 py-4 lg:flex">
-                <Hint side="left" content="Mở khung trao đổi">
-                  <Button variant="ghost" size="iconSm" onClick={panel.toggle} aria-label="Mở khung trao đổi" className="rounded-lg text-muted-foreground hover:text-foreground">
-                    <PanelRightOpen className="size-4" />
-                  </Button>
-                </Hint>
-                <MessageSquareText className="size-4 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground [writing-mode:vertical-rl]">Trao đổi với bệnh nhân</span>
-              </div>
-            )}
-            <div className={cn("flex min-h-0 flex-1 flex-col", panel.collapsed && "lg:hidden")}>
-              <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-5">
-                <h2 className="font-serif text-lg font-bold tracking-tight text-foreground">Trao đổi với bệnh nhân</h2>
-                <Hint content="Thu gọn khung trao đổi">
-                  <Button variant="ghost" size="iconSm" onClick={panel.toggle} aria-label="Thu gọn khung trao đổi" className="hidden rounded-lg text-muted-foreground hover:text-foreground lg:inline-flex">
-                    <PanelRightClose className="size-4" />
-                  </Button>
-                </Hint>
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col">
-                {channel ? (
-                  <FollowupChat key={channel.conversationId} channel={channel} role="doctor" />
-                ) : (
-                  <p className="px-5 py-6 text-xs text-muted-foreground">
-                    {!d.encounterId ? "Kênh trao đổi mở khi bắt đầu khám." : channelLoading ? "Đang tải…" : "Lần khám này chưa có kênh theo dõi."}
-                  </p>
-                )}
-              </div>
+            <div
+              ref={examRef}
+              style={{ "--exam-w": `${examWidth}px` } as React.CSSProperties}
+              className="relative min-h-0 shrink-0 overflow-y-auto pr-1 lg:w-[var(--exam-w)]"
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setExamCollapsed(true)}
+                aria-label="Thu gọn kết quả khám"
+                className="absolute right-3 top-3 z-10 size-8 p-0 text-muted-foreground"
+              >
+                <PanelRightClose className="size-4" />
+              </Button>
+              <ExamPanel d={d} report={report} />
             </div>
-          </aside>
-        </>
-      )}
-      {finalizing && d?.encounterId && <EncounterFinalizeDialog encounterId={d.encounterId} onClose={() => setFinalizing(false)} />}
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -14,7 +14,7 @@ const SENDER_CONFIG = {
     bubbleClass:
       "bg-muted/80 dark:bg-muted/50 text-foreground border border-border/50",
     iconClass:
-      "bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400",
+      "bg-brand/10 text-brand",
     align: "justify-start" as const,
   },
   ai: {
@@ -29,9 +29,9 @@ const SENDER_CONFIG = {
     label: "Bác sĩ",
     icon: Stethoscope,
     bubbleClass:
-      "bg-emerald-50 dark:bg-emerald-950/30 text-foreground border border-emerald-200 dark:border-emerald-800/50",
+      "bg-success/10 text-foreground border border-success/40",
     iconClass:
-      "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400",
+      "bg-success/10 text-success",
     align: "justify-start" as const,
   },
 };

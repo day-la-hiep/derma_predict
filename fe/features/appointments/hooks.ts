@@ -6,7 +6,9 @@ import type { FinalizeInput } from "@/features/doctor";
 import { appointmentApi, errorMessage } from "./api";
 
 export const qk = {
-  episodes: (profileId: string) => ["appointments", "episodes", profileId] as const,
+  doctors: ["appointments", "doctors"] as const,
+  slots: (date: string) => ["appointments", "slots", date] as const,
+  reception: (start: string, end?: string) => ["appointments", "reception", start, end ?? ""] as const,
   mine: ["appointments", "mine"] as const,
   doctorList: ["appointments", "doctor"] as const,
   detail: (id: string) => ["appointments", "detail", id] as const,
@@ -18,11 +20,28 @@ function useRefresh() {
   return () => qc.invalidateQueries({ queryKey: ["appointments"] });
 }
 
-export function usePatientEpisodes(profileId: string | null) {
-  return useQuery({
-    queryKey: qk.episodes(profileId ?? ""),
-    queryFn: () => appointmentApi.listEpisodes(profileId!),
-    enabled: !!profileId,
+export function useDoctors() {
+  return useQuery({ queryKey: qk.doctors, queryFn: appointmentApi.listDoctors, staleTime: 5 * 60_000 });
+}
+
+export function useSlots(date: string) {
+  return useQuery({ queryKey: qk.slots(date), queryFn: () => appointmentApi.listSlots(date), enabled: !!date });
+}
+
+/** `start`: đầu ngày (ISO); làm mới mỗi 30 giây vì chưa có thông báo realtime khi có lịch mới / bác sĩ bắt đầu khám */
+export function useReceptionAppointments(start: string, end?: string, enabled = true) {
+  return useQuery({ queryKey: qk.reception(start, end), queryFn: () => appointmentApi.listReception(start, end), refetchInterval: 30_000, enabled });
+}
+
+export function useReceptionAction() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (id: string) => appointmentApi.checkIn(id),
+    onSuccess: () => {
+      toast.success("Đã check-in");
+      refresh();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
   });
 }
 
@@ -38,7 +57,10 @@ export function useBookAppointment() {
       toast.success("Đã gửi yêu cầu đặt lịch");
       refresh();
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => {
+      toast.error(errorMessage(e));
+      refresh(); // ca có thể vừa bị người khác đặt: tải lại để đánh dấu
+    },
   });
 }
 
@@ -60,7 +82,7 @@ export function useDoctorAppointment(id: string | null) {
 }
 
 type Act =
-  | { kind: "confirm" | "no-show" | "start" }
+  | { kind: "start" | "revert-start" }
   | { kind: "cancel"; reason: string }
   | { kind: "change"; episodeId: string };
 

@@ -55,7 +55,7 @@ function StepButton({ id, doc, step, onPick }: { id: StepId; doc: Document; step
       <span
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-xl",
-          stage.state === "approved" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground",
+          stage.state === "approved" ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
           active && stage.state !== "approved" && "bg-brand/10 text-brand"
         )}
       >

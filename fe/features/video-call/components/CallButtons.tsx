@@ -20,7 +20,7 @@ export function CallButtons({ conversationId, disabled }: { conversationId: stri
           aria-label="Gọi thoại"
           disabled={off}
           onClick={() => void startCall(conversationId, "audio")}
-          className="border-emerald-500/30 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300"
+          className="border-success/30 text-success hover:bg-success/10"
         >
           <Phone className="size-4" />
         </Button>
@@ -32,7 +32,7 @@ export function CallButtons({ conversationId, disabled }: { conversationId: stri
           aria-label="Gọi video"
           disabled={off}
           onClick={() => void startCall(conversationId, "video")}
-          className="border-emerald-500/30 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300"
+          className="border-success/30 text-success hover:bg-success/10"
         >
           <Video className="size-4" />
         </Button>

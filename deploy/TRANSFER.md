@@ -107,7 +107,7 @@ docker exec derma-postgres psql -U postgres -c '\l'                       # có 
 curl -s -H 'api-key: derma_qdrant_2026' localhost:6333/collections        # có collection như máy cũ
 ```
 
-Sau đó chạy các service (`make gateway`, `make identity`, ... xem CLAUDE.md mục 2), đăng nhập `admin-1` / `123456`,
+Sau đó chạy các service (`make gateway`, `make identity`, ... xem CLAUDE.md mục 2), đăng nhập `admin-1` / `Derma@2026`,
 mở `/admin/documents` và xem tài liệu, chunk có còn không.
 
 ## 5. Sự cố hay gặp

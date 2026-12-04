@@ -58,7 +58,7 @@ make test           # test 4 service Spring + shared + ai; make knowledge-test c
 ```
 
 - Spring dùng `./mvnw` (Java 21), Python dùng `uv` (venv tại `<tên>_service/.venv`). `ai_service/.env` và `knowledge_service/.env` chứa key LLM/Qdrant (đã gitignore).
-- Tài khoản mẫu (migration Flyway của identity): `user-1`, `doctor-1`, `admin-1`, mật khẩu `123456`.
+- Tài khoản mẫu (migration Flyway của identity): `user-1`, `doctor-1`, `admin-1`, mật khẩu `Derma@2026`.
 - Migration mới: Spring dùng file Flyway `src/main/resources/db/migration/V<n>__*.sql` (viết tay, **đọc lại** trước khi chạy); knowledge dùng `uv run alembic revision`. Không để autogenerate drop/create bảng có dữ liệu.
 
 ## 3. Luồng nghiệp vụ chính

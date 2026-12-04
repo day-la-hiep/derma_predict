@@ -37,4 +37,6 @@ export interface FinalizeReport {
   notes: string;
   doctor_name: string | null;
   created_at: string;
+  /** null với báo cáo từ phiên tư vấn chat (không qua lịch hẹn) */
+  encounter_id: string | null;
 }
