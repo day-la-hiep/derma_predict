@@ -25,48 +25,17 @@ Bài toán phân loại ảnh da liễu mang một số thách thức riêng bi�
 % ===================================================================
 
 \tightchildheading
-\subsection{Biểu diễn ảnh dưới dạng tensor}
+\subsection{Biểu diễn ảnh và các phép toán cơ bản}
 
-Ảnh màu thường được biểu diễn dưới dạng tensor ba chiều gồm số kênh màu, chiều cao và chiều rộng. Với ảnh RGB có kích thước $H\times W$, tensor ảnh có dạng:
-\begin{equation}
-  X\in\mathbb{R}^{3\times H\times W}
-\end{equation}
+Ảnh RGB kích thước $H\times W$ được biểu diễn bằng tensor $X\in\mathbb{R}^{3\times H\times W}$; khi xử lý theo lô, tensor có dạng $N\times C\times H\times W$. Trước khi đưa vào mạng, ảnh được chuyển về $224\times224$ và chuẩn hóa theo trung bình, độ lệch chuẩn của ImageNet để phù hợp với mô hình pretrained.
 
-Khi xử lý theo lô (batch), dữ liệu có dạng:
-\begin{equation}
-  X\in\mathbb{R}^{N\times C\times H\times W}
-\end{equation}
-
-Trong đó, $N$ là số ảnh trong một batch, $C$ là số kênh, $H$ là chiều cao và $W$ là chiều rộng.
-
-Trước khi đưa vào mạng, ảnh thường được chuyển về kích thước thống nhất ($224\times224$ trong đồ án này) và chuẩn hóa giá trị pixel theo trung bình và độ lệch chuẩn của tập ImageNet. Việc chuẩn hóa giúp dữ liệu có thang giá trị phù hợp với quá trình tối ưu khi sử dụng mô hình pretrained.
-
-\subsection{Phép tích chập}
-
-Phép tích chập (convolution) là thành phần cốt lõi của CNN. Một kernel có kích thước xác định được áp dụng trên các vùng cục bộ của đầu vào để tạo ra feature map. Các trọng số kernel được cập nhật trong quá trình huấn luyện để học những đặc trưng hữu ích cho bài toán.
-
-Dạng tổng quát của phép tích chập hai chiều có thể biểu diễn như sau:
+Phép tích chập áp một kernel lên các vùng cục bộ của đầu vào để tạo feature map:
 \begin{equation}
   Y_{i,j}=\sum_{c=1}^{C_{\mathrm{in}}}\sum_{u=0}^{K_h-1}\sum_{v=0}^{K_w-1}W_{c,u,v}X_{c,i+u,j+v}+b
 \end{equation}
+trong đó $W$ là trọng số kernel và $b$ là bias. Kernel $3\times3$ tập trung vào vùng lân cận nhỏ, kernel $5\times5$ thu nhận vùng rộng hơn; đây là cơ sở cho cơ chế AMKC ở mục~\ref{sec:amkc}.
 
-Trong đó, $X$ là tensor đầu vào, $W$ là trọng số kernel, $b$ là bias và $Y$ là feature map đầu ra.
-
-Kích thước kernel quyết định phạm vi không gian được xét trong mỗi phép tính. Kernel $3\times3$ tập trung vào vùng lân cận nhỏ, trong khi kernel $5\times5$ thu nhận thông tin từ vùng rộng hơn. Việc sử dụng nhiều kích thước kernel là cơ sở cho cơ chế AMKC được trình bày ở mục~\ref{sec:amkc}.
-
-\subsection{Hàm kích hoạt và pooling}
-
-Sau phép tích chập, hàm kích hoạt phi tuyến cho phép mạng học những quan hệ phức tạp hơn so với phép biến đổi tuyến tính đơn thuần. Hàm ReLU được sử dụng phổ biến nhất:
-\begin{equation}
-  \mathrm{ReLU}(x)=\max(0,x)
-\end{equation}
-
-Pooling thực hiện giảm kích thước không gian của feature map hoặc tổng hợp thông tin từ các vùng lân cận. Max Pooling lấy giá trị lớn nhất trong mỗi vùng, trong khi Global Average Pooling (GAP) tính trung bình các giá trị trên toàn bộ không gian của từng kênh:
-\begin{equation}
-  f_c=\frac{1}{|\Omega|}\sum_{i\in\Omega}x_{c,i}
-\end{equation}
-
-Trong đó, $\Omega$ là tập các vị trí không gian và $x_{c,i}$ là giá trị đặc trưng tại vị trí $i$ của kênh $c$. Trong AdaptiveCNN, GAP được sử dụng để tổng hợp feature map cuối cùng thành vector đặc trưng trước lớp phân loại.
+Sau tích chập, hàm ReLU $\max(0,x)$ tạo phi tuyến. Max Pooling lấy giá trị lớn nhất trong mỗi vùng, còn Global Average Pooling (GAP) lấy trung bình toàn không gian của từng kênh. AdaptiveCNN dùng GAP để nén feature map cuối thành vector $512$ chiều trước lớp phân loại.
 
 \subsection{Kiến trúc ResNet-18 và Residual Learning}
 
@@ -77,12 +46,7 @@ Trong mạng CNN truyền thống, các lớp liên tiếp phải học trực t
   y=F(x,W)+x
 \end{equation}
 
-Trong đó:
-\begin{itemize}
-  \item $x$ là đầu vào của khối.
-  \item $F(x,W)$ là phép biến đổi được học bởi các lớp bên trong khối.
-  \item $y$ là đầu ra sau khi cộng với nhánh tắt.
-\end{itemize}
+Trong đó $x$ là đầu vào của khối, $F(x,W)$ là phép biến đổi được học bởi các lớp bên trong và $y$ là đầu ra sau khi cộng với nhánh tắt.
 
 Hình~\ref{fig:resnet_residual_block} minh họa cơ chế hoạt động của một khối Residual Block cơ bản với kết nối tắt (Skip Connection) trong kiến trúc ResNet-18.
 
@@ -205,14 +169,7 @@ Gọi $x$ là tensor đầu vào ($3\times H\times W$). Hai nhánh tích chập 
   \label{eq:amkc}
 \end{equation}
 
-Trong đó:
-\begin{itemize}
-  \item $x$ là đầu vào, đồng thời đóng vai trò nhánh residual (identity shortcut).
-  \item $F_3(x)$ và $F_5(x)$ là đặc trưng từ hai nhánh kernel $3\times3$ và $5\times5$, sử dụng \texttt{padding=k//2} để giữ nguyên kích thước không gian.
-  \item $g_3$, $g_5$ là các tham số cổng (gate) có thể học. $\tanh(\cdot)$ giới hạn hệ số trong khoảng $(-1,1)$, kiểm soát mức đóng góp và cho phép ``tắt'' một nhánh nếu cần.
-  \item $\lambda=0{,}10$ là hệ số tỷ lệ cố định, kiểm soát biên độ tổng thể của phần bổ sung so với nhánh identity.
-  \item $y$ là đầu ra, có cùng kích thước với $x$.
-\end{itemize}
+Trong đó $x$ đóng vai trò nhánh residual (identity shortcut); $F_3(x)$ và $F_5(x)$ là đặc trưng từ hai nhánh kernel, dùng \texttt{padding=k//2} để giữ nguyên kích thước không gian; $g_3$, $g_5$ là tham số cổng học được, $\tanh(\cdot)$ giới hạn hệ số trong $(-1,1)$ và cho phép ``tắt'' một nhánh; $\lambda=0{,}10$ kiểm soát biên độ phần bổ sung so với nhánh identity; $y$ có cùng kích thước với $x$.
 
 Chi tiết cấu trúc mô-đun AMKC, luồng dữ liệu song song của hai nhánh nhân tích chập và cơ chế cổng điều khiển được mô tả trực quan trong Hình~\ref{fig:amkc_architecture}.
 
@@ -290,32 +247,16 @@ Lớp \texttt{Adaptive\allowbreak MultiKernel\allowbreak Conv} nhận tensor ả
 \end{itemize}
 
 
-\subsubsection{Khởi tạo zero-init và tính chất identity}
+\subsubsection{Khởi tạo zero-init và vai trò trong AdaptiveCNN}
 
-Các trọng số convolution trong AMKC được khởi tạo bằng không (\texttt{nn.init.\allowbreak zeros\_}). Kết hợp với hệ số $\lambda=0{,}10$ nhỏ, điều này đảm bảo rằng tại thời điểm bắt đầu huấn luyện:
-\begin{equation}
-  F_3(x)=0, \quad F_5(x)=0 \quad \Rightarrow \quad y=x
-\end{equation}
+Các trọng số convolution trong AMKC được khởi tạo bằng không (\texttt{nn.init.zeros\_}). Kết hợp với hệ số $\lambda=0{,}10$ nhỏ, tại thời điểm bắt đầu huấn luyện $F_3(x)=F_5(x)=0$ nên $y=x$: mô-đun hoạt động như ánh xạ đồng nhất, không phá vỡ biểu diễn pretrained của ResNet-18. Trong quá trình fine-tune, trọng số và cổng dần được cập nhật để bổ sung đặc trưng đa kernel.
 
-Mô-đun AMKC ban đầu hoạt động như ánh xạ đồng nhất (identity), không phá vỡ biểu diễn pretrained của ResNet-18. Trong quá trình fine-tune, các trọng số convolution và cổng dần được cập nhật để bổ sung đặc trưng đa kernel có lợi cho bài toán phân loại da liễu.
-
-\subsubsection{Vai trò trong AdaptiveCNN}
-
-AMKC được đặt trước tầng stem của ResNet-18, hoạt động như một ``bộ tiền xử lý có thể học''. So với việc chỉ đưa ảnh gốc vào backbone, AMKC bổ sung thêm thông tin đa phạm vi không gian --- kernel $3\times3$ nắm bắt chi tiết cục bộ và kernel $5\times5$ nắm bắt cấu trúc rộng hơn --- giúp backbone nhận được đầu vào phong phú hơn.
-
-Tuy nhiên, mức cải thiện thực tế cần được kiểm chứng bằng thực nghiệm, bao gồm so sánh với ResNet-18 cơ sở (không có AMKC) trong cùng điều kiện huấn luyện và ablation study để xác định đóng góp của từng thành phần.
+AMKC được đặt trước stem, hoạt động như một ``bộ tiền xử lý có thể học'': kernel $3\times3$ nắm bắt chi tiết cục bộ, kernel $5\times5$ nắm bắt cấu trúc rộng hơn. Mức cải thiện thực tế được kiểm chứng bằng so sánh với ResNet-18 cơ sở trong cùng điều kiện huấn luyện.
 
 \subsection{Cài đặt kiến trúc mô hình AdaptiveCNN}
-Mô hình hoàn chỉnh kết hợp AMKC đặt trước tầng stem của ResNet-18 pretrained, tiếp nối bởi tầng Global Average Pooling (GAP) và Standard Head được cài đặt như sau:
+Mô hình hoàn chỉnh gồm AMKC đặt trước stem, ResNet-18 pretrained, GAP và một head thay cho lớp \texttt{fc}: BatchNorm $\rightarrow$ Dropout(0,4) $\rightarrow$ Linear(512,512) + ReLU $\rightarrow$ BatchNorm $\rightarrow$ Dropout(0,2) $\rightarrow$ Linear(512, $K$). Hai tầng Dropout nhằm hạn chế overfitting trên tập dữ liệu y tế quy mô hữu hạn; GAP không thêm tham số và nén $512\times7\times7$ thành vector $512$ chiều.
 
 \codeblock{chuong3/code/adaptive_cnn}{Cài đặt kiến trúc AdaptiveCNN (ResNet-18 + AMKC + GAP)}{lst:adaptive-cnn}
-Kiến trúc gồm hai phần:
-\begin{itemize}
-  \item \texttt{standard\_head} thay lớp \texttt{fc} của ResNet-18: vector $512$ chiều $\rightarrow$ BatchNorm $\rightarrow$ Dropout(0,4) $\rightarrow$ Linear(512,512) + ReLU $\rightarrow$ BatchNorm $\rightarrow$ Dropout(0,2) $\rightarrow$ Linear(512, \texttt{num\_classes}). Hai tầng Dropout nhằm hạn chế overfitting trên tập dữ liệu y tế quy mô hữu hạn.
-  \item \texttt{ResNet18Variant} chèn AMKC trước stem khi \texttt{use\_amkc=True}, nạp trọng số ImageNet-1K, rồi đi qua stem ($7\times7$, stride 2, MaxPool) và bốn giai đoạn \texttt{layer1}--\texttt{layer4}.
-  \item \texttt{AdaptiveAvgPool2d(1)} nén $512\times7\times7$ thành vector $512$ chiều mà không thêm tham số, sau đó \texttt{x.flatten(1)} và \texttt{head} cho ra logits.
-\end{itemize}
-
 
 % ===================================================================
 \section{Huấn luyện và tối ưu mô hình}
@@ -341,16 +282,9 @@ Trong đó, $K$ là số lớp. Với nhãn đúng $y$, Cross-Entropy cho một 
 
 Ngoài ra, kỹ thuật Mixup ($\alpha=0{,}2$) được áp dụng trong quá trình huấn luyện. Mixup tạo mẫu ảo bằng cách nội suy tuyến tính giữa hai mẫu huấn luyện và nhãn tương ứng, giúp mô hình học biểu diễn mượt mà hơn.
 
-Đoạn mã hiện thực hóa kỹ thuật Mixup và cấu hình hàm mất mát Cross-Entropy với Label Smoothing trong PyTorch như sau:
+Kỹ thuật Mixup ($\alpha=0{,}2$) trộn hai ảnh ngẫu nhiên trong batch với $\lambda \sim \mathrm{Beta}(0{,}2,0{,}2)$ và tính $\mathcal{L}=\lambda\mathcal{L}(pred,y_a)+(1-\lambda)\mathcal{L}(pred,y_b)$, buộc mạng học ranh giới mềm giữa các lớp. Nhãn được làm mềm với $\epsilon=0{,}05$ để hạn chế mô hình quá tự tin trên ca lâm sàng phức tạp.
 
 \codeblock{chuong3/code/mixup_label_smoothing}{Cài đặt kỹ thuật Mixup và Label Smoothing}{lst:mixup-ls}
-Hai kỹ thuật bổ trợ cho hàm mất mát:
-\begin{itemize}
-  \item \texttt{mixup\_data} trộn hai ảnh ngẫu nhiên trong batch với $\lambda \sim \mathrm{Beta}(0{,}2, 0{,}2)$; $\alpha$ nhỏ giữ ảnh hỗn hợp vẫn gần với tổn thương chính.
-  \item \texttt{mixup\_criterion} tính $\mathcal{L}=\lambda\mathcal{L}(pred, y_a)+(1-\lambda)\mathcal{L}(pred, y_b)$, buộc mạng học ranh giới mềm giữa các lớp.
-  \item \texttt{CrossEntropyLoss(label\_smoothing=0{,}05)} chia $\epsilon=0{,}05$ cho các lớp còn lại, hạn chế mô hình quá tự tin trên ca lâm sàng phức tạp.
-\end{itemize}
-
 
 \subsection{Lan truyền ngược và cập nhật tham số}
 
@@ -373,32 +307,17 @@ Learning rate kiểm soát mức độ thay đổi tham số trong mỗi bước
 
 Lịch trình Cosine Annealing được sử dụng để giảm dần learning rate theo dạng hàm cosine trong suốt quá trình huấn luyện, giúp mô hình hội tụ mượt mà hơn.
 
-Cấu hình bộ tối ưu AdamW với Discriminative Learning Rate và lịch trình Cosine Annealing được thực hiện như sau:
+Bộ tối ưu là AdamW với $\beta_1=0{,}9$, $\beta_2=0{,}999$ và decoupled weight decay. Tham số chia hai nhóm: backbone dùng $\eta=3\times10^{-5}$, \texttt{weight\_decay=1e-5} để tránh catastrophic forgetting; head và AMKC dùng $\eta=1\times10^{-4}$, \texttt{weight\_decay=1e-3} vì học từ đầu. \texttt{CosineAnnealingWarmRestarts} chu kỳ 5 epoch giảm $\eta$ về $10^{-7}$ rồi khởi động lại để thoát cực tiểu địa phương.
 
 \codeblock{chuong3/code/adamw_cosine}{Cấu hình AdamW và Cosine Annealing Scheduler}{lst:adamw-cosine}
-Ba điểm chính của cấu hình:
-\begin{itemize}
-  \item Tham số chia hai nhóm: backbone (trọng số ImageNet) dùng $\eta=3\times10^{-5}$, \texttt{weight\_decay=1e-5} để tránh catastrophic forgetting; head và AMKC dùng $\eta=1\times10^{-4}$, \texttt{weight\_decay=1e-3} vì học từ đầu.
-  \item AdamW với $\beta_1=0{,}9$, $\beta_2=0{,}999$ và decoupled weight decay.
-  \item \texttt{CosineAnnealingWarmRestarts} chu kỳ 5 epoch (\texttt{T\_0 = len(train\_loader) * 5}), giảm về $\eta_{\min}=10^{-7}$ rồi khởi động lại để thoát cực tiểu địa phương.
-\end{itemize}
-
 
 \subsection{Tăng cường dữ liệu và xử lý mất cân bằng lớp}
 
-Data augmentation tạo ra các biến thể của ảnh huấn luyện nhằm cải thiện khả năng khái quát hóa. Đối với dữ liệu da liễu, các phép biến đổi cần bảo toàn đặc điểm có ý nghĩa chẩn đoán. Các phép augmentation được sử dụng bao gồm: lật ngang ngẫu nhiên, xoay nhẹ, biến đổi phối cảnh và điều chỉnh màu sắc ở mức hợp lý.
+Dữ liệu da liễu cần các phép biến đổi bảo toàn đặc điểm chẩn đoán. Đường ống huấn luyện resize ảnh về $244$, \texttt{RandomCrop} $224$ để tổn thương lệch tâm vẫn nằm trong khung, lật ngang/dọc và xoay $\pm15^\circ$ vì tổn thương không phụ thuộc góc chụp, \texttt{ColorJitter} nhẹ và chuẩn hóa theo ImageNet.
 
-Các bộ dữ liệu hình ảnh da liễu trong thực nghiệm đều có đặc điểm phân bố lớp không đồng đều sâu sắc (các bệnh lý phổ biến như nốt ruồi lành tính chiếm số lượng áp đảo trong khi các ca ung thư ác tính có số mẫu rất hạn chế). Đồ án sử dụng phương pháp lấy mẫu theo trọng số (Weighted Random Sampling) kết hợp hàm mất mát có trọng số: xác suất lấy mẫu của mỗi lớp được điều chỉnh tỷ lệ nghịch với tần suất xuất hiện của lớp đó, đảm bảo các lớp thiểu số có cơ hội xuất hiện cân bằng hơn trong quá trình huấn luyện, từ đó hạn chế hiện tượng mô hình bị thiên lệch về các lớp đa số.
-
-Đoạn mã hiện thực hóa đường ống tăng cường dữ liệu và cơ chế lấy mẫu theo trọng số như sau:
+Phân bố lớp lệch mạnh (HAM10000: \textit{Melanocytic nevi} $66{,}95\%$, \textit{Dermatofibroma} $1{,}15\%$) khiến mô hình dễ bỏ qua lớp thiểu số. \texttt{WeightedRandomSampler} gán trọng số $w_c=1/N_c$ và lấy mẫu có hoàn lại, giữ tỷ lệ lớp cân bằng trong mỗi batch.
 
 \codeblock{chuong3/code/augmentation_sampler}{Cài đặt Data Augmentation và Weighted Random Sampler}{lst:augmentation-sampler}
-Đường ống dữ liệu gồm hai phần:
-\begin{itemize}
-  \item \texttt{train\_tf}: Resize $244$ rồi \texttt{RandomCrop} $224$ để tổn thương vẫn nằm trong khung khi lệch tâm; lật ngang, lật dọc và xoay $\pm15^\circ$ vì tổn thương da không phụ thuộc góc chụp; \texttt{ColorJitter} $\pm15\%$ độ sáng, tương phản, bão hòa và $\pm4\%$ sắc tướng; \texttt{Normalize} theo chuẩn ImageNet.
-  \item \texttt{WeightedRandomSampler}: trọng số $w_c = 1/N_c$ nghịch đảo số mẫu của lớp, lấy mẫu có hoàn lại (\texttt{replacement=True}) nên mỗi batch giữ tỷ lệ lớp cân bằng, tránh mô hình chỉ dự đoán lớp đa số.
-\end{itemize}
-
 
 % ===================================================================
 \section{Thiết lập môi trường thực nghiệm}
@@ -420,30 +339,6 @@ Các thực nghiệm được triển khai độc lập trên bốn bài toán p
   \item \textbf{PAD-UFES-20}: $2.298$ ảnh chụp bằng điện thoại của bệnh nhân tại Đại học Liên bang Espírito Santo (Brazil), 6 nhóm bệnh và mất cân bằng mạnh (MEL chỉ $52$ ảnh); chia theo bệnh nhân thành $1.632$ / $308$ / $358$ ảnh.
 \end{enumerate}
 
-Bảng~\ref{tab:datasets_summary} tổng hợp đặc điểm kỹ thuật của bốn bộ dữ liệu.
-
-\begin{table}[htbp]
-\centering
-\caption{Tổng hợp đặc tính các bộ dữ liệu hình ảnh da liễu thực nghiệm trong đề tài}
-\label{tab:datasets_summary}
-\small
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{|p{2.5cm}|p{1.7cm}|p{2.3cm}|p{1.3cm}|p{5.6cm}|}
-\hline
-\textbf{Bộ dữ liệu} & \textbf{Số lượng} & \textbf{Loại hình ảnh} & \textbf{Số lớp} & \textbf{Nội dung bài toán thực nghiệm} \\
-\hline
-HAM10000 & $10.015$ & Soi da (Dermoscopy) & 7 & Phân loại 7 nhóm tổn thương sắc tố da chuyên sâu (split theo \texttt{lesion\_id}) \\
-\hline
-ISIC 2019 & $25.331$ & Soi da (Dermoscopy) & 8 & Phân loại 8 nhóm tổn thương da trên quy mô lớn, bổ sung ung thư biểu mô SCC \\
-\hline
-SkinDisease (Pacificrm) & $15.444$ & Ảnh chụp lâm sàng (Clinical Photo) & 22 & Phân loại 22 bệnh da liễu thông thường trên ảnh chụp camera đa dạng \\
-\hline
-PAD-UFES-20 & $2.298$ & Ảnh chụp điện thoại (Smartphone) & 6 & Phân loại 6 nhóm bệnh lâm sàng từ ảnh chụp điện thoại di động thực tế \\
-\hline
-\end{tabular}%
-}
-\end{table}
-
 \subsection{Các mô hình đối sánh}
 
 Trên mỗi bộ dữ liệu, đề tài tiến hành huấn luyện và đánh giá năm kiến trúc mạng nơ-ron tích chập tiêu biểu:
@@ -461,39 +356,6 @@ Trên mỗi bộ dữ liệu, đề tài tiến hành huấn luyện và đánh 
 Tất cả các thử nghiệm được thực hiện trên môi trường điện toán đám mây Kaggle Notebooks với cấu hình: GPU NVIDIA Tesla T4 / P100 (16 GB VRAM), 4 vCPU Intel Xeon (2,2 GHz), 30 GB RAM, nền tảng PyTorch 2.x và CUDA. Quá trình huấn luyện sử dụng bộ tối ưu AdamW, bộ lập lịch Cosine Annealing, kỹ thuật Mixup ($\alpha = 0{,}2$), Label Smoothing ($\epsilon = 0{,}05$), 40 epochs và cùng kích thước ảnh chuẩn hóa $224 \times 224$ pixel. Quá trình kiểm thử áp dụng kỹ thuật tăng cường lúc suy luận (Test-Time Augmentation --- TTA). Các phép đo độ trễ trong mục~\ref{sec:ketqua} được thực hiện trên GPU của môi trường huấn luyện; mục~\ref{sec:tradeoff} bổ sung phép đo trên CPU --- cấu hình mà hệ thống thực sự dùng khi suy luận.
 
 Các chỉ số đo lường hiệu năng bao gồm: Accuracy tổng thể, Macro-F1 (trung bình điều hòa trên các lớp), Macro-Recall, One-vs-Rest ROC-AUC, số lượng tham số (Params M), khối lượng tính toán (GFLOPs) và thời gian trễ suy luận (ms/ảnh).
-
-Chi tiết cấu hình kiến trúc, siêu tham số và thiết lập huấn luyện của năm mô hình nghiên cứu được đặc tả tổng hợp trong Bảng~\ref{tab:models_specification_matrix}.
-
-\begin{sidewaystable}[p]
-\centering
-\caption{Bảng đặc tả tổng hợp cấu hình kiến trúc, siêu tham số và thiết lập huấn luyện của 5 mô hình nghiên cứu}
-\label{tab:models_specification_matrix}
-\small
-\setlength{\tabcolsep}{4.5pt}
-\renewcommand{\arraystretch}{1.2}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{3.0cm}}
-\toprule
-\textbf{Mô hình} & \textbf{Đặc trưng cốt lõi} & \textbf{Kiến trúc \& Stem} & \textbf{Head phân loại} & \textbf{Độ sâu / Khối} & \textbf{Params / FLOPs} & \textbf{Learning Rate \& Scheduler} & \textbf{Epoch / Batch} & \textbf{Regularization \& Augmentation} \\
-\midrule
-\textbf{ResNet-18 Baseline} & Residual learning chuẩn, skip connection đồng nhất identity & Conv $7\times7$, stride 2, maxpool $3\times3$; 4 residual stages (BasicBlock) & AdaptiveAvgPool2d + Linear($512, C$) & 18 layers (8 BasicBlocks) & $11{,}45$M ($1{,}81$ GFLOPs) & AdamW ($lr=10^{-4}$, wd $10^{-2}$); Cosine Annealing Warm Restarts ($T_0=5$ epoch) & 40 epochs, batch size 64 & Mixup ($\alpha=0{,}2$), Label Smoothing ($\epsilon=0{,}05$), RandAugment, TTA \\
-\addlinespace
-\textbf{ResNet-18 + AMKC} \newline \textit{(Kiến trúc đề xuất)} & Mô-đun AMKC đa nhánh thích nghi ($3\times3$, $5\times5$), cổng $\tanh(g)$, Zero-Init, $\lambda=0{,}10$ & AMKC module tiền xử lý trước Stem Conv $7\times7$; 4 residual stages & AdaptiveAvgPool2d + Linear($512, C$) & 18 layers + 1 AMKC block & $11{,}45$M ($1{,}83$ GFLOPs) & AdamW ($lr=10^{-4}$, wd $10^{-2}$); Cosine Annealing Warm Restarts ($T_0=5$ epoch) & 40 epochs, batch size 64 & Mixup ($\alpha=0{,}2$), Label Smoothing ($\epsilon=0{,}05$), RandAugment, TTA \\
-\addlinespace
-\textbf{ResNet-50} & Mạng thặng dư sâu hơn với Bottleneck blocks ($1\times1 \to 3\times3 \to 1\times1$) & Conv $7\times7$, stride 2, maxpool $3\times3$; 4 bottleneck stages & AdaptiveAvgPool2d + Linear($2048, C$) & 50 layers (16 Bottlenecks) & $24{,}57$M ($4{,}09$ GFLOPs) & AdamW ($lr=10^{-4}$, wd $10^{-2}$); Cosine Annealing Warm Restarts ($T_0=5$ epoch) & 40 epochs, batch size 64 & Mixup ($\alpha=0{,}2$), Label Smoothing ($\epsilon=0{,}05$), RandAugment, TTA \\
-\addlinespace
-\textbf{EfficientNet-B0} & Compound scaling cân bằng depth, width, resolution; khối MBConv & Conv $3\times3$, stride 2; 7 stages MBConv (depthwise + SE) & AdaptiveAvgPool2d + Dropout($0{,}2$) + Linear($1280, C$) & 16 MBConv blocks & $4{,}68$M ($0{,}39$ GFLOPs) & AdamW ($lr=10^{-4}$, wd $10^{-2}$); Cosine Annealing Warm Restarts ($T_0=5$ epoch) & 40 epochs, batch size 64 & Mixup ($\alpha=0{,}2$), Label Smoothing ($\epsilon=0{,}05$), RandAugment, TTA \\
-\addlinespace
-\textbf{DenseNet-121} & Kết nối dày đặc (dense connectivity), tái sử dụng đặc trưng liên tục & Conv $7\times7$, stride 2, maxpool; 4 DenseBlocks + Transition & AdaptiveAvgPool2d + Linear($1024, C$) & 121 layers (4 DenseBlocks) & $7{,}49$M ($2{,}83$ GFLOPs) & AdamW ($lr=10^{-4}$, wd $10^{-2}$); Cosine Annealing Warm Restarts ($T_0=5$ epoch) & 40 epochs, batch size 64 & Mixup ($\alpha=0{,}2$), Label Smoothing ($\epsilon=0{,}05$), RandAugment, TTA \\
-\bottomrule
-\end{tabular}%
-}
-
-\vspace{6pt}
-\begin{minipage}{0.96\linewidth}
-\footnotesize\textit{Ghi chú:} Số tham số được đếm trực tiếp từ checkpoint của từng mô hình. Riêng AdaptiveCNN dùng discriminative learning rate (backbone $3\times10^{-5}$, head và AMKC $1\times10^{-4}$) thay cho một mức $lr$ chung; bốn mô hình còn lại dùng $lr=10^{-4}$.
-\end{minipage}
-\end{sidewaystable}
 
 % ===================================================================
 \section{Kết quả thực nghiệm và Phân tích đánh giá}
@@ -537,20 +399,13 @@ Phân tích số liệu thực nghiệm trên HAM10000:
   \item \textbf{Về thời gian trễ}: ResNet-18 Baseline và ResNet-18 + AMKC có tốc độ suy luận nhanh nhất ($2{,}44$ ms và $2{,}99$ ms), nhanh hơn gấp 5 lần so với DenseNet-121 ($15{,}22$ ms).
 \end{itemize}
 
-Các kết quả trực quan hóa quá trình huấn luyện và kiểm thử của mô hình ResNet-18 + AMKC trên tập dữ liệu HAM10000 được thể hiện chi tiết từ Hình~\ref{fig:ham10000_curves} đến Hình~\ref{fig:ham10000_f1}.
+Hình~\ref{fig:ham10000_visualize} so sánh Accuracy và Macro-F1 của năm mô hình trên HAM10000; Hình~\ref{fig:ham10000_amkc} theo dõi quá trình học của khối AMKC trong cùng bộ dữ liệu.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/ham10000_training_curves.png}
-\caption{Đường cong Training Loss và Validation Accuracy của ResNet-18 + AMKC trên HAM10000}
-\label{fig:ham10000_curves}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.62\linewidth,height=0.52\textheight,keepaspectratio]{chuong3/hinh/ham10000_confusion_matrix.png}
-\caption{Ma trận nhầm lẫn của mô hình ResNet-18 + AMKC trên tập kiểm thử HAM10000}
-\label{fig:ham10000_cm}
+\includegraphics[width=0.88\linewidth,height=0.45\textheight,keepaspectratio]{chuong3/hinh/HAM10000-visualize.png}
+\caption{So sánh Accuracy và Macro-F1 của năm mô hình trên tập kiểm thử HAM10000}
+\label{fig:ham10000_visualize}
 \end{figure}
 
 \begin{figure}[H]
@@ -558,13 +413,6 @@ Các kết quả trực quan hóa quá trình huấn luyện và kiểm thử c�
 \includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/ham10000_amkc_monitoring.png}
 \caption{Tiến trình giá trị cổng thích nghi $\tanh(g)$ và chuẩn trọng số tích chập AMKC trên HAM10000}
 \label{fig:ham10000_amkc}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/ham10000_per_class_f1.png}
-\caption{Phân bố điểm F1 trên từng lớp bệnh của mô hình ResNet-18 + AMKC trên HAM10000}
-\label{fig:ham10000_f1}
 \end{figure}
 
 Qua đồ thị theo dõi khối AMKC (Hình~\ref{fig:ham10000_amkc}), ta thấy giá trị cổng thích nghi $\tanh(g)$ của hai nhánh kernel $3\times3$ và $5\times5$ duy trì ổn định quanh ngưỡng $0{,}76$ trong suốt 40 epoch, trong khi chuẩn trọng số tích chập tăng dần từ 0 lên khoảng $0{,}03 - 0{,}04$, chứng minh cơ chế Zero-Init đã kích hoạt chuyển tiếp mượt mà từ trọng số tiền huấn luyện ImageNet sang thích nghi với dữ liệu da liễu.
@@ -605,13 +453,13 @@ Phân tích kết quả trên SkinDisease:
   \item ResNet-18 + AMKC duy trì thời gian suy luận thấp nhất ($3{,}18$ ms), nhanh hơn gấp 5 lần so với DenseNet-121 ($15{,}52$ ms) và 2,6 lần so với EfficientNet-B0 ($8{,}24$ ms).
 \end{itemize}
 
-Các kết quả trực quan hóa quá trình huấn luyện và đánh giá trên tập dữ liệu ảnh lâm sàng 22 lớp SkinDisease được minh họa từ Hình~\ref{fig:skindisease_curves} đến Hình~\ref{fig:skindisease_f1}.
+Hình~\ref{fig:skindisease_visualize} so sánh Accuracy và Macro-F1 của năm mô hình trên SkinDisease; Hình~\ref{fig:skindisease_amkc} theo dõi quá trình học của khối AMKC.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/skindisease_training_curves.png}
-\caption{Đường cong Training Loss và Validation Accuracy trên tập SkinDisease (22 lớp)}
-\label{fig:skindisease_curves}
+\includegraphics[width=0.88\linewidth,height=0.45\textheight,keepaspectratio]{chuong3/hinh/Skindisease-visualize.png}
+\caption{So sánh Accuracy và Macro-F1 của năm mô hình trên tập kiểm thử SkinDisease (22 lớp)}
+\label{fig:skindisease_visualize}
 \end{figure}
 
 \begin{figure}[H]
@@ -619,20 +467,6 @@ Các kết quả trực quan hóa quá trình huấn luyện và đánh giá tr�
 \includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/skindisease_amkc_monitoring.png}
 \caption{Tiến trình giá trị cổng thích nghi $\tanh(g)$ và chuẩn trọng số tích chập AMKC trên SkinDisease}
 \label{fig:skindisease_amkc}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/skindisease_confusion_matrix.png}
-\caption{Ma trận nhầm lẫn 22 lớp của mô hình ResNet-18 + AMKC trên tập kiểm thử SkinDisease}
-\label{fig:skindisease_cm}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.88\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/skindisease_per_class_f1.png}
-\caption{Phân bố điểm F1 trên 22 lớp bệnh của mô hình ResNet-18 + AMKC trên SkinDisease}
-\label{fig:skindisease_f1}
 \end{figure}
 
 \subsection{Kết quả thực nghiệm trên bộ dữ liệu quy mô lớn ISIC 2019}
@@ -670,20 +504,13 @@ Phân tích kết quả trên ISIC 2019:
   \item \textbf{Độ trễ tối ưu}: ResNet-18 + AMKC đạt độ trễ suy luận $2{,}57$ ms/ảnh, nhanh hơn $5{,}8$ lần so với DenseNet-121 ($14{,}86$ ms) và hơn $3$ lần so với EfficientNet-B0 ($8{,}17$ ms).
 \end{itemize}
 
-Các đồ thị trực quan hóa quá trình huấn luyện và kiểm thử của mô hình ResNet-18 + AMKC trên tập dữ liệu quy mô lớn ISIC 2019 được trình bày tại Hình~\ref{fig:isic2019_curves} và Hình~\ref{fig:isic2019_f1}.
+Hình~\ref{fig:isic2019_visualize} so sánh Accuracy và Macro-F1 của năm mô hình trên ISIC 2019.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/isic2019_training_curves.png}
-\caption{Đồ thị quá trình huấn luyện và kiểm thử của mô hình ResNet-18 + AMKC trên ISIC 2019}
-\label{fig:isic2019_curves}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/isic2019_per_class_f1.png}
-\caption{Phân bố điểm F1 trên từng lớp bệnh của mô hình ResNet-18 + AMKC trên ISIC 2019}
-\label{fig:isic2019_f1}
+\includegraphics[width=0.88\linewidth,height=0.45\textheight,keepaspectratio]{chuong3/hinh/ISIC2019-visualize.png}
+\caption{So sánh Accuracy và Macro-F1 của năm mô hình trên tập kiểm thử ISIC 2019}
+\label{fig:isic2019_visualize}
 \end{figure}
 
 \subsection{Kết quả thực nghiệm trên bộ dữ liệu ảnh điện thoại PAD-UFES-20}
@@ -721,25 +548,65 @@ Phân tích kết quả trên PAD-UFES-20:
   \item ResNet-18 Baseline đạt Macro-F1 cao nhất ($65{,}45\%$). ResNet-18 + AMKC đạt $68{,}44\%$ Accuracy và $60{,}09\%$ Macro-F1, tương đương với EfficientNet-B0 ($68{,}72\%$ Accuracy và $60{,}76\%$ Macro-F1).
 \end{itemize}
 
-Các kết quả trực quan hóa quá trình huấn luyện và kiểm thử trên tập dữ liệu ảnh điện thoại thông minh PAD-UFES-20 được minh họa chi tiết tại Hình~\ref{fig:padufes20_curves} và Hình~\ref{fig:padufes20_f1}.
+Đây là bộ có khoảng cách lớn nhất giữa Accuracy và Macro-F1, và khoảng cách này xuất hiện ở cả năm mô hình: Accuracy đạt $68{,}44$--$72{,}63\%$ nhưng Macro-F1 chỉ $60{,}09$--$65{,}45\%$, thấp hơn $4{,}9$--$8{,}9$ điểm. Hình~\ref{fig:padufes20_f1_causes} đặt cạnh nhau phân bố mẫu kiểm thử theo lớp và khoảng cách Accuracy--Macro-F1 của từng mô hình.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/padufes20_training_curves.png}
-\caption{Đồ thị quá trình huấn luyện và kiểm thử của mô hình ResNet-18 + AMKC trên PAD-UFES-20}
-\label{fig:padufes20_curves}
+\includegraphics[width=0.98\linewidth,height=0.42\textheight,keepaspectratio]{chuong3/hinh/padufes20_f1_causes.png}
+\caption{Vì sao Macro-F1 thấp trên PAD-UFES-20 ở cả năm mô hình: (a) mất cân bằng số mẫu kiểm thử theo lớp; (b) khoảng cách Accuracy--Macro-F1 của từng mô hình}
+\label{fig:padufes20_f1_causes}
 \end{figure}
 
-\begin{figure}[H]
+Hình~\ref{fig:padufes20_f1_causes}(a) cho thấy hai lớp BCC và ACK chiếm $244/358$ mẫu, trong khi MEL chỉ có $7$ mẫu và ba lớp còn lại đều dưới $40$ mẫu. Hình~\ref{fig:padufes20_f1_causes}(b) cho thấy mọi kiến trúc, từ ResNet-18 $11{,}45$M đến ResNet-50 $24{,}57$M tham số, đều có Macro-F1 thấp hơn Accuracy $4{,}9$--$8{,}9$ điểm. Nói cách khác, F1 thấp không phải lỗi của một mô hình mà là hệ quả của phân bố lớp trong tập kiểm thử. Bảng~\ref{tab:padufes_support} lấy ResNet-18 + AMKC làm mô hình đại diện --- mô hình có Macro-F1 thấp nhất --- để xem chi tiết từng lớp.
+
+\begin{table}[H]
 \centering
-\includegraphics[width=0.88\linewidth,height=0.7\textheight,keepaspectratio]{chuong3/hinh/padufes20_per_class_f1.png}
-\caption{Phân bố điểm F1 trên 6 nhóm bệnh của mô hình ResNet-18 + AMKC trên PAD-UFES-20}
-\label{fig:padufes20_f1}
+\caption{Số mẫu kiểm thử và F1 từng lớp của ResNet-18 + AMKC trên PAD-UFES-20}
+\label{tab:padufes_support}
+\small
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Lớp} & \textbf{Số mẫu kiểm thử} & \textbf{F1 (\%)} \\
+\hline
+ACK & $100$ & $69{,}9$ \\
+\hline
+BCC & $144$ & $79{,}3$ \\
+\hline
+MEL & $7$ & $46{,}2$ \\
+\hline
+NEV & $39$ & $65{,}0$ \\
+\hline
+SCC & $35$ & $36{,}8$ \\
+\hline
+SEK & $33$ & $63{,}3$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.60\linewidth,height=0.48\textheight,keepaspectratio]{chuong3/hinh/padufes20_confusion_matrix.png}
+\caption{Ma trận nhầm lẫn của ResNet-18 + AMKC trên tập kiểm thử PAD-UFES-20}
+\label{fig:padufes20_cm}
 \end{figure}
 
-\subsection{Bảng tổng hợp đối sánh và Phân tích khoa học khách quan}
+Kết quả thấp trên PAD-UFES-20 đến từ bốn đặc điểm của bộ dữ liệu:
 
-Bảng~\ref{tab:all_datasets_summary_real} tổng hợp toàn diện kết quả thực nghiệm của cả năm mô hình trên bốn bộ dữ liệu độc lập.
+\begin{enumerate}
+  \item \textbf{Mất cân bằng lớp trong tập kiểm thử.} BCC và ACK chiếm $244/358$ ảnh ($68{,}2\%$), nên chỉ cần đúng hai lớp này là Accuracy đã xấp xỉ $68\%$; Macro-F1 chia đều trọng số cho sáu lớp nên mô hình tối ưu Accuracy dễ bỏ qua lớp ít mẫu.
+
+  \item \textbf{Lớp MEL quá ít mẫu.} MEL chỉ có $7$ ảnh kiểm thử, một ảnh sai làm recall đổi $14{,}3$ điểm \%. Với AMKC, F1 của MEL là $46{,}2\%$ và riêng lớp này kéo Macro-F1 xuống khoảng $9$ điểm; nếu MEL đạt $100\%$, Macro-F1 vào khoảng $69\%$.
+
+  \item \textbf{Nhầm lẫn giữa các lớp cùng hình thái.} Trong Hình~\ref{fig:padufes20_cm}, SCC chỉ đúng $14/35$ mẫu ($11$ thành BCC, $9$ thành ACK); ACK mất $14$ mẫu vào BCC và $12$ vào SCC; BCC mất $13$ vào SCC và $10$ vào ACK; NEV mất $10/39$ vào SEK. Đây là các cặp tổn thương dạng sừng hoặc loét, ranh giới không rõ trên ảnh. Năm mô hình đều chỉ đạt Macro-F1 $60{,}09$--$65{,}45\%$, cho thấy giới hạn nằm ở ảnh chứ không ở một kiến trúc cụ thể.
+
+  \item \textbf{Khác miền ảnh và tập kiểm thử nhỏ.} Ảnh điện thoại của PAD-UFES-20 khác ảnh soi da của HAM10000 và ISIC 2019. ROC-AUC của AMKC là $0{,}8503$, thấp nhất trong bốn bộ; các mô hình còn lại đạt $0{,}8693$--$0{,}8980$. Với $358$ ảnh, mỗi ảnh tương ứng $0{,}28$ điểm Accuracy nên kết quả dao động mạnh.
+\end{enumerate}
+
+Việc tăng dung lượng mô hình không khắc phục được các nguyên nhân trên. ResNet-50 tăng Accuracy lên $72{,}63\%$ nhưng Macro-F1 chỉ đạt $63{,}78\%$, thấp hơn ResNet-18 Baseline $1{,}67$ điểm. Ngược lại, ResNet-18 Baseline đạt Macro-F1 cao nhất ($65{,}45\%$) dù Accuracy thấp hơn ResNet-50 $2{,}24$ điểm. Hai chỉ số xếp hạng mô hình khác nhau, nên báo cáo trình bày cả Accuracy và Macro-F1 và phân tích đánh đổi trong mục~\ref{sec:tradeoff}.
+
+\subsection{So sánh tổng hợp giữa các mô hình}
+
+Bảng~\ref{tab:all_datasets_summary_real} tổng hợp Accuracy và Macro-F1 của năm mô hình trên bốn bộ dữ liệu độc lập. Hình~\ref{fig:acc_all} và Hình~\ref{fig:f1_all} so sánh trực tiếp hai chỉ số; Hình~\ref{fig:f1_heatmap} biểu diễn Macro-F1 dưới dạng bản đồ nhiệt để thấy rõ khoảng chênh giữa các bộ.
 
 \begin{table}[H]
 \centering
@@ -768,7 +635,24 @@ ResNet-50 & $\mathbf{83{,}16}$ & $72{,}56$ & $73{,}82$ & $58{,}89$ & $\mathbf{74
 }
 \end{table}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth,height=0.22\textheight,keepaspectratio]{chuong3/hinh/accuracy-comparison-all.png}
+\caption{So sánh Accuracy của năm mô hình trên bốn bộ dữ liệu}
+\label{fig:acc_all}
+\end{figure}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\linewidth,height=0.22\textheight,keepaspectratio]{chuong3/hinh/macro-f1-comparison-all.png}
+\caption{So sánh Macro-F1 của năm mô hình trên bốn bộ dữ liệu}
+\label{fig:f1_all}
+
+\vspace{0.2em}
+\includegraphics[width=0.72\linewidth,height=0.26\textheight,keepaspectratio]{chuong3/hinh/macro-f1-heatmap-all.png}
+\caption{Bản đồ nhiệt Macro-F1 của năm mô hình trên bốn bộ dữ liệu}
+\label{fig:f1_heatmap}
+\end{figure}
 
 Ba nhận định rút ra từ bốn bộ dữ liệu độc lập:
 
@@ -812,6 +696,15 @@ ResNet-50 & $\mathbf{76{,}13}$ & $\mathbf{66{,}70}$ & $24{,}57$ & 94 MB & $202{,
 
 Bảng~\ref{tab:tradeoff_cpu} cũng liệt kê Accuracy và Macro-F1 trung bình bốn bộ dữ liệu để tiện so sánh cùng độ trễ CPU.
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\linewidth,height=0.58\textheight,keepaspectratio]{chuong3/hinh/tradeoff_f1_latency.png}
+\caption{Đánh đổi giữa Macro-F1 trung bình, độ trễ suy luận trên GPU và số tham số của năm mô hình}
+\label{fig:tradeoff_scatter}
+\end{figure}
+
+Hình~\ref{fig:tradeoff_scatter} cho thấy ResNet-50 nằm phía trên và bên trái DenseNet-121, còn EfficientNet-B0 và ResNet-18 + AMKC nằm trong vùng độ trễ dưới $4{,}5$ ms.
+
 Ba nhận xét:
 
 \begin{enumerate}
@@ -831,7 +724,7 @@ Từ đó, đề tài đưa ra quyết định kỹ thuật như sau:
 \subsection{Tích hợp năm mô hình vào hệ thống triển khai}
 \label{sec:tichhop}
 
-Yêu cầu của hệ thống không phải là chọn một mô hình tốt nhất mà là \textbf{đóng gói được cả năm mô hình đã huấn luyện và chọn được mô hình ngay lúc chạy}, không cần build lại hay khởi động lại dịch vụ. Bảng~\ref{tab:cnn_registry} liệt kê năm mô hình đang được nạp trong \texttt{ai\_service}.
+Theo kết luận của chương, hệ thống đóng gói được cả năm mô hình đã huấn luyện trong cùng dịch vụ và cho phép chọn mô hình ngay lúc chạy, không cần build lại hay khởi động lại dịch vụ. Bảng~\ref{tab:cnn_registry} liệt kê năm mô hình đang được nạp trong \texttt{ai\_service}.
 
 \begin{table}[H]
 \centering
@@ -860,10 +753,8 @@ Yêu cầu của hệ thống không phải là chọn một mô hình tốt nh�
 
 \noindent\textit{Ghi chú:} cột Val Acc là \texttt{best\_val\_acc} lưu trong metadata của từng checkpoint, đo trên tập validation của SkinDisease (22 lớp) --- cùng bộ dữ liệu dùng để huấn luyện năm mô hình phục vụ triển khai, không phải tập kiểm thử của các bảng kết quả phía trên.
 
-Cơ chế nạp và chọn mô hình được cài đặt trong hai tệp: danh sách mô hình khai báo trong \texttt{app/config/settings.py}, hàm nạp đặt trong \texttt{app/tools/skin\_image/classifier.py} (Mã nguồn~\ref{lst:cnn-registry}).
+Cơ chế nạp và chọn mô hình được cài đặt trong \texttt{app/config/settings.py} (danh sách mô hình) và \texttt{app/tools/skin\_image/classifier.py} (hàm nạp).
 
-% Nguồn: ai_service/app/config/settings.py:53-63
-% Nguồn: ai_service/app/tools/skin_image/classifier.py:240-256
 \codeblock{chuong3/code/skin_cnn_registry}{Đăng ký và nạp lười năm checkpoint CNN trong \texttt{ai\_service}}{lst:cnn-registry}
 
 Bốn đặc điểm của cách tích hợp này:
