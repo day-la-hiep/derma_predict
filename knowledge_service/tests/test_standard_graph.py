@@ -1,7 +1,9 @@
+import asyncio
 import unittest
 
-from app.pipeline.standard_graph.extract import TermIndex, check_edge, resolve_graph_candidate, validate_scope
+from app.pipeline.standard_graph.extract import TermIndex, check_edge, is_name_only_quote, resolve_graph_candidate, validate_scope
 from app.pipeline.standard_graph.schema import CORE_RELATIONS, CORE_TYPES, RELATIONS, SAME_TYPE_RELATIONS, SCHEMA_VERSION, Chunk, Draft, Edge, Scope, Vocabulary
+from app.pipeline.standard_graph.disease_review import review_by_disease
 from app.services.standard_graph_service import build_release, candidate_id, merge_edge_properties, publish_release, to_business_node, validate_acyclic
 
 
@@ -87,8 +89,8 @@ class StandardGraphTest(unittest.TestCase):
             resolve_graph_candidate(self.draft, self.chunk, self.diseases, TermIndex(self.vocabulary))
 
     def test_core_scope_excludes_extended_nodes_and_relations(self) -> None:
-        self.assertEqual(19, len(CORE_TYPES))
-        self.assertEqual(29, len(CORE_RELATIONS))  # + PRECURSOR_OF, COMPLICATION_OF (bệnh → bệnh, bật 2026-12-01)
+        self.assertEqual(21, len(CORE_TYPES))  # + Exposure, Allergen cho TriggerPattern (2026-12-04)
+        self.assertEqual(30, len(CORE_RELATIONS))  # + ACTS_ON (2026-12-04)  # + PRECURSOR_OF, COMPLICATION_OF (bệnh → bệnh, bật 2026-12-01)
         self.assertNotIn("Source", CORE_TYPES)
         data = self.draft.model_dump()
         data["nodes"].append({"ref": "source", "kind": "Source", "term": "source:example"})
@@ -118,11 +120,47 @@ class StandardGraphTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bị sửa nội dung"):
             build_release([staging])
 
+    def test_llm_is_a_and_name_only_quote_are_rejected(self) -> None:
+        data = self.draft.model_dump()
+        data["nodes"].append({"ref": "g", "kind": "Disease", "term": "disease:4592"})
+        data["edges"].append({"source": "d", "relation": "IS_A", "target": "g"})
+        with self.assertRaisesRegex(ValueError, "IS_A"):
+            resolve_graph_candidate(Draft.model_validate(data), self.chunk, self.diseases, TermIndex(self.vocabulary))
+        disease = self.diseases["disease:4592"]
+        name = disease["name_vi"]
+        self.assertTrue(is_name_only_quote(f"{name} thể bọng nước", disease))
+        self.assertFalse(is_name_only_quote(f"{name}: bọng nước nông, dễ vỡ, đóng vảy", disease))
+
+    def test_disease_review_rejects_and_groups_into_one_pattern_in_context(self) -> None:
+        items = []
+        for number, text in enumerate(["Tổn thương gồm bọng nước.", "Có bọng nước nhỏ rải rác.", "Bọng nước to."], 1):
+            chunk = self.chunk.model_copy(update={"id": f"c{number}", "text": text})
+            draft = self.draft.model_copy(update={"quote": text})
+            item = {"status": "candidate", "source": {"original_page": number, "disease_id": "disease:4592", "title": "BYT"},
+                    **resolve_graph_candidate(draft, chunk, self.diseases, TermIndex(self.vocabulary))}
+            items.append({**item, "id": candidate_id(item), "decision": "approved"})
+        reply = {"groups": [{"variant": "thể bọng nước", "stage": "", "evidence": ["E1", {"id": "E2"}]}],
+                 "rejected": [{"evidence": "E3", "reason": "tả bệnh khác"}]}
+
+        async def call(_system: str, _payload: str) -> dict:
+            return reply
+        reviewed = asyncio.run(review_by_disease(items, self.diseases, call, concurrency=1))
+        self.assertEqual([row.get("review", {}).get("reason") for row in reviewed if row["decision"] == "rejected"], ["tả bệnh khác"])
+        for row in reviewed:
+            row["id"] = candidate_id(row)
+        staging = {"schema_version": SCHEMA_VERSION, "book": {"title": "BYT"}, "reviewer": "fixture", "candidates": reviewed}
+        release = build_release([staging])
+        presentations = [node for node in release["nodes"] if node["kind"] == "Presentation"]
+        self.assertEqual([node["label_vi"] for node in presentations], ["thể bọng nước"])
+        self.assertIn("IN_CONTEXT", {edge["relation"] for edge in release["edges"]})
+        lesion_edge = next(edge for edge in release["edges"] if edge["relation"] == "LESION")
+        self.assertEqual(len(lesion_edge["evidence_ids"]), 2)  # hai câu trích cùng nằm trên một cạnh thành phần, câu bị loại không nạp
+
     def test_ontology_relations_are_supported(self) -> None:
         expected = set("""
             IS_A PART_OF HAS_CLINICAL_SIGN HAS_SYSTEMIC_FINDING CAUSED_BY SECONDARY_TO
             HAS_PRESENTATION LESION COLOR CONFIGURATION SITE DISTRIBUTION WITH_SYMPTOM EVOLVES_TO PRODUCES
-            IN_CONTEXT REQUIRES COUNTS_TOWARD APPLIES_TO IMPLIES BETWEEN ON_FEATURE EXPOSURE RESULTS_IN
+            IN_CONTEXT REQUIRES COUNTS_TOWARD APPLIES_TO IMPLIES BETWEEN ON_FEATURE EXPOSURE RESULTS_IN ACTS_ON
             CHARACTERIZES OF_TEST INDICATES HAS_COURSE HAS_MECHANISM MORE_COMMON_IN COMPLICATION_OF
             ASSOCIATED_WITH PRECURSOR_OF DEFINED_BY FAVORS ELICITED_ON INCLUDES_SITE FINDING EXAMINES
             CONFIRMED_BY ALTERNATIVE_TO FROM

@@ -10,7 +10,7 @@ from derma_shared.disease_concepts import exact_key, get_concept_table, normaliz
 
 from app.pipeline.document_ingest.textutil import sha
 from app.pipeline.standard_graph.schema import (
-    ATOM_TYPES, CORE_RELATIONS, EDGE_FIELDS, NODE_FIELDS, PATTERNS, RELATIONS, SAME_TYPE_RELATIONS, SCHEMA_VERSION,
+    ATOM_TYPES, EDGE_FIELDS, LLM_RELATIONS, NODE_FIELDS, PATTERNS, RELATIONS, SAME_TYPE_RELATIONS, SCHEMA_VERSION,
     Chunk, Draft, Edge, Node, PresentationDraft, Scope, Vocabulary,
 )
 from app.pipeline.standard_graph.prompt import build_payload, build_system_prompt, build_vocabulary
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 # Thành phần của biểu hiện theo thứ tự đọc của nhãn tiếng Việt.
 _PRESENTATION_PARTS = ("LESION", "COLOR", "CONFIGURATION", "DISTRIBUTION", "SITE", "WITH_SYMPTOM")
 # Quan hệ một bệnh khác (ngoài chủ thể mục TOC) được phép tham gia.
-_OTHER_DISEASE_RELATIONS = {"BETWEEN", "IS_A", "COMPLICATION_OF", "ASSOCIATED_WITH", "PRECURSOR_OF", "FROM"}
+_OTHER_DISEASE_RELATIONS = {"BETWEEN", "COMPLICATION_OF", "ASSOCIATED_WITH", "PRECURSOR_OF", "FROM"}
 # Cạnh dẫn nguồn và liên kết giữa các pattern không đổi định danh của biểu hiện.
 _IDENTITY_EXCLUSIONS = {"FROM", "IS_A", "PART_OF", "EVOLVES_TO", "ALTERNATIVE_TO"}
 _CRITERIA_RULE = re.compile(r"(required_all)(?: \+ min_of\(([1-9]\d*), optional\))?|min_of\(([1-9]\d*), optional\)")
@@ -92,6 +92,8 @@ def check_pattern_node(kind: str, properties: dict, outgoing: Counter[str], chil
     if kind == "TriggerPattern":
         if outgoing["EXPOSURE"] != 1 or not (outgoing["RESULTS_IN"] or outgoing["CHARACTERIZES"]):
             raise ValueError("TriggerPattern thiếu phơi nhiễm hoặc kết quả")
+        if outgoing["ACTS_ON"] > 1:
+            raise ValueError("TriggerPattern chỉ tác động lên một biểu hiện")
         if properties.get("effect") not in ("triggers", "aggravates", "relieves"):
             raise ValueError("TriggerPattern.effect không hợp lệ")
         low, high = properties.get("latency_min"), properties.get("latency_max")
@@ -150,7 +152,9 @@ def index_edges(draft: Draft, types: dict[str, str]) -> tuple[
     seen_edges: set[tuple[str, str, str]] = set()
     for edge in draft.edges:
         check_edge(edge, types)
-        endpoints = CORE_RELATIONS.get(edge.relation)
+        if edge.relation == "IS_A":
+            raise ValueError("IS_A lấy từ bảng bệnh chuẩn, không trích từ sách")
+        endpoints = LLM_RELATIONS.get(edge.relation)
         if not endpoints or types[edge.source] not in endpoints[0] or types[edge.target] not in endpoints[1]:
             raise ValueError(f"Cạnh nằm ngoài schema core: {edge.relation}")
         key = (edge.source, edge.relation, edge.target)
@@ -236,6 +240,23 @@ def check_terms_in_quote(draft: Draft, resolved: dict[str, dict], quote: str) ->
             raise ValueError(f"Thuật ngữ '{node.term}' ({node.kind}) không có trong câu trích")
 
 
+# Chữ đi kèm tên thể bệnh ("vảy nến thể mủ", "bệnh lichen phẳng") sau khi bỏ dấu
+_NAME_FILLERS = {"the", "benh", "dang", "loai"}
+
+
+def is_name_only_quote(quote: str, disease: dict) -> bool:
+    """Câu trích là tên bệnh / tên thể (tiêu đề mục): bỏ tên bệnh đi chỉ còn tối đa hai từ."""
+    text = f" {normalize_name(quote)} "
+    named = False
+    for name in sorted((disease["name_vi"], disease["name_en"], *disease.get("synonyms", [])), key=len, reverse=True):
+        key = normalize_name(name or "")
+        if key and f" {key} " in text:
+            text = text.replace(f" {key} ", " ")
+            named = True
+    leftover = [word for word in text.split() if word not in _NAME_FILLERS]
+    return named and len(leftover) <= 2
+
+
 def check_connected(draft: Draft, chunk: Chunk, resolved: dict[str, dict], connected: dict[str, set[str]],
                                types: dict[str, str]) -> None:
     anchors = [ref for ref, node in resolved.items() if node["id"] == chunk.disease_id]
@@ -311,6 +332,10 @@ def resolve_graph_candidate(draft: Draft, chunk: Chunk, diseases: dict[str, dict
     resolved, unresolved = resolve_nodes(draft, chunk, diseases, index, types, relation_counts, outgoing, child_criteria)
     check_terms_in_quote(draft, resolved, quote)
     check_connected(draft, chunk, resolved, connected, types)
+    disease = diseases.get(chunk.disease_id)
+    has_presentation = any(edge.relation == "HAS_PRESENTATION" for edge in draft.edges)
+    if has_presentation and disease and is_name_only_quote(quote, disease):
+        raise ValueError("Câu trích chỉ là tên bệnh / tên thể, không tả biểu hiện")
     if unresolved:
         return {"quote": quote, "unresolved": unresolved, "draft": draft.model_dump()}
 
@@ -343,9 +368,11 @@ def get_vocab_kind(index: TermIndex, kind: str, term: str) -> str | None:
 
 
 def build_graph_draft_from_llm_item(body: dict, disease_id: str, index: TermIndex) -> Draft:
-    """Một mục LLM (dạng `parts`, `stages` hoặc `nodes/edges`, đã tách disease_id/chunk_id) → Draft; dạng nodes/edges bị pop polarity/properties tại chỗ."""
+    """Một mục LLM (dạng `parts`, `stages`, `exposure` hoặc `nodes/edges`, đã tách disease_id/chunk_id) → Draft; dạng nodes/edges bị pop polarity/properties tại chỗ."""
     if "stages" in body:
         return build_stages_draft(body, disease_id, index)
+    if "exposure" in body:
+        return build_trigger_draft(body, disease_id, index)
     if "parts" not in body:
         return build_draft_from_graph_item(body)
 
@@ -381,40 +408,72 @@ def build_graph_draft_from_llm_item(body: dict, disease_id: str, index: TermInde
     return Draft.model_validate(draft.model_dump())
 
 
+def add_presentation(nodes: list[Node], edges: list[Edge], shared: dict[tuple[str, str], str],
+                     parts: object, prefix: str, quote: str, disease_id: str, index: TermIndex) -> str:
+    """Dựng một biểu hiện (cùng luật `parts`) vào nodes/edges của mục nhiều biểu hiện; trả ref của Presentation."""
+    draft = build_graph_draft_from_llm_item({"quote": quote, "polarity": "present", "parts": parts}, disease_id, index)
+    if not any(node.ref == "presentation" for node in draft.nodes):
+        raise ValueError("Mỗi biểu hiện cần LESION hoặc WITH_SYMPTOM")
+    refs = {"disease": "disease"}
+    for node in draft.nodes:
+        if node.ref == "disease":
+            continue
+        key = (node.kind, " ".join(node.term.lower().split()))
+        if node.kind not in PATTERNS and key in shared:  # cùng thuật ngữ ở nhiều biểu hiện (vd "bọng nước") dùng chung một node
+            refs[node.ref] = shared[key]
+            continue
+        refs[node.ref] = prefix + node.ref
+        if node.kind not in PATTERNS:
+            shared[key] = refs[node.ref]
+        nodes.append(node.model_copy(update={"ref": refs[node.ref]}))
+    edges += [edge.model_copy(update={"source": refs[edge.source], "target": refs[edge.target]}) for edge in draft.edges]
+    return prefix + "presentation"
+
+
 def build_stages_draft(body: dict, disease_id: str, index: TermIndex) -> Draft:
-    """Mục tiến triển: mỗi giai đoạn dựng như một biểu hiện (cùng luật `parts`), nối liền nhau bằng EVOLVES_TO."""
+    """Mục tiến triển tự nhiên: mỗi giai đoạn là một biểu hiện, nối liền nhau bằng EVOLVES_TO."""
     stages = body.get("stages")
     if not isinstance(stages, list) or len(stages) < 2:
         raise ValueError("stages cần ít nhất hai giai đoạn")
+    quote = body.get("quote", "")
     nodes = [Node(ref="disease", kind="Disease", term=disease_id)]
     edges: list[Edge] = []
-    shared: dict[tuple[str, str], str] = {}  # cùng thuật ngữ ở nhiều giai đoạn (vd "bọng nước") dùng chung một node
+    shared: dict[tuple[str, str], str] = {}
+    previous = ""
     for number, stage in enumerate(stages):
         if not isinstance(stage, dict):
             raise ValueError("Mỗi giai đoạn cần là object có `parts`")
-        stage_draft = build_graph_draft_from_llm_item(
-            {"quote": body.get("quote", ""), "polarity": "present", "parts": stage.get("parts", [])}, disease_id, index)
-        if not any(node.ref == "presentation" for node in stage_draft.nodes):
-            raise ValueError("Mỗi giai đoạn cần LESION hoặc WITH_SYMPTOM")
-        prefix = f"stage-{number}-"
-        refs = {"disease": "disease"}
-        for node in stage_draft.nodes:
-            if node.ref == "disease":
-                continue
-            key = (node.kind, " ".join(node.term.lower().split()))
-            if node.kind not in PATTERNS and key in shared:
-                refs[node.ref] = shared[key]
-                continue
-            refs[node.ref] = prefix + node.ref
-            if node.kind not in PATTERNS:
-                shared[key] = refs[node.ref]
-            nodes.append(node.model_copy(update={"ref": refs[node.ref]}))
-        edges += [edge.model_copy(update={"source": refs[edge.source], "target": refs[edge.target]}) for edge in stage_draft.edges]
-        if number:
+        current = add_presentation(nodes, edges, shared, stage.get("parts", []), f"stage-{number}-", quote, disease_id, index)
+        if previous:
             interval = stage.get("interval")
-            edges.append(Edge(source=f"stage-{number - 1}-presentation", relation="EVOLVES_TO", target=f"{prefix}presentation",
+            edges.append(Edge(source=previous, relation="EVOLVES_TO", target=current,
                               properties={"interval": interval} if isinstance(interval, str) and interval else {}))
-    return Draft(quote=body.get("quote", ""), nodes=nodes, edges=edges)
+        previous = current
+    return Draft(quote=quote, nodes=nodes, edges=edges)
+
+
+def build_trigger_draft(body: dict, disease_id: str, index: TermIndex) -> Draft:
+    """Mục tác động: TriggerPattern nối tác động (EXPOSURE), tổn thương bị tác động (ACTS_ON, tuỳ chọn) và kết quả (RESULTS_IN)."""
+    exposure = body.get("exposure")
+    result = body.get("result")
+    if not isinstance(exposure, dict) or not isinstance(result, dict):
+        raise ValueError("Mục tác động cần `exposure` và `result`")
+    if exposure.get("kind") not in ("Exposure", "Drug", "Allergen") or not exposure.get("term"):
+        raise ValueError("exposure cần kind Exposure / Drug / Allergen và term")
+    quote = body.get("quote", "")
+    nodes = [Node(ref="disease", kind="Disease", term=disease_id),
+             Node(ref="trigger", kind="TriggerPattern", properties={"effect": body.get("effect") or "triggers"}),
+             Node(ref="exposure", kind=exposure["kind"], term=exposure["term"], term_en=exposure.get("term_en") or "")]
+    edges = [Edge(source="trigger", relation="EXPOSURE", target="exposure"),
+             Edge(source="trigger", relation="CHARACTERIZES", target="disease")]
+    shared: dict[tuple[str, str], str] = {}
+    acts_on = body.get("acts_on")
+    if isinstance(acts_on, dict):
+        before = add_presentation(nodes, edges, shared, acts_on.get("parts", []), "before-", quote, disease_id, index)
+        edges.append(Edge(source="trigger", relation="ACTS_ON", target=before))
+    after = add_presentation(nodes, edges, shared, result.get("parts", []), "after-", quote, disease_id, index)
+    edges.append(Edge(source="trigger", relation="RESULTS_IN", target=after))
+    return Draft(quote=quote, nodes=nodes, edges=edges)
 
 
 def build_draft_from_graph_item(body: dict) -> Draft:
@@ -450,7 +509,7 @@ async def extract_unit_async(
     # LLM chép nhầm ID khi danh sách dài: chỉ đưa vào prompt bệnh được nêu tên trong mục lục hoặc trong lô
     named = filter_named_diseases(allowed, chunks)
     if subject:
-        others = [disease for disease_id, disease in named.items() if disease_id != subject]  # cho Contrast / IS_A
+        others = [disease for disease_id, disease in named.items() if disease_id != subject]  # cho Contrast, bệnh → bệnh
         allowed = {subject: allowed[subject]}
     else:
         if not named:
@@ -576,28 +635,85 @@ def get_title_keys(title: str) -> list[str]:
     return [key for key in dict.fromkeys(keys) if key]
 
 
+# Mục là bài của một bệnh ngoài phạm vi (sẩn ngứa, giang mai…): không trích, để LLM khỏi gán dữ kiện sang bệnh được nhắc trong bài
+OTHER_DISEASE = "other"
+
+
 def build_disease_name_index(diseases: dict[str, dict]) -> dict[str, set[str]]:
+    """Khoá tên → disease id theo bảng bệnh chuẩn đầy đủ (cả bệnh ngoài phạm vi, nhóm) và đồng nghĩa trong bộ value."""
     names: dict[str, set[str]] = defaultdict(set)
+    for concept in get_concept_table().concepts.values():
+        for name in (concept.name_vi, concept.name_en, *concept.synonyms_vi, *concept.synonyms_en):
+            for key in get_title_keys(name or ""):
+                names[key].add(f"disease:{concept.concept_id}")
     for disease_id, disease in diseases.items():
-        if disease["disease_kind"] == "group":
-            continue
         for name in (disease["name_vi"], disease["name_en"], *disease.get("synonyms", [])):
             for key in get_title_keys(name or ""):
                 names[key].add(disease_id)
     return names
 
 
-def find_subject(path: list[str], names: dict[str, set[str]]) -> str | None:
-    """Bệnh chủ thể = mục gần nhất (từ mục của chunk đi ngược lên gốc) có tiêu đề khớp đúng một bệnh."""
-    for title in reversed(path):
-        for key in get_title_keys(title):
-            ids = names.get(key)
-            if not ids:
-                continue
-            if len(ids) == 1:
-                return next(iter(ids))
-            logger.warning("Tiêu đề %r khớp nhiều bệnh %s: không chọn bệnh chủ thể", title, sorted(ids))
+def match_title(title: str, names: dict[str, set[str]]) -> set[str]:
+    """Bệnh tiêu đề nêu: khớp đúng tên trước; không có thì tiêu đề bắt đầu bằng tên (từ hai từ, vd "ly thượng bì bọng nước bẩm sinh"), lấy tên dài nhất."""
+    keys = get_title_keys(title)
+    exact = {disease_id for key in keys for disease_id in names.get(key, ())}
+    if exact:
+        return exact
+    # chỉ khớp đầu tiêu đề: "chẩn đoán phân biệt với viêm da cơ địa" không phải bài viêm da cơ địa
+    prefixes: set[str] = set()
+    for key in keys:
+        for name in names:
+            if len(name.split()) >= 2 and key.startswith(name + " "):
+                prefixes.add(name)
+    if not prefixes:
+        return set()
+    longest = max(prefixes, key=len)
+    ids = set(names[longest])
+    # "á vảy nến và vảy phấn dạng lichen": phần còn lại nêu thêm bệnh khác thì là bài chung của nhiều bệnh
+    for key in keys:
+        rest = key.removeprefix(longest)
+        for name in names:
+            if len(name.split()) >= 2 and f" {name} " in f" {rest} ":
+                ids |= names[name]
+    return ids
+
+
+def to_scope_subject(disease_id: str, diseases: dict[str, dict]) -> str | None:
+    """Bệnh của tiêu đề → bệnh chủ thể trong phạm vi: thể ngoài phạm vi về bệnh cha; nhóm hoặc bệnh cha của bệnh trong phạm vi thì chưa rõ (None); còn lại OTHER_DISEASE."""
+    table = get_concept_table()
+    in_scope = disease_id in diseases and diseases[disease_id]["disease_kind"] != "group"
+    if not in_scope and any(has_ancestor(table, scope_id, disease_id) for scope_id in diseases):
+        return None  # "bệnh vảy cá" là cha của "vảy cá thông thường": bài có thể tả bệnh con, để LLM chọn theo chữ
+    concept = table.get(disease_id)
+    while concept is not None:
+        concept_id = f"disease:{concept.concept_id}"
+        if concept.kind == "group":
             return None
+        if concept_id in diseases and diseases[concept_id]["disease_kind"] != "group":
+            return concept_id
+        concept = table.get(concept.parent) if concept.parent else None
+    return OTHER_DISEASE
+
+
+def has_ancestor(table: Any, disease_id: str, ancestor_id: str) -> bool:
+    concept = table.get(disease_id)
+    while concept is not None and concept.parent:
+        if f"disease:{concept.parent}" == ancestor_id:
+            return True
+        concept = table.get(concept.parent)
+    return False
+
+
+def find_subject(path: list[str], names: dict[str, set[str]], diseases: dict[str, dict]) -> str | None:
+    """Bệnh chủ thể = mục gần nhất (từ mục của chunk đi ngược lên gốc) có tiêu đề nêu đúng một bệnh."""
+    for title in reversed(path):
+        ids = match_title(title, names)
+        if not ids:
+            continue
+        if len(ids) == 1:
+            return to_scope_subject(next(iter(ids)), diseases)
+        logger.warning("Tiêu đề %r khớp nhiều bệnh %s: không chọn bệnh chủ thể", title, sorted(ids))
+        return None
     return None
 
 
@@ -605,6 +721,15 @@ def get_llm_items(llm_output: object) -> object:
     if isinstance(llm_output, dict):
         return llm_output.get("items")
     return llm_output
+
+
+def normalize_llm_item(body: dict) -> dict:
+    """Sửa các lệch tên khoá hay gặp của model (nội dung đúng, sai khung) trước khi kiểm, để không mất mục vì định dạng."""
+    if "parts" not in body and "nodes" not in body and isinstance(body.get("has_presentation"), list):
+        body["parts"] = body.pop("has_presentation")
+    if isinstance(body.get("nodes_extra"), list):
+        body["nodes"] = [*(body.get("nodes") or []), *body.pop("nodes_extra")]
+    return body
 
 
 def validate_llm_items(items: object, chunk_by_id: dict[str, Chunk], allowed: dict[str, dict], subject: str | None,
@@ -625,7 +750,7 @@ def validate_llm_items(items: object, chunk_by_id: dict[str, Chunk], allowed: di
                 raise ValueError("chunk_id không thuộc lô")
             if not isinstance(disease_id, str) or disease_id not in allowed or (subject and disease_id != subject):
                 raise ValueError(f"disease_id {disease_id} ngoài danh sách `diseases` của lô")
-            body = {key: value for key, value in data.items() if key not in ("disease_id", "chunk_id")}
+            body = normalize_llm_item({key: value for key, value in data.items() if key not in ("disease_id", "chunk_id")})
             # Bệnh chủ thể do LLM chọn trở thành chủ thể của chunk khi kiểm (neo, bệnh khác chỉ trong quan hệ bệnh–bệnh)
             anchored_chunk = chunk.model_copy(update={"disease_id": disease_id})
             draft = build_graph_draft_from_llm_item(body, disease_id, index)

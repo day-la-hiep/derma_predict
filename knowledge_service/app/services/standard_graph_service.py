@@ -172,11 +172,13 @@ def publish_release(neo: Neo4jClient, release: dict) -> dict[str, int]:
         existing_rows = neo.run_sync(
             cast(LiteralString, match + "RETURN row.source AS source, row.target AS target, properties(r) AS props"), rows=endpoints)
         existing = {(row["source"], row["target"]): row["props"] for row in existing_rows}
-        rows = []
+        # Hai cạnh cùng đầu mút khác thuộc tính (vd laterality) gộp câu trích vào nhau, không ghi đè nhau
+        merged: dict[tuple[str, str], dict] = {}
         for edge in edges:
+            key = (edge["source"], edge["target"])
             edge_evidence = [evidence[candidate_id] for candidate_id in edge["evidence_ids"]]
-            properties = merge_edge_properties(existing.get((edge["source"], edge["target"])), edge["properties"], edge_evidence)
-            rows.append({"source": edge["source"], "target": edge["target"], "properties": properties})
+            merged[key] = merge_edge_properties(merged.get(key, existing.get(key)), edge["properties"], edge_evidence)
+        rows = [{"source": source, "target": target, "properties": properties} for (source, target), properties in merged.items()]
         statements.append((cast(LiteralString,
             f"UNWIND $rows AS row MATCH (a:{left} {{id: row.source}}), (b:{right} {{id: row.target}}) "
             f"MERGE (a)-[r:{relation}]->(b) SET r = row.properties"

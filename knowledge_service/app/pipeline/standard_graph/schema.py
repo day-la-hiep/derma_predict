@@ -41,6 +41,7 @@ RELATIONS = {
     "ON_FEATURE": ({"Contrast"}, {"Presentation", "ClinicalSign", "SystemicFinding", "TestInterpretation", "TriggerPattern"}),
     "EXPOSURE": ({"TriggerPattern"}, {"Drug", "Exposure", "Allergen"}),
     "RESULTS_IN": ({"TriggerPattern"}, {"Presentation", "SystemicFinding"}),
+    "ACTS_ON": ({"TriggerPattern"}, {"Presentation"}),
     "CHARACTERIZES": ({"TriggerPattern"}, {"Disease"}),
     "OF_TEST": ({"TestInterpretation"}, {"Test"}),
     "FINDING": ({"TestInterpretation"}, {"TestFinding"}),
@@ -63,7 +64,7 @@ RELATIONS = {
 SAME_TYPE_RELATIONS = {"IS_A", "PART_OF"}
 ACYCLIC_RELATIONS = SAME_TYPE_RELATIONS | {"EVOLVES_TO"}
 CORE_ATOM_TYPES = {
-    "Disease", "Symptom", "Drug", "Lesion", "Color", "Configuration", "Distribution",
+    "Disease", "Symptom", "Drug", "Exposure", "Allergen", "Lesion", "Color", "Configuration", "Distribution",
     "BodySite", "ClinicalSign", "SystemicFinding", "Test", "Pathogen", "CareLevel",
 }
 CORE_TYPES = CORE_ATOM_TYPES | PATTERNS
@@ -71,13 +72,15 @@ CORE_RELATION_NAMES = {
     "IS_A", "PART_OF", "HAS_CLINICAL_SIGN", "HAS_SYSTEMIC_FINDING", "CAUSED_BY", "SECONDARY_TO",
     "HAS_PRESENTATION", "LESION", "COLOR", "CONFIGURATION", "SITE", "DISTRIBUTION", "WITH_SYMPTOM",
     "EVOLVES_TO", "PRODUCES", "IN_CONTEXT", "REQUIRES", "COUNTS_TOWARD", "APPLIES_TO", "IMPLIES",
-    "BETWEEN", "ON_FEATURE", "EXPOSURE", "RESULTS_IN", "CHARACTERIZES", "OF_TEST", "INDICATES",
+    "BETWEEN", "ON_FEATURE", "EXPOSURE", "RESULTS_IN", "ACTS_ON", "CHARACTERIZES", "OF_TEST", "INDICATES",
     "PRECURSOR_OF", "COMPLICATION_OF",
 }
 CORE_RELATIONS = {
     rel: (RELATIONS[rel][0] & CORE_TYPES, RELATIONS[rel][1] & CORE_TYPES) for rel in CORE_RELATION_NAMES
 }
 CORE_RELATIONS["PART_OF"] = ({"BodySite"}, {"BodySite"})
+# Phân cấp bệnh chỉ lấy từ bảng bệnh chuẩn: LLM đọc "liên quan / phối hợp với" thành IS_A (viêm da cơ địa → vảy nến)
+LLM_RELATIONS = {rel: ends for rel, ends in CORE_RELATIONS.items() if rel != "IS_A"}
 NODE_FIELDS = {
     "Presentation": {"severity", "size", "number"},
     "Context": {"stage", "variant", "age_group", "skin_type", "state"},
@@ -197,7 +200,8 @@ class PresentationPart(StrictModel):
 
 class PresentationDraft(StrictModel):
     quote: str = Field(min_length=8)
-    polarity: Literal["present", "absent"]
+    # LLM hay bỏ trống polarity ở câu khẳng định; chỉ câu phủ định mới cần ghi "absent"
+    polarity: Literal["present", "absent"] = "present"
     properties: Properties = Field(default_factory=dict)
     parts: list[PresentationPart] = Field(min_length=1)
 

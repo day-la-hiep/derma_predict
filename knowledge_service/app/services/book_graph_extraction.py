@@ -7,8 +7,9 @@ from time import monotonic
 from app.dto.base.document import DocumentChunk
 from app.infra.llm_client import LLMClient, LLMError
 from app.pipeline.standard_graph.extract import (
-    TermIndex, build_disease_name_index, drop_duplicate_candidates, extract_unit_async, find_subject,
+    OTHER_DISEASE, TermIndex, build_disease_name_index, drop_duplicate_candidates, extract_unit_async, find_subject,
 )
+from app.pipeline.standard_graph.disease_review import review_by_disease
 from app.pipeline.standard_graph.schema import SCHEMA_VERSION, Chunk, Vocabulary
 from app.repositories.document_repository import DocumentRepository
 from app.services.standard_graph_service import candidate_id
@@ -73,8 +74,11 @@ def extract_book(
     title, book_chunks, source_ref = get_book_chunks(repo, document_id)
     chunks = {c.chunk_id: to_chunk(c) for c in book_chunks}
     disease_names = build_disease_name_index(diseases)
-    subjects = {c.chunk_id: find_subject(c.toc_path, disease_names) for c in book_chunks}
+    subjects = {c.chunk_id: find_subject(c.toc_path, disease_names, diseases) for c in book_chunks}
     units = split_units(book_chunks, subjects, unit_tokens)
+    # Bài của bệnh ngoài phạm vi: không gọi LLM, dữ kiện trong đó không thuộc bệnh nào của bộ
+    other_units = [unit for unit in units if unit["subject"] == OTHER_DISEASE]
+    units = [unit for unit in units if unit["subject"] != OTHER_DISEASE]
     if limit_calls:  # chạy thử: lấy rải đều khắp sách, vì đầu sách thường là phần tổng quát
         units = [units[i * len(units) // limit_calls] for i in range(min(limit_calls, len(units)))]
     index = TermIndex(values)
@@ -120,14 +124,27 @@ def extract_book(
             candidates[ident] = {**candidate, "id": ident, "decision": "approved" if status == "candidate" else "pending"}
 
     asyncio.run(process_units())
-    valid = [candidate for candidate in candidates.values() if candidate["status"] == "candidate"]
-    _, duplicates = drop_duplicate_candidates(valid)
+
+    async def review() -> list[dict]:
+        async with llm.json_session(timeout=timeout_seconds, concurrency=workers) as call_llm_json:
+            valid = [candidate for candidate in candidates.values() if candidate["status"] == "candidate"]
+            return await review_by_disease(valid, diseases, call_llm_json, workers)
+
+    # Đánh giá lại theo bệnh: loại mục sai, gom biểu hiện theo thể / giai đoạn; nội dung đổi nên tính lại id
+    for item in asyncio.run(review()):
+        candidates.pop(item["id"])
+        ident = candidate_id(item)
+        candidates[ident] = {**item, "id": ident}
+    approved = [candidate for candidate in candidates.values() if candidate.get("decision") == "approved"]
+    _, duplicates = drop_duplicate_candidates(approved)
     duplicate_ids = {row["id"] for row in duplicates}
     return {
         "schema_version": SCHEMA_VERSION, "values_version": values.version, "model": llm.model_id,
         "book": {"document_id": document_id, "title": title, **source_ref},
         "units": len(units), "failed_units": sorted(failed), "reviewer": "",
-        "subject_chunks": sum(1 for subject in subjects.values() if subject), "unmatched_sections": get_unmatched_sections(book_chunks, subjects),
+        "subject_chunks": sum(1 for subject in subjects.values() if subject not in (None, OTHER_DISEASE)),
+        "unmatched_sections": get_unmatched_sections(book_chunks, subjects),
+        "other_disease_sections": sorted({" > ".join(unit["path"]) for unit in other_units}),
         "elapsed_seconds": round(monotonic() - elapsed, 1), "llm_stats": dict(llm.stats),
         "duplicates": duplicates,
         "candidates": sorted((c for c in candidates.values() if c["id"] not in duplicate_ids), key=lambda c: (c["source"]["original_page"], c["source"]["chunk_id"], c["status"])),

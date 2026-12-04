@@ -159,7 +159,7 @@ def main() -> None:
     book.add_argument("--limit-calls", type=int, default=0, help="Chạy thử: số lô lấy rải đều khắp sách")
     book.add_argument("--workers", type=int, default=4)
     book.add_argument("--model", default="")
-    commands.add_parser("rebuild", help="Dựng lại graph từ graph_seed/graph-values.json và graph_seed/books/*.json")
+    commands.add_parser("rebuild", help="Dựng lại graph từ graph_seed/graph-values.json và các sách đã nạp")
     commands.add_parser("index-terms", help="Embed value đang có + catalog HPO/UBERON vào Qdrant (cần build_graph_values catalog)")
     sug = commands.add_parser("suggest", help="Term chưa khớp của một sách → file đề xuất value cho người duyệt")
     sug.add_argument("--book", type=Path, required=True)

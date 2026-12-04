@@ -1,4 +1,5 @@
 import hashlib
+import math
 import re
 from collections import defaultdict
 from typing import Any
@@ -123,21 +124,20 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
         "MATCH (s:BodySite)-[:PART_OF*1..]->(a:BodySite) RETURN s.id AS id, collect(DISTINCT a.id) AS ancestors")
     ancestors = {row["id"]: row["ancestors"] for row in ancestor_rows}
 
+    weights = get_specificity_weights(rows)
     best_by_disease: dict[str, DiseaseCandidate] = {}
     for presentation in presentations:
         resolved = [(component, resolve_component(component, index, ancestors)) for component in presentation.components]
         for row in rows:
-            for evidence in row["evidence"]:
-                if not is_citable_evidence(evidence):
-                    continue
-                match = match_graph_presentation(presentation.presentation_id, resolved, row, to_book_evidence(evidence))
-                if match is None:
-                    continue
-                candidate = DiseaseCandidate(disease_id=row["disease_id"], name=row["name"], match=match, ancestor_ids=row["ancestor_ids"])
-                prior = best_by_disease.get(candidate.disease_id)
-                if prior is None or rank_candidate(candidate) < rank_candidate(prior):
-                    best_by_disease[candidate.disease_id] = candidate
-    top_candidates = sorted(best_by_disease.values(), key=rank_candidate)[:3]
+            evidences = [to_book_evidence(evidence) for evidence in row["evidence"] if is_citable_evidence(evidence)]
+            match = match_graph_presentation(presentation.presentation_id, resolved, row, evidences)
+            if match is None:
+                continue
+            candidate = DiseaseCandidate(disease_id=row["disease_id"], name=row["name"], match=match, ancestor_ids=row["ancestor_ids"])
+            prior = best_by_disease.get(candidate.disease_id)
+            if prior is None or rank_candidate(candidate, weights) < rank_candidate(prior, weights):
+                best_by_disease[candidate.disease_id] = candidate
+    top_candidates = sorted(best_by_disease.values(), key=lambda candidate: rank_candidate(candidate, weights))[:3]
     return CorePrediction(candidates=top_candidates)
 
 
@@ -218,15 +218,10 @@ def resolve_component(component: PatientComponent, index: dict[tuple[str, str], 
 
 
 def match_graph_presentation(
-    patient_presentation_id: str, resolved: list[tuple[PatientComponent, str | None]], row: dict[str, Any], evidence: BookEvidence,
+    patient_presentation_id: str, resolved: list[tuple[PatientComponent, str | None]], row: dict[str, Any], evidences: list[BookEvidence],
 ) -> PresentationMatch | None:
+    # Một mẫu là một thể / giai đoạn đã gom theo bệnh: thành phần từ nhiều câu trích của cùng mẫu được ghép, khác mẫu thì không.
     pattern_components = {(part["role"], part["id"]) for part in row["components"]}
-    # Mỗi lần so khớp dùng một dẫn chứng để tránh ghép đặc điểm từ nhiều đoạn sách.
-    supported_components = {
-        (part["role"], part["id"])
-        for part in row["components"]
-        if evidence.id in part["evidence_ids"]
-    }
 
     matched_facts: set[tuple[str, str | None]] = set()
     contradicted_facts: set[tuple[str, str | None]] = set()
@@ -234,13 +229,19 @@ def match_graph_presentation(
         fact = (component.role, node_id)
         if not component.present and fact in pattern_components:
             contradicted_facts.add(fact)
-        if component.present and fact in supported_components:
+        if component.present and fact in pattern_components:
             matched_facts.add(fact)
 
     matched_facts -= contradicted_facts
     has_lesion_or_symptom = any(role in _ANCHORS for role, _ in matched_facts)
-    if not has_lesion_or_symptom:
+    if not has_lesion_or_symptom or not evidences:
         return None
+
+    # Trích câu sách phủ nhiều thành phần khớp nhất để người đọc thấy ngay căn cứ
+    def count_supported(evidence: BookEvidence) -> int:
+        return sum(1 for part in row["components"]
+                   if (part["role"], part["id"]) in matched_facts and evidence.id in part["evidence_ids"])
+    evidence = max(evidences, key=count_supported)
 
     # Các vị trí trong cùng mẫu có thể thay thế nhau.
     has_expected_site = any(role == "SITE" for role, _ in pattern_components)
@@ -251,7 +252,7 @@ def match_graph_presentation(
     missing_facts = pattern_components - matched_facts - contradicted_facts
     missing_site = has_expected_site and not has_matched_site
     missing_other_facts = any(role != "SITE" for role, _ in missing_facts)
-    complete = not (row["contextual"] or missing_site or missing_other_facts or contradicted_facts)
+    complete = not (missing_site or missing_other_facts or contradicted_facts)
 
     missing_names: set[str] = set()
     contradicted_names: set[str] = set()
@@ -275,13 +276,24 @@ def match_graph_presentation(
     )
 
 
-def rank_candidate(candidate: DiseaseCandidate) -> tuple[int, bool, int, str, str]:
+def get_specificity_weights(rows: list[dict[str, Any]]) -> dict[tuple[str, str], float]:
+    """Trọng số IDF của mỗi giá trị theo số bệnh có nó: "sẩn phù" nặng hơn "đỏ", "ngứa" vốn có ở gần như mọi bệnh."""
+    diseases_by_fact: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for row in rows:
+        for component in row["components"]:
+            diseases_by_fact[component["role"], component["id"]].add(row["disease_id"])
+    disease_count = len({row["disease_id"] for row in rows})
+    return {fact: math.log((disease_count + 1) / (len(ids) + 1)) + 1 for fact, ids in diseases_by_fact.items()}
+
+
+def rank_candidate(candidate: DiseaseCandidate, weights: dict[tuple[str, str], float] | None = None) -> tuple[float, bool, int, int, str, str]:
     match = candidate.match
-    unique_matches = {(component.role, component.graph_id) for component in match.matched}
-    # số dữ kiện khớp trước: mẫu một thành phần ("ngứa") khớp trọn không được đẩy bệnh khớp nhiều dữ kiện ra khỏi top 3
-    matched_count = len(unique_matches)
+    unique_matches = {(component.role, component.graph_id or "") for component in match.matched}
+    # tổng độ đặc hiệu của dữ kiện khớp trước: mẫu một thành phần ("ngứa") khớp trọn không được đẩy bệnh khớp nhiều dữ kiện ra khỏi top 3;
+    # bằng nhau thì mẫu thiếu ít thành phần hơn (mô tả sát hơn) đứng trước
+    score = sum((weights or {}).get(fact, 1.0) for fact in unique_matches)
     is_partial_match = match.coverage != "complete"
-    return -matched_count, is_partial_match, len(match.contradicted), candidate.disease_id, match.evidence.id
+    return -round(score, 3), is_partial_match, len(match.missing), len(match.contradicted), candidate.disease_id, match.evidence.id
 
 
 async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[GraphDiseaseProfile]:

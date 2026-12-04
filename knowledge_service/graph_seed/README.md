@@ -16,7 +16,8 @@ Lệnh mặc định đọc `graph_seed/graph-values.json` khi bỏ `--file`. H�
 uv run python -m app.scripts.build_graph_values build                                          # đổi value: sinh graph-values.json
 uv run python -m app.scripts.standard_graph extract --document-id <id> --out graph_seed/books/byt.json  # sách → candidate
 #   duyệt: đổi "decision" của mục sai thành "rejected"
-uv run python -m app.scripts.standard_graph rebuild                                            # graph = value + mọi sách đã duyệt
+uv run python -m app.scripts.standard_graph group                                              # gom mẫu theo thể/giai đoạn, loại mục sai → presentation-groups.json
+uv run python -m app.scripts.standard_graph rebuild                                            # graph = value + mọi sách đã duyệt + nhóm
 ```
 
 Muốn sửa graph thì sửa file ở đây rồi `rebuild`; không sửa tay trong Neo4j (sẽ bị ghi đè ở lần dựng sau). Lịch sử thay đổi graph là lịch sử git của thư mục này.
@@ -27,6 +28,7 @@ Muốn sửa graph thì sửa file ở đây rồi `rebuild`; không sửa tay t
 | `scope-mvp-v1.json` | người soạn | 123 disease ID trong phạm vi (121 bệnh/thể và 2 nhóm). Tên, đồng nghĩa, MONDO và quan hệ nhóm–thể lấy từ bảng bệnh chuẩn `shared/derma_shared/data/disease_concepts.json`. Builder chỉ đọc bảng này. | commit |
 | `sources/` | `build_graph_values fetch` | Mọi nguồn ngoài cùng `manifest.json` (URL và phiên bản). Cách tải từng nguồn: `sources/README.md`. | file lớn không commit; snapshot nhỏ và manifest thì commit |
 | `graph-values.json` | `build_graph_values build` | **Bộ value nạp vào graph**: value kèm `standard_ids`, `source`; 123 nút Disease, kèm ICD-10 khi có ánh xạ; `sources` chép từ manifest. Không sửa tay. | commit |
+| `presentation-groups.json` | `standard_graph group`, người duyệt sửa | Mỗi bệnh: nhóm *(thể, giai đoạn)* → id candidate, và mục bị loại kèm lý do (`by`: code / llm). `rebuild` dựng một `Presentation` mỗi nhóm, bỏ mục bị loại. | commit |
 | `books/<sách>.json` | `standard_graph extract`, người duyệt sửa `decision` | Candidate trích từ một sách (câu trích, trang, bệnh, nodes/edges) cùng quyết định duyệt. **Nguồn sự thật của tri thức sách.** | commit |
 
 Không có bản v2/v3/v4 hay file normalization riêng. Muốn sửa value thì sửa file của người soạn, chạy `build_graph_values build` rồi `standard_graph rebuild`. Giữ `id` ổn định vì cạnh của graph bệnh nhân trỏ tới `id`.
