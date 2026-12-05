@@ -7,81 +7,16 @@ from typing import LiteralString, cast
 from app.infra.neo4j_client import Neo4jClient
 from app.pipeline.document_ingest.textutil import sha
 from app.pipeline.standard_graph.extract import canonical
-from app.pipeline.standard_graph.schema import ACYCLIC_RELATIONS, ATOM_TYPES, CORE_RELATIONS, CORE_TYPES, PATTERNS, SCHEMA_VERSION
+from app.pipeline.standard_graph.schema import ACYCLIC_RELATIONS, ATOM_TYPES, CORE_RELATIONS, CORE_TYPES, PATTERNS
 
 
-# Trường người duyệt sửa trong file staging, không thuộc nội dung candidate
+# Trường người duyệt sửa, không thuộc nội dung candidate
 REVIEW_FIELDS = ("id", "decision")
-DECISIONS = ("pending", "approved", "rejected")
 
 
 def candidate_id(candidate: dict) -> str:
     content = {key: value for key, value in candidate.items() if key not in REVIEW_FIELDS}
     return sha(canonical(content))
-
-
-def get_approved(staging: dict) -> list[dict]:
-    """Candidate đã duyệt trong một file staging; nội dung bị sửa tay sau khi trích thì không nhận."""
-    if staging.get("schema_version") != SCHEMA_VERSION:
-        raise ValueError("File staging khác phiên bản schema")
-    approved = []
-    for item in staging["candidates"]:
-        if item["id"] != candidate_id(item):
-            raise ValueError(f"Candidate {item['id']} đã bị sửa nội dung; chỉ được sửa trường decision")
-        if item.get("decision", "pending") not in DECISIONS:
-            raise ValueError(f"Candidate {item['id']}: decision chỉ nhận {DECISIONS}")
-        if item.get("decision") == "approved":
-            if item["status"] != "candidate":
-                raise ValueError(f"Candidate {item['id']} chưa map xong ({item['status']}), không duyệt được")
-            approved.append(item)
-    return approved
-
-
-def build_release(stagings: list[dict]) -> dict:
-    accepted: dict[str, tuple[dict, str]] = {}
-    for staging in stagings:
-        reviewer = str(staging.get("reviewer") or "").strip()
-        approved = get_approved(staging)
-        if approved and not reviewer:
-            raise ValueError(f"File staging {staging['book']['title']} có candidate approved nhưng chưa ghi reviewer")
-        for item in approved:
-            accepted.setdefault(item["id"], (item, reviewer))
-    if not accepted:
-        raise ValueError("Chưa có candidate nào được duyệt (decision = approved)")
-
-    nodes: dict[str, dict] = {}
-    edges: dict[str, dict] = {}
-    evidence: list[dict] = []
-    polarities: dict[tuple[str, str, str], set] = defaultdict(set)
-    for item, reviewer in accepted.values():
-        evidence.append({
-            **item["source"], "candidate_id": item["id"], "quote": item["quote"],
-            "reviewer": reviewer, "status": "approved",
-        })
-        for node in item["nodes"]:
-            if node["kind"] not in CORE_TYPES:
-                raise ValueError("Loại node ngoài schema core")
-            if node["id"] in nodes and nodes[node["id"]] != node:
-                raise ValueError(f"Node có hai mô tả: {node['id']}")
-            nodes[node["id"]] = node
-        for edge in item["edges"]:
-            endpoints = CORE_RELATIONS.get(edge["relation"])
-            source_id, target_id = edge["source"], edge["target"]
-            if not endpoints or nodes[source_id]["kind"] not in endpoints[0] or nodes[target_id]["kind"] not in endpoints[1]:
-                raise ValueError("Cạnh ngoài schema core")
-            key = (source_id, edge["relation"], target_id)
-            polarity = edge["properties"].get("polarity")
-            if polarity is not None:
-                polarities[key].add(polarity)
-                if len(polarities[key]) > 1:
-                    raise ValueError(f"Giải quyết claim trái polarity trước khi nạp: {key}")
-            edge_id = sha(canonical(edge))
-            if edge_id not in edges:
-                edges[edge_id] = {**edge, "id": edge_id, "evidence_ids": []}
-            edges[edge_id]["evidence_ids"].append(item["id"])
-
-    validate_acyclic(edges.values())
-    return {"nodes": list(nodes.values()), "edges": list(edges.values()), "evidence": evidence}
 
 
 def validate_acyclic(edges: Iterable[dict]) -> None:
@@ -139,6 +74,10 @@ def merge_edge_properties(existing: dict | None, properties: dict, evidence: lis
         if pair not in pairs:
             pairs.append(pair)
     merged = {**old, **properties}
+    # thể / giai đoạn và bệnh của tiến triển gom từ nhiều lần nạp, không ghi đè nhau
+    for field in ("ngu_canh", "benh"):
+        if field in old or field in properties:
+            merged[field] = list(dict.fromkeys([*old.get(field, []), *properties.get(field, [])]))
     # graph business lưu chứng cứ thành ba mảng song song
     merged["sach"] = [title for title, _, _ in pairs]
     merged["trang_goc"] = [page for _, page, _ in pairs]
@@ -151,6 +90,7 @@ def publish_release(neo: Neo4jClient, release: dict) -> dict[str, int]:
     kinds = {row["kind"] for row in release["nodes"]}
     if kinds - CORE_TYPES or {row["relation"] for row in release["edges"]} - CORE_RELATIONS.keys():
         raise ValueError("Node hoặc cạnh ngoài schema core")
+    validate_acyclic(release["edges"])
     kind_of = {row["id"]: row["kind"] for row in release["nodes"]}
     evidence = {row["candidate_id"]: row for row in release["evidence"]}
     ensure_graph_id_constraints(neo, kinds)

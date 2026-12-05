@@ -7,19 +7,26 @@ from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from pydantic import ValidationError
+
 from derma_shared.disease_concepts import exact_key, normalize_name
 
 from app.infra.llm_client import LLMClient, LLMError
-from app.pipeline.standard_graph.extract import PART_KINDS, TermIndex, resolve_graph_candidate
+from app.pipeline.standard_graph.extract import (
+    PART_KINDS, TermIndex, describe_validation_error, get_vocab_kind, resolve_graph_candidate,
+)
 from app.pipeline.standard_graph.prompt import TERM_EN_PROMPT
-from app.pipeline.standard_graph.schema import Chunk, Draft, Edge, Node
+from app.pipeline.standard_graph.schema import EDGE_FIELDS, Chunk, Draft, Edge, Node
 
 logger = logging.getLogger(__name__)
-ACTIONS = ("synonym", "new", "specialize", "compose", "reject")
+ORGANS = ("toàn thân", "cơ xương khớp", "thận", "tim mạch", "phổi", "thần kinh", "tâm thần", "tiêu hoá", "gan", "huyết học",
+          "hạch bạch huyết", "mắt", "khác")
+ASPECTS = ("màu", "hình dạng", "phân bố", "bề mặt", "bờ", "độ sâu", "mật độ", "chứa", "độ bền", "nền", "khác")
+ACTIONS = ("synonym", "new", "specialize", "compose", "reject", "insufficient")
 PART_RELATIONS = {kind: rel for rel, kind in PART_KINDS.items()}
 
 
-def get_cluster_key(kind: str, text: str, *, keep_accents: bool = False) -> str:
+def get_cluster_key(kind: str, text: str, *, keep_accents: bool = True) -> str:
     """Tạo khóa để gom các cách gọi theo loại và chữ chuẩn hóa."""
     return f"{kind}|{exact_key(text) if keep_accents else normalize_name(text)}"
 
@@ -39,7 +46,7 @@ def collect_unresolved(candidates: list[dict], *, merge_translations: bool = Tru
         if candidate.get("status") != "unresolved" or candidate.get("decision") == "rejected":
             continue
         for item in candidate["unresolved"]:
-            main_key = get_cluster_key(item["kind"], item["text"], keep_accents=not merge_translations)
+            main_key = get_cluster_key(item["kind"], item["text"])
             if merge_translations and item.get("term_en") and normalize_name(item["term_en"]):
                 english_key = get_cluster_key(item["kind"], item["term_en"])
                 parent[find_root(english_key)] = find_root(main_key)
@@ -174,6 +181,10 @@ def check_suggestion(item: dict, index: TermIndex) -> str:
             code_names = {normalize_name(name) for name in (code["name"], *code.get("synonyms", []))}
             if normalize_name(item["name_en"]) not in code_names:
                 return f"name_en lệch với code ({code['name']})"
+    if action in ("new", "specialize") and kind == "Descriptor" and item.get("aspect") not in ASPECTS:
+        return f"Descriptor cần aspect một trong {ASPECTS}"
+    if action == "new" and kind == "SystemicFinding" and item.get("organ") not in ORGANS:
+        return f"SystemicFinding cần organ một trong {ORGANS}"
     if action == "specialize" and (kind != "BodySite" or index.terms.get(item.get("target", "")) is None
                                    or index.terms[item["target"]].kind != "BodySite"):
         return "specialize chỉ dùng cho BodySite, target là vị trí cha đang có"
@@ -193,13 +204,18 @@ def slugify(text: str) -> str:
 
 
 def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermIndex,
-                      catalog: dict[str, dict], *, keep_accents: bool = False) -> tuple[dict[str, list[str]], list[str]]:
+                      catalog: dict[str, dict], *, keep_accents: bool = True) -> tuple[dict[str, list[str]], list[str]]:
     """Áp dụng các đề xuất đã được duyệt."""
     term_by_id = {term["id"]: term for term in terms if "id" in term}
     added_terms: dict[tuple[str, str], dict] = {}
     compose: dict[str, list[str]] = {}
     errors: list[str] = []
     name_key = exact_key if keep_accents else normalize_name
+    # mỗi tên (theo loại) chỉ thuộc một value: tên trùng làm lookup trả nhiều value và không khớp được nữa
+    owners: dict[tuple[str, str], dict] = {}
+    for term in terms:
+        for name in (term["name_vi"], term["name_en"], *term.get("synonyms", [])):
+            owners.setdefault((term["kind"], name_key(name)), term)
     for item in suggestions:
         if not item.get("accept"):
             continue
@@ -208,11 +224,11 @@ def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermInd
             errors.append(f"{item['key']}: {error}")
             continue
         names: list[str] = list(dict.fromkeys(item["texts"]))
-        if not keep_accents and item.get("term_en") and item["term_en"] not in names:
+        if item.get("term_en") and item["term_en"] not in names:
             names.append(item["term_en"])
 
         if item["action"] == "synonym":
-            add_synonyms(term_by_id[item["target"]], names, name_key)
+            add_synonyms(term_by_id[item["target"]], names, name_key, owners)
         elif item["action"] in ("new", "specialize"):
             code = catalog.get(item.get("code") or "")
             # Hai cụm cùng mã chuẩn hoặc cùng tên tiếng Anh là một value: gộp đồng nghĩa thay vì tạo trùng
@@ -224,12 +240,20 @@ def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermInd
                 if key in added_terms:
                     term = added_terms[key]
                     break
+            if term is None and item["action"] == "new":
+                # tên mới trùng tên một value cùng loại đã có: là đồng nghĩa của value đó, không tạo value thứ hai
+                for name in (item["name_vi"], item["name_en"]):
+                    term = owners.get((item["kind"], name_key(name)))
+                    if term is not None:
+                        break
             if term is None:
                 term = build_new_term(item, code)
                 terms.append(term)
+                for name in (term["name_vi"], term["name_en"]):
+                    owners.setdefault((term["kind"], name_key(name)), term)
             for key in identity_keys:
                 added_terms[key] = term
-            add_synonyms(term, names, name_key)
+            add_synonyms(term, names, name_key, owners)
         elif item["action"] == "compose":
             part_ids = [next(iter(index.lookup(part["kind"], part["term"]))) for part in item["compose"]]
             for text in item["texts"]:
@@ -237,10 +261,19 @@ def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermInd
     return compose, errors
 
 
-def add_synonyms(term: dict, names: list[str], name_key: Callable[[str], str]) -> None:
+def add_synonyms(term: dict, names: list[str], name_key: Callable[[str], str], owners: dict[tuple[str, str], dict]) -> None:
     known = {name_key(name) for name in (term["name_vi"], term["name_en"], *term.get("synonyms", []))}
-    new_names = [name for name in names if name_key(name) not in known]
-    term["synonyms"] = [*term.get("synonyms", []), *new_names]
+    for name in names:
+        key = name_key(name)
+        if key in known:
+            continue
+        owner = owners.setdefault((term["kind"], key), term)
+        if owner is not term:
+            # thường là tên tiếng Anh chung ("nodule", "hand") của nhiều cụm: giữ ở value đầu tiên
+            logger.warning("Bỏ đồng nghĩa '%s' của %s: đã là tên của %s", name, term.get("id", term["name_en"]), owner.get("id", owner["name_en"]))
+            continue
+        term["synonyms"] = [*term.get("synonyms", []), name]
+        known.add(key)
 
 
 def build_new_term(item: dict, code: dict | None) -> dict:
@@ -253,10 +286,14 @@ def build_new_term(item: dict, code: dict | None) -> dict:
         term["id"] = f"{item['kind']}:{slugify(term['name_en'])}"
     if item["action"] == "specialize":
         term["parent"] = item["target"]
+    if item["kind"] == "Descriptor":
+        term["aspect"] = item["aspect"]
+    if item["kind"] == "SystemicFinding":
+        term["organ"] = item["organ"]
     return term
 
 
-def split_composed(draft: Draft, compose: dict[str, list[str]], index: TermIndex, *, keep_accents: bool = False) -> Draft:
+def split_composed(draft: Draft, compose: dict[str, list[str]], index: TermIndex, *, keep_accents: bool = True) -> Draft:
     """Thay thành phần biểu hiện ghép nhiều khái niệm bằng các node value riêng."""
     nodes, edges = list(draft.nodes), list(draft.edges)
     for node in draft.nodes:
@@ -282,15 +319,43 @@ def split_composed(draft: Draft, compose: dict[str, list[str]], index: TermIndex
     return Draft(quote=draft.quote, nodes=nodes, edges=edges)
 
 
+def retype_parts(draft: Draft, index: TermIndex) -> Draft:
+    """Part LLM ghi sai loại mà bộ value có đúng một value ở loại part khác: đổi loại node và quan hệ part theo bộ value."""
+    # bước trích đã tra chéo loại, nhưng value phần lớn sinh ra sau đó ở Reconciliation nên re-grounding phải tra lại
+    incoming: dict[str, set[str]] = defaultdict(set)
+    for edge in draft.edges:
+        incoming[edge.target].add(edge.relation)
+    new_kinds: dict[str, str] = {}
+    for node in draft.nodes:
+        # node còn quan hệ khác ngoài part thì đổi loại sẽ sai schema của quan hệ đó
+        if node.kind not in PART_RELATIONS or not incoming[node.ref] or incoming[node.ref] - PART_KINDS.keys():
+            continue
+        kind = get_vocab_kind(index, node.kind, node.term)
+        if kind and kind != node.kind and kind in PART_RELATIONS:
+            new_kinds[node.ref] = kind
+    if not new_kinds:
+        return draft
+    nodes = [node.model_copy(update={"kind": new_kinds[node.ref]}) if node.ref in new_kinds else node for node in draft.nodes]
+    edges: list[Edge] = []
+    for edge in draft.edges:
+        kind = new_kinds.get(edge.target)
+        if kind:
+            relation = PART_RELATIONS[kind]
+            properties = {key: value for key, value in edge.properties.items() if key in EDGE_FIELDS[relation]}
+            edge = edge.model_copy(update={"relation": relation, "properties": properties})
+        edges.append(edge)
+    return Draft(quote=draft.quote, nodes=nodes, edges=edges)
+
+
 def recheck_candidate(
-    cand: dict, diseases: dict[str, dict], index: TermIndex, compose: dict[str, list[str]], *, keep_accents: bool = False,
+    cand: dict, diseases: dict[str, dict], index: TermIndex, compose: dict[str, list[str]], *, keep_accents: bool = True,
     bindings: dict[str, str] | None = None,
 ) -> dict:
     """Đối chiếu lại bản nháp đã lưu sau khi cập nhật bộ value."""
     source = cand["source"]
     chunk = Chunk(id=source["chunk_id"], section_id="", title=source.get("section_title", ""), disease_id=source["disease_id"],
                   page=source["original_page"], original_page=source["original_page"], text=cand["quote"])
-    result_keys = ("status", "unresolved", "draft", "nodes", "edges", "error", "id", "decision")
+    result_keys = ("status", "unresolved", "draft", "mentions", "nodes", "edges", "error", "id", "decision")
     base = {key: value for key, value in cand.items() if key not in result_keys}
     try:
         draft = Draft.model_validate(cand["draft"])
@@ -299,11 +364,15 @@ def recheck_candidate(
             bound_id = bindings.get(get_cluster_key(node.kind, node.term, keep_accents=keep_accents)) if bindings else None
             if bound_id:
                 node.term = bound_id
+        draft = retype_parts(draft, index)
         draft = split_composed(draft, compose, index, keep_accents=keep_accents)
         item = resolve_graph_candidate(draft, chunk, diseases, index)
     except ValueError as exc:
-        logger.warning("Candidate %s không còn hợp lệ khi đối chiếu lại: %s", cand["id"], exc)
-        return {**base, "status": "invalid", "error": str(exc), "draft": cand["draft"]}
+        message = describe_validation_error(exc) if isinstance(exc, ValidationError) else str(exc)
+        logger.warning("Candidate %s không còn hợp lệ khi đối chiếu lại: %s", cand["id"], message)
+        return {**base, "status": "invalid", "error": message, "draft": cand["draft"]}
+    # draft giữ bản gốc (chữ trong sách), không lưu bản đã thay ID: lần re-grounding sau vẫn đi từ chữ gốc
+    common = {"draft": cand["draft"], "mentions": item["mentions"]}
     if "unresolved" in item:
-        return {**base, "status": "unresolved", "unresolved": item["unresolved"], "draft": item["draft"]}
-    return {**base, "status": "candidate", "nodes": item["nodes"], "edges": item["edges"]}
+        return {**base, **common, "status": "unresolved", "unresolved": item["unresolved"]}
+    return {**base, **common, "status": "candidate", "nodes": item["nodes"], "edges": item["edges"]}

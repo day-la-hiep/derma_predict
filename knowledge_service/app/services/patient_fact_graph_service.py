@@ -22,10 +22,10 @@ logger = logging.getLogger(__name__)
 
 _RULES = {
     "LESION": ("Lesion",),
-    "COLOR": ("Color",),
+    "COLOR": ("Descriptor",),
     "SITE": ("BodySite",),
-    "CONFIGURATION": ("Configuration",),
-    "DISTRIBUTION": ("Distribution",),
+    "CONFIGURATION": ("Descriptor",),
+    "DISTRIBUTION": ("Descriptor",),
     "WITH_SYMPTOM": ("Symptom",),
     "HAS_COURSE": ("Course",),
     "HAS_SYSTEMIC_FINDING": ("SystemicFinding",),
@@ -40,6 +40,8 @@ _RULES = {
 _CATEGORY = {"WITH_SYMPTOM": 1, "SYSTEMIC_FINDING": 1, "CLINICAL_SIGN": 1, "LESION": 2,
              "COLOR": 3, "SITE": 3, "CONFIGURATION": 3, "DISTRIBUTION": 3, "COURSE": 3,
              "EXPOSURE": 4, "TRIGGER": 4, "DRUG": 5, "HISTORY": 5}
+# Graph v2 gộp màu / hình dạng / phân bố vào Descriptor; vai trò của lời kể chọn value theo aspect
+_ASPECTS = {"COLOR": "màu", "CONFIGURATION": "hình dạng", "DISTRIBUTION": "phân bố"}
 _SINGLE = {"COLOR", "SITE", "CONFIGURATION", "DISTRIBUTION", "HAS_COURSE", "IN_AGE_GROUP"}
 _ANCHORS = {"LESION", "WITH_SYMPTOM"}
 _LONG_TERM = {"history", "medication", "allergy"}
@@ -476,6 +478,9 @@ async def resolve_graph_value(vocabulary: list[VocabularyTerm], fact: PatientFac
             return "HAS_SYSTEMIC_FINDING", systemic
     # giá trị model ảnh nhìn ra: không để LLM đoán thêm; thuốc/chẩn đoán/nhóm tuổi chỉ khớp chính xác
     use_llm = allow_llm and fact.role not in {"DRUG", "DIAGNOSIS", "AGE_GROUP"} and fact.origin != "image"
+    aspect = _ASPECTS.get(relation)
+    if aspect:
+        vocabulary = [term for term in vocabulary if term.aspect == aspect]
     graph_value = await normalize_term(vocabulary, _RULES[relation], fact.label, fact.text_en, fact.graph_id,
                                        doctor=doctor, allow_llm=use_llm)
     return relation, graph_value

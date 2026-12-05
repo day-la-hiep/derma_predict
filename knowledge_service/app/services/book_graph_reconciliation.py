@@ -20,7 +20,8 @@ CATALOG = SEED / "sources" / "catalog.jsonl"
 _SUGGEST_BATCH = 15
 _EMBED_BATCH = 256
 # Trường đề xuất LLM trả về và giá trị khi LLM bỏ trống.
-_SUGGESTION_DEFAULTS = (("action", "reject"), ("target", ""), ("code", ""), ("name_vi", ""), ("name_en", ""), ("compose", []), ("reason", ""))
+_SUGGESTION_DEFAULTS = (("action", "insufficient"), ("target", ""), ("code", ""), ("name_vi", ""), ("name_en", ""), ("aspect", ""), ("organ", ""),
+                        ("compose", []), ("reason", ""))
 
 
 def read_catalog(*, optional: bool = False) -> list[dict]:
@@ -66,6 +67,11 @@ def index_terms(values: Vocabulary, catalog: list[dict]) -> None:
     for row in rows:
         row["text"] = " | ".join(dict.fromkeys([row["name"], *row["synonyms"]]))
     changed_rows = [row for row in rows if embedded_text_by_key.get(row["key"]) != row["text"]]
+    # value đã bỏ khỏi bộ thuật ngữ mà còn trong Qdrant thì Reconciliation sẽ đề xuất đồng nghĩa trỏ tới value không tồn tại
+    stale_keys = set(embedded_text_by_key) - {row["key"] for row in rows}
+    if stale_keys:
+        qdrant.sync_client.delete(TERMS_COLLECTION, points_selector=[get_point_id(key) for key in stale_keys])
+        logger.warning("Xoá %d dòng %s của value không còn trong bộ thuật ngữ", len(stale_keys), TERMS_COLLECTION)
 
     embedder = EmbeddingClient()
     for start in range(0, len(changed_rows), _EMBED_BATCH):

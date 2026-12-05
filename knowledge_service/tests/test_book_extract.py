@@ -28,10 +28,10 @@ class BookExtractTest(unittest.TestCase):
         self.diseases = validate_scope(Scope(version="t", disease_ids=["disease:4592", "disease:5609", "disease:5982", "disease:24304"]))
         self.index = TermIndex(Vocabulary.model_validate({"version": "t", "terms": [
             {"id": "Lesion:bulla", "kind": "Lesion", "name_vi": "bọng nước", "name_en": "Bulla", "source": "t"},
-            {"id": "Color:yellow-brown", "kind": "Color", "name_vi": "vàng nâu", "name_en": "Yellow-brown", "synonyms": ["vàng mật ong"], "source": "t"},
+            {"id": "Descriptor:yellow-brown", "kind": "Descriptor", "name_vi": "vàng nâu", "name_en": "Yellow-brown", "synonyms": ["vàng mật ong"], "source": "t", "aspect": "màu"},
             {"id": "Allergen:nickel", "kind": "Allergen", "name_vi": "nickel", "name_en": "Nickel", "source": "t"},
             {"id": "HP:0001945", "kind": "SystemicFinding", "name_vi": "sốt", "name_en": "Fever", "source": "t"},
-            {"id": "Distribution:scattered", "kind": "Distribution", "name_vi": "rải rác", "name_en": "Scattered", "source": "t"},
+            {"id": "Descriptor:scattered", "kind": "Descriptor", "name_vi": "rải rác", "name_en": "Scattered", "source": "t", "aspect": "phân bố"},
         ]}))
         # Chunk của luồng cũ: chưa biết bệnh chủ thể; đoạn thứ hai nằm trong mục chốc nhưng tả zona
         self.chunks = [
@@ -44,7 +44,7 @@ class BookExtractTest(unittest.TestCase):
     def test_llm_picks_subject_per_item_and_code_checks_quote_and_chunk(self) -> None:
         llm = FakeLLM({"items": [
             presentation("disease:4592", "c1", "bọng nước vỡ nhanh", ("LESION", "bọng nước")),
-            presentation("disease:4592", "c1", "vảy tiết vàng mật ong", ("LESION", "vảy tiết"), ("COLOR", "vàng mật ong")),
+            presentation("disease:4592", "c1", "vảy tiết vàng mật ong", ("LESION", "vảy tiết"), ("DESCRIPTOR", "vàng mật ong")),
             presentation("disease:4592", "c9", "bọng nước vỡ nhanh", ("LESION", "bọng nước")),  # chunk không thuộc lô
             presentation("disease:5982", "c1", "bọng nước vỡ nhanh", ("LESION", "bọng nước")),  # bệnh nhóm
             presentation("disease:4592", "c2", "bọng nước vỡ nhanh", ("LESION", "bọng nước")),  # câu trích sai chunk
@@ -65,14 +65,14 @@ class BookExtractTest(unittest.TestCase):
         chunk = Chunk(id="c3", section_id="t1", title="BỆNH CHỐC", disease_id="", page=9, original_page=9,
                       text="Bọng nước rải rác, kèm sốt nhẹ. Không sốt ở thể nhẹ.")
         llm = FakeLLM({"items": [
-            # LLM ghi "rải rác" là hình dạng và "sốt" là triệu chứng; bộ value quyết định loại
-            presentation("disease:4592", "c3", "Bọng nước rải rác, kèm sốt nhẹ", ("LESION", "bọng nước"), ("CONFIGURATION", "rải rác"), ("WITH_SYMPTOM", "sốt")),
+            # LLM ghi "rải rác" là vị trí và "sốt" là triệu chứng; bộ value quyết định loại
+            presentation("disease:4592", "c3", "Bọng nước rải rác, kèm sốt nhẹ", ("LESION", "bọng nước"), ("SITE", "rải rác"), ("WITH_SYMPTOM", "sốt")),
             {"disease_id": "disease:4592", "chunk_id": "c3", "quote": "Không sốt ở thể nhẹ", "polarity": "absent",
              "nodes": [{"ref": "d", "kind": "Disease", "term": "disease:4592"}, {"ref": "f", "kind": "SystemicFinding", "term": "sốt"}],
              "edges": [{"source": "d", "relation": "HAS_SYSTEMIC_FINDING", "target": "f"}]},
         ]})
         first, second = extract_unit([chunk], self.diseases, self.index, llm)
-        self.assertEqual(sorted(e["relation"] for e in first["edges"]), ["DISTRIBUTION", "HAS_PRESENTATION", "HAS_SYSTEMIC_FINDING", "LESION"])
+        self.assertEqual(sorted(e["relation"] for e in first["edges"]), ["DESCRIPTOR", "HAS_PRESENTATION", "HAS_SYSTEMIC_FINDING", "LESION"])
         self.assertEqual(second["edges"][0]["properties"], {"polarity": "absent"})
         self.assertEqual(len(llm.calls), 1)
 
@@ -82,7 +82,7 @@ class BookExtractTest(unittest.TestCase):
         payload = llm.calls[0]
         self.assertIsNone(payload["subject"])
         self.assertEqual({d["id"] for d in payload["diseases"]}, {"disease:4592", "disease:5609"})  # chỉ bệnh được nêu tên, bỏ nhóm
-        self.assertEqual(payload["vocabulary"]["Color"], ["vàng nâu (Yellow-brown; vàng mật ong)"])
+        self.assertEqual(payload["vocabulary"]["Descriptor"], ["rải rác (Scattered)", "vàng nâu (Yellow-brown; vàng mật ong)"])
         self.assertIn("Allergen", payload["vocabulary"])  # Allergen vào core để LLM ghi tác nhân của TriggerPattern
         self.assertEqual(payload["sections"], [{"context": "BỆNH CHỐC", "chunks": [  # chunk liền nhau cùng mục gộp một section
             {"chunk_id": "c1", "text": self.chunks[0].text}, {"chunk_id": "c2", "text": self.chunks[1].text}]}])
@@ -123,7 +123,7 @@ class BookExtractTest(unittest.TestCase):
         bad = presentation("disease:4592", "c2", "câu không có trong chunk", ("LESION", "bọng nước"))
         bad_c1 = presentation("disease:4592", "c1", "câu không có", ("LESION", "bọng nước"))
         llm = FakeLLM({"items": [good, bad_c1]},
-                      {"items": [dict(good), presentation("disease:4592", "c1", "bọng nước vỡ nhanh, đóng vảy tiết vàng mật ong", ("COLOR", "vàng mật ong"), ("LESION", "bọng nước"))]})
+                      {"items": [dict(good), presentation("disease:4592", "c1", "bọng nước vỡ nhanh, đóng vảy tiết vàng mật ong", ("DESCRIPTOR", "vàng mật ong"), ("LESION", "bọng nước"))]})
         chunks = [self.chunks[0].model_copy(update={"text": "Bệnh chốc: bọng nước vỡ nhanh, đóng vảy tiết vàng mật ong."}), self.chunks[1]]
         rows = extract_unit(chunks, self.diseases, self.index, llm, subject="disease:4592")
         repair = llm.calls[1]
@@ -151,7 +151,7 @@ class BookExtractTest(unittest.TestCase):
         chunk = Chunk(id="c4", section_id="t1", title="BỆNH CHỐC", disease_id="", page=9, original_page=9,
                       text="Bọng nước vàng mật ong, sau 1-2 ngày vỡ ra đóng vảy tiết.")
         llm = FakeLLM({"items": [{"disease_id": "disease:4592", "chunk_id": "c4", "quote": "Bọng nước vàng mật ong, sau 1-2 ngày vỡ ra đóng vảy tiết",
-                                   "stages": [{"parts": [{"relation": "LESION", "term": "bọng nước"}, {"relation": "COLOR", "term": "vàng mật ong"}]},
+                                   "stages": [{"parts": [{"relation": "LESION", "term": "bọng nước"}, {"relation": "DESCRIPTOR", "term": "vàng mật ong"}]},
                                               {"parts": [{"relation": "LESION", "term": "bọng nước"}], "interval": "sau 1-2 ngày"}]}]})
         [row] = extract_unit([chunk], self.diseases, self.index, llm, subject="disease:4592")
         evolves = [e for e in row["edges"] if e["relation"] == "EVOLVES_TO"]
@@ -182,7 +182,7 @@ class BookExtractTest(unittest.TestCase):
 
     def test_stage_without_lesion_or_symptom_is_rejected(self) -> None:
         llm = FakeLLM({"items": [{"disease_id": "disease:4592", "chunk_id": "c1", "quote": "bọng nước vỡ nhanh, đóng vảy tiết",
-                                   "stages": [{"parts": [{"relation": "LESION", "term": "bọng nước"}]}, {"parts": [{"relation": "COLOR", "term": "vàng mật ong"}]}]}]},
+                                   "stages": [{"parts": [{"relation": "LESION", "term": "bọng nước"}]}, {"parts": [{"relation": "DESCRIPTOR", "term": "vàng mật ong"}]}]}]},
                       {"items": []})
         rows = extract_unit(self.chunks[:1], self.diseases, self.index, llm, subject="disease:4592")
         self.assertIn("LESION", rows[0]["error"])

@@ -23,7 +23,7 @@ Trong graph hiện tại, ba bệnh có `Presentation` để so khớp là chố
 
 Câu hỏi phân biệt do bước reflect chọn từ kết quả `expand-diseases` (mọi mẫu biểu hiện của ứng viên). Template `compare-presentations` của luồng cũ đã xoá (2026-11-24). State lưu ID nhóm và thuộc tính đã hỏi để intake đưa câu trả lời của lượt sau về nhóm cũ; người bệnh chưa xác nhận thì state không tự điền.
 
-Màu trong intake được giữ dạng chữ để đối chiếu theo `COLOR`. Ví dụ, “đỏ” có thể khớp `Color:red` khi thuộc biểu hiện phù hợp. Trace intake đánh dấu ID từ KG cũ là tham chiếu riêng. Trace so khớp hiển thị ID graph core của từng thành phần đã khớp.
+Màu trong intake được giữ dạng chữ để đối chiếu theo `COLOR`. Ví dụ, “đỏ” có thể khớp `Descriptor:erythema` (aspect `màu`) khi thuộc biểu hiện phù hợp. Trace intake đánh dấu ID từ KG cũ là tham chiếu riêng. Trace so khớp hiển thị ID graph core của từng thành phần đã khớp.
 
 ## Vòng gather → label → reflect ⇄ tools
 

@@ -9,7 +9,6 @@ from app.infra.llm_client import LLMClient, LLMError
 from app.pipeline.standard_graph.extract import (
     OTHER_DISEASE, TermIndex, build_disease_name_index, drop_duplicate_candidates, extract_unit_async, find_subject,
 )
-from app.pipeline.standard_graph.disease_review import review_by_disease
 from app.pipeline.standard_graph.schema import SCHEMA_VERSION, Chunk, Vocabulary
 from app.repositories.document_repository import DocumentRepository
 from app.services.standard_graph_service import candidate_id
@@ -125,16 +124,7 @@ def extract_book(
 
     asyncio.run(process_units())
 
-    async def review() -> list[dict]:
-        async with llm.json_session(timeout=timeout_seconds, concurrency=workers) as call_llm_json:
-            valid = [candidate for candidate in candidates.values() if candidate["status"] == "candidate"]
-            return await review_by_disease(valid, diseases, call_llm_json, workers)
-
-    # Đánh giá lại theo bệnh: loại mục sai, gom biểu hiện theo thể / giai đoạn; nội dung đổi nên tính lại id
-    for item in asyncio.run(review()):
-        candidates.pop(item["id"])
-        ident = candidate_id(item)
-        candidates[ident] = {**item, "id": ident}
+    # Phase 2 (đánh giá theo bệnh) chạy lúc nạp graph: lúc trích bộ value còn ít nên phần lớn mục chưa khớp xong
     approved = [candidate for candidate in candidates.values() if candidate.get("decision") == "approved"]
     _, duplicates = drop_duplicate_candidates(approved)
     duplicate_ids = {row["id"] for row in duplicates}

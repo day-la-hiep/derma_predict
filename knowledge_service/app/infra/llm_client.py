@@ -146,9 +146,14 @@ class LLMClient:
 
         from app.infra.llm import create_model
 
+        from app.config.settings import settings
+
         model_key = "fake" if self._fn is not None else self.get_model_name()
         async with AsyncClient(limits=Limits(max_connections=concurrency, max_keepalive_connections=concurrency)) as http:
-            model = create_model(model_key, timeout=timeout, max_retries=0, http_async_client=http) if self._fn is None else None
+            model = None
+            if self._fn is None:
+                model = create_model(model_key, timeout=timeout, max_retries=0, http_async_client=http,
+                                     pinned_provider=settings.GRAPH_LLM_PROVIDER)
 
             async def call(system: str, user: str) -> Any:
                 key = sha(model_key, system, user)

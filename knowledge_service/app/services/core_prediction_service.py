@@ -12,11 +12,19 @@ from derma_shared.disease_concepts import exact_key, normalize_name
 
 from app.infra.neo4j_client import Neo4jClient
 
-_ROLES = ("LESION", "COLOR", "SITE", "DISTRIBUTION", "WITH_SYMPTOM", "CONFIGURATION")
+# Quan hệ thành phần của Presentation trong graph v2
+_RELATIONS = ("LESION", "DESCRIPTOR", "SITE", "WITH_SYMPTOM")
 _ANCHORS = {"LESION", "WITH_SYMPTOM"}
-# Nhãn node giá trị của từng vai trò trong graph business; dùng để tra cả node chưa có cạnh tri thức
-_VALUE_LABELS = {"LESION": "Lesion", "COLOR": "Color", "SITE": "BodySite", "DISTRIBUTION": "Distribution",
-                 "WITH_SYMPTOM": "Symptom", "CONFIGURATION": "Configuration"}
+# Graph v2 gộp màu / hình dạng / phân bố vào Descriptor; aspect của value cho biết vai trò bên lời kể.
+# Aspect khác (bề mặt, bờ, độ sâu…) người bệnh không kể theo vai trò riêng nên không dùng khi so khớp.
+_ASPECT_ROLES = {"màu": "COLOR", "hình dạng": "CONFIGURATION", "phân bố": "DISTRIBUTION"}
+# Vai trò thành phần của cạnh graph: DESCRIPTOR đổi theo aspect của node đích
+_ROLE_OF = "CASE WHEN type(r) = 'DESCRIPTOR' THEN $aspect_roles[n.aspect] ELSE type(r) END"
+_ROLE_FILTER = "type(r) IN $relations AND (type(r) <> 'DESCRIPTOR' OR n.aspect IN keys($aspect_roles))"
+# Nhãn (và aspect) node giá trị của từng vai trò; dùng để tra cả node chưa có cạnh tri thức
+_VALUE_LABELS = [{"role": "LESION", "label": "Lesion", "aspect": None}, {"role": "SITE", "label": "BodySite", "aspect": None},
+                 {"role": "WITH_SYMPTOM", "label": "Symptom", "aspect": None},
+                 *({"role": role, "label": "Descriptor", "aspect": aspect} for aspect, role in _ASPECT_ROLES.items())]
 
 # graph business lưu chứng cứ ngay trên cạnh: ba mảng song song sach / trang_goc / doan_trich
 _EVIDENCE = "[i IN range(0, size(coalesce({rel}.doan_trich, [])) - 1) | {{title: {rel}.sach[i], page: {rel}.trang_goc[i], quote: {rel}.doan_trich[i]}}]"
@@ -103,15 +111,15 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
         MATCH (d:Disease)-[h:HAS_PRESENTATION]->(p:Presentation)
         WHERE coalesce(d.disease_kind, 'disease') = 'disease' AND {_PRESENT.format(rel="h")}
         MATCH (p)-[r]->(n)
-        WHERE type(r) IN $roles AND {_PRESENT.format(rel="r")}
-        WITH d, h, p, collect({{role: type(r), id: n.id, name: n.name,
+        WHERE {_ROLE_FILTER} AND {_PRESENT.format(rel="r")}
+        WITH d, h, p, collect({{role: {_ROLE_OF}, id: n.id, name: n.name,
              names: [n.name, n.name_en] + coalesce(n.synonyms, []), evidence: {_EVIDENCE.format(rel="r")}}}) AS components
         RETURN d.id AS disease_id, d.name AS name, p.id AS presentation_id, p.name AS presentation_name,
                [(d)-[:IS_A*1..]->(a:Disease) | a.id] AS ancestor_ids,
-               EXISTS {{ MATCH (p)-[:IN_CONTEXT]->() }} AS contextual, components, {_EVIDENCE.format(rel="h")} AS evidence
+               size(coalesce(h.ngu_canh, [])) > 0 AS contextual, components, {_EVIDENCE.format(rel="h")} AS evidence
         ORDER BY disease_id, presentation_id
         """,
-        roles=list(_ROLES),
+        relations=list(_RELATIONS), aspect_roles=_ASPECT_ROLES,
     )
     all_components: list[dict[str, Any]] = []
     for row in rows:
@@ -171,10 +179,10 @@ async def resolve_values(neo: Neo4jClient, body: ResolveValuesInput) -> Resolved
     rows = await neo.run(
         """
         UNWIND $labels AS pair
-        MATCH (n) WHERE pair.label IN labels(n)
+        MATCH (n) WHERE pair.label IN labels(n) AND (pair.aspect IS NULL OR n.aspect = pair.aspect)
         RETURN pair.role AS role, n.id AS id, n.name AS name, [n.name, n.name_en] + coalesce(n.synonyms, []) AS names
         """,
-        labels=[{"role": role, "label": label} for role, label in _VALUE_LABELS.items()],
+        labels=_VALUE_LABELS,
     )
     index = build_name_index(rows)
     name_by_id = {row["id"]: row["name"] for row in rows}
@@ -190,12 +198,13 @@ async def list_vocabulary(neo: Neo4jClient) -> dict[str, list[dict[str, Any]]]:
     rows = await neo.run(
         """
         UNWIND $labels AS pair
-        MATCH (n) WHERE pair.label IN labels(n) AND coalesce(n.status, '') <> 'deprecated'
+        MATCH (n) WHERE pair.label IN labels(n) AND (pair.aspect IS NULL OR n.aspect = pair.aspect)
+          AND coalesce(n.status, '') <> 'deprecated'
         OPTIONAL MATCH (n)-[:PART_OF]->(parent)
         RETURN pair.role AS role, n.id AS id, n.name AS name, coalesce(n.synonyms, []) AS synonyms, parent.name AS parent
         ORDER BY role, n.name
         """,
-        labels=[{"role": role, "label": label} for role, label in _VALUE_LABELS.items()],
+        labels=_VALUE_LABELS,
     )
     values_by_role: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -307,15 +316,15 @@ async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[G
         MATCH (d)-[h:HAS_PRESENTATION]->(p:Presentation)
         WHERE {_PRESENT.format(rel="h")}
         OPTIONAL MATCH (p)-[r]->(n)
-        WHERE type(r) IN $roles AND {_PRESENT.format(rel="r")}
-        WITH d, h, p, collect(DISTINCT CASE WHEN n IS NULL THEN NULL ELSE {{role: type(r), graph_id: n.id, name: n.name}} END) AS components,
-             EXISTS {{ MATCH (p)-[:IN_CONTEXT]->() }} AS contextual
+        WHERE {_ROLE_FILTER} AND {_PRESENT.format(rel="r")}
+        WITH d, h, p, collect(DISTINCT CASE WHEN n IS NULL THEN NULL ELSE {{role: {_ROLE_OF}, graph_id: n.id, name: n.name}} END) AS components,
+             size(coalesce(h.ngu_canh, [])) > 0 AS contextual
         ORDER BY d.id, p.id
         WITH d, collect({{presentation_id: p.id, name: p.name, contextual: contextual, components: components,
                          evidence: {_EVIDENCE.format(rel="h")}}}) AS presentations
         RETURN d.id AS disease_id, d.name AS name, presentations
         """,
-        disease_ids=body.disease_ids, roles=list(_ROLES),
+        disease_ids=body.disease_ids, relations=list(_RELATIONS), aspect_roles=_ASPECT_ROLES,
     )
     for row in rows:
         for presentation in row["presentations"]:

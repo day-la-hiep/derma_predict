@@ -43,3 +43,23 @@ Khi mở rộng seed, nếu bucket đã có `graph/vocabulary.json`, bước tr�
   - Nạp qua giao diện (publish) chỉ MERGE, không áp file gom: sau khi trích sách mới phải chạy lại `group` rồi `rebuild`.
 - **So khớp theo cả mẫu**: thành phần từ nhiều câu trích của **cùng** mẫu (cùng thể/giai đoạn) được ghép; khác mẫu thì không. Câu trích hiển thị là câu phủ nhiều thành phần khớp nhất. `contextual` không còn làm coverage thành partial (hầu hết mẫu đã có Context).
 - **Xếp hạng theo độ đặc hiệu**: `rank_candidate` cộng trọng số IDF của dữ kiện khớp (`log((N+1)/(df+1)) + 1`, `df` = số bệnh có giá trị đó), bằng nhau thì mẫu thiếu ít thành phần hơn đứng trước. Thiếu bước này, nhóm "đặc điểm chung" (nhiều thành phần) của bệnh nào cũng khớp "đỏ + ngứa" như nhau.
+
+## Graph v2 (2026-12-05) — thay các mục trên khi khác nhau
+
+- **Schema**: `Color` / `Configuration` / `Distribution` gộp thành `Descriptor` có `aspect` (màu, hình dạng, phân bố, bề mặt, bờ…); thêm `Disease -[HAS_SITE {freq, polarity}]-> BodySite` cho câu chỉ nêu vị trí của bệnh; `SystemicFinding` có `organ`; `TestInterpretation` có `result`; tiêu chuẩn chẩn đoán trích theo từng mục (`criterion`) rồi ráp thành `CriteriaSet` lúc nạp.
+- **Bộ value bắt đầu rỗng** (chỉ có danh sách bệnh của `graph_seed/graph-values.json`), value có dần qua Reconciliation. Không dùng bộ value cũ. State và bộ value dùng file mới `document/<id>/graph/state-v2.json`, `graph/vocabulary-v2.json`; file v1 giữ nguyên để đối chiếu. Lệnh `suggest` / `apply` / `index-terms` của CLI (làm trên `graph_seed/vocabulary.json`) đã bỏ; `init-values` phải truyền `--file`.
+- **So khớp value chỉ giữ dấu** ở bước trích và re-grounding (không tra bỏ dấu: "nóng" từng khớp "nông"). Part LLM ghi sai loại được đổi theo bộ value khi tên khớp đúng một value ở loại part khác, cả lúc trích lẫn lúc re-grounding.
+- **Phase 2 chạy lúc nạp** (`publish_approved`), không chạy lúc trích: candidate đã duyệt → dedup thành assertion (`state.graph.assertions`) → LLM theo bệnh loại mục sai, so với assertion đã có (equivalent / complement / conflict), gắn thể / giai đoạn. Thể / giai đoạn ghi trên cạnh `HAS_PRESENTATION` / `HAS_SITE` (`ngu_canh`), không tạo node `Context`; `EVOLVES_TO` ghi bệnh (`benh`). Phase 2 chỉ so trong cùng một sách. Mỗi lần nạp dựng lại release từ toàn bộ assertion của sách (MERGE, không sinh trùng).
+- **Lời kể của bệnh nhân vẫn dùng vai trò COLOR / CONFIGURATION / DISTRIBUTION** (agent hỏi theo từng vai trò). knowledge_service đổi sang node `Descriptor` theo aspect màu / hình dạng / phân bố (`patient_fact_graph_service._ASPECTS`, `core_prediction_service._ASPECT_ROLES`). Descriptor có aspect khác không dùng khi so khớp với bệnh nhân.
+- **Chuyển Neo4j live**: `standard_graph migrate-v2` (mặc định chỉ đếm) → `--apply` đặt `status = 'deprecated'` cho value Color / Configuration / Distribution (cạnh bệnh nhân cũ vẫn trỏ tới, lời kể mới không khớp vào) rồi `rebuild` (xoá node mẫu và cạnh mang câu trích của v1, nạp assertion v2). Các value cũ loại khác (Lesion, Symptom, BodySite, Drug…) chưa đổi trạng thái.
+
+### Sau khi chuyển hẳn sang v2 (2026-12-05)
+
+- `standard_graph migrate-v2 --apply` chỉ giữ value thuộc bộ thuật ngữ v2: value cũ mà dữ kiện bệnh nhân còn trỏ tới được đặt
+  `status='deprecated'` (giữ lịch sử), còn lại bị xoá; node mẫu tri thức sách được dựng lại từ assertion v2. Bản xuất Neo4j trước
+  khi chuyển: `tmp/neo4j-kb-business-backup-20261205.json`.
+- Bộ thuật ngữ v2 chỉ lấy từ sách nên **không có Drug / Allergen / AgeGroup…**: thuốc đang dùng, dị nguyên ("nickel") bệnh nhân kể
+  sẽ vào `graph_unmapped_terms` thay vì khớp node.
+- `index_terms` xoá luôn các dòng `derma_graph_terms` của value đã bỏ; nếu không, Reconciliation đề xuất đồng nghĩa trỏ tới value không tồn tại.
+- Model trích sách: `GRAPH_LLM_MODEL=deepseek:deepseek-flash` (API DeepSeek trực tiếp, tắt thinking). Cùng model nhưng qua OpenRouter
+  provider Baidu làm hỏng ký tự tiếng Việt khi chép quote ("thàn h", "ranh giớ i") → 56% mục invalid so với 16%.

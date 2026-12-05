@@ -54,25 +54,25 @@ class DocumentGraphApiTest(Base):
         item = self.broker.jobs.pop(0)
         self.graph.execute(item["document_id"], item["graph_job_id"], item["options"])
 
-    def test_saved_vocabulary_keeps_term_edits_and_uses_current_diseases(self) -> None:
-        current = self.graph.current_values()
-        saved = current.model_dump(mode="json")
-        saved["terms"][0]["synonyms"].append("tên thêm khi duyệt")
-        unmapped = next(d for d in saved["diseases"] if not d["standard_ids"])
-        unmapped.update(standard_ids=["ICD10:C44"], icd10_source="nguồn cũ", icd10_match="broader")
-        self.repo.files.write_json(VOCAB_FILE, {"table": {"terms": []}, "values": saved})
+    def seed_vocabulary(self) -> None:
+        values = self.graph.current_values().model_dump(mode="json")
+        values["terms"] = [{"id": "Lesion:bulla", "kind": "Lesion", "name_vi": "bọng nước", "name_en": "Bulla", "source": "test"}]
+        self.repo.files.write_json(VOCAB_FILE, values)
 
-        loaded = self.graph.current_values()
-        self.assertIn("tên thêm khi duyệt", loaded.terms[0].synonyms)
-        self.assertEqual(loaded.diseases, current.diseases)
+    def test_first_vocabulary_has_only_diseases_and_saved_one_is_read_as_is(self) -> None:
+        current = self.graph.current_values()
+        self.assertEqual((current.version, current.terms), ("v0", []))  # v2 bỏ bộ value cũ: value có dần qua Reconciliation
+        self.assertTrue(current.diseases)
+        self.seed_vocabulary()
+        self.assertEqual([t.id for t in self.graph.current_values().terms], ["Lesion:bulla"])
 
     def test_init_values_uses_supplied_codes_and_indexes_terms(self) -> None:
         current = self.graph.current_values()
         payload = current.model_dump(mode="json")
         term = {
-            "id": "Color:test-import", "kind": "Color", "name_vi": "màu thử nhập",
+            "id": "Descriptor:test-import", "kind": "Descriptor", "name_vi": "màu thử nhập",
             "name_en": "test import color", "synonyms": ["tên thử nhập"], "source": "tệp thử",
-            "standard_ids": ["TEST:UPLOAD"],
+            "standard_ids": ["TEST:UPLOAD"], "aspect": "màu",
         }
         payload["terms"].append(term)
         path = Path(self.tmp.name) / "terms.json"
@@ -88,12 +88,12 @@ class DocumentGraphApiTest(Base):
         self.assertEqual(len(loaded.terms), len(current.terms) + 1)
         self.assertEqual(loaded.diseases, current.diseases)
         self.assertEqual(next(t for t in loaded.terms if t.id == term["id"]).standard_ids, ["TEST:UPLOAD"])
-        point, = self.qdrant.sync_client.retrieve(TERMS_COLLECTION, [get_point_id("active|Color:test-import")])
+        point, = self.qdrant.sync_client.retrieve(TERMS_COLLECTION, [get_point_id("active|Descriptor:test-import")])
         self.assertIn("tên thử nhập", (point.payload or {})["text"])
 
     def test_import_rejects_duplicate_ids_and_leaves_previous_values(self) -> None:
         current = self.graph.current_values()
-        term = current.terms[0].model_dump(mode="json")
+        term = {"id": "Lesion:bulla", "kind": "Lesion", "name_vi": "bọng nước", "name_en": "Bulla", "source": "test"}
         payload = {"version": "test", "terms": [term, term]}
         path = Path(self.tmp.name) / "duplicates.json"
         path.write_text(json.dumps(payload), encoding="utf-8")
@@ -108,6 +108,7 @@ class DocumentGraphApiTest(Base):
     def test_extract_and_apply_publish_only_resolved_candidates(self) -> None:
         self.assertEqual(self.http.post(GRAPH_PATH + "/extract").status_code, 409)
         self.seed_book()
+        self.seed_vocabulary()
         request = self.http.post(GRAPH_PATH + "/extract")
         self.assertEqual(request.status_code, 202, request.text)
         self.assertEqual(self.http.post(GRAPH_PATH + "/extract").status_code, 409)

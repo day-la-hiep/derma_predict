@@ -32,7 +32,8 @@ class SeedTableTest(unittest.TestCase):
         self.scope = Scope.model_validate_json((SEED / "scope-mvp-v1.json").read_text())
 
     def test_values_pass_checks(self) -> None:
-        self.assertEqual(check_table(self.values), [])
+        # graph v2 chỉ lấy danh sách bệnh của bảng; value cũ (Color / Configuration…) thuộc schema v1, không còn nạp
+        self.assertEqual(check_table(self.values.model_copy(update={"terms": []})), [])
 
     def test_matched_terms_have_code_and_internal_terms_explain_source(self) -> None:
         for t in self.values.terms:
@@ -144,7 +145,7 @@ class TableRulesTest(unittest.TestCase):
         index = TermIndex(vocabulary)
         self.assertEqual(index.lookup("BodySite", "móng"), {"BodySite:nail"})
         self.assertEqual(index.lookup("BodySite", "Mông"), {"BodySite:buttock"})
-        self.assertEqual(len(index.lookup("BodySite", "mong")), 2)
+        self.assertEqual(index.lookup("BodySite", "mong"), set())  # v2 không tra bỏ dấu: "nóng" từng khớp nhầm "nông"
 
     def test_parent_cycle_and_code_reuse_are_errors(self) -> None:
         vocabulary = Vocabulary(version="t", terms=[
