@@ -1,5 +1,3 @@
-"""Mô tả ảnh da bằng model multimodal cấu hình ở `settings.AGENT_VISION_MODEL`"""
-
 import asyncio
 import base64
 from io import BytesIO
@@ -28,19 +26,19 @@ class VisionError(Exception):
     pass
 
 
-def _to_data_uri(image_bytes: bytes) -> str:
+def encode_image_data_uri(image_bytes: bytes) -> str:
     # Chuẩn hoá về JPEG ≤1024px: giảm payload và tránh định dạng server không nhận (webp).
-    img = Image.open(BytesIO(image_bytes)).convert("RGB")
-    img.thumbnail((_MAX_SIDE, _MAX_SIDE))
-    buf = BytesIO()
-    img.save(buf, format="JPEG", quality=90)
-    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    image = Image.open(BytesIO(image_bytes)).convert("RGB")
+    image.thumbnail((_MAX_SIDE, _MAX_SIDE))
+    jpeg_buffer = BytesIO()
+    image.save(jpeg_buffer, format="JPEG", quality=90)
+    return "data:image/jpeg;base64," + base64.b64encode(jpeg_buffer.getvalue()).decode()
 
 
 async def describe_skin_image(image_bytes: bytes) -> str:
     if not settings.AGENT_VISION_MODEL:
         raise VisionError("AGENT_VISION_MODEL chưa được cấu hình.")
-    data_uri = await asyncio.to_thread(_to_data_uri, image_bytes)
+    data_uri = await asyncio.to_thread(encode_image_data_uri, image_bytes)
     messages = [
         SystemMessage(_SYSTEM_PROMPT),
         HumanMessage(

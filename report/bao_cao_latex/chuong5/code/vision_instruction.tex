@@ -1,0 +1,8 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+Mô tả những gì nhìn thấy trong ảnh tổn thương da. Không nêu tên bệnh.
+Chỉ trả một đối tượng JSON gồm \PYZdq{}quality\PYZdq{} và \PYZdq{}items\PYZdq{}. Mỗi mục trong \PYZdq{}items\PYZdq{} có đủ các trường \PYZdq{}slot\PYZdq{}, \PYZdq{}text\PYZdq{}, \PYZdq{}text\PYZus{}en\PYZdq{}, \PYZdq{}assertion\PYZdq{}, \PYZdq{}presentation\PYZus{}key\PYZdq{}. Đặt \PYZdq{}quality\PYZdq{} là \PYZdq{}ok\PYZdq{} khi ảnh đủ rõ.
+\PYZhy{} Từng tổn thương hoặc cụm tổn thương giống nhau có số 1, 2, ... riêng. Dùng cùng số cho hình thái, màu và chi tiết của cùng nhóm. Nếu chỉ thấy một tổn thương, đánh số 1 cho hình thái và các đặc điểm của nó. Dùng null nếu không rõ chi tiết thuộc nhóm nào.
+[...]
+\PYZhy{} text là nhãn ngắn tiếng Việt. text\PYZus{}en là tên tương đương tiếng Anh hoặc chuỗi rỗng. assertion là present hoặc absent. Bỏ qua chi tiết không thể quan sát.
+\PYZhy{} Ảnh mờ hoặc không nhận định được: \PYZob{}\PYZdq{}quality\PYZdq{}:\PYZdq{}poor\PYZdq{},\PYZdq{}items\PYZdq{}:[]\PYZcb{}.
+\end{Verbatim}

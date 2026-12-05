@@ -48,18 +48,20 @@ class StepRecorder(AsyncCallbackHandler):
             return
         stats = self._llm_stats.setdefault(node, {"llm_calls": 0, "tokens": 0})
         stats["llm_calls"] += 1
-        gen = response.generations[0][0] if response.generations and response.generations[0] else None
-        message = gen.message if isinstance(gen, ChatGeneration) else None
+        generation = None
+        if response.generations and response.generations[0]:
+            generation = response.generations[0][0]
+        message = generation.message if isinstance(generation, ChatGeneration) else None
         if isinstance(message, AIMessage) and message.usage_metadata:
             stats["tokens"] += message.usage_metadata.get("total_tokens", 0)
 
     async def on_chain_end(self, outputs: Any, *, run_id: UUID, **kwargs: Any) -> None:
-        self._write(run_id, outputs, None)
+        self._write_record(run_id, outputs, None)
 
     async def on_chain_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
-        self._write(run_id, None, f"{type(error).__name__}: {error}")
+        self._write_record(run_id, None, f"{type(error).__name__}: {error}")
 
-    def _write(self, run_id: UUID, outputs: Any, error: str | None) -> None:
+    def _write_record(self, run_id: UUID, outputs: Any, error: str | None) -> None:
         started = self._nodes.pop(run_id, None)
         if started is None:
             return
@@ -78,8 +80,8 @@ class StepRecorder(AsyncCallbackHandler):
         }
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
-            with self._path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            with self._path.open("a", encoding="utf-8") as log_file:
+                log_file.write(json.dumps(record, ensure_ascii=False) + "\n")
         except OSError as exc:
             # Ghi log bước chỉ phục vụ đánh giá, không được làm hỏng lượt chat.
             logger.warning("không ghi được step log %s: %s", self._path, exc)

@@ -1,0 +1,16 @@
+{
+  "next": "ask",
+  "question": {
+    "presentation_id": "m1:1",
+    "role": "WITH_SYMPTOM",
+    "text": "Vùng dát đỏ có ngứa hoặc rát không?"
+  },
+  "ranking": [
+    {
+      "disease_id": "disease:4592",
+      "cites": [
+        "E1"
+      ]
+    }
+  ]
+}

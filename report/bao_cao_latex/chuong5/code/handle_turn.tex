@@ -1,17 +1,51 @@
-﻿\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
-\PY{k}{async} \PY{k}{def}\PY{+w}{ }\PY{n+nf}{handle\PYZus{}turn}\PY{p}{(}\PY{n}{req}\PY{p}{:} \PY{n}{TurnRequest}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
-    \PY{k}{await} \PY{n}{\PYZus{}drive}\PY{p}{(}\PY{n}{req}\PY{p}{,} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{messages}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{HumanMessage}\PY{p}{(}
-        \PY{n}{content}\PY{o}{=}\PY{n}{\PYZus{}human\PYZus{}message\PYZus{}content}\PY{p}{(}\PY{n}{req}\PY{p}{)}\PY{p}{,} \PY{n+nb}{id}\PY{o}{=}\PY{n}{req}\PY{o}{.}\PY{n}{user\PYZus{}message\PYZus{}id}\PY{p}{)}\PY{p}{]}\PY{p}{\PYZcb{}}\PY{p}{)}
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{async} \PY{k}{def} \PY{n+nf}{handle\PYZus{}turn}\PY{p}{(}\PY{n}{req}\PY{p}{:} \PY{n}{TurnRequest}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+    \PY{c+c1}{\PYZsh{} id DB của tin người dùng: nguồn của fact trích từ tin này trỏ đúng bảng `messages`}
+    \PY{n}{input\PYZus{}} \PY{o}{=} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{messages}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{HumanMessage}\PY{p}{(}\PY{n}{content}\PY{o}{=}\PY{n}{build\PYZus{}human\PYZus{}message\PYZus{}content}\PY{p}{(}\PY{n}{req}\PY{p}{)}\PY{p}{,} \PY{n+nb}{id}\PY{o}{=}\PY{n}{req}\PY{o}{.}\PY{n}{user\PYZus{}message\PYZus{}id}\PY{p}{)}\PY{p}{]}\PY{p}{\PYZcb{}}
+    \PY{n}{context} \PY{o}{=} \PY{k}{await} \PY{n}{build\PYZus{}context}\PY{p}{(}\PY{n}{req}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} ...}
+    \PY{n}{streamed\PYZus{}text}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{str}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{k}{try}\PY{p}{:}
+        \PY{n}{final\PYZus{}message} \PY{o}{=} \PY{k}{await} \PY{n}{stream\PYZus{}chat\PYZus{}graph}\PY{p}{(}\PY{n}{input\PYZus{}}\PY{p}{,} \PY{n}{base}\PY{p}{,} \PY{n}{context}\PY{p}{,} \PY{n}{req}\PY{p}{,} \PY{n}{streamed\PYZus{}text}\PY{p}{)}
+        \PY{n}{answer} \PY{o}{=} \PY{n}{final\PYZus{}message}\PY{o}{.}\PY{n}{text} \PY{k}{if} \PY{n}{final\PYZus{}message} \PY{o+ow}{is} \PY{o+ow}{not} \PY{k+kc}{None} \PY{k}{else} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}
+    \PY{c+c1}{\PYZsh{} ...}
+    \PY{k}{await} \PY{n}{finish\PYZus{}turn}\PY{p}{(}
+        \PY{n}{req}\PY{p}{,}
+        \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{type}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{message.done}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{content}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{answer}\PY{p}{,} \PY{o}{*}\PY{o}{*}\PY{n}{base}\PY{p}{\PYZcb{}}\PY{p}{,}
+        \PY{n}{content}\PY{o}{=}\PY{n}{answer}\PY{p}{,}
+        \PY{n}{reasoning}\PY{o}{=}\PY{n}{context}\PY{o}{.}\PY{n}{reasoning\PYZus{}steps}\PY{p}{,}
+        \PY{n}{context}\PY{o}{=}\PY{n}{context}\PY{p}{,}
+    \PY{p}{)}
 
-\PY{k}{async} \PY{k}{def}\PY{+w}{ }\PY{n+nf}{finish\PYZus{}turn}\PY{p}{(}\PY{n}{req}\PY{p}{,} \PY{n}{event}\PY{p}{,} \PY{o}{*}\PY{p}{,} \PY{n}{content}\PY{p}{,} \PY{n}{reasoning}\PY{o}{=}\PY{k+kc}{None}\PY{p}{,} \PY{n}{context}\PY{o}{=}\PY{k+kc}{None}\PY{p}{)}\PY{p}{:}
+\PY{c+c1}{\PYZsh{} ...}
+
+\PY{k}{async} \PY{k}{def} \PY{n+nf}{finish\PYZus{}turn}\PY{p}{(}
+    \PY{n}{req}\PY{p}{:} \PY{n}{TurnRequest}\PY{p}{,}
+    \PY{n}{event}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{,}
+    \PY{o}{*}\PY{p}{,}
+    \PY{n}{content}\PY{p}{:} \PY{n+nb}{str}\PY{p}{,}
+    \PY{n}{reasoning}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{]} \PY{o}{|} \PY{k+kc}{None} \PY{o}{=} \PY{k+kc}{None}\PY{p}{,}
+    \PY{n}{context}\PY{p}{:} \PY{n}{AgentContext} \PY{o}{|} \PY{k+kc}{None} \PY{o}{=} \PY{k+kc}{None}\PY{p}{,}
+\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Lưu kết quả trước khi phát done để FE không mở lượt mới khi consultation vẫn giữ tin queued.\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{k}{if} \PY{n}{context} \PY{o+ow}{is} \PY{o+ow}{not} \PY{k+kc}{None}\PY{p}{:}
+        \PY{k}{await} \PY{n}{save\PYZus{}turn\PYZus{}facts}\PY{p}{(}\PY{n}{context}\PY{p}{)}
+        \PY{k}{await} \PY{n}{save\PYZus{}pending\PYZus{}link\PYZus{}facts}\PY{p}{(}\PY{n}{context}\PY{p}{)}
+        \PY{k}{if} \PY{n}{context}\PY{o}{.}\PY{n}{turn\PYZus{}hypotheses} \PY{o+ow}{or} \PY{n}{context}\PY{o}{.}\PY{n}{turn\PYZus{}images}\PY{p}{:}
+            \PY{k}{await} \PY{n}{save\PYZus{}clinical\PYZus{}result}\PY{p}{(}\PY{n}{req}\PY{p}{,} \PY{n}{context}\PY{p}{)}
+    \PY{n}{result} \PY{o}{=} \PY{p}{\PYZob{}}
+        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{conversation\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{req}\PY{o}{.}\PY{n}{conversation\PYZus{}id}\PY{p}{,}
+        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{content}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{content}\PY{p}{,}
+        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{status}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{done}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
+        \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{reasoning}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{reasoning} \PY{o+ow}{or} \PY{k+kc}{None}\PY{p}{,}
+    \PY{p}{\PYZcb{}}
+    \PY{k}{try}\PY{p}{:}
+        \PY{k}{await} \PY{n}{get\PYZus{}consultation\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{post\PYZus{}turn\PYZus{}result}\PY{p}{(}\PY{n}{req}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{result}\PY{p}{)}
+    \PY{k}{except} \PY{n+ne}{Exception}\PY{p}{:}  \PY{c+c1}{\PYZsh{} noqa: BLE001}
+        \PY{c+c1}{\PYZsh{} tin assistant ở consultation vẫn `queued` tới khi quá hạn; FE đã nhận câu trả lời qua stream}
+        \PY{n}{logger}\PY{o}{.}\PY{n}{error}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Không gửi được kết quả turn }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{ về consultation}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{req}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{exc\PYZus{}info}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}
     \PY{k}{await} \PY{n}{emit}\PY{p}{(}\PY{n}{req}\PY{o}{.}\PY{n}{conversation\PYZus{}id}\PY{p}{,} \PY{n}{event}\PY{p}{)}
     \PY{k}{await} \PY{n}{get\PYZus{}redis\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{add\PYZus{}stream\PYZus{}event}\PY{p}{(}
-        \PY{n}{CONVERSATION\PYZus{}EVENTS\PYZus{}STREAM}\PY{o}{.}\PY{n}{format}\PY{p}{(}\PY{n}{conversation\PYZus{}id}\PY{o}{=}\PY{n}{req}\PY{o}{.}\PY{n}{conversation\PYZus{}id}\PY{p}{)}\PY{p}{,}
-        \PY{n}{STREAM\PYZus{}DONE\PYZus{}SENTINEL}\PY{p}{)}
-    \PY{k}{if} \PY{n}{context} \PY{o+ow}{is} \PY{o+ow}{not} \PY{k+kc}{None} \PY{o+ow}{and} \PY{p}{(}\PY{n}{context}\PY{o}{.}\PY{n}{turn\PYZus{}facts} \PY{o+ow}{or} \PY{n}{context}\PY{o}{.}\PY{n}{turn\PYZus{}hypotheses}
-            \PY{o+ow}{or} \PY{n}{context}\PY{o}{.}\PY{n}{turn\PYZus{}images}\PY{p}{)}\PY{p}{:}
-        \PY{k}{await} \PY{n}{\PYZus{}save\PYZus{}clinical\PYZus{}result}\PY{p}{(}\PY{n}{req}\PY{p}{,} \PY{n}{context}\PY{p}{)}
-    \PY{k}{await} \PY{n}{get\PYZus{}consultation\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{post\PYZus{}turn\PYZus{}result}\PY{p}{(}
-        \PY{n}{req}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{conversation\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{o}{.}\PY{o}{.}\PY{o}{.}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{content}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{content}\PY{p}{,}
-                         \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{status}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{done}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{choice}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{k+kc}{None}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{reasoning}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{o}{.}\PY{o}{.}\PY{o}{.}\PY{p}{\PYZcb{}}\PY{p}{)}
+        \PY{n}{CONVERSATION\PYZus{}EVENTS\PYZus{}STREAM}\PY{o}{.}\PY{n}{format}\PY{p}{(}\PY{n}{conversation\PYZus{}id}\PY{o}{=}\PY{n}{req}\PY{o}{.}\PY{n}{conversation\PYZus{}id}\PY{p}{)}\PY{p}{,} \PY{n}{STREAM\PYZus{}DONE\PYZus{}SENTINEL}
+    \PY{p}{)}
 \end{Verbatim}

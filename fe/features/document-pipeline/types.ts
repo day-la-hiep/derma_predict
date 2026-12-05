@@ -90,6 +90,12 @@ export interface TocEntry {
   out_of_range?: boolean;
 }
 
+/** Outline cây mục đã upload (`document/<id>/outline.md`) */
+export interface Outline {
+  text: string;
+  entries: number;
+}
+
 export interface TocDoc {
   toc_pages: number[];
   pages_source: "user" | "llm" | string;
@@ -203,11 +209,13 @@ export type GraphEdge = {
 
 export type GraphTermChoice = {
   key: string;
-  action: "map" | "synonym" | "new" | "specialize" | "compose" | "reject";
+  action: "map" | "synonym" | "new" | "specialize" | "compose" | "reject" | "insufficient";
   target: string;
   code: string;
   name_vi: string;
   name_en: string;
+  aspect: string;
+  organ: string;
   compose: { kind: string; term: string }[];
 };
 

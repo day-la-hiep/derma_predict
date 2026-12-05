@@ -11,11 +11,11 @@ from derma_shared.errors import PipelineError
 
 from app.models.document_profile import Profile
 from app.pipeline.document_ingest.stages import StageError
-from tests.pipeline.document_ingest.test_document_pipeline import DIM, Base, FakeEmbedding, _pages
+from tests.pipeline.document_ingest.test_document_pipeline import DIM, OUTLINE, Base, FakeEmbedding, _pages
 
 class StorageTest(Base):
     def test_records_in_db_and_files_in_object_store(self) -> None:
-        self.run_toc({"pages": "2-3"})
+        self.run_toc()
         keys = set(self.minio.objects)
         for name in ("pages.jsonl", "toc.auto.json", "toc.json"):
             self.assertIn(f"document/tbook/{name}", keys)
@@ -40,7 +40,7 @@ class StorageTest(Base):
 class IndexTest(Base):
     def setUp(self) -> None:
         super().setUp()
-        self.run_toc({"pages": "2-3"})
+        self.run_toc()
         self.fix_pustular()
         self.runner.run_stage("tbook", "chunks", {}, force=True)
 
@@ -106,21 +106,9 @@ class IndexTest(Base):
         self.assertIn(
             "Contact Dermatitis", {p.payload["toc_path"][-1] for p in self.points()}
         )
-        # xoá mục Contact Dermatitis rồi chia lại: ít đoạn hơn
-        ents = self.files.read_json("toc.json")["entries"]
-        self.repo.overrides.update(self.document_id, 
-            "toc",
-            {
-                "_deleted": [
-                    next(
-                        e["id"]
-                        for e in ents
-                        if e["title"] == "Contact Dermatitis"
-                    )
-                ]
-            },
-        )
-        self.runner.reapply("tbook", "toc")
+        # bỏ mục Contact Dermatitis khỏi outline rồi chia lại: ít đoạn hơn
+        self.files.put_text("outline.md", OUTLINE.replace("## Contact Dermatitis  p4\n", ""))
+        self.run_toc()
         self.runner.run_stage("tbook", "chunks", {}, force=True)
         out = self.runner.run_stage("tbook", "index", {}, force=True)
         self.assertEqual(len(self.points()), out["points"])

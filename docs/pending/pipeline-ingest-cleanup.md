@@ -4,8 +4,7 @@
 Sau khi tách `pipeline/` thành hàm thuần, vẫn còn vài chỗ rườm rà hoặc chưa đồng nhất.
 
 ## Việc chưa làm
-- **Summary của từng bước vẫn là `dict`** (`build_summary`, `summarize_toc`, `summarize_triples`...). Muốn class hoá (`IngestSummary`, `TocSummary`...) cần chốt: `DocumentStage.summary` ở `dto/base` đang là `dict`, nên service phải `model_dump(exclude_none=True)` để FE nhận đúng hình dạng cũ.
-- **`topics`/`unmapped`/item trích của `step5_graph` vẫn là dict.** Có thể thêm `Topic`, `ExtractedItem`, `UnmappedItem` vào `types.py`.
+- **Summary của từng bước vẫn là `dict`** (`build_summary`, `summarize_toc`...). Muốn class hoá (`IngestSummary`, `TocSummary`...) cần chốt: `DocumentStage.summary` ở `dto/base` đang là `dict`, nên service phải `model_dump(exclude_none=True)` để FE nhận đúng hình dạng cũ.
 - **`DocumentService` còn đọc `toc.json`, `pages.jsonl`, `figures.json`, `chunks.jsonl` bằng dict** (xem mục lục, trang nguồn, danh sách chunk) thay vì dùng `TocDoc`/`PageRow`/`DocumentChunk`.
 - **Double DTO mapping**: entity `dto/base` → wire DTO (`_stage_output()`...) đi hai lượt; có thể trả thẳng một kiểu.
 - **`DocumentOverrideRepository` tách riêng khỏi `DocumentRepository`** (`repo.overrides`); có thể gộp vì chỉ có một chỗ dùng.

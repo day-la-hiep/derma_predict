@@ -1,0 +1,35 @@
+## Nhóm tổn thương của người bệnh
+- m1:1: LESION=dát [text]; COLOR=đỏ [text]; SITE=tay [text]
+
+## Ứng viên graph (mức A)
+- disease:4592 chốc: nhóm m1:1, khớp complete, thiếu —, đã phủ định —, căn cứ E1
+
+## Đã tra trong lượt này
+- S1 [gather] graph_match ['m1:1'] (so khớp graph) → E1
+- S2 [gather] hybrid_search 'dát đỏ tay / macule red hand' (nhóm m1:1) → E2, E3, E4
+- S3 [gather] hybrid_search 'chốc dát đỏ' (ứng viên) → E4, E5, E6
+
+## Kho bằng chứng
+- E1 [A/graph_match] Huong-dan-chan-doan-dieu-tri-Da-lieu trang PDF 9 | từ S1 | chốc — mẫu 'dát · đỏ', khớp complete: LESION=dát, COLOR=đỏ. “Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; sau đó bọng nước nhanh chóng phát triển trên dát đỏ.”
+- E2 [B/hybrid_search] Huong-dan-chan-doan-dieu-tri-Da-lieu tr.83-84 | từ S2#1 | [CHƯƠNG 4. BỆNH DA TỰ MIỀN > BỆNH LUPUS BAN ĐỎ > B. LUPUS BAN ĐỎ HỆ THỐNG > 3. CHẨN ĐOÁN > b) Chẩn đoán xác định] ###### b) Chẩn đoán xác định
+- Lâm sàng
++ Tổn thương da và niêm mạc
+. Dát đỏ: rất hay gặp trong lupus đỏ h
+- E3 [B/hybrid_search] Huong-dan-chan-doan-dieu-tri-Da-lieu tr.161-162 | từ S2#2 | [CHƯƠNG 6. BỆNH ĐỎ DA CÓ VẦY > BỆNH VẢY NẾN > 3. CHẤN ĐOÁN > a) Lâm sàng] ##### a) Lâm sàng
+Thương tổn da: điển hình là những dát đỏ, giới hạn rõ với da lành, trên dát phủ vảy da dễ bong. Đặc điểm của dát thường có màu đ
+- E4 [B/hybrid_search graph_anchor] Huong-dan-chan-doan-dieu-tri-Da-lieu tr.8-9 | từ S2#3; S3#1 | [CHƯƠNG 1. BỆNH DA NHIỄM KHUẨN > BỆNH CHỐC > 3. CHẨN ĐOÁN > a) Chẩn đoán xác định] ##### a) Chẩn đoán xác định
+• Lâm sàng
+• + Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; s
+- E5 [B/hybrid_search] Bệnh da liễu thường gặp (Đại học Y Dược TP.HCM) tr.207-208 | từ S3#2 | [11. Bệnh lý niêm mạc miệng] Chốc là một tình trạng nhiễm trùng da nông thường gặp, biểu hiện hai dạng lâm sàng chính là chốc bóng nước và chốc không bóng nước.
+Biểu hiện lâm sàng
+Chốc không bóng nước khởi đầu là một dát
+- E6 [B/hybrid_search] Huong-dan-chan-doan-dieu-tri-Da-lieu tr.21 | từ S3#3 | [CHƯƠNG 1. BỆNH DA NHIỄM KHUẨN > HỘI CHỨNG BONG VẦY DA DO TỤ CẦU > 3. CHẨN ĐOÁN > b) Chẩn đoán phân biệt] ##### b) Chẩn đoán phân biệt
+- Hội chứng Lyell: nguyên nhân do thuốc, hoại tử phần thượng bì, thương tổn niêm mạc
+
+## Mâu thuẫn (code phát hiện)
+- (không có)
+
+## Có thể hỏi (presentation_id: role)
+- m1:1: WITH_SYMPTOM, DISTRIBUTION, CONFIGURATION
+
+## Vòng tra thêm: đã dùng 0/2

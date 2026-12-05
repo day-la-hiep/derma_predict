@@ -11,7 +11,7 @@ trong cùng hội thoại, gọi thoại / video (WebRTC), xem hồ sơ + đồ 
 |---|---|
 | FE | `fe/app/doctor/page.tsx` (ca tư vấn), `fe/app/doctor/records/page.tsx` (lịch sử khám); `fe/features/doctor/` (`DoctorConsultationPage`, `SessionList`, `ChatViewer`, `ReportPanel`, `AiSummaryView`, `ClinicalFactList`, `FinalizeConsultationDialog`, `FinalizeReportForm`, `PatientInfoCard`, `PatientJourneyCanvas`...); phía bệnh nhân `fe/features/chat/components/RequestConsultationDialog.tsx`, `ConsultationDivider.tsx`; gọi video `fe/features/video-call/` |
 | API | `archive/core/app/api/doctor_api.py` (ca tư vấn, báo cáo kết luận, đồ thị hành trình, `request-consultation`), `video_call_api.py`, `conversation_api.py` (room SSE) |
-| Service | `consultation_service.py` (vòng đời phiên, quyền xem room, tin của bác sĩ), `finalize_report_service.py` + `finalize_report_index_service.py` (chốt báo cáo, nạp Qdrant), `video_call_service.py`, `patient_graph_service.py` (đồ thị hành trình), `room_events.py` (Pub/Sub room / inbox / cuộc gọi) |
+| Service | `consultation_service.py` (vòng đời phiên, quyền xem room, tin của bác sĩ), `finalize_report_service.py` + `finalize_report_index_service.py` (chốt báo cáo), `video_call_service.py`, `patient_graph_service.py` (đồ thị hành trình), `room_events.py` (Pub/Sub room / inbox / cuộc gọi) |
 | Repository / Model | `consultation_repository.py`, `finalize_report_repository.py`, `video_call_repository.py`; `models/consultation_session.py`, `finalize_report.py`, `video_call.py`, `clinical.py` |
 | Worker | `archive/core/agent/handler/consultation_report.py` (sinh báo cáo tiền tư vấn), `archive/core/agent/common/fact_extractor.py` (trích dữ kiện) |
 
@@ -90,8 +90,7 @@ kèm nguồn, kèm gợi ý không dùng LLM: nhận định / lời khuyên cá
 (`patient_images`, nhãn xác nhận `confirmed_label` cho CNN). Chốt xong:
 
 1. đóng phiên và ghi tin mốc `consultation_resolved`, phát `consultation.updated`;
-2. nạp báo cáo (kèm ảnh) vào Qdrant `derma_finalize_reports` để agent tra ca tương tự (`search_finalize_report*`); lỗi nạp chỉ ghi warning, bù bằng `make reindex-qdrant only=finalize-reports`;
-3. đồng bộ vào **đồ thị hành trình bệnh nhân** trên Neo4j ([patient-journey-graph](patient-journey-graph.md)); đồ thị cũng được cập nhật khi báo cáo tiền tư vấn được sinh.
+2. đồng bộ dữ kiện lần khám vào [đồ thị hành trình bệnh nhân](patient-journey-graph.md) trên Neo4j. Nếu đồng bộ thất bại, có thể chạy `make reindex-cases` để đồng bộ bù.
 
 Bệnh nhân xem được báo cáo kết luận của từng hồ sơ ở tab "Báo cáo kết luận" (chỉ đọc). Chi tiết lưu ý: [finalize-report](../notice/finalize-report.md).
 

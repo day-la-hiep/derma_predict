@@ -9,7 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from app.common.tracing import build_run_config
 from app.config.settings import settings
 from app.context.agent_context import AgentContext
-from app.graph.chat_graph import _load_diag, build_chat_graph
+from app.graph.chat_graph import load_saved_diagnosis, build_chat_graph
 from app.graph.registry import get_pre_diagnosis
 from app.state.v3.pre_diagnosis_state import PreDiagnosisState
 
@@ -31,14 +31,14 @@ class RegistryTest(unittest.TestCase):
 
 class LoadDiagTest(unittest.TestCase):
     def test_same_version_kept_without_version_key(self):
-        self.assertEqual(_load_diag({"version": "v3", "facts": [1]}, "v3"), {"facts": [1]})
+        self.assertEqual(load_saved_diagnosis({"version": "v3", "facts": [1]}, "v3"), {"facts": [1]})
 
     def test_other_version_dropped(self):
-        self.assertEqual(_load_diag({"version": "v2", "facts": [1]}, "v3"), {})
+        self.assertEqual(load_saved_diagnosis({"version": "v2", "facts": [1]}, "v3"), {})
 
     def test_missing_version_means_v2(self):
-        self.assertEqual(_load_diag({"facts": [1]}, "v3"), {})
-        self.assertEqual(_load_diag({"facts": [1]}, "v2"), {"facts": [1]})
+        self.assertEqual(load_saved_diagnosis({"facts": [1]}, "v3"), {})
+        self.assertEqual(load_saved_diagnosis({"facts": [1]}, "v2"), {"facts": [1]})
 
 
 class DiagVersionPersistTest(unittest.TestCase):

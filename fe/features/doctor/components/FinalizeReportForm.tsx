@@ -106,7 +106,6 @@ export function FinalizeReportForm({ value, onChange }: { value: FinalizeInput; 
             onChange={(e) => set("diagnosis", e.target.value)}
             placeholder="Vd: Nghi vảy nến mảng"
             aria-required="true"
-            autoFocus
           />
         </div>
         <div className="space-y-1.5">
@@ -202,7 +201,7 @@ export function FinalizeReportForm({ value, onChange }: { value: FinalizeInput; 
         ) : (
           <ul className="divide-y divide-border">
             {value.facts.map((f, i) => (
-              <FactRow key={f.key} fact={f} onToggle={() => toggleFact(i)} />
+              <FactRow key={f.key || `fact-${i}`} fact={f} onToggle={() => toggleFact(i)} />
             ))}
           </ul>
         )}

@@ -1,5 +1,3 @@
-"""Trích thực thể y khoa từ câu hỏi (dịch sang tên PrimeKG tiếng Anh) cho nhánh KG và mở rộng query BM25"""
-
 from typing import Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -34,12 +32,7 @@ class ExtractedEntities(BaseModel):
 
 
 async def extract_entities(query: str) -> list[ExtractedEntity]:
-    # `method="function_calling"` bắt buộc — mặc định (tự chọn theo model, thường ngả
-    # về "json_schema" strict) làm proxy OpenRouter cho model hiện dùng
-    # (`nvidia/nemotron-3-super-120b-a12b:free`, xem `app/config/settings.py::AGENT_MODEL`)
-    # trả response rỗng/`choices=None`, khiến `openai` SDK crash lúc parse
-    # (`TypeError: 'NoneType' object is not iterable`) — đã verify "function_calling"
-    # chạy ổn định với model này.
+    # "function_calling" bắt buộc: chế độ json_schema strict làm OpenRouter trả `choices=None`, SDK openai crash lúc parse.
     model = get_model().with_structured_output(
         ExtractedEntities, method="function_calling"
     )

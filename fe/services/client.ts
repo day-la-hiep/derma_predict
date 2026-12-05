@@ -1,10 +1,10 @@
 import axios from "axios";
 
 /**
- * Mỗi khu vực (bệnh nhân /chats /profile, bác sĩ /doctor, quản trị /admin) có phiên đăng nhập riêng trong localStorage,
+ * Mỗi khu vực (bệnh nhân /chats /profile, bác sĩ /doctor, lễ tân /reception, quản trị /admin) có phiên đăng nhập riêng trong localStorage,
  * nên đăng nhập hay đăng xuất ở khu này không ảnh hưởng khu kia. Khu hiện tại suy ra từ đường dẫn của trang.
  */
-export type AuthArea = "patient" | "doctor" | "admin";
+export type AuthArea = "patient" | "doctor" | "reception" | "admin";
 export const AUTH_STATE_EVENT = "derma-auth-state-change";
 
 export type AuthenticatedUser = {
@@ -19,10 +19,12 @@ export type AuthenticatedUser = {
 export function areaOfPath(pathname: string): AuthArea {
   if (pathname.startsWith("/admin")) return "admin";
   if (pathname.startsWith("/doctor")) return "doctor";
+  if (pathname.startsWith("/reception")) return "reception";
   return "patient";
 }
 
 export function areaOfRole(role: string): AuthArea {
+  if (role === "receptionist") return "reception";
   return role === "doctor" || role === "admin" ? role : "patient";
 }
 
@@ -30,8 +32,8 @@ export function getCurrentArea(): AuthArea {
   return typeof window === "undefined" ? "patient" : areaOfPath(window.location.pathname);
 }
 
-const HOME_PATH: Record<AuthArea, string> = { patient: "/chats", doctor: "/doctor", admin: "/admin" };
-const LOGIN_PATH: Record<AuthArea, string> = { patient: "/login", doctor: "/doctor/login", admin: "/admin/login" };
+const HOME_PATH: Record<AuthArea, string> = { patient: "/chats", doctor: "/doctor", reception: "/reception", admin: "/admin" };
+const LOGIN_PATH: Record<AuthArea, string> = { patient: "/login", doctor: "/doctor/login", reception: "/reception/login", admin: "/admin/login" };
 
 export const homePathOf = (area: AuthArea): string => HOME_PATH[area];
 export const loginPathOf = (area: AuthArea): string => LOGIN_PATH[area];

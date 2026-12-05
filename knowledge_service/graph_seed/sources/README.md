@@ -1,6 +1,6 @@
 # Nguồn của bộ value graph
 
-Mọi dữ liệu ngoài dùng để sinh `graph_seed/graph-values.json` nằm trong thư mục này. `build_graph_values build` chỉ đọc ở đây (không gọi mạng, không đọc Neo4j) và dừng nếu một file khác SHA-256 trong `manifest.json`.
+Mọi dữ liệu ngoài dùng để sinh `graph_seed/graph-values.json` nằm trong thư mục này. `build_graph_values build` đọc các bản lưu này khi tra mã ngoại tuyến.
 
 ## Tải một lần
 

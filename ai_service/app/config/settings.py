@@ -1,4 +1,3 @@
-"""Cấu hình service ai: kế thừa phần dùng chung từ `derma_shared`, thêm LLM, CNN và địa chỉ các service khác."""
 
 import logging
 from pathlib import Path
@@ -22,32 +21,35 @@ class Settings(SharedSettings):
     # DB riêng của ai: chỉ chứa schema `langgraph` (checkpoint hội thoại)
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/ai"
 
-    # Ảnh đính kèm tin nhắn nằm ở bucket này; agent chỉ đọc (phân loại ảnh, tạo URL ca bệnh)
+    # Ảnh đính kèm tin nhắn nằm ở bucket này; agent chỉ đọc (phân loại ảnh)
     MINIO_BUCKET: str = "derma-attachments"
 
     # rẻ hơn qwen3-reranker-8b ~10 lần (2026-11-22: $0.02 so với $0.20 / 1 triệu token); đổi model thì đo lại ngưỡng trong tools/v3/guideline_search.py
     # rỗng = tắt rerank, giữ thứ tự RRF
     RERANKER_MODEL: str = "mongodb/rerank-2.5-lite"
-    AGENT_MODEL: str = "openrouter:google/gemma-4-26b-a4b-it"
+    AGENT_MODEL: str = "gemini:gemini-3.5-flash"
     AGENT_TEMPERATURE: float = 0.3
     AGENT_MODEL_CHOICES: dict[str, str] = {
+        "gemini-3.5-flash": "gemini:gemini-3.5-flash",
         "deepseek-v4-pro": "deepseek:deepseek-v4-pro",
         "deepseek-v4-flash": "deepseek:deepseek-flash",
         "gemma4-26b": "openrouter:google/gemma-4-26b-a4b-it",
     }
-    AGENT_DEFAULT_MODEL_ID: str = "gemma4-26b"
+    AGENT_DEFAULT_MODEL_ID: str = "gemini-3.5-flash"
     AGENT_TRIAGE_ENABLED: bool = True
     # Phiên bản graph tiền chẩn đoán; v2 giữ lại để đối chiếu (`app/graph/registry.py`).
     AGENT_PRE_DIAGNOSIS_VERSION: Literal["v3"] = "v3"
     # Rỗng = không ghi; có giá trị thì ghi kết quả từng node ra `<dir>/<conversation_id>.jsonl` (chứa dữ liệu y tế, để trong /tmp của repo).
     AGENT_STEP_LOG_DIR: str = ""
     AGENT_TRIAGE_MODEL: str = ""
-    AGENT_FINALIZE_REPORT_SEARCH_ENABLED: bool = True
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
     # nhà cung cấp OpenRouter cố định cho AGENT_MODEL (model khác không ghim), thứ tự ưu tiên, phẩy ngăn cách (vd "Google,CoreWeave"); rỗng = OpenRouter tự chọn
     OPENROUTER_PROVIDERS: str = ""
     OPENAI_API_KEY: str = ""
+    # Gemini API của Google (endpoint tương thích OpenAI), tiền tố "gemini:"
+    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    GEMINI_API_KEY: str = ""
     DEEPSEEK_API_KEY: str = ""
     LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"
     LOCAL_LLM_API_KEY: str = "local"

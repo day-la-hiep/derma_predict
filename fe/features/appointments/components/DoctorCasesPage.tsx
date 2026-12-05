@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, ClipboardCheck, Eye, Inbox, Loader2, MoreHorizontal, Play, Search } from "lucide-react";
+import { ClipboardCheck, Eye, Inbox, Loader2, MoreHorizontal, Play, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Hint } from "@/components/ui/hint";
@@ -12,7 +12,7 @@ import { UrgencyBadge, useMyFinalizeReports, type FinalizeReportItem } from "@/f
 import { doctorPaths } from "@/features/doctor/routes";
 import { useDoctorFollowups, type FollowupChannel } from "@/features/followup";
 import { cn, formatRelativeTime } from "@/lib/utils";
-import { formatDateTime } from "../constants";
+import { compareQueue, DOCTOR_CANCEL_REASONS, formatShift, queueNumbers } from "../constants";
 import { useAppointmentAction, useDoctorAppointments } from "../hooks";
 import type { AppointmentStatus, DoctorAppointment } from "../types";
 import { CaseSummarySheet } from "./CaseSummarySheet";
@@ -24,8 +24,8 @@ type Filter = "all" | AppointmentStatus;
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "Tất cả" },
-  { value: "requested", label: "Chờ xác nhận" },
   { value: "confirmed", label: "Đã hẹn" },
+  { value: "checked_in", label: "Hàng chờ" },
   { value: "in_progress", label: "Đang khám" },
   { value: "done", label: "Đã khám" },
 ];
@@ -41,19 +41,12 @@ function age(dob: string): string {
 function RowActions({ a, onFinalize, onPreview, onOpenDetail }: { a: DoctorAppointment; onFinalize: () => void; onPreview: () => void; onOpenDetail: () => void }) {
   const act = useAppointmentAction(a.id);
   const [cancelling, setCancelling] = useState(false);
-  const pre = a.status === "requested" || a.status === "confirmed";
+  const pre = a.status === "confirmed" || a.status === "checked_in";
   const icon = "h-8 w-8 rounded-lg p-0";
   const busy = act.isPending ? <Loader2 className="size-4 animate-spin" /> : null;
   return (
     <div className="flex items-center justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
-      {a.status === "requested" && (
-        <Hint content="Xác nhận lịch">
-          <Button size="sm" variant="ghost" disabled={act.isPending} onClick={() => act.mutate({ kind: "confirm" })} aria-label="Xác nhận lịch" className={cn(icon, "text-brand hover:bg-brand/10 hover:text-brand")}>
-            {busy ?? <CheckCircle2 className="size-4" />}
-          </Button>
-        </Hint>
-      )}
-      {a.status === "confirmed" && (
+      {a.status === "checked_in" && (
         <Hint content="Bắt đầu khám">
           <Button
             size="sm"
@@ -87,18 +80,15 @@ function RowActions({ a, onFinalize, onPreview, onOpenDetail }: { a: DoctorAppoi
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
-            {a.status === "confirmed" && (
-              <DropdownMenuItem disabled={act.isPending} onClick={() => act.mutate({ kind: "no-show" })} className="text-xs">
-                Bệnh nhân không đến
+            {a.status !== "checked_in" && (
+              <DropdownMenuItem onClick={() => setCancelling(true)} className="text-xs text-destructive focus:text-destructive">
+                Huỷ lịch
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => setCancelling(true)} className="text-xs text-destructive focus:text-destructive">
-              Huỷ lịch
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {cancelling && <ReasonDialog title="Huỷ lịch" onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
+      {cancelling && <ReasonDialog title="Huỷ lịch" options={DOCTOR_CANCEL_REASONS} onClose={() => setCancelling(false)} onSubmit={(reason) => act.mutate({ kind: "cancel", reason })} />}
     </div>
   );
 }
@@ -121,7 +111,7 @@ function Channel({ channel }: { channel: FollowupChannel | undefined }) {
   if (!channel) return <span className="text-xs text-muted-foreground">—</span>;
   return (
     <span className="text-[11px] text-muted-foreground">
-      <span className={cn("mr-1.5 inline-block size-1.5 rounded-full", channel.status === "open" ? "bg-emerald-500" : "bg-muted-foreground/40")} />
+      <span className={cn("mr-1.5 inline-block size-1.5 rounded-full", channel.status === "open" ? "bg-success" : "bg-muted-foreground/40")} />
       {channel.status === "open" ? "Đang mở" : "Chỉ đọc"}
       {channel.lastMessageAt ? ` · ${formatRelativeTime(channel.lastMessageAt)}` : ""}
     </span>
@@ -145,7 +135,10 @@ export function DoctorCasesPage() {
 
   const summary = list.find((a) => a.id === summaryId);
   const q = query.trim().toLowerCase();
-  const shown = list.filter((a) => (filter === "all" || a.status === filter) && (!q || a.patient.fullName.toLowerCase().includes(q)));
+  const queue = useMemo(() => queueNumbers(list), [list]);
+  const filtered = list.filter((a) => (filter === "all" || a.status === filter) && (!q || a.patient.fullName.toLowerCase().includes(q)));
+  // hàng chờ: theo ca rồi theo giờ check-in (FIFO); bác sĩ vẫn chọn gọi bất kỳ ai bằng "Bắt đầu khám"
+  const shown = filter === "checked_in" ? [...filtered].sort(compareQueue) : filtered;
   const count = (v: Filter) => (v === "all" ? list.length : list.filter((a) => a.status === v).length);
 
   return (
@@ -182,8 +175,8 @@ export function DoctorCasesPage() {
             <thead className="bg-card/95">
               <tr className="border-b border-border">
                 <th className={TH}>Bệnh nhân</th>
-                <th className={TH}>Vùng da</th>
-                <th className={TH}>Giờ hẹn</th>
+                <th className={TH}>Vấn đề</th>
+                <th className={TH}>Ca khám</th>
                 <th className={TH}>Trạng thái</th>
                 <th className={TH}>Kết luận</th>
                 <th className={TH}>Trao đổi</th>
@@ -224,9 +217,14 @@ export function DoctorCasesPage() {
                         </p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="text-foreground">{a.bodySiteLabel}</p>
+                        <p className="line-clamp-2 text-foreground">{a.bodySiteLabel ?? a.reason}</p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-muted-foreground">{formatDateTime(a.scheduledAt)}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                        {formatShift(a.scheduledAt)}
+                        {queue.has(a.id) && (
+                          <span className="ml-2 rounded-md bg-brand px-1.5 py-0.5 font-semibold tabular-nums text-brand-foreground">STT {queue.get(a.id)}</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={a.status} />
                       </td>

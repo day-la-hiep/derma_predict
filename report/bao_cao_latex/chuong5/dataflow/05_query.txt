@@ -1,0 +1,11 @@
+{
+  "graph_match": {"presentations": ["m1:1"]},
+  "hybrid_search": {
+    "query": "dát đỏ tay / macule red hand",
+    "entities": [
+      {"text": "macule", "vi": "dát", "type": "symptom"},
+      {"text": "red", "vi": "đỏ", "type": "symptom"},
+      {"text": "hand", "vi": "tay", "type": "symptom"}
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "presentation_id": "m1:1",
+  "components": [
+    {"role": "LESION", "text": "dát", "present": true, "graph_id": "Lesion:macule", "source_ref": "m1"},
+    {"role": "COLOR", "text": "đỏ", "present": true, "graph_id": "Color:red", "source_ref": "m1"},
+    {"role": "SITE", "text": "tay", "present": true, "graph_id": "BodySite:upper-limb", "source_ref": "m1"}
+  ]
+}

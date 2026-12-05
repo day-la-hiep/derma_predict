@@ -1,0 +1,52 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{def} \PY{n+nf}{merge\PYZus{}edge\PYZus{}properties}\PY{p}{(}\PY{n}{existing}\PY{p}{:} \PY{n+nb}{dict} \PY{o}{|} \PY{k+kc}{None}\PY{p}{,} \PY{n}{properties}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{,} \PY{n}{evidence}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{dict}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Cạnh đã có giữ nguyên chứng cứ cũ, chỉ nối thêm đoạn trích mới (bỏ trùng theo sách, trang, đoạn trích).\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{old} \PY{o}{=} \PY{n}{existing} \PY{o+ow}{or} \PY{p}{\PYZob{}}\PY{p}{\PYZcb{}}
+    \PY{k}{if} \PY{n}{old}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{polarity}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{o+ow}{and} \PY{n}{properties}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{polarity}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{o+ow}{and} \PY{n}{old}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{polarity}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{!=} \PY{n}{properties}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{polarity}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{:}
+        \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Cạnh đã có trong graph với polarity khác: }\PY{l+s+si}{\PYZob{}}\PY{n}{old}\PY{p}{[}\PY{l+s+s1}{\PYZsq{}}\PY{l+s+s1}{polarity}\PY{l+s+s1}{\PYZsq{}}\PY{p}{]}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ ≠ }\PY{l+s+si}{\PYZob{}}\PY{n}{properties}\PY{p}{[}\PY{l+s+s1}{\PYZsq{}}\PY{l+s+s1}{polarity}\PY{l+s+s1}{\PYZsq{}}\PY{p}{]}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{n}{pairs} \PY{o}{=} \PY{n+nb}{list}\PY{p}{(}\PY{n+nb}{zip}\PY{p}{(}\PY{n}{old}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{sach}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{p}{[}\PY{p}{]}\PY{p}{)}\PY{p}{,} \PY{n}{old}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{trang\PYZus{}goc}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{p}{[}\PY{p}{]}\PY{p}{)}\PY{p}{,} \PY{n}{old}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{doan\PYZus{}trich}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{p}{[}\PY{p}{]}\PY{p}{)}\PY{p}{,} \PY{n}{strict}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}\PY{p}{)}
+    \PY{k}{for} \PY{n}{item} \PY{o+ow}{in} \PY{n}{evidence}\PY{p}{:}
+        \PY{n}{pair} \PY{o}{=} \PY{p}{(}\PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{title}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{original\PYZus{}page}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{quote}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}
+        \PY{k}{if} \PY{n}{pair} \PY{o+ow}{not} \PY{o+ow}{in} \PY{n}{pairs}\PY{p}{:}
+            \PY{n}{pairs}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{pair}\PY{p}{)}
+    \PY{n}{merged} \PY{o}{=} \PY{p}{\PYZob{}}\PY{o}{*}\PY{o}{*}\PY{n}{old}\PY{p}{,} \PY{o}{*}\PY{o}{*}\PY{n}{properties}\PY{p}{\PYZcb{}}
+    \PY{c+c1}{\PYZsh{} graph business lưu chứng cứ thành ba mảng song song}
+    \PY{n}{merged}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{sach}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{n}{title} \PY{k}{for} \PY{n}{title}\PY{p}{,} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{pairs}\PY{p}{]}
+    \PY{n}{merged}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{trang\PYZus{}goc}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{n}{page} \PY{k}{for} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{page}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{pairs}\PY{p}{]}
+    \PY{n}{merged}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{doan\PYZus{}trich}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{n}{quote} \PY{k}{for} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{quote} \PY{o+ow}{in} \PY{n}{pairs}\PY{p}{]}
+    \PY{k}{return} \PY{n}{merged}
+
+\PY{c+c1}{\PYZsh{} ...}
+
+\PY{k}{class} \PY{n+nc}{DocumentGraphService}\PY{p}{:}
+    \PY{c+c1}{\PYZsh{} ...}
+    \PY{n+nd}{@staticmethod}
+    \PY{k}{def} \PY{n+nf}{publish\PYZus{}approved}\PY{p}{(}\PY{n}{state}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{,} \PY{n}{values}\PY{p}{:} \PY{n}{Vocabulary}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+        \PY{c+c1}{\PYZsh{} ...}
+        \PY{k}{async} \PY{k}{def} \PY{n+nf}{publish}\PY{p}{(}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+            \PY{n}{neo} \PY{o}{=} \PY{n}{Neo4jClient}\PY{o}{.}\PY{n}{from\PYZus{}settings}\PY{p}{(}\PY{p}{)}
+            \PY{k}{try}\PY{p}{:}
+                \PY{k}{await} \PY{n}{load\PYZus{}values}\PY{p}{(}\PY{n}{neo}\PY{p}{,} \PY{n}{values}\PY{p}{)}
+                \PY{n}{errors} \PY{o}{=} \PY{n}{state}\PY{o}{.}\PY{n}{setdefault}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{publication\PYZus{}errors}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{p}{\PYZob{}}\PY{p}{\PYZcb{}}\PY{p}{)}
+
+                \PY{k}{def} \PY{n+nf}{write\PYZus{}batch}\PY{p}{(}\PY{n}{items}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+                    \PY{c+c1}{\PYZsh{} Lô lỗi thì chia đôi tới khi còn một mục, để một candidate hỏng không chặn cả lô.}
+                    \PY{k}{try}\PY{p}{:}
+                        \PY{n}{publish\PYZus{}release}\PY{p}{(}\PY{n}{neo}\PY{p}{,} \PY{n}{build\PYZus{}release}\PY{p}{(}\PY{p}{[}\PY{p}{\PYZob{}}\PY{o}{*}\PY{o}{*}\PY{n}{book}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{candidates}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{items}\PY{p}{\PYZcb{}}\PY{p}{]}\PY{p}{)}\PY{p}{)}
+                    \PY{k}{except} \PY{n+ne}{ValueError} \PY{k}{as} \PY{n}{exc}\PY{p}{:}
+                        \PY{k}{if} \PY{n+nb}{len}\PY{p}{(}\PY{n}{items}\PY{p}{)} \PY{o}{==} \PY{l+m+mi}{1}\PY{p}{:}
+                            \PY{n}{errors}\PY{p}{[}\PY{n}{items}\PY{p}{[}\PY{l+m+mi}{0}\PY{p}{]}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{]} \PY{o}{=} \PY{n+nb}{str}\PY{p}{(}\PY{n}{exc}\PY{p}{)}
+                            \PY{k}{return}
+                        \PY{n}{middle} \PY{o}{=} \PY{n+nb}{len}\PY{p}{(}\PY{n}{items}\PY{p}{)} \PY{o}{/}\PY{o}{/} \PY{l+m+mi}{2}
+                        \PY{n}{write\PYZus{}batch}\PY{p}{(}\PY{n}{items}\PY{p}{[}\PY{p}{:}\PY{n}{middle}\PY{p}{]}\PY{p}{)}
+                        \PY{n}{write\PYZus{}batch}\PY{p}{(}\PY{n}{items}\PY{p}{[}\PY{n}{middle}\PY{p}{:}\PY{p}{]}\PY{p}{)}
+                    \PY{k}{else}\PY{p}{:}
+                        \PY{k}{for} \PY{n}{item} \PY{o+ow}{in} \PY{n}{items}\PY{p}{:}
+                            \PY{n}{published}\PY{o}{.}\PY{n}{add}\PY{p}{(}\PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}
+                            \PY{n}{errors}\PY{o}{.}\PY{n}{pop}\PY{p}{(}\PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{k+kc}{None}\PY{p}{)}
+
+                \PY{n}{write\PYZus{}batch}\PY{p}{(}\PY{n}{pending}\PY{p}{)}
+            \PY{k}{finally}\PY{p}{:}
+                \PY{n}{state}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{published\PYZus{}ids}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{=} \PY{n+nb}{sorted}\PY{p}{(}\PY{n}{published}\PY{p}{)}
+                \PY{c+c1}{\PYZsh{} ...}
+\end{Verbatim}

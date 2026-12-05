@@ -12,11 +12,11 @@ _stemmer = SnowballStemmer("english")
 
 
 @lru_cache(maxsize=200_000)
-def _stem(token: str) -> str:
+def stem_token(token: str) -> str:
     return _stemmer.stem(token)
 
 
-def _segments(text: str, language: str) -> list[str]:
+def split_segments(text: str, language: str) -> list[str]:
     if language == "en":
         return text.split()
     from underthesea import word_tokenize  # nạp chậm: sách tiếng Anh không cần model tách từ
@@ -26,7 +26,7 @@ def _segments(text: str, language: str) -> list[str]:
     return tokens
 
 
-def _segment_tokens(segment: str) -> list[str]:
+def tokenize_segment(segment: str) -> list[str]:
     seg = segment.lower()
     if " " in seg and not seg.isascii():
         # từ ghép tiếng Việt: giữ cả từ ghép lẫn âm tiết, vì ngữ cảnh khác nhau (câu hỏi ngắn / đoạn dài) có thể được tách khác nhau
@@ -42,7 +42,7 @@ def _segment_tokens(segment: str) -> list[str]:
     return tokens
 
 
-def _fold(token: str) -> str:
+def fold_accents(token: str) -> str:
     return "~" + "".join(c for c in unicodedata.normalize("NFD", token) if not unicodedata.combining(c)).replace("đ", "d")
 
 
@@ -55,13 +55,13 @@ def tokenize_with_folds(text: str, language: str = "mixed", *, all_tokens: bool 
     stem = language != "vi"
     tokens: list[str] = []
     folds: list[str] = []
-    for segment in _segments(clean_text(text), language):
-        for token in _segment_tokens(segment):
+    for segment in split_segments(clean_text(text), language):
+        for token in tokenize_segment(segment):
             if token in stopwords:
                 continue
-            tokens.append(_stem(token) if stem and token.isascii() and token.isalpha() else token)
+            tokens.append(stem_token(token) if stem and token.isascii() and token.isalpha() else token)
             if all_tokens or not token.isascii():
-                folds.append(_fold(token))
+                folds.append(fold_accents(token))
     return tokens, folds
 
 

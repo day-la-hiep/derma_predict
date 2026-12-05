@@ -20,6 +20,7 @@ class Slot(BaseModel):
     text: str = Field(max_length=120)
     text_en: str = Field(default="", max_length=120)
     assertion: Literal["present", "absent", "family", "history"] = "present"
+    uncertain: bool = Field(default=False, description="Người bệnh chưa xác nhận có hay không dấu hiệu này")
     # Code gán sau khi trích (lời kể / ảnh), không để LLM điền nên ẩn khỏi schema gửi model
     source: SkipJsonSchema[Literal["text", "image"]] = "text"
     answers_question: bool = False
@@ -40,16 +41,26 @@ async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str]
     if not messages:
         return []
     # câu vừa hỏi: không có thì trả lời ngắn ("không có") không biết phủ định dấu hiệu nào
-    asked = [f"Câu hệ thống vừa hỏi người bệnh: {question}", ""] if question else []
     # mốc để hiểu "hôm qua", "lại bị" và ngày cập nhật của tổn thương trong hồ sơ
-    today = f"Hôm nay: {datetime.now().astimezone():%d/%m/%Y}"
-    body = "\n".join([today, *asked, "Dữ kiện đã biết:\n" + ("\n".join(f"- {k}" for k in known) or "(chưa có)"), "", *(f"[#{i}] {m}" for i, m in enumerate(messages, 1))])
+    lines = [f"Hôm nay: {datetime.now().astimezone():%d/%m/%Y}"]
+    if question:
+        lines += [f"Câu hệ thống vừa hỏi người bệnh: {question}", ""]
+    known_text = "\n".join(f"- {item}" for item in known) or "(chưa có)"
+    lines += ["Dữ kiện đã biết:\n" + known_text, ""]
+    for number, message in enumerate(messages, 1):
+        lines.append(f"[#{number}] {message}")
+
     prompt = EXTRACT_SLOTS + EXTRACT_PRESENTATIONS
-    if values := render_graph_values(await get_graph_vocabulary()):
-        prompt += GRAPH_VALUES_TEXT.replace("{values}", values)
-    result = await invoke_structured_with_retry(ctx, Slots, [SystemMessage(content=prompt), HumanMessage(content=body)])
-    # ref ngoài phạm vi = model bịa số; giữ dữ kiện nhưng không gắn nguồn sai
-    return [
-        s.model_copy(update={"source": "text", "ref": s.ref if 1 <= s.ref <= len(messages) else 0})
-        for s in result.items if s.text.strip()
-    ]
+    graph_values = render_graph_values(await get_graph_vocabulary())
+    if graph_values:
+        prompt += GRAPH_VALUES_TEXT.replace("{values}", graph_values)
+    result = await invoke_structured_with_retry(ctx, Slots, [SystemMessage(content=prompt), HumanMessage(content="\n".join(lines))])
+
+    slots: list[Slot] = []
+    for slot in result.items:
+        if slot.uncertain or not slot.text.strip():
+            continue
+        # ref ngoài phạm vi = model bịa số; giữ dữ kiện nhưng không gắn nguồn sai
+        ref = slot.ref if 1 <= slot.ref <= len(messages) else 0
+        slots.append(slot.model_copy(update={"source": "text", "ref": ref}))
+    return slots

@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
     // nén gzip làm Next gom các event SSE khi proxy /api/v1 sang gateway nên chat mất realtime
     compress: false,
+    // chuyển hướng ở tầng config thay vì gọi redirect() khi render app/page.tsx: tránh lỗi dev "'Home' cannot have a negative time stamp" của React 19
+    async redirects() {
+        return [{ source: "/", destination: "/chats", permanent: false }];
+    },
     async rewrites() {
         const backendUrl = process.env.BACKEND_URL || "http://localhost:3040";
         return [

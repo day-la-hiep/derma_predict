@@ -1,11 +1,4 @@
-"""Tool phân loại bệnh da liễu từ ẢNH.
-
-Hỗ trợ 5 model CNN khác kiến trúc (ResNet-18 Baseline, ResNet-18 + AMKC,
-ResNet-50, EfficientNet-B0, DenseNet-121) huấn luyện trên SkinDisease (22 lớp).
-Kiến trúc và tham số khớp `ml/notebook/adaptive-cnn-skindisease-models.ipynb`
-để `load_state_dict(strict=True)` không lỗi. Mỗi checkpoint tự chứa
-`model_name`, `class_names`, `normalization`, `image_size`, `architecture_config`.
-"""
+# Kiến trúc và tham số phải khớp `ml/notebook/adaptive-cnn-skindisease-models.ipynb` để `load_state_dict(strict=True)` không lỗi.
 
 import asyncio
 import difflib
@@ -234,16 +227,14 @@ class SkinCNNPredictor:
         probabilities = torch.softmax(logits, dim=1)[0]
         top_k = min(top_k, self.num_classes)
         scores, indices = torch.topk(probabilities, k=top_k)
-        return [
-            {
+        predictions: list[dict[str, Any]] = []
+        for rank, (score, index) in enumerate(zip(scores, indices), start=1):
+            predictions.append({
                 "rank": rank,
                 "disease": self.class_names[int(index.item())],
                 "confidence": float(score.item()),
-            }
-            for rank, (score, index) in enumerate(
-                zip(scores, indices), start=1
-            )
-        ]
+            })
+        return predictions
 
 
 _predictors: dict[str, SkinCNNPredictor] = {}
@@ -251,29 +242,28 @@ _lock = threading.Lock()
 
 
 def get_predictor(model_id: str | None = None) -> SkinCNNPredictor:
-    mid = model_id or settings.SKIN_CNN_DEFAULT_MODEL
-    if mid not in settings.SKIN_CNN_MODELS:
-        raise ValueError(f"model CNN không hợp lệ: {mid}")
+    model_id = model_id or settings.SKIN_CNN_DEFAULT_MODEL
+    if model_id not in settings.SKIN_CNN_MODELS:
+        raise ValueError(f"model CNN không hợp lệ: {model_id}")
     with _lock:
-        p = _predictors.get(mid)
-        if p is None:
-            path = Path(settings.SKIN_CNN_MODEL_DIR) / settings.SKIN_CNN_MODELS[mid]
-            logger.info("load checkpoint CNN: id=%s file=%s", mid, path.name)
-            p = SkinCNNPredictor(str(path))
-            logger.info("loaded CNN model: %s (%d classes)", p.model_name, p.num_classes)
-            _predictors[mid] = p
-        return p
+        predictor = _predictors.get(model_id)
+        if predictor is None:
+            path = Path(settings.SKIN_CNN_MODEL_DIR) / settings.SKIN_CNN_MODELS[model_id]
+            logger.info("load checkpoint CNN: id=%s file=%s", model_id, path.name)
+            predictor = SkinCNNPredictor(str(path))
+            logger.info("loaded CNN model: %s (%d classes)", predictor.model_name, predictor.num_classes)
+            _predictors[model_id] = predictor
+        return predictor
 
 
-def _format_predictions(results: list[dict[str, Any]]) -> str:
-    lines = [
-        f"{r['rank']}. {r['disease']} — {r['confidence'] * 100:.1f}%"
-        for r in results
-    ]
+def format_predictions(predictions: list[dict[str, Any]]) -> str:
+    lines: list[str] = []
+    for prediction in predictions:
+        lines.append(f"{prediction['rank']}. {prediction['disease']} — {prediction['confidence'] * 100:.1f}%")
     return "\n".join(lines)
 
 
-def _resolve_object_key(object_key: str, turn_keys: list[str]) -> str:
+def match_object_key(object_key: str, turn_keys: list[str]) -> str:
     """LLM hay chép sai 1-2 ký tự trong `object_key`."""
     if not turn_keys or object_key in turn_keys:
         return object_key
@@ -304,7 +294,7 @@ async def classify_skin_image(
             trong tin nhắn người dùng (field `object_key`).
     """
     ctx: AgentContext = runtime.context  # type: ignore[assignment]
-    object_key = _resolve_object_key(object_key, ctx.image_keys)
+    object_key = match_object_key(object_key, ctx.image_keys)
     image_bytes = await get_attachment_store().get_object_bytes(object_key)
     if image_bytes is None:
         return f"Không tìm thấy ảnh với object_key='{object_key}'."
@@ -314,7 +304,7 @@ async def classify_skin_image(
 
     return (
         f"Kết quả phân loại ảnh ({predictor.model_name}, KHÔNG phải chẩn đoán y khoa):\n"
-        + _format_predictions(results)
+        + format_predictions(results)
         + "\n\nCần đối chiếu tên bệnh top-1 qua hybrid_retrieval "
         "trước khi kết luận."
     )

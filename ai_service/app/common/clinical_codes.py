@@ -36,47 +36,70 @@ ALIASES: dict[str, tuple[str, ...]] = {
 
 def canon(name: str) -> str:
     """Tên bệnh về mã lớp CNN nếu khớp bảng tên (Việt hoặc Anh), không thì chuỗi chữ thường."""
-    low = name.lower().replace("_", " ")
-    for cls, aliases in ALIASES.items():
-        if cls.lower().replace("_", " ") in low or any(a in low for a in aliases):
-            return cls
-    return low.strip()
+    lowered = name.lower().replace("_", " ")
+    for cnn_class, aliases in ALIASES.items():
+        if cnn_class.lower().replace("_", " ") in lowered:
+            return cnn_class
+        if any(alias in lowered for alias in aliases):
+            return cnn_class
+    return lowered.strip()
 
 
 def normalize_code(code: str, disease: str) -> DiagnosisCode:
     """Mã LLM ghi nếu hợp lệ; không thì suy từ tên bệnh qua bảng tên; không khớp lớp nào thì OTHER."""
-    raw = (code or "").strip()
-    for c in DiagnosisCode:
-        if raw.lower() == c.value.lower():
-            return c
-    guessed = canon(disease or raw)
-    return DiagnosisCode(guessed) if guessed in DiagnosisCode._value2member_map_ else DiagnosisCode.OTHER
+    llm_code = (code or "").strip()
+    for diagnosis_code in DiagnosisCode:
+        if llm_code.lower() == diagnosis_code.value.lower():
+            return diagnosis_code
+    guessed = canon(disease or llm_code)
+    if guessed in DiagnosisCode._value2member_map_:
+        return DiagnosisCode(guessed)
+    return DiagnosisCode.OTHER
 
 
 def normalize_body_site(value: str) -> BodySite | None:
-    raw = (value or "").strip().lower()
-    return BodySite(raw) if raw in BodySite._value2member_map_ else None
+    site_code = (value or "").strip().lower()
+    if site_code in BodySite._value2member_map_:
+        return BodySite(site_code)
+    return None
 
 
-def _site_keywords() -> list[tuple[str, str]]:
-    pairs: list[tuple[str, str]] = []
-    for part in BODY_SITE_CHOICES.split(" | "):
-        code, _, rest = part.partition(" (")
-        words: list[str] = []
-        for w in (x.strip() for x in rest.rstrip(")").split(",") if x.strip()):
-            # "lòng / mu bàn tay" → "lòng bàn tay", "mu bàn tay" (không để "lòng" đứng riêng).
-            heads, last = w.split(" / ")[:-1], w.split(" / ")[-1]
-            tail = last.split(" ", 1)[1] if heads and " " in last else ""
-            words += [f"{h} {tail}" for h in heads] + [last]
-        pairs += [(w.lower(), code.strip()) for w in [code.replace("_", " "), *words]]
+def build_site_keywords() -> list[tuple[str, str]]:
+    keyword_pairs: list[tuple[str, str]] = []
+    for choice in BODY_SITE_CHOICES.split(" | "):
+        code, _, explanation = choice.partition(" (")
+        code = code.strip()
+        keywords = [code.replace("_", " ")]
+        for phrase in explanation.rstrip(")").split(","):
+            phrase = phrase.strip()
+            if phrase:
+                keywords += expand_alternatives(phrase)
+        for keyword in keywords:
+            keyword_pairs.append((keyword.lower(), code))
     # Từ khoá dài trước: "lòng bàn tay" phải thắng "tay".
-    return sorted(pairs, key=lambda p: -len(p[0]))
+    return sorted(keyword_pairs, key=lambda pair: -len(pair[0]))
 
 
-_SITE_KEYWORDS = _site_keywords()
+def expand_alternatives(phrase: str) -> list[str]:
+    """"lòng / mu bàn tay" → "lòng bàn tay", "mu bàn tay" (không để "lòng" đứng riêng)."""
+    options = phrase.split(" / ")
+    heads, last = options[:-1], options[-1]
+    tail = ""
+    if heads and " " in last:
+        tail = last.split(" ", 1)[1]
+    return [f"{head} {tail}" for head in heads] + [last]
+
+
+_SITE_KEYWORDS = build_site_keywords()
 
 
 def guess_body_site(text: str) -> BodySite | None:
     """Chữ vị trí người bệnh kể (vd "lòng bàn tay") → mã vùng clinical theo từ khoá của `BODY_SITE_CHOICES`."""
-    low = (text or "").strip().lower()
-    return normalize_body_site(low) or next((BodySite(code) for word, code in _SITE_KEYWORDS if word in low), None)
+    lowered = (text or "").strip().lower()
+    exact_site = normalize_body_site(lowered)
+    if exact_site:
+        return exact_site
+    for keyword, code in _SITE_KEYWORDS:
+        if keyword in lowered:
+            return BodySite(code)
+    return None

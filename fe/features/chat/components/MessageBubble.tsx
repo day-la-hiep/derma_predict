@@ -47,12 +47,12 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
         id={`msg-${message.id}`}
         className="flex w-full justify-start py-2 text-foreground"
       >
-        <div className="w-full max-w-[90%] sm:max-w-[80%] rounded-2xl rounded-tl-xs border border-sky-500/30 bg-sky-50/60 dark:bg-sky-950/20 p-4 shadow-sm shadow-sky-500/5">
-          <div className="flex items-center gap-2 mb-2 pb-2 border-b border-sky-500/15">
-            <span className="flex size-6 items-center justify-center rounded-full bg-sky-500 text-white shadow-xs">
+        <div className="w-full max-w-[90%] sm:max-w-[80%] rounded-2xl rounded-tl-xs border border-brand/30 bg-brand-tint p-4 shadow-sm shadow-brand/5">
+          <div className="flex items-center gap-2 mb-2 pb-2 border-b border-brand/15">
+            <span className="flex size-6 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-xs">
               <Stethoscope className="size-3.5" />
             </span>
-            <span className="text-xs font-semibold text-sky-800 dark:text-sky-300">
+            <span className="text-xs font-semibold text-brand">
               Bác sĩ chuyên khoa phụ trách
             </span>
             <span className="ml-auto font-mono text-[10px] text-muted-foreground">

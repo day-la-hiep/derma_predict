@@ -22,10 +22,22 @@ class DocumentChunkIndex:
         self._qdrant.delete_by_filter_sync(self.collection, eq_filter("document_id", document_id))
 
     def upsert_chunks(self, document_id: str, chunks: list[dict[str, Any]], vectors: list[list[float]], extra: dict[str, Any]) -> None:
-        points = [
-            # vector không tên = dense (semantic); "bm25" = sparse để Qdrant chấm điểm từ khoá, cùng văn bản với embedding
-            PointStruct(id=get_point_id(c["chunk_id"]), vector={"": v, SPARSE_NAME: encode_document(str(c.get("context_text") or c.get("text") or ""))},
-                        payload={**{k: c.get(k) for k in _PAYLOAD_KEYS}, "document_id": document_id, **extra})
-            for c, v in zip(chunks, vectors, strict=True)
-        ]
+        points: list[PointStruct] = []
+        for chunk, dense_vector in zip(chunks, vectors, strict=True):
+            point_id = get_point_id(chunk["chunk_id"])
+            text = str(chunk.get("context_text") or chunk.get("text") or "")
+            sparse_vector = encode_document(text)
+
+            payload = {key: chunk.get(key) for key in _PAYLOAD_KEYS}
+            payload["document_id"] = document_id
+            payload.update(extra)
+
+            # Qdrant dùng tên rỗng cho vector dense mặc định.
+            point = PointStruct(
+                id=point_id,
+                vector={"": dense_vector, SPARSE_NAME: sparse_vector},
+                payload=payload,
+            )
+            points.append(point)
+
         self._qdrant.upsert_points_sync(self.collection, points)

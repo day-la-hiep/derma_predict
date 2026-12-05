@@ -16,7 +16,6 @@ from app.infra.postgres_client import PostgresClient
 from app.infra.qdrant_client import QdrantVectorClient
 from app.repositories.document_repository import DocumentRepository
 from app.repositories.unmapped_term_repository import UnmappedTermRepository
-from app.services.case_index_service import CaseIndexService
 from app.services.document_chunk_index import DocumentChunkIndex
 from app.services.document_graph_service import DocumentGraphService
 from app.services.document_ingest_pipeline_service import DocumentIngestPipelineService
@@ -65,11 +64,6 @@ def get_embedding_client() -> EmbeddingClient:
 @cache
 def get_retrieval_service() -> RetrievalService:
     return RetrievalService(get_qdrant_client())
-
-
-@cache
-def get_case_index_service() -> CaseIndexService:
-    return CaseIndexService(get_qdrant_client(), get_embedding_client())
 
 
 @cache

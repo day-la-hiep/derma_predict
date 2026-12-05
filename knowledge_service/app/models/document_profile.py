@@ -22,10 +22,11 @@ class LLMConfig(_Model):
 
 
 class ChunkingConfig(_Model):
+    # profile cũ còn key `boundary_level` (nay mỗi mục là một vùng riêng): bỏ qua thay vì báo lỗi
+    model_config = ConfigDict(extra="ignore")
+
     max_tokens: int = Field(default=400, ge=50, le=4000)  # ước lượng, không phải tokenizer thật
     min_tokens: int = Field(default=60, ge=0, le=1000)  # chunk nhỏ hơn số này vào hàng đợi xem lại
-    # Chunk không bao giờ vượt ranh giới của mục có cấp <= số này (0 part, 1 section, 2 mục, 3 mục con).
-    boundary_level: int = Field(default=3, ge=0, le=3)
     breadcrumb: bool = True  # thêm đường dẫn mục lục vào `context_text` (dùng khi embed)
 
 

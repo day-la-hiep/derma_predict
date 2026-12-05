@@ -31,7 +31,7 @@ export function PatientInfoCard({ patient, reason }: { patient: PatientProfile; 
         )}
       </div>
       {patient?.allergies && (
-        <p className="flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+        <p className="flex items-center gap-1 text-xs font-medium text-warning">
           <TriangleAlert className="size-3.5 shrink-0" /> Dị ứng: {patient.allergies}
         </p>
       )}

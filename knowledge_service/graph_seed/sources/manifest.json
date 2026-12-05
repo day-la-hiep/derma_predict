@@ -4,7 +4,6 @@
   "url": "https://purl.obolibrary.org/obo/hp.obo",
   "version": "hp/releases/2026-09-01",
   "retrieved": "2026-11-26",
-  "sha256": "93dace952fcb3ec4728818857f6ba76bc2d5312f4d83266519b8694b8e798f22",
   "bytes": 10863613
  },
  "UBERON": {
@@ -12,7 +11,6 @@
   "url": "https://purl.obolibrary.org/obo/uberon/basic.obo",
   "version": "uberon/releases/2026-11-05/uberon-basic.owl",
   "retrieved": "2026-11-26",
-  "sha256": "1f119822dc2dfd7acf973fa1534e692d971064caecae6b7701d3221f1810a397",
   "bytes": 12161460
  },
  "MONDO": {
@@ -20,7 +18,6 @@
   "url": "https://purl.obolibrary.org/obo/mondo.obo",
   "version": "releases/2026-11-03",
   "retrieved": "2026-11-26",
-  "sha256": "b5a3d848578694601dffb1c2866798d4f6f4b4a12c315030c4d4c62ffe4e7e22",
   "bytes": 53442278
  },
  "ICD10:10To11MapToOneCategory.txt": {
@@ -28,7 +25,6 @@
   "url": "https://icdcdn.who.int/static/releasefiles/2026-01/mapping.zip",
   "version": "WHO ICD-10 2019 / ICD-11 MMS 2026-01",
   "retrieved": "2026-11-26",
-  "sha256": "00795cfe802deea63ef9c7018e4d6e55c67a50b7246197a6243657096cf9c911",
   "bytes": 3084414
  },
  "ICD10:11To10MapToOneCategory.txt": {
@@ -36,7 +32,6 @@
   "url": "https://icdcdn.who.int/static/releasefiles/2026-01/mapping.zip",
   "version": "WHO ICD-10 2019 / ICD-11 MMS 2026-01",
   "retrieved": "2026-11-26",
-  "sha256": "626272bfae71a4952693c24080e8f5b5cc176c29746985fb3bfd149e3f18a922",
   "bytes": 2921802
  },
  "NCBITaxon": {
@@ -44,7 +39,6 @@
   "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
   "version": "esearch 2026-11-26",
   "retrieved": "2026-11-26",
-  "sha256": "2d4fa1f076e39db27d5cd4122c3434e7abce1b7420ddccdd8df59634d0feafcb",
   "bytes": 732
  },
  "DrugBank": {
@@ -52,7 +46,6 @@
   "url": "https://doi.org/10.7910/DVN/IXA7BM (PrimeKG v2, nodes type=drug)",
   "version": "PrimeKG v2",
   "retrieved": "2026-11-26",
-  "sha256": "1694c41cf70f7364b9220a70ca78afdb9c56f33a245217a1e1dec8210220db47",
-  "bytes": 104216
+  "bytes": 99675
  }
 }

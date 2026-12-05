@@ -1,0 +1,32 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{n}{OFFSET\PYZus{}CUTOFF} \PY{o}{=} \PY{l+m+mf}{0.88}  \PY{c+c1}{\PYZsh{} chặt hơn: dùng để bỏ phiếu độ lệch, một lần khớp sai làm lệch cả sách}
+\PY{n}{MIN\PYZus{}VOTES} \PY{o}{=} \PY{l+m+mi}{3}
+\PY{c+c1}{\PYZsh{} ...}
+\PY{k}{def} \PY{n+nf}{estimate\PYZus{}offset}\PY{p}{(}\PY{n}{rows}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{PageRow}\PY{p}{]}\PY{p}{,} \PY{n}{entries}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{TocEntry}\PY{p}{]}\PY{p}{,} \PY{n}{skip}\PY{p}{:} \PY{n+nb}{set}\PY{p}{[}\PY{n+nb}{int}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{int} \PY{o}{|} \PY{k+kc}{None}\PY{p}{,} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{]}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Bỏ phiếu độ lệch. Trả (độ lệch | None, thông tin để hiển thị cho người duyệt).\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{lines} \PY{o}{=} \PY{n}{get\PYZus{}heading\PYZus{}lines}\PY{p}{(}\PY{n}{rows}\PY{p}{,} \PY{n}{skip}\PY{p}{)}
+    \PY{k}{if} \PY{o+ow}{not} \PY{n}{lines}\PY{p}{:}
+        \PY{k}{return} \PY{k+kc}{None}\PY{p}{,} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{matched}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+m+mi}{0}\PY{p}{\PYZcb{}}
+    \PY{n}{idx} \PY{o}{=} \PY{n}{build\PYZus{}token\PYZus{}index}\PY{p}{(}\PY{n}{lines}\PY{p}{)}
+    \PY{n}{votes}\PY{p}{:} \PY{n}{Counter}\PY{p}{[}\PY{n+nb}{int}\PY{p}{]} \PY{o}{=} \PY{n}{Counter}\PY{p}{(}\PY{p}{)}
+    \PY{n}{matched} \PY{o}{=} \PY{l+m+mi}{0}
+    \PY{k}{for} \PY{n}{e} \PY{o+ow}{in} \PY{n}{entries}\PY{p}{:}
+        \PY{k}{if} \PY{n}{e}\PY{o}{.}\PY{n}{printed\PYZus{}page} \PY{o+ow}{is} \PY{k+kc}{None} \PY{o+ow}{or} \PY{n}{e}\PY{o}{.}\PY{n}{suspect}\PY{p}{:}
+            \PY{k}{continue}
+        \PY{n}{tn} \PY{o}{=} \PY{n}{norm}\PY{p}{(}\PY{n}{e}\PY{o}{.}\PY{n}{title}\PY{p}{)}
+        \PY{k}{if} \PY{n+nb}{len}\PY{p}{(}\PY{n}{tn}\PY{p}{)} \PY{o}{\PYZlt{}} \PY{l+m+mi}{8}\PY{p}{:}
+            \PY{k}{continue}
+        \PY{n}{hits} \PY{o}{=} \PY{n}{find\PYZus{}matches}\PY{p}{(}\PY{n}{tn}\PY{p}{,} \PY{n}{lines}\PY{p}{,} \PY{n}{idx}\PY{p}{,} \PY{n}{OFFSET\PYZus{}CUTOFF}\PY{p}{)}
+        \PY{k}{if} \PY{n}{hits} \PY{o+ow}{and} \PY{n+nb}{len}\PY{p}{(}\PY{p}{\PYZob{}}\PY{n}{p} \PY{k}{for} \PY{n}{p}\PY{p}{,} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{hits}\PY{p}{\PYZcb{}}\PY{p}{)} \PY{o}{\PYZlt{}}\PY{o}{=} \PY{l+m+mi}{3}\PY{p}{:}  \PY{c+c1}{\PYZsh{} tên lặp ở nhiều trang (vd nhãn) không đủ tin}
+            \PY{n}{matched} \PY{o}{+}\PY{o}{=} \PY{l+m+mi}{1}
+            \PY{k}{for} \PY{n}{p}\PY{p}{,} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{hits}\PY{p}{:}
+                \PY{n}{votes}\PY{p}{[}\PY{n}{p} \PY{o}{\PYZhy{}} \PY{n}{e}\PY{o}{.}\PY{n}{printed\PYZus{}page}\PY{p}{]} \PY{o}{+}\PY{o}{=} \PY{l+m+mi}{1}
+    \PY{k}{if} \PY{o+ow}{not} \PY{n}{votes}\PY{p}{:}
+        \PY{k}{return} \PY{k+kc}{None}\PY{p}{,} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{matched}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{matched}\PY{p}{\PYZcb{}}
+    \PY{p}{(}\PY{n}{off}\PY{p}{,} \PY{n}{n}\PY{p}{)}\PY{p}{,} \PY{o}{*}\PY{n}{\PYZus{}} \PY{o}{=} \PY{n}{votes}\PY{o}{.}\PY{n}{most\PYZus{}common}\PY{p}{(}\PY{l+m+mi}{1}\PY{p}{)}
+    \PY{n}{total} \PY{o}{=} \PY{n+nb}{sum}\PY{p}{(}\PY{n}{votes}\PY{o}{.}\PY{n}{values}\PY{p}{(}\PY{p}{)}\PY{p}{)}
+    \PY{n}{info} \PY{o}{=} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{matched}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{matched}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{votes}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{(}\PY{n}{votes}\PY{o}{.}\PY{n}{most\PYZus{}common}\PY{p}{(}\PY{l+m+mi}{5}\PY{p}{)}\PY{p}{)}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{support}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{n}\PY{p}{\PYZcb{}}
+    \PY{k}{if} \PY{n}{n} \PY{o}{\PYZlt{}} \PY{n}{MIN\PYZus{}VOTES} \PY{o+ow}{or} \PY{n}{n} \PY{o}{\PYZlt{}} \PY{l+m+mf}{0.4} \PY{o}{*} \PY{n}{total}\PY{p}{:}
+        \PY{k}{return} \PY{k+kc}{None}\PY{p}{,} \PY{n}{info}
+    \PY{k}{return} \PY{n+nb}{int}\PY{p}{(}\PY{n}{off}\PY{p}{)}\PY{p}{,} \PY{n}{info}
+\end{Verbatim}

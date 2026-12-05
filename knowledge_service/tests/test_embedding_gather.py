@@ -19,7 +19,7 @@ class EmbeddingGatherTest(unittest.TestCase):
             # vector đánh dấu bằng độ dài chuỗi để kiểm câu nào nhận vector nào
             return [[float(len(text))] * settings.EMBEDDING_DIM for text in batch]
 
-        self.client._apost = fake_post  # type: ignore[method-assign]
+        self.client.post_batch_async = fake_post  # type: ignore[method-assign]
 
     def test_concurrent_queries_share_one_request(self) -> None:
         async def go() -> list[list[float]]:
@@ -51,7 +51,7 @@ class EmbeddingGatherTest(unittest.TestCase):
         async def broken(batch: list[str]) -> list[list[float]]:
             raise RuntimeError("openrouter down")
 
-        self.client._apost = broken  # type: ignore[method-assign]
+        self.client.post_batch_async = broken  # type: ignore[method-assign]
 
         async def go() -> list[object]:
             return await asyncio.gather(*(self.client.aembed_query(f"q{i}") for i in range(3)), return_exceptions=True)

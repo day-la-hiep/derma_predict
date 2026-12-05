@@ -36,10 +36,17 @@ Báo cáo mô tả hệ thống thật. Trước khi viết về một thành ph
 | Kiến trúc, thành phần | `docs/overview/system-overview.md` |
 | Cơ sở dữ liệu | `docs/overview/db-tables.md`, `db-diagram.dbml` |
 | Chat, agent, tool | `docs/module/chat.md` |
-| Pipeline sách, đồ thị | `docs/module/book-ingest-pipeline.md`, `knowledge-graph.md` |
+| Pipeline sách, đồ thị | `docs/module/book-ingest-pipeline.md`, `knowledge-graph.md`, `knowledge_service/graph_seed/README.md` |
 | Giới hạn đã biết | `docs/notice/`, `docs/pending/`, mục 7 của `CLAUDE.md` |
 
 Tên mô hình, số lớp, tham số mà tài liệu không ghi thì hỏi người dùng hoặc đánh dấu TODO.
+
+## Trích mã nguồn trong báo cáo
+
+- **Trích nguyên văn từ mã nguồn.** Chỉ đưa vào khung những dòng có trong file nguồn. Giữ nguyên chữ ký hàm, tham số, biểu thức, giá trị trả về và chú thích của các dòng được chọn.
+- **Đánh dấu từng chỗ lược.** Lược theo dòng và chèn một dòng chú thích tại đúng vị trí, ví dụ `# ...` trong Python hoặc `// ...` trong Java. Giữ nguyên các dòng hai bên. Dùng lời văn ngoài khung để tóm tắt hoặc giải thích phần lược.
+- **Ghi vị trí để rà soát.** Ghi đường dẫn và khoảng dòng gốc cạnh lệnh `\codeblock` bằng chú thích LaTeX. Với khung ghép nhiều đoạn, ghi vị trí riêng cho từng đoạn theo đúng thứ tự trình bày.
+- **Đối chiếu trước khi biên dịch.** So từng đoạn trích với file nguồn theo vị trí đã ghi và kiểm tra bản LaTeX tô cú pháp khớp với tệp trích.
 
 ## Quy ước LaTeX
 

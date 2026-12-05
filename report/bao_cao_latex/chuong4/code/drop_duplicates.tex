@@ -1,0 +1,23 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{def} \PY{n+nf}{get\PYZus{}signature}\PY{p}{(}\PY{n}{row}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{frozenset}\PY{p}{[}\PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{str}\PY{p}{]}\PY{p}{]}\PY{p}{:}
+    \PY{c+c1}{\PYZsh{} node mẫu đổi thành \PYZdq{}P\PYZdq{} để hai biểu hiện cùng thành phần so được với nhau dù ID băm khác (vd thêm thuộc tính)}
+    \PY{k}{def} \PY{n+nf}{name}\PY{p}{(}\PY{n}{ident}\PY{p}{:} \PY{n+nb}{str}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{str}\PY{p}{:}
+        \PY{k}{return} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{P}\PY{l+s+s2}{\PYZdq{}} \PY{k}{if} \PY{n}{ident}\PY{o}{.}\PY{n}{startswith}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{pattern:}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{k}{else} \PY{n}{ident}
+    \PY{k}{return} \PY{n+nb}{frozenset}\PY{p}{(}\PY{p}{(}\PY{n}{name}\PY{p}{(}\PY{n}{edge}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{source}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}\PY{p}{,} \PY{n}{edge}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{relation}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{name}\PY{p}{(}\PY{n}{edge}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{target}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}\PY{p}{)} \PY{k}{for} \PY{n}{edge} \PY{o+ow}{in} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{edges}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}
+
+
+\PY{k}{def} \PY{n+nf}{drop\PYZus{}duplicate\PYZus{}candidates}\PY{p}{(}\PY{n}{candidates}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{,} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{]}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Bỏ candidate nằm gọn trong candidate khác cùng chunk: câu trích chứa trong câu kia và dữ kiện là tập con.\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{kept}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{n}{dropped}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{c+c1}{\PYZsh{} mục nhiều dữ kiện xét trước để mục nhỏ hơn rơi vào; cùng cỡ thì giữ mục đến trước (lượt đầu)}
+    \PY{k}{for} \PY{n}{row} \PY{o+ow}{in} \PY{n+nb}{sorted}\PY{p}{(}\PY{n}{candidates}\PY{p}{,} \PY{n}{key}\PY{o}{=}\PY{k}{lambda} \PY{n}{row}\PY{p}{:} \PY{o}{\PYZhy{}}\PY{n+nb}{len}\PY{p}{(}\PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{edges}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}\PY{p}{)}\PY{p}{:}
+        \PY{n}{quote}\PY{p}{,} \PY{n}{signature} \PY{o}{=} \PY{n}{get\PYZus{}row\PYZus{}quote}\PY{p}{(}\PY{n}{row}\PY{p}{)}\PY{p}{,} \PY{n}{get\PYZus{}signature}\PY{p}{(}\PY{n}{row}\PY{p}{)}
+        \PY{n}{twin} \PY{o}{=} \PY{n+nb}{next}\PY{p}{(}\PY{p}{(}\PY{n}{other} \PY{k}{for} \PY{n}{other} \PY{o+ow}{in} \PY{n}{kept} \PY{k}{if} \PY{n}{other}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{source}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{==} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{source}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+                     \PY{o+ow}{and} \PY{n}{quote} \PY{o+ow}{in} \PY{n}{get\PYZus{}row\PYZus{}quote}\PY{p}{(}\PY{n}{other}\PY{p}{)} \PY{o+ow}{and} \PY{n}{signature} \PY{o}{\PYZlt{}}\PY{o}{=} \PY{n}{get\PYZus{}signature}\PY{p}{(}\PY{n}{other}\PY{p}{)}\PY{p}{)}\PY{p}{,} \PY{k+kc}{None}\PY{p}{)}
+        \PY{k}{if} \PY{n}{twin} \PY{o+ow}{is} \PY{k+kc}{None}\PY{p}{:}
+            \PY{n}{kept}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{row}\PY{p}{)}
+        \PY{k}{else}\PY{p}{:}
+            \PY{n}{dropped}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{duplicate\PYZus{}of}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{twin}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{quote}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{quote}\PY{p}{\PYZcb{}}\PY{p}{)}
+    \PY{k}{return} \PY{n}{kept}\PY{p}{,} \PY{n}{dropped}
+\end{Verbatim}

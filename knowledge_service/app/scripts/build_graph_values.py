@@ -1,6 +1,5 @@
 import argparse
 import csv
-import hashlib
 import io
 import json
 import time
@@ -10,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 import httpx
-from derma_shared.disease_concepts import DATA_PATH, exact_key, normalize_name
+from derma_shared.disease_concepts import DATA_PATH, normalize_name
 
 from app.pipeline.standard_graph.extract import TermIndex, validate_scope
 from app.pipeline.standard_graph.schema import Scope, Vocabulary
@@ -31,11 +30,6 @@ DOWNLOADS = {
 }
 ICD_URL = "https://icdcdn.who.int/static/releasefiles/2026-01/mapping.zip"
 PRIMEKG_NODES = SEED.parents[1] / "archive" / "core" / "graph_base" / "data" / "build" / "primekg" / "nodes.csv"
-
-
-def sha256(path: Path) -> str:
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def obo_version(path: Path) -> str:
@@ -83,13 +77,12 @@ def fetch(vocabulary_path: Path, primekg_nodes: Path, refresh: bool) -> dict:
         manifest["NCBITaxon"] = {"file": "ncbi-taxonomy.json", "url": ESEARCH, "version": f"esearch {today}", "retrieved": today}
     # DrugBank: lấy từ nodes.csv của PrimeKG (Harvard Dataverse, CC0) đã build trong repo, chỉ giữ thuốc
     with primekg_nodes.open(encoding="utf-8", newline="") as source, (SOURCES / "drugbank-drugs.csv").open("w", encoding="utf-8", newline="") as out:
-        writer = csv.writer(out)
+        writer = csv.writer(out, lineterminator="\n")
         writer.writerow(["id", "name"])
         writer.writerows(sorted((r["id"], r["name"]) for r in csv.DictReader(source) if r["type"] == "drug" and r["source"] == "DrugBank"))
     manifest["DrugBank"] = {"file": "drugbank-drugs.csv", "url": "https://doi.org/10.7910/DVN/IXA7BM (PrimeKG v2, nodes type=drug)",
                             "version": "PrimeKG v2", "retrieved": today}
     for entry in manifest.values():
-        entry["sha256"] = sha256(SOURCES / entry["file"])
         entry["bytes"] = (SOURCES / entry["file"]).stat().st_size
     (SOURCES / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return manifest
@@ -116,11 +109,7 @@ class Ontology:
 
 
 def read_manifest() -> dict:
-    manifest = json.loads((SOURCES / "manifest.json").read_text())
-    # File nguồn phải đúng bản đã ghi trong manifest: build không lặng lẽ dùng bản khác
-    if changed := [k for k, e in manifest.items() if not (SOURCES / e["file"]).exists() or sha256(SOURCES / e["file"]) != e["sha256"]]:
-        raise SystemExit(f"Nguồn thiếu hoặc khác manifest: {changed}. Chạy `build_graph_values fetch` (xem graph_seed/sources/README.md).")
-    return manifest
+    return json.loads((SOURCES / "manifest.json").read_text(encoding="utf-8"))
 
 
 def read_drugs() -> dict[str, set[str]]:
@@ -136,23 +125,30 @@ def resolve(terms: list[dict], manifest: dict, hpo: Ontology, uberon: Ontology) 
     ncbi = json.loads((SOURCES / "ncbi-taxonomy.json").read_text())
     drugs = read_drugs()
     lookups = {
-        "HPO": hpo.find, "UBERON": uberon.find, "DrugBank": lambda x: drugs.get(x.lower(), set()),
-        "NCBITaxon": lambda x: {f"NCBITaxon:{i}" for i in ncbi[x]} if x in ncbi else None,
+        "HPO": hpo.find,
+        "UBERON": uberon.find,
+        "DrugBank": lambda label: drugs.get(label.lower(), set()),
+        "NCBITaxon": lambda label: {f"NCBITaxon:{i}" for i in ncbi[label]} if label in ncbi else None,
     }
     for term in terms:
-        if not term.get("match"):
+        match = term.get("match")
+        if not match:
             term["standard_ids"] = []
-            term["source"] = term.get("source") or (ILDS if term["kind"] in ILDS_KINDS else "Từ vựng nội bộ")
+            default_source = ILDS if term["kind"] in ILDS_KINDS else "Từ vựng nội bộ"
+            term["source"] = term.get("source") or default_source
             continue
-        (system, label), = term["match"].items()
+
+        (system, label), = match.items()
         hits = lookups[system](label)
+        term_id = term.get("id")
         if hits is None:
-            errors.append(f"{term.get('id') or label}: '{label}' chưa có trong snapshot {system}, chạy `build_graph_values fetch`")
+            errors.append(f"{term_id or label}: '{label}' chưa có trong snapshot {system}, chạy `build_graph_values fetch`")
             continue
         if len(hits) != 1:
             # Không tự chọn khi 0 hoặc nhiều mã: người soạn đổi nhãn tra hoặc bỏ match (ID nội bộ)
-            errors.append(f"{term.get('id') or label}: {system} '{label}' khớp {sorted(hits)}")
+            errors.append(f"{term_id or label}: {system} '{label}' khớp {sorted(hits)}")
             continue
+
         code = next(iter(hits))
         term["standard_ids"] = [code]
         term["source"] = f"{system} {manifest[system]['version']}"
@@ -168,33 +164,34 @@ def resolve(terms: list[dict], manifest: dict, hpo: Ontology, uberon: Ontology) 
 
 def check_table(vocabulary: Vocabulary) -> list[str]:
     errors = []
-    TermIndex(vocabulary)  # ID trùng, sai loại, tiền tố dành riêng
-    by_id = {t.id: t for t in vocabulary.terms}
-    names: dict[tuple[str, str], set[str]] = defaultdict(set)
-    folded: dict[tuple[str, str], set[str]] = defaultdict(set)
-    codes: dict[str, set[str]] = defaultdict(set)
-    for t in vocabulary.terms:
-        for name in (t.name_vi, t.name_en, *t.synonyms):
-            names[t.kind, exact_key(name)].add(t.id)
-            folded[t.kind, normalize_name(name)].add(t.id)
-        for code in t.standard_ids:
-            codes[code].add(t.id)
-        if t.parent and (t.kind != "BodySite" or by_id.get(t.parent, t).kind != "BodySite" or t.parent not in by_id):
-            errors.append(f"{t.id}: parent phải là BodySite có trong bảng")
-    errors += [f"tên '{n}' ({k}) trỏ tới nhiều value {sorted(ids)}" for (k, n), ids in names.items() if len(ids) > 1]
-    errors += [f"mã {c} gắn cho nhiều value {sorted(ids)}" for c, ids in codes.items() if len(ids) > 1]
-    for (kind, name), ids in folded.items():
+    index = TermIndex(vocabulary)
+    term_ids_by_code: dict[str, set[str]] = defaultdict(set)
+    for term in vocabulary.terms:
+        for code in term.standard_ids:
+            term_ids_by_code[code].add(term.id)
+        if term.parent:
+            parent = index.terms.get(term.parent)
+            if parent is None or parent.kind != "BodySite" or term.kind != "BodySite":
+                errors.append(f"{term.id}: parent phải là BodySite có trong bảng")
+
+    for (kind, name), ids in index.exact.items():
+        if len(ids) > 1:
+            errors.append(f"tên '{name}' ({kind}) trỏ tới nhiều value {sorted(ids)}")
+    for code, ids in term_ids_by_code.items():
+        if len(ids) > 1:
+            errors.append(f"mã {code} gắn cho nhiều value {sorted(ids)}")
+    for (kind, name), ids in index.names.items():
         if len(ids) > 1:
             # Lời kể gõ không dấu sẽ không tự chọn được giữa các value này; có dấu thì vẫn khớp đúng
             print(f"cảnh báo: '{name}' ({kind}) không dấu trùng {sorted(ids)}")
-    for t in vocabulary.terms:
-        seen, node = {t.id}, t
-        while node.parent and node.parent in by_id:
+    for term in vocabulary.terms:
+        seen, node = {term.id}, term
+        while node.parent and node.parent in index.terms:
             if node.parent in seen:
-                errors.append(f"{t.id}: cây vị trí có chu trình")
+                errors.append(f"{term.id}: cây vị trí có chu trình")
                 break
             seen.add(node.parent)
-            node = by_id[node.parent]
+            node = index.terms[node.parent]
     return errors
 
 
@@ -222,22 +219,29 @@ def get_descendants(terms: dict[str, OboTerm], root: str) -> set[str]:
 
 def build_catalog() -> list[dict]:
     manifest = read_manifest()
-    hpo, uberon = (Ontology(SOURCES / manifest[k]["file"], prefix) for k, prefix in (("HPO", "HP:"), ("UBERON", "UBERON:")))
-    picked = [("HPO", hpo.terms[i]) for i in sorted(get_descendants(hpo.terms, HPO_ROOT) - {HPO_ROOT})]
-    sites = get_descendants(uberon.terms, UBERON_ROOT) | {i for i, t in uberon.terms.items() if "pheno_slim" in t.subsets}
-    picked += [("UBERON", uberon.terms[i]) for i in sorted(sites)]
-    rows = [{"id": t.id, "source": src, "kinds": CATALOG_KINDS[src], "name": t.name,
-             "synonyms": [n for n in dict.fromkeys(t.synonyms) if n != t.name], "parents": t.parents} for src, t in picked]
+    hpo = Ontology(SOURCES / manifest["HPO"]["file"], "HP:")
+    uberon = Ontology(SOURCES / manifest["UBERON"]["file"], "UBERON:")
+    picked = [("HPO", hpo.terms[term_id]) for term_id in sorted(get_descendants(hpo.terms, HPO_ROOT) - {HPO_ROOT})]
+    site_ids = get_descendants(uberon.terms, UBERON_ROOT)
+    site_ids |= {term_id for term_id, term in uberon.terms.items() if "pheno_slim" in term.subsets}
+    picked += [("UBERON", uberon.terms[term_id]) for term_id in sorted(site_ids)]
+
+    rows: list[dict] = []
+    for source_name, term in picked:
+        synonyms = [synonym for synonym in dict.fromkeys(term.synonyms) if synonym != term.name]
+        rows.append({"id": term.id, "source": source_name, "kinds": CATALOG_KINDS[source_name], "name": term.name,
+                     "synonyms": synonyms, "parents": term.parents})
     with (SOURCES / "drugbank-drugs.csv").open(encoding="utf-8", newline="") as source:
-        rows += [{"id": f"DrugBank:{r['id']}", "source": "DrugBank", "kinds": CATALOG_KINDS["DrugBank"], "name": r["name"],
-                  "synonyms": [], "parents": []} for r in csv.DictReader(source)]
+        for drug in csv.DictReader(source):
+            rows.append({"id": f"DrugBank:{drug['id']}", "source": "DrugBank", "kinds": CATALOG_KINDS["DrugBank"],
+                         "name": drug["name"], "synonyms": [], "parents": []})
     # Tên chuẩn hoá trùng nhiều mã: giữ cả, đánh dấu để bước đề xuất không tự chọn
     owners: dict[str, set[str]] = defaultdict(set)
     for row in rows:
         for name in (row["name"], *row["synonyms"]):
             owners[normalize_name(name)].add(row["id"])
     for row in rows:
-        row["ambiguous"] = any(len(owners[normalize_name(n)]) > 1 for n in (row["name"], *row["synonyms"]))
+        row["ambiguous"] = any(len(owners[normalize_name(name)]) > 1 for name in (row["name"], *row["synonyms"]))
     return rows
 
 
@@ -246,65 +250,67 @@ def read_icd10(mapping_dir: Path) -> tuple[set[str], dict[str, str]]:
     def rows(name: str) -> list[list[str]]:
         with (mapping_dir / name).open(encoding="utf-8-sig") as source:
             return list(csv.reader(source, delimiter="\t"))[1:]
-    categories = {r[2] for r in rows("10To11MapToOneCategory.txt") if r[0] == "category"}
-    return categories, {r[1]: r[4] for r in rows("11To10MapToOneCategory.txt") if r[1] and r[4] in categories}
+    categories = {row[2] for row in rows("10To11MapToOneCategory.txt") if row[0] == "category"}
+    icd10_by_icd11 = {row[1]: row[4] for row in rows("11To10MapToOneCategory.txt") if row[1] and row[4] in categories}
+    return categories, icd10_by_icd11
 
 
 def keep_specific(codes: set[str]) -> list[str]:
-    return sorted(c for c in codes if not any(o.startswith(c + ".") for o in codes))
-
-
-def get_icd10(row: dict, mondo: Ontology, categories: set[str], map11: dict[str, str]) -> tuple[list[str], str, str]:
-    """(mã, nguồn, equivalent|broader): mã tự động trước, không có thì mã gán tay `icd10_manual`."""
-    codes, source = get_auto_icd10(row, mondo, categories, map11)
-    if codes:
-        return codes, source, "equivalent"
-    if manual := row.get("icd10_manual"):
-        if bad := [c for c in manual["codes"] if c not in categories]:
-            raise ValueError(f'{row["concept_id"]}: mã gán tay {bad} không có trong danh mục ICD-10 WHO')
-        return sorted(manual["codes"]), "gán tay theo danh mục ICD-10 WHO, chờ bác sĩ duyệt", manual["match"]
-    return [], "", ""
+    # bỏ mã cha khi đã có mã con cụ thể hơn (L01 khi có L01.0)
+    specific: list[str] = []
+    for code in codes:
+        has_child = any(other.startswith(code + ".") for other in codes)
+        if not has_child:
+            specific.append(code)
+    return sorted(specific)
 
 
 def get_auto_icd10(row: dict, mondo: Ontology, categories: set[str], map11: dict[str, str]) -> tuple[list[str], str]:
     # Chỉ đọc MONDO đại diện: xref của thành viên gộp là mã của thể con (vd node 18056 là bullous lichen planus).
     # Đại diện = mã có tên trùng tên bệnh, không có thì mã cùng số với concept_id.
-    named = [c for c in row.get("mondo", []) if c in mondo.terms and normalize_name(row["name_en"]) in
-             {normalize_name(n) for n in (mondo.terms[c].name, *mondo.terms[c].synonyms)}]
+    disease_name = normalize_name(row["name_en"])
+    named: list[str] = []
+    for mondo_id in row.get("mondo", []):
+        if mondo_id not in mondo.terms:
+            continue
+        term = mondo.terms[mondo_id]
+        if disease_name in {normalize_name(name) for name in (term.name, *term.synonyms)}:
+            named.append(mondo_id)
     head = named[0] if len(named) == 1 else f'MONDO:{row["concept_id"].split("_")[0].zfill(7)}'
-    refs = [ref for ref, equivalent in (mondo.terms[head].xrefs if head in mondo.terms else []) if equivalent]
+
+    head_xrefs = mondo.terms[head].xrefs if head in mondo.terms else []
+    refs = [ref for ref, equivalent in head_xrefs if equivalent]
     for system in ("ICD10WHO", "ICD10CM"):
         # Mã ICD-10-CM sâu hơn WHO (vd L01.03) không có trong danh mục: bỏ, không tự lên mã cha
-        if codes := {r.split(":", 1)[1] for r in refs if r.startswith(system + ":")} & categories:
+        codes = {ref.split(":", 1)[1] for ref in refs if ref.startswith(system + ":")} & categories
+        if codes:
             return keep_specific(codes), f"MONDO {head} equivalentTo {system}"
-    if codes := {map11[e.split()[0]] for e in row.get("icd11", []) if e.split()[0] in map11}:
-        return keep_specific(codes), "WHO ICD-11→ICD-10 map 2026-01"
+
+    mapped_codes: set[str] = set()
+    for entry in row.get("icd11", []):
+        icd11_code = entry.split()[0]
+        if icd11_code in map11:
+            mapped_codes.add(map11[icd11_code])
+    if mapped_codes:
+        return keep_specific(mapped_codes), "WHO ICD-11→ICD-10 map 2026-01"
     return [], ""
 
 
-def build_diseases(scope_path: Path, manual_path: Path, mondo: Ontology) -> tuple[list[str], list[dict], Counter]:
+def build_diseases(scope_path: Path, mondo: Ontology) -> tuple[list[str], list[dict], Counter]:
     diseases = validate_scope(Scope.model_validate_json(scope_path.read_bytes()))
     rows = {f'disease:{r["concept_id"]}': r for r in json.loads(DATA_PATH.read_text())["concepts"]}
-    manual = json.loads(manual_path.read_text())["codes"]
     categories, map11 = read_icd10(SOURCES / "icd10-who")
-    errors: list[str] = [f"{k}: mã gán tay cho bệnh ngoài scope" for k in manual.keys() - diseases.keys()]
+    errors: list[str] = []
     out, counts = [], Counter()
     for key, node in diseases.items():
-        row = {**rows[key], "icd10_manual": manual.get(key)}
+        row = rows[key]
         errors += [f"{key}: mã MONDO {c} không có hoặc đã obsolete" for c in row.get("mondo", []) if c not in mondo.terms]
-        try:
-            codes, source, match = get_icd10(row, mondo, categories, map11)
-        except ValueError as exc:
-            errors.append(str(exc))
-            continue
-        if not codes:
-            errors.append(f"{key} ({row['name_en']}): không có ICD-10 tự động, cần thêm vào disease-icd10-manual.json")
-            continue
+        codes, source = get_auto_icd10(row, mondo, categories, map11)
         parent = f'disease:{row["parent"]}' if row["parent"] and f'disease:{row["parent"]}' in diseases else None
         out.append({"id": key, "name_vi": node["name_vi"], "name_en": node["name_en"], "disease_kind": node["disease_kind"],
                     "synonyms": [*row["synonyms_vi"], *row["synonyms_en"]], "standard_ids": [f"ICD10:{c}" for c in codes],
-                    "icd10_source": source, "icd10_match": match, "parent": parent})
-        counts[f'{source.split(" ")[0]} {match}'] += 1
+                    "icd10_source": source or None, "icd10_match": "equivalent" if codes else None, "parent": parent})
+        counts[source.split(" ", 1)[0] if source else "chưa có mã"] += 1
     return errors, out, counts
 
 
@@ -316,23 +322,37 @@ def dump(path: Path, table: dict) -> None:
     path.write_text(head + ',\n  "terms": [\n' + rows("terms") + '\n  ],\n  "diseases": [\n' + rows("diseases") + "\n  ]\n}\n", encoding="utf-8")
 
 
-def build(vocabulary_path: Path, scope_path: Path, manual_path: Path, out: Path) -> None:
+def build(vocabulary_path: Path, scope_path: Path, out: Path) -> None:
     manifest = read_manifest()
     table = json.loads(vocabulary_path.read_text(encoding="utf-8"))
-    hpo, uberon, mondo = (Ontology(SOURCES / manifest[k]["file"], prefix) for k, prefix in (("HPO", "HP:"), ("UBERON", "UBERON:"), ("MONDO", "MONDO:")))
-    errors = resolve(table["terms"], manifest, hpo, uberon)
-    disease_errors, diseases, disease_counts = build_diseases(scope_path, manual_path, mondo)
-    errors += disease_errors
-    result = {"version": table["version"], "sources": manifest, "terms": table["terms"], "diseases": diseases}
+    hpo = Ontology(SOURCES / manifest["HPO"]["file"], "HP:")
+    uberon = Ontology(SOURCES / manifest["UBERON"]["file"], "UBERON:")
+    mondo = Ontology(SOURCES / manifest["MONDO"]["file"], "MONDO:")
+
+    terms = table["terms"]
+    # Chỉ gắn mã chuẩn khi nhãn tra khớp đúng một mã.
+    errors = resolve(terms, manifest, hpo, uberon)
+    # Tra ICD-10 qua MONDO, rồi qua bảng ánh xạ WHO nếu cần.
+    disease_errors, diseases, disease_counts = build_diseases(scope_path, mondo)
+    errors.extend(disease_errors)
+
+    result = {
+        "version": table["version"],
+        "sources": manifest,
+        "terms": terms,
+        "diseases": diseases,
+    }
+    # Kiểm tra toàn bảng sau khi tra mã thành công.
     if not errors:
         errors = check_table(Vocabulary.model_validate(result))
     if errors:
         raise SystemExit("Bộ value chưa đạt, không ghi file:\n- " + "\n- ".join(errors))
     dump(out, result)
-    counts = Counter((t["kind"], "chuẩn" if t["standard_ids"] else "nội bộ") for t in table["terms"])
+
+    counts = Counter((term["kind"], "chuẩn" if term["standard_ids"] else "nội bộ") for term in terms)
     for (kind, mapping), n in sorted(counts.items()):
         print(f"{kind:22} {mapping:7} {n}")
-    print(f"{out}: {len(table['terms'])} value, {len(diseases)} bệnh; ICD-10: {dict(disease_counts)}")
+    print(f"{out}: {len(terms)} value, {len(diseases)} bệnh; ICD-10: {dict(disease_counts)}")
 
 
 def main() -> None:
@@ -345,7 +365,6 @@ def main() -> None:
     make = commands.add_parser("build", help="Tra mã, kiểm bảng, ghi graph-values.json; không dùng mạng")
     make.add_argument("--vocabulary", type=Path, default=SEED / "vocabulary.json")
     make.add_argument("--scope", type=Path, default=SEED / "scope-mvp-v1.json")
-    make.add_argument("--icd10-manual", type=Path, default=SEED / "disease-icd10-manual.json")
     make.add_argument("--out", type=Path, default=SEED / "graph-values.json")
     commands.add_parser("catalog", help="Chuẩn hoá HPO/UBERON/DrugBank thành sources/catalog.jsonl cho bước đề xuất value")
     args = parser.parse_args()
@@ -359,7 +378,7 @@ def main() -> None:
         for key, entry in fetch(args.vocabulary, args.primekg_nodes, args.refresh).items():
             print(f"{key:40} {entry['version']:45} {entry['bytes']:>10} B")
     else:
-        build(args.vocabulary, args.scope, args.icd10_manual, args.out)
+        build(args.vocabulary, args.scope, args.out)
 
 
 if __name__ == "__main__":

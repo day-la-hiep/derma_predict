@@ -2,7 +2,6 @@ import unittest
 
 from derma_shared.core_prediction import CorePrediction
 
-from app.graph.v3.check import route_after_safety
 from app.graph.v3.core_predict import build_presentations, cnn_agreement, render_prediction
 from app.graph.v3.intake import build_facts
 from app.state.v3.facts import Assertion, Fact, merge_facts
@@ -43,10 +42,6 @@ class CorePredictionTest(unittest.TestCase):
         groups = {p.presentation_id: [c.text for c in p.components] for p in build_presentations(facts, "m2")}
         # vd chốc: so khớp thấy đủ mụn nước -> vảy tiết vàng; nhóm cũ đã nằm trong nhóm mới nên không lặp lại
         self.assertEqual(groups, {"m2:1": ["vảy tiết", "vàng mật ong", "mụn nước"]})
-
-    def test_default_safety_route_uses_graph_core(self) -> None:
-        self.assertEqual(route_after_safety({"messages": [], "urgency": "urgent"}), "answer")
-        self.assertEqual(route_after_safety({"messages": [], "urgency": "routine"}), "gather")
 
     def test_images_keep_groups_and_source_separate(self) -> None:
         slots = [
@@ -89,5 +84,9 @@ class CorePredictionTest(unittest.TestCase):
         self.assertEqual(cnn_agreement(prediction, [same_image], "turn"), [disease_id])
         self.assertEqual(cnn_agreement(prediction, [another_image], "turn"), [])
         self.assertEqual(cnn_agreement(prediction, [same_image], "earlier-turn"), [])
-        self.assertIn("CNN cũng xếp", render_prediction(prediction.model_dump(), False, [disease_id]))
-        self.assertNotIn("CNN", render_prediction(prediction.model_dump(), False, []))
+        group: CnnScore = {**same_image, "label": "Bullous", "disease_id": "disease:6617"}
+        self.assertEqual(cnn_agreement(prediction, [group], "turn"), [])
+        prediction.candidates[0].ancestor_ids = ["disease:6617"]  # chốc là con của nhóm bọng nước trong graph
+        self.assertEqual(cnn_agreement(prediction, [group], "turn"), [disease_id])
+        self.assertIn("CNN cũng xếp", render_prediction(prediction.model_dump(), [disease_id]))
+        self.assertNotIn("CNN", render_prediction(prediction.model_dump(), []))

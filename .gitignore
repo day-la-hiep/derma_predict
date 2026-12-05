@@ -49,3 +49,7 @@ knowledge_service/graph_seed/sources/*
 !knowledge_service/graph_seed/sources/manifest.json
 !knowledge_service/graph_seed/sources/ncbi-taxonomy.json
 !knowledge_service/graph_seed/sources/drugbank-drugs.csv
+
+# dữ liệu hạ tầng dev (bind mount của deploy/docker-compose.yml)
+deploy/internal_data/
+deploy/internal_data.tar.gz

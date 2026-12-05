@@ -1,0 +1,16 @@
+[
+  {
+    "id": "E1",
+    "source": "graph_match",
+    "key": "graph:disease:4592:ev:316d2a084b417f2b",
+    "calls": [{"call": "S1", "rank": null}],
+    "graph_anchor": false
+  },
+  {
+    "id": "E4",
+    "source": "hybrid_search",
+    "key": "742d810f-a1c1-4096-9029-0297d51745e1:c00004",
+    "calls": [{"call": "S2", "rank": 3}, {"call": "S3", "rank": 1}],
+    "graph_anchor": true
+  }
+]

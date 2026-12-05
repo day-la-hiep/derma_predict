@@ -128,7 +128,16 @@ public class FinalizeReportService {
         List<PatientFact> rows = patientFacts.current(appointment.patientProfileId);
         List<DiagnosisOptionOutput> options = ClinicalCodes.DIAGNOSIS_CODE_LABELS.entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .map(e -> new DiagnosisOptionOutput(e.getKey(), e.getValue())).toList();
-        return new EncounterDraftOutput(detail.patient(), draftFacts(rows), suggestions(appointment.patientProfileId, rows), encounterId, appointment.id,
+        List<DraftFactOutput> facts = new ArrayList<>(draftFacts(rows));
+        // dữ kiện AI trích từ mô tả lúc đặt lịch: điền sẵn thành dữ kiện mới (chưa có nguồn) để bác sĩ giữ/sửa/xoá; trùng loại + nhãn thì bỏ
+        Set<String> seen = rows.stream().map(f -> f.factType + "|" + f.label.toLowerCase()).collect(Collectors.toCollection(HashSet::new));
+        for (var f : detail.intakeFacts()) {
+            if (!f.templateLabel().isBlank() && seen.add(f.factType() + "|" + f.templateLabel().toLowerCase())) {
+                facts.add(new DraftFactOutput(null, f.factType(), f.templateLabel(), f.detail(), "patient_reported", List.of(),
+                        blankToNull(f.siteText()), blankToNull(f.onsetText()), null, true));
+            }
+        }
+        return new EncounterDraftOutput(detail.patient(), facts, suggestions(appointment.patientProfileId, rows), encounterId, appointment.id,
                 detail.episode(), detail.episode().imagePredictions(), options);
     }
 
@@ -149,7 +158,7 @@ public class FinalizeReportService {
         Map<String, List<SnapshotProvenance>> sources = provenancesOf(before);
         // mô tả của bác sĩ → dữ kiện: gọi ai trước transaction; ai lỗi thì ném 502 và không chốt gì
         List<AiClient.DescribedFact> known = body.facts().stream().map(f -> new AiClient.DescribedFact(f.factType(), f.label().trim(), f.detail().trim(), f.siteText(), f.onsetText())).toList();
-        List<AiClient.DescribedFact> described = ai.extractFactsFromDescription(body.description().trim(), known);
+        List<AiClient.DescribedFact> described = ai.extractFactsFromDescription(body.description().trim(), known, "doctor");
         FinalizeInput effective = withDescribedFacts(body, described);
         FinalizeReport report = tx.execute(status -> closeEncounter(encounter.id, appointment.id, profile, doctorId, doctorName, effective, sources, before));
         publish(report);

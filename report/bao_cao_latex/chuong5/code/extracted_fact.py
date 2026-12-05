@@ -1,29 +1,30 @@
-class ExtractedFact(BaseModel):
-    template_label: str = Field(description="Ten ngan cua du kien (toi da 8 tu)")
-    fact_type: FactType            # symptom, lesion, history, medication, allergy, other
-    detail: str = Field(description="Chi tiet theo loi nguoi benh (toi da 25 tu)")
-    body_site: str = Field(default="", description="Vung da; rong neu chua ro hoac la history/medication/allergy")
-    source_messages: list[int] = Field(default_factory=list)
+class Fact(BaseModel):
+    slot: str
+    text: str
+    # Tên tiếng Anh y khoa do bước trích điền: chuẩn hoá giá trị graph và tạo truy vấn hybrid search.
+    text_en: str = ""
+    # Id node giá trị graph (Lesion, Color…; chỉ slot có vai trò graph), chuẩn hoá một lần ở intake; so khớp graph và graph theo dõi dùng lại id này.
+    graph_id: str | None = None
+    source: Source
+    assertion: Assertion = "present"
+    # Tin nhắn (lời kể), khoá ảnh (ảnh) hoặc id fact hồ sơ (history) sinh ra dữ kiện; rỗng khi không xác định được.
+    source_ref: str = ""
+    # Nhóm tổn thương trong hội thoại (`<tin nhắn>:<khoá>`, `image:<khoá ảnh>:<k>`); fact history để trống, id PtPresentation nằm trên graph.
+    presentation_id: str | None = None
+    # nhóm tổn thương đã biết mà nhóm này là trạng thái biến đổi của nó (mụn nước -> vảy tiết); graph bệnh nhân nối EVOLVES_TO
+    evolves_from: str | None = None
+    onset: Onset | None = None
 
+# ...
 
-class ExtractedFacts(BaseModel):
-    facts: list[ExtractedFact] = Field(default_factory=list)
-
-
-def validate_facts_evidence(raw_facts, messages_content):
-    valid_facts = []
-    total_messages = len(messages_content)
-    for rf in raw_facts:
-        source_indices = rf.get("source_messages") or []
-        valid_indices = [i for i in source_indices
-                        if isinstance(i, int) and 1 <= i <= total_messages]
-        if valid_indices:
-            source_text = " ".join(messages_content[i - 1] for i in valid_indices)
-            source_tokens = tokenize(source_text)
-            fact_tokens = tokenize(f"{rf.get('template_label','')} {rf.get('detail','')}")
-            if fact_tokens and source_tokens and len(fact_tokens & source_tokens) == 0:
-                logger.warning("Fact khong khop tu khoa voi tin nhan nguon")
-        rf["source_messages"] = valid_indices
-        rf["detail"] = str(rf.get("detail", "")).strip()[:DETAIL_MAX_CHARS]
-        valid_facts.append(rf)
-    return valid_facts
+def build_facts(slots: list[Slot], message_ids: list[str], image_keys: list[str]) -> list[Fact]:
+    facts: list[Fact] = []
+    for index, slot in enumerate(slots):
+        refs = message_ids if slot.source == "text" else image_keys
+        source_ref = refs[slot.ref - 1] if 1 <= slot.ref <= len(refs) else ""
+        # ...
+        facts.append(Fact(
+            slot=slot.slot, text=slot.text.strip(), text_en=slot.text_en.strip(), source=slot.source,
+            assertion=slot.assertion, source_ref=source_ref, presentation_id=presentation_id, onset=slot.onset,
+        ))
+    return facts

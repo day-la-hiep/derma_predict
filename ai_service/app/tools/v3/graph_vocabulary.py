@@ -20,18 +20,30 @@ async def get_graph_vocabulary() -> dict[str, list[dict[str, Any]]]:
 
 
 def render_graph_values(vocabulary: dict[str, list[dict[str, Any]]], slots: tuple[str, ...] = tuple(SLOT_ROLES)) -> str:
-    lines, seen = [], set()
+    lines: list[str] = []
+    printed_roles: set[str] = set()
     for slot in slots:
         role = SLOT_ROLES.get(slot, "")
         values = vocabulary.get(role, [])
-        if not values or role in seen:  # scale và morphology chung vai trò LESION: in danh sách một lần
+        # scale và morphology chung vai trò LESION: in danh sách một lần
+        if not values or role in printed_roles:
             continue
-        seen.add(role)
-        def describe(v: dict[str, Any]) -> str:
-            extra = [f"thuộc {v['parent']}"] if v.get("parent") else []
-            # bản OCR lỗi ("nƣớc") trùng tên sau khi sửa ký tự: chỉ làm dài prompt
-            synonyms = [s for s in v.get("synonyms") or [] if s.replace("ƣ", "ư").replace("Ƣ", "Ư") != v["name"]]
-            extra += [f"còn gọi {', '.join(synonyms)}"] if synonyms else []
-            return f"{v['name']} ({'; '.join(extra)})" if extra else v["name"]
-        lines.append(f"- {slot}: " + " · ".join(describe(v) for v in values))
+        printed_roles.add(role)
+        lines.append(f"- {slot}: " + " · ".join(describe_graph_value(value) for value in values))
     return "\n".join(lines)
+
+
+def describe_graph_value(value: dict[str, Any]) -> str:
+    notes: list[str] = []
+    if value.get("parent"):
+        notes.append(f"thuộc {value['parent']}")
+    # bản OCR lỗi ("nƣớc") trùng tên sau khi sửa ký tự: chỉ làm dài prompt
+    synonyms: list[str] = []
+    for synonym in value.get("synonyms") or []:
+        if synonym.replace("ƣ", "ư").replace("Ƣ", "Ư") != value["name"]:
+            synonyms.append(synonym)
+    if synonyms:
+        notes.append(f"còn gọi {', '.join(synonyms)}")
+    if not notes:
+        return value["name"]
+    return f"{value['name']} ({'; '.join(notes)})"

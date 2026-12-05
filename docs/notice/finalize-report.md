@@ -6,8 +6,13 @@
 - **Mô tả → dữ kiện lúc chốt.** Clinical gọi `POST ai /internal/extract-facts-from-description` **trước transaction** (không giữ kết nối DB lúc gọi LLM) với các dữ kiện đã giữ làm `known_facts`. Dữ kiện mới (kèm `site_text`/`onset_text` khi bác sĩ viết rõ vị trí, thời điểm; ai không suy ra): origin `doctor_observed`; trùng khoá (loại + nhãn, không phân biệt hoa thường) với một dữ kiện đã giữ thì lấy `detail` từ mô tả và origin `doctor_corrected`.
 - **Xác nhận chỉ có ở snapshot:** mọi dữ kiện trong `snapshot.clinical_facts` là dữ kiện bác sĩ đã xem và chốt (origin cho biết giữ nguyên, sửa hay bác sĩ tự quan sát); graph không có `verified_*` nên màn bác sĩ hiện "Chưa xác nhận" cho tới khi chốt. Graph không đọc được thì chốt trả 502 và không lưu gì (giống khi ai lỗi).
 - **Ai lỗi → 502 "Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."** và **không chốt gì** (không tạo báo cáo, lần khám/lịch/đợt giữ nguyên); bác sĩ bấm lại được. Đây là chủ ý: chốt thiếu dữ kiện còn tệ hơn phải thử lại.
-- **Lưu mô tả:** `snapshot.assessment.description` (JSON, không migration; báo cáo cũ là null). Knowledge đưa mô tả vào văn bản ca bệnh để embedding.
+- **Lưu mô tả:** `snapshot.assessment.description` (JSON, không migration; báo cáo cũ là null).
 - **Điểm dễ nhầm:** mô tả nhắc lại dữ kiện bác sĩ vừa bỏ thì dữ kiện đó được tạo lại như dữ kiện mới (clinical flush việc xoá trước khi thêm để không vướng chỉ mục duy nhất). Dữ kiện LLM trả về loại không hợp lệ bị bỏ và ghi log. Chưa kiểm chứng với LLM thật: chất lượng nhãn/`detail` phụ thuộc model.
+
+## Đồng bộ đồ thị bệnh nhân
+
+- Khi chốt báo cáo, Clinical lưu kết quả rồi gửi dữ kiện lần khám sang Knowledge để cập nhật đồ thị hành trình của chính bệnh nhân. Nếu cuộc gọi thất bại, dùng `make reindex-cases` để đồng bộ bù từ các báo cáo đã lưu.
+- Nhánh tra ca tương tự và việc ghi vector báo cáo vào Qdrant đã được gỡ. Collection `derma_finalize_reports` của bản cũ có thể còn trên hệ thống đã triển khai. Việc nâng cấp mã nguồn không tự xóa dữ liệu trong collection này.
 
 ## Ghi chú cũ (luồng chốt theo phiên tư vấn, đã gỡ)
 

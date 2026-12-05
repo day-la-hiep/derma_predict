@@ -118,7 +118,7 @@ export function Composer({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={i.preview} alt="Ảnh đính kèm" className={cn("size-full object-cover", i.status !== "done" && "opacity-50")} />
                 {i.status === "uploading" && <Loader2 className="absolute inset-0 m-auto size-4 animate-spin text-foreground" />}
-                {i.status === "error" && <span className="absolute inset-x-0 bottom-0 bg-destructive/90 py-0.5 text-center text-[10px] text-white">Lỗi</span>}
+                {i.status === "error" && <span className="absolute inset-x-0 bottom-0 bg-destructive/90 py-0.5 text-center text-[10px] text-destructive-foreground">Lỗi</span>}
                 <button
                   type="button"
                   onClick={() => remove(i.id)}
@@ -189,7 +189,7 @@ export function Composer({
             aria-label="Gửi"
             className={cn(
               "flex size-10 shrink-0 items-center justify-center rounded-full transition-all active:scale-95",
-              canSend ? "bg-gradient-to-br from-[var(--brand)] to-[#4D7CFF] text-brand-foreground shadow-sm hover:-translate-y-0.5 hover:shadow-md" : "cursor-not-allowed bg-muted text-muted-foreground opacity-60"
+              canSend ? "bg-brand text-brand-foreground hover:bg-brand-secondary" : "cursor-not-allowed bg-muted text-muted-foreground opacity-60"
             )}
           >
             {sending ? <Loader2 className="size-4 animate-spin" /> : <SendHorizontal className="size-4" />}

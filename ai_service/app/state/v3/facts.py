@@ -17,8 +17,11 @@ class Onset(BaseModel):
 
     def get_part(self) -> str | None:
         """Buổi trong ngày suy từ cụm nguyên văn: model thử nghiệm bỏ trống trường buổi dù prompt có ví dụ, nhưng chép cụm thì đúng."""
-        low = self.phrase.lower()
-        return next((part for words, part in _PARTS if any(w in low for w in words)), None)
+        phrase = self.phrase.lower()
+        for words, part in _PARTS:
+            if any(word in phrase for word in words):
+                return part
+        return None
 
 
 # thứ tự quan trọng: "trưa" trước "sáng" không trùng; "khuya"/"đêm" tách khỏi "tối"
@@ -28,7 +31,7 @@ _PARTS = ((("sáng",), "morning"), (("trưa",), "noon"), (("chiều",), "afterno
 class Fact(BaseModel):
     slot: str
     text: str
-    # Tên tiếng Anh y khoa do bước trích điền: chuẩn hoá giá trị graph, truy vấn hybrid search, khớp từ khoá dấu hiệu nguy hiểm.
+    # Tên tiếng Anh y khoa do bước trích điền: chuẩn hoá giá trị graph và tạo truy vấn hybrid search.
     text_en: str = ""
     # Id node giá trị graph (Lesion, Color…; chỉ slot có vai trò graph), chuẩn hoá một lần ở intake; so khớp graph và graph theo dõi dùng lại id này.
     graph_id: str | None = None
@@ -63,10 +66,15 @@ def merge_facts(known: list[Fact], new: list[Fact]) -> list[Fact]:
             return False
         return (fact.slot in _SINGLE_SLOTS and fact.assertion == "present") or get_fact_key(old) == get_fact_key(fact)
 
-    merged = {merge_key(f): f for f in known}
+    merged: dict[tuple[str | None, str, str, str | None], Fact] = {}
+    for fact in known:
+        merged[merge_key(fact)] = fact
     for fact in new:
         key = merge_key(fact)
-        if key not in merged or fact.source == "text":
-            merged = {k: f for k, f in merged.items() if not is_replaced(f, fact)}
-            merged[key] = fact
+        if key in merged and fact.source != "text":
+            continue
+        for old_key, old_fact in list(merged.items()):
+            if is_replaced(old_fact, fact):
+                del merged[old_key]
+        merged[key] = fact
     return list(merged.values())

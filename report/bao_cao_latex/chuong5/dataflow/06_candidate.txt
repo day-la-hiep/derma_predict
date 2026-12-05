@@ -1,0 +1,15 @@
+{
+  "candidates": [
+    {
+      "disease_id": "disease:4592",
+      "name": "chốc",
+      "match": {
+        "patient_presentation_id": "m1:1",
+        "graph_presentation_id": "pattern:2081d522392ee8f748d3d20a16304cd01e183bd4cce72f7613c49e28003400e5",
+        "coverage": "complete",
+        "missing": [],
+        "contradicted": []
+      }
+    }
+  ]
+}

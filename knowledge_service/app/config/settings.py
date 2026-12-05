@@ -14,7 +14,7 @@ class Settings(SharedSettings):
 
     # Gọi `/internal/*`: service khác gửi kèm header `X-Internal-Key`
     INTERNAL_API_KEY: str = "derma-internal-key-change-in-production"
-    # Địa chỉ clinical để reindex ca tham khảo (`GET /internal/finalize-reports`)
+    # Địa chỉ clinical để đồng bộ lại đồ thị bệnh nhân (`GET /internal/finalize-reports`)
     CLINICAL_URL: str = "http://localhost:3053"
 
     # DB riêng của service (migration khởi tạo viết tay trong `migrations/`)
@@ -24,7 +24,6 @@ class Settings(SharedSettings):
     QDRANT_API_KEY: str = ""
     # v4: Qwen3-Embedding-8B (4096 chiều); collection cũ khác số chiều nên không dùng lại được
     QDRANT_DOCUMENT_COLLECTION: str = "derma_document_chunks_v4"
-    QDRANT_FINALIZE_REPORT_COLLECTION: str = "derma_finalize_reports"
 
     NEO4J_URL: str = ""
     NEO4J_USER: str = "neo4j"
@@ -41,7 +40,7 @@ class Settings(SharedSettings):
     MISTRAL_API_KEY: str = ""
     MISTRAL_OCR_MODEL: str = "mistral-ocr-latest"
 
-    # Provider LLM và embedding (OpenRouter), dùng cho bước đọc mục lục và bước index
+    # Provider LLM và embedding (OpenRouter), dùng cho trích graph và bước index
     EMBEDDING_MODEL: str = "qwen/qwen3-embedding-8b"
     EMBEDDING_DIM: int = 4096
     AGENT_MODEL: str = "openrouter:google/gemma-4-26b-a4b-it"
@@ -52,6 +51,14 @@ class Settings(SharedSettings):
     GRAPH_LLM_TIMEOUT_SECONDS: float = Field(default=75, gt=0)
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
+    # Model trích graph từ sách; rỗng = AGENT_MODEL. Gọi thẳng Google: "gemini:<tên>", vd "gemini:gemini-3.8-flash"
+    GRAPH_LLM_MODEL: str = ""
+    # nhà cung cấp OpenRouter cố định cho model trích graph (không fallback), để chất lượng/tốc độ ổn định giữa các lần chạy; rỗng = OpenRouter tự chọn
+    GRAPH_LLM_PROVIDER: str = ""
+    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    GEMINI_API_KEY: str = ""
+    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
+    DEEPSEEK_API_KEY: str = ""
 
 
 settings = Settings()

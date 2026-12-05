@@ -1,15 +1,15 @@
-"""LLM dùng chung"""
-
 import asyncio
 import hashlib
 import json
+import logging
 import re
 import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Protocol
 
-from typing import Protocol
+
+logger = logging.getLogger(__name__)
 
 
 def sha(*parts: str) -> str:
@@ -31,7 +31,7 @@ _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I)
 _MISSING_KEY_QUOTE = re.compile(r'"(\w+):\s*(?=[\d"\[{tfn-])')
 
 
-def _repair(text: str) -> str:
+def repair_json_text(text: str) -> str:
     return _MISSING_KEY_QUOTE.sub(r'"\1": ', text)
 
 
@@ -45,7 +45,7 @@ def extract_json(text: str) -> Any:
     body = text[
         m.start() :
     ]  # bỏ lời dẫn trước JSON; chỉ thử từ ký tự { / [ ĐẦU TIÊN
-    for candidate in (body, _repair(body)):
+    for candidate in (body, repair_json_text(body)):
         try:
             obj, _ = dec.raw_decode(candidate)
             return obj
@@ -56,7 +56,7 @@ def extract_json(text: str) -> Any:
     )
 
 
-def _content_to_text(content: Any) -> str:
+def get_content_text(content: Any) -> str:
     if isinstance(content, str):
         return content
     if isinstance(content, list):
@@ -101,12 +101,12 @@ class LLMClient:
         }
 
     # ---- model ----
-    def _resolved_model(self) -> str:
+    def get_model_name(self) -> str:
         from app.config.settings import settings
 
         return self.model_id or settings.AGENT_MODEL
 
-    def _invoke(self, system: str, user: str) -> str:
+    def invoke_model(self, system: str, user: str) -> str:
         if self._fn is not None:
             return self._fn(system, user)
         from langchain_core.messages import HumanMessage, SystemMessage
@@ -114,7 +114,7 @@ class LLMClient:
         if self._model is None:
             from app.infra.llm import get_model
 
-            self._model = get_model(self._resolved_model())
+            self._model = get_model(self.get_model_name())
         resp = self._model.invoke(
             [SystemMessage(content=system), HumanMessage(content=user)]
         )
@@ -122,50 +122,47 @@ class LLMClient:
         with self._lock:
             self.stats["input_tokens"] += int(usage.get("input_tokens", 0))
             self.stats["output_tokens"] += int(usage.get("output_tokens", 0))
-        return _content_to_text(resp.content)
+        return get_content_text(resp.content)
 
     # ---- cache ----
-    def _cache_key(self, key: str) -> str:
+    def get_cache_key(self, key: str) -> str:
         return f"{key[:2]}/{key}.json"
 
-    def _cache_read(self, key: str) -> str | None:
+    def read_cache(self, key: str) -> str | None:
         if self._cache is None:
             return None
-        raw = self._cache.get_bytes(self._cache_key(key))
-        return None if raw is None else raw.decode("utf-8")
+        cached_bytes = self._cache.get_bytes(self.get_cache_key(key))
+        return None if cached_bytes is None else cached_bytes.decode("utf-8")
 
-    def _cache_write(self, key: str, text: str) -> None:
+    def write_cache(self, key: str, text: str) -> None:
         if self._cache is not None:
-            self._cache.put_bytes(self._cache_key(key), text.encode("utf-8"), "application/json")
+            self._cache.put_bytes(self.get_cache_key(key), text.encode("utf-8"), "application/json")
 
     @asynccontextmanager
     async def json_session(self, *, timeout: float, concurrency: int):
-        """Mở một kết nối HTTP async dùng chung cho các lượt trích.
-
-        Args:
-            timeout: Thời hạn mỗi lượt gọi nhà cung cấp, tính bằng giây.
-            concurrency: Số kết nối HTTP tối đa đang hoạt động.
-
-        Yields:
-            Hàm async nhận system prompt và payload JSON, trả dữ liệu đã giải mã.
-        """
+        """Mở một kết nối HTTP async dùng chung cho các lượt trích."""
         from httpx import AsyncClient, Limits
         from langchain_core.messages import HumanMessage, SystemMessage
 
         from app.infra.llm import create_model
 
-        model_key = "fake" if self._fn is not None else self._resolved_model()
+        from app.config.settings import settings
+
+        model_key = "fake" if self._fn is not None else self.get_model_name()
         async with AsyncClient(limits=Limits(max_connections=concurrency, max_keepalive_connections=concurrency)) as http:
-            model = create_model(model_key, timeout=timeout, max_retries=0, http_async_client=http) if self._fn is None else None
+            model = None
+            if self._fn is None:
+                model = create_model(model_key, timeout=timeout, max_retries=0, http_async_client=http,
+                                     pinned_provider=settings.GRAPH_LLM_PROVIDER)
 
             async def call(system: str, user: str) -> Any:
                 key = sha(model_key, system, user)
-                cached = await asyncio.to_thread(self._cache_read, key) if self._cache else None
+                cached = await asyncio.to_thread(self.read_cache, key) if self._cache else None
                 if cached is not None:
                     try:
                         data = extract_json(json.loads(cached)["response"])
-                    except (json.JSONDecodeError, KeyError, LLMError):
-                        pass
+                    except (json.JSONDecodeError, KeyError, LLMError) as exc:
+                        logger.warning("Bỏ cache LLM hỏng %s, gọi lại model: %s", key, exc)
                     else:
                         self.stats["cache_hits"] += 1
                         return data
@@ -177,14 +174,14 @@ class LLMClient:
                     try:
                         async with asyncio.timeout(timeout):
                             if model is None:
-                                raw = await asyncio.to_thread(self._invoke, system, prompt)
+                                response_text = await asyncio.to_thread(self.invoke_model, system, prompt)
                             else:
                                 reply = await model.ainvoke([SystemMessage(content=system), HumanMessage(content=prompt)])
                                 usage = reply.usage_metadata or {}  # pyright: ignore[reportAttributeAccessIssue]
                                 self.stats["input_tokens"] += int(usage.get("input_tokens", 0))
                                 self.stats["output_tokens"] += int(usage.get("output_tokens", 0))
-                                raw = _content_to_text(reply.content)
-                        data = extract_json(raw)
+                                response_text = get_content_text(reply.content)
+                        data = extract_json(response_text)
                     except Exception as exc:
                         self.stats["failures"] += 1
                         last_error = exc
@@ -192,7 +189,7 @@ class LLMClient:
                             await asyncio.sleep(1)
                         continue
                     if self._cache:
-                        await asyncio.to_thread(self._cache_write, key, json.dumps({"model": model_key, "response": raw}, ensure_ascii=False))
+                        await asyncio.to_thread(self.write_cache, key, json.dumps({"model": model_key, "response": response_text}, ensure_ascii=False))
                     return data
                 raise LLMError(f"LLM thất bại sau 2 lần ({type(last_error).__name__}): {last_error}")
 
@@ -201,23 +198,23 @@ class LLMClient:
     def complete_json(
         self, system: str, user: str, *, name: str = "", retries: int = 2
     ) -> Any:
-        model_key = "fake" if self._fn is not None else self._resolved_model()
+        model_key = "fake" if self._fn is not None else self.get_model_name()
         key = sha(model_key, system, user)
-        raw: str | None = None
-        cached = self._cache_read(key)
+        response_text: str | None = None
+        cached = self.read_cache(key)
         if cached is not None:
             try:
-                raw = json.loads(cached)["response"]
+                response_text = json.loads(cached)["response"]
                 with self._lock:
                     self.stats["cache_hits"] += 1
             except (json.JSONDecodeError, KeyError):
-                raw = None
+                response_text = None
 
         last_err: Exception | None = None
         for attempt in range(retries + 1):
-            if raw is None:
+            if response_text is None:
                 try:
-                    raw = self._invoke(
+                    response_text = self.invoke_model(
                         system, user if attempt == 0 else user + _RETRY_NUDGE
                     )
                 except Exception as e:  # lỗi mạng/API: thử lại
@@ -228,16 +225,16 @@ class LLMClient:
                 with self._lock:
                     self.stats["calls"] += 1
             try:
-                data = extract_json(raw)
+                data = extract_json(response_text)
             except LLMError as e:
                 last_err = e
-                raw = None  # đừng cache phản hồi hỏng
+                response_text = None  # đừng cache phản hồi hỏng
                 continue
             if cached is None:
-                self._cache_write(
+                self.write_cache(
                     key,
                     json.dumps(
-                        {"model": model_key, "name": name, "response": raw},
+                        {"model": model_key, "name": name, "response": response_text},
                         ensure_ascii=False,
                     ),
                 )

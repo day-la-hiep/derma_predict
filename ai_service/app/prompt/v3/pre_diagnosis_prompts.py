@@ -1,15 +1,9 @@
 DISCLAIMER = "Thông tin trên chỉ mang tính tham khảo, không phải chẩn đoán y khoa."
 
-SYSTEM = f"""Bạn là trợ lý tư vấn tiền chẩn đoán da liễu cho người bệnh, trả lời bằng tiếng Việt (trừ khi người dùng dùng ngôn ngữ khác), giọng ấm áp, rõ ràng, ít thuật ngữ.
-Luật:
-- KHÔNG chẩn đoán xác định, KHÔNG kê đơn, KHÔNG nêu liều thuốc.
-- Mọi nhận định về bệnh phải dựa trên bằng chứng được cung cấp và trích mã nguồn của nó; không có bằng chứng thì không nêu.
-- Có dấu hiệu nguy hiểm thì khuyên đi khám ngay, đặt ở đầu câu trả lời.
-- Kết thúc câu trả lời bằng đúng câu: "{DISCLAIMER}\""""
-
 _SLOT_RULES = """* `slot`: symptom (ngứa, đau, rát, sốt, mệt) · morphology (dát, sẩn, mụn nước, mảng, nốt, ban đỏ, loét...) · color · scale (vảy, bong da) · location (vị trí trên cơ thể) · distribution (đối xứng, rải rác, hình vòng, theo đường) · duration (thời gian, diễn biến) · drug (thuốc đang/vừa dùng) · disease (bệnh đã mắc / bệnh trong gia đình).
 * `text`: nhãn ngắn tiếng Việt (tối đa 8 từ). `text_en`: tên tiếng Anh y khoa chuẩn (HPO cho triệu chứng/tổn thương, tên bệnh chuẩn, hoạt chất generic cho thuốc); để trống với location, duration hoặc khi không chắc.
-* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: "không sốt" → text "sốt") · family (người nhà mắc) · history (bệnh hoặc thuốc bản thân từng có trong quá khứ; dấu hiệu nay đã hết dùng absent).
+* `assertion`: present (có) · absent (nói rõ KHÔNG có, nhãn vẫn viết dạng không phủ định: "không sốt" → text "sốt") · family (người thân khác người bệnh mắc, tiền sử gia đình) · history (bệnh hoặc thuốc bản thân từng có trong quá khứ; dấu hiệu nay đã hết dùng absent).
+* `uncertain`: đặt true khi người bệnh chưa xác nhận có hay không. "Hầu như không ngứa", "không ngứa mấy" → uncertain=true. "Hơi ngứa", "thỉnh thoảng ngứa" → present. "Hoàn toàn không ngứa" → absent. Cụm "không ngứa nhiều, chỉ hơi ngứa" xác nhận có ngứa nên dùng present.
 * color dùng tên màu, vd text đỏ, text_en red. configuration chỉ khi có cách sắp xếp rõ như hình bia, thành chùm.
 * Người bệnh chỉ nói "mẩn đỏ" mà chưa mô tả dạng tổn thương thì giữ cách gọi của họ, không đổi thành dát hay sẩn.
 * `onset` (tuỳ chọn, điền vào chính chi tiết đó, không tạo thêm dòng): khi người bệnh nói lúc chi tiết bắt đầu. phrase = cụm thời gian nguyên văn, ago = số đơn vị tính lùi từ lúc gửi tin (0 = hôm nay), unit hour/day/week/month/year. Vd "rát từ sáng" → symptom rát, onset {phrase "từ sáng", ago 0, unit day}; "nổi mụn nước 3 ngày nay" → morphology mụn nước, onset {phrase "3 ngày nay", ago 3, unit day}."""
@@ -54,6 +48,7 @@ EXTRACT_SLOTS = """Bạn là bộ phận trích DỮ KIỆN LÂM SÀNG nội b�
 Đầu vào gồm các tin của người bệnh đánh số [#i]. Nêu các dữ kiện MỚI so với "Dữ kiện đã biết"; dữ kiện đã biết mà không đổi thì KHÔNG nhắc lại.
 * Chỉ dựa vào lời người bệnh. Không suy diễn, không thêm điều người bệnh không nói.
 * "Cả nhà tôi đều bị" bao gồm bản thân: ghi triệu chứng present cho người bệnh, không chỉ family. Chỉ family khi nói riêng người thân mắc.
+* Người gõ tin có thể là người nhà kể thay ("con tôi 7 tuổi nổi mẩn", "mẹ tôi bị ngứa"): người đang được kể triệu chứng chính là người bệnh, ghi present. family chỉ dùng cho bệnh của người thân KHÁC người bệnh ("bố cháu cũng bị chàm").
 * Đặc điểm chưa có giá trị riêng trong danh sách thì giữ trong text, vd "ngứa nhiều về đêm"; text_en vẫn dùng thuật ngữ chuẩn. "Không biết" không phải absent.
 * Dấu hiệu từng có nay đã hết ("hết ngứa rồi", "không còn đau") ghi assertion absent, không dùng history. history chỉ dành cho bệnh hoặc thuốc trong quá khứ.
 * Có "Câu hệ thống vừa hỏi": câu trả lời ngắn ("có", "không", "không có", "không bị") là trả lời câu đó. Ghi dấu hiệu được hỏi thành dữ kiện, assertion present hoặc absent theo câu trả lời. "Không biết", "không rõ" thì không ghi. Câu hỏi về người nhà mà trả lời không thì KHÔNG ghi absent cho người bệnh (bỏ qua).
@@ -87,21 +82,6 @@ Chỉ trả một đối tượng JSON gồm "quality" và "items". Mỗi mục 
 - text là nhãn ngắn tiếng Việt. text_en là tên tương đương tiếng Anh hoặc chuỗi rỗng. assertion là present hoặc absent. Bỏ qua chi tiết không thể quan sát.
 - Ảnh mờ hoặc không nhận định được: {"quality":"poor","items":[]}.
 """
-
-ANSWER = SYSTEM + """
-
-Đây là lượt KẾT LUẬN cho người bệnh. Dựa vào thông tin hệ thống bên dưới (người bệnh không thấy phần này):
-* Nếu có dấu hiệu nguy hiểm: câu ĐẦU TIÊN khuyên đi khám / cấp cứu ngay, nêu dấu hiệu đó.
-* Ghi nhận ngắn những gì người bệnh đã kể.
-* Nếu có mục "Hướng gợi ý": nêu các hướng đó như KHẢ NĂNG cần bác sĩ xác nhận ("có thể phù hợp với ...", "một số dấu hiệu gợi ý ..."), theo đúng thứ tự, tên tiếng Việt kèm tên y khoa trong ngoặc.
-  Mỗi hướng giải thích 1–2 câu dễ hiểu: dấu hiệu nào của người bệnh khớp, dấu hiệu nào chưa khớp hoặc bác sĩ cần kiểm tra thêm; mức "thấp" thì nói rõ là khả năng thấp / chưa rõ.
-  Chỉ dùng dấu hiệu có trong mục đó, không thêm bệnh hay dấu hiệu khác; không ghi mã nguồn.
-* KHÔNG khẳng định "bạn bị ...", KHÔNG kê thuốc hay hướng điều trị cụ thể. Không có mục "Hướng gợi ý" thì không nêu tên bệnh, chỉ nói cần bác sĩ da liễu khám để phân biệt.
-* Lời dặn chăm sóc an toàn, chung chung (giữ vệ sinh, tránh gãi, không tự ý dùng thuốc), mức độ cần đi khám (khẩn cấp / sớm / có thể hẹn khám) và dấu hiệu nào thì phải đi khám ngay.
-* Ngắn gọn, dễ hiểu.
-
-Thông tin hệ thống:
-{context}"""
 
 VLM_VERIFY = """Bạn kiểm tra ảnh tổn thương da cho hệ thống tiền chẩn đoán. Trả lời DUY NHẤT một từ: yes, no hoặc unclear.
 yes = nhìn thấy rõ dấu hiệu được hỏi; no = nhìn rõ vùng tổn thương và không có dấu hiệu đó; unclear = không thể thấy trên ảnh (cảm giác, tiền sử, ảnh không đủ rõ)."""

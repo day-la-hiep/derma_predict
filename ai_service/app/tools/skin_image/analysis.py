@@ -10,32 +10,33 @@ from app.deps import get_attachment_store
 logger = logging.getLogger(__name__)
 
 
-async def _load_image(key: str) -> bytes | None:
+async def load_image(key: str) -> bytes | None:
     data = await get_attachment_store().get_object_bytes(key)
     if data is None:
         logger.warning("không tìm thấy ảnh %s trong kho file", key)
     return data
 
 
-async def _predict(data: bytes, model_id: str | None = None) -> list[dict[str, Any]]:
+async def predict_labels(data: bytes, model_id: str | None = None) -> list[dict[str, Any]]:
     # torch inference (CPU) đồng bộ: chạy thread riêng để không chặn event loop của worker.
     return await asyncio.to_thread(get_predictor(model_id).predict, data, 5)
 
 
-def _step(name: str, fn: Any) -> StructuredTool:
+def trace_step(name: str, fn: Any) -> StructuredTool:
     # Mỗi bước nhỏ nhất gọi qua tool (không đăng ký cho LLM) để callback ghi mốc thời gian vào trace / timeline UI test, dưới đúng node chứa nó.
     return StructuredTool.from_function(coroutine=fn, name=name, description=name)
 
 
-_LOAD, _PREDICT = _step("load_image", _load_image), _step("cnn_predict", _predict)
+_LOAD_IMAGE_STEP = trace_step("load_image", load_image)
+_PREDICT_STEP = trace_step("cnn_predict", predict_labels)
 
 
 async def predict_skin_image_labels(key: str, model_id: str | None = None) -> dict[str, Any] | None:
-    data = await _LOAD.ainvoke({"key": key})
+    data = await _LOAD_IMAGE_STEP.ainvoke({"key": key})
     if data is None:
         return None
     try:
-        top = await _PREDICT.ainvoke({"data": data, "model_id": model_id})
+        top = await _PREDICT_STEP.ainvoke({"data": data, "model_id": model_id})
     except Exception as exc:  # noqa: BLE001  # CNN lỗi (thiếu checkpoint, ảnh hỏng) không làm hỏng lượt chat
         logger.warning("CNN phân loại ảnh %s lỗi: %s", key, exc)
         return None

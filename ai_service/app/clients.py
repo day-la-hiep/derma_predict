@@ -38,7 +38,7 @@ class ConsultationClient:
 
 
 class KnowledgeClient:
-    """Gọi knowledge (retrieval sách/ca bệnh, đồ thị tri thức); lỗi HTTP ném lên để tool tự báo cho model."""
+    """Gọi knowledge (truy xuất giáo trình, đồ thị tri thức); lỗi HTTP ném lên để tool tự báo cho model."""
 
     def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http

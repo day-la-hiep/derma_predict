@@ -88,7 +88,7 @@ function PageCell({ entry, onSave }: { entry: TocEntry; onSave: (page: number | 
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === "Enter" && commit()}
       inputMode="numeric"
-      className={cn("h-7 w-16 rounded-lg px-2 text-right font-mono text-xs", entry.suspect && "border-amber-500/60 bg-amber-500/10")}
+      className={cn("h-7 w-16 rounded-lg px-2 text-right font-mono text-xs", entry.suspect && "border-warning/60 bg-warning/10")}
       aria-label={`Trang in của ${entry.title}`}
     />
   );
@@ -254,12 +254,15 @@ export function TocEditor({
   });
   const pending = update.isPending || recompute.isPending;
 
+  // cây mục lấy từ outline upload: sửa bằng cách sửa file rồi chạy lại bước, không sửa từng dòng ở đây
+  const fromOutline = doc.pages_source === "outline";
+  const structureLevel = fromOutline ? 2 : 1; // outline đánh cấp từ 1, mục lục cũ từ 0
   const all = doc.entries;
   const unanchored = (e: TocEntry) => !e.anchored && e.page != null && !e.out_of_range;
   const shown = all.filter((e) => {
     if (filter === "suspect" && !e.suspect) return false;
     if (filter === "unanchored" && !unanchored(e)) return false;
-    if (filter === "structure" && e.level > 1) return false;
+    if (filter === "structure" && e.level > structureLevel) return false;
     return !q || e.title.toLowerCase().includes(q.toLowerCase());
   });
   const pageItems = shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -278,6 +281,7 @@ export function TocEditor({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <StepTitle step="toc" />
+        {!fromOutline && (
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm">
@@ -294,6 +298,7 @@ export function TocEditor({
             </div>
           </PopoverContent>
         </Popover>
+        )}
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm">
@@ -315,7 +320,7 @@ export function TocEditor({
           onChange={setFilter}
           options={[
             { value: "", label: "Tất cả", count: all.length },
-            { value: "structure", label: "Cấp 1–2", count: count((e) => e.level <= 1) },
+            { value: "structure", label: "Cấp 1–2", count: count((e) => e.level <= structureLevel) },
             { value: "suspect", label: "Cần kiểm tra", count: count((e) => Boolean(e.suspect)) },
             { value: "unanchored", label: "Chưa định vị", count: count(unanchored) },
           ]}
@@ -323,9 +328,11 @@ export function TocEditor({
         </div>
         <div className="flex items-center gap-2">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm tên mục..." className="w-48" />
-          <Button variant="outline" size="sm" onClick={() => setAdd({ open: true, entry: null })}>
-            <Plus /> Thêm
-          </Button>
+          {!fromOutline && (
+            <Button variant="outline" size="sm" onClick={() => setAdd({ open: true, entry: null })}>
+              <Plus /> Thêm
+            </Button>
+          )}
         </div>
       </div>
 
@@ -347,12 +354,15 @@ export function TocEditor({
                 onClick={() => onSelect(e)}
                 className={cn(
                   "cursor-pointer transition-colors hover:bg-muted/30",
-                  e.suspect && "bg-amber-500/[0.07]",
+                  e.suspect && "bg-warning/[0.07]",
                   e.edited && "bg-brand/[0.04]",
                   selectedId === e.id && "bg-brand/10 hover:bg-brand/10"
                 )}
               >
                 <td className="px-3 py-1.5">
+                  {fromOutline ? (
+                    <span className="text-xs text-muted-foreground">Cấp {e.level}</span>
+                  ) : (
                   <select
                     value={e.level}
                     disabled={pending}
@@ -367,17 +377,26 @@ export function TocEditor({
                       </option>
                     ))}
                   </select>
+                  )}
                 </td>
                 <td className="max-w-md px-2 py-1.5">
-                  <TitleCell key={e.title} entry={e} onSave={(title) => update.mutate({ items: [{ id: e.id, title }] })} />
-                  {e.suspect && <p className="mt-0.5 truncate pl-0.5 text-[10px] text-amber-600 dark:text-amber-400" style={{ paddingLeft: `${e.level * 14}px` }}>{e.suspect_reason}</p>}
+                  {fromOutline ? (
+                    <p className="truncate text-xs" style={{ paddingLeft: `${e.level * 14}px` }} title={e.title}>{e.title}</p>
+                  ) : (
+                    <TitleCell key={e.title} entry={e} onSave={(title) => update.mutate({ items: [{ id: e.id, title }] })} />
+                  )}
+                  {e.suspect && <p className="mt-0.5 truncate pl-0.5 text-[10px] text-warning" style={{ paddingLeft: `${e.level * 14}px` }}>{e.suspect_reason}</p>}
                 </td>
                 <td className="px-2 py-1.5 text-right">
-                  <PageCell
-                    key={String(e.page_printed)}
-                    entry={e}
-                    onSave={(p) => update.mutate({ items: [{ id: e.id, ...(p == null ? { clear_page: true } : { page_printed: p }) }] })}
-                  />
+                  {fromOutline ? (
+                    <span className="text-xs text-muted-foreground">{e.page_printed ?? "—"}</span>
+                  ) : (
+                    <PageCell
+                      key={String(e.page_printed)}
+                      entry={e}
+                      onSave={(p) => update.mutate({ items: [{ id: e.id, ...(p == null ? { clear_page: true } : { page_printed: p }) }] })}
+                    />
+                  )}
                 </td>
                 <td className="px-2 py-1.5 text-xs">
                   {e.out_of_range ? (
@@ -388,7 +407,7 @@ export function TocEditor({
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                       <PageChip page={e.page} onOpen={onPreview} active={selectedId === e.id} />
                       <span
-                        className={cn("text-[10px]", e.anchored ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")}
+                        className={cn("text-[10px]", e.anchored ? "text-success" : "text-warning")}
                         title={e.anchored ? "Đã tìm thấy đúng dòng tiêu đề của mục ở trang này" : "Chỉ biết số trang theo mục lục, chưa tìm thấy dòng tiêu đề (vị trí bắt đầu mục chỉ chính xác đến trang)"}
                       >
                         {e.anchored ? "đã định vị" : "chưa định vị"}
@@ -399,6 +418,7 @@ export function TocEditor({
                   )}
                 </td>
                 <td className="px-2 py-1.5">
+                  {!fromOutline && (
                   <div className="flex items-center justify-end gap-0.5" onClick={(ev) => ev.stopPropagation()}>
                     <Button variant="ghost" size="icon-xs" onClick={() => setAdd({ open: true, entry: e })} title="Thêm mục ngay sau mục này" aria-label="Thêm mục sau">
                       <Plus />
@@ -414,6 +434,7 @@ export function TocEditor({
                       <Trash2 />
                     </Button>
                   </div>
+                  )}
                 </td>
               </tr>
             ))}

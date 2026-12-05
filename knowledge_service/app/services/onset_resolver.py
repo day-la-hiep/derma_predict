@@ -21,7 +21,7 @@ _FIXED_OFFSETS = (
 _UNRESOLVABLE = ("từ nhỏ", "từ bé", "bẩm sinh", "từ lâu", "lâu rồi", "không rõ", "không nhớ")
 
 
-def _parse_count(token: str) -> int | None:
+def parse_count(token: str) -> int | None:
     return int(token) if token.isdigit() else _NUMBER_WORDS.get(token)
 
 
@@ -35,7 +35,7 @@ def resolve_onset(text: str, reference: date) -> date | None:
             return reference - timedelta(days=days)
     relative = _RELATIVE.search(low)
     if relative:
-        count = _parse_count(relative.group(1))
+        count = parse_count(relative.group(1))
         if count is not None:
             return reference - timedelta(days=count * _UNIT_DAYS[relative.group(2)])
     month = _MONTH.search(low)
@@ -59,10 +59,14 @@ def resolve_structured_onset(ago: int, unit: str, part: str | None, reference: d
     Cụm nguyên văn đọc được bằng quy tắc thì thắng `ago`/`unit` của model (model hay tính sai số, chép cụm thì đúng)."""
     local = reference.astimezone(_LOCAL)
     low = unicodedata.normalize("NFC", phrase).lower()
-    if (hours := _HOURS.search(low)) and (count := _parse_count(hours.group(1))) is not None:
-        ago, unit = count, "hour"
-    elif (fixed := resolve_onset(phrase, local.date())) is not None:
-        ago, unit = (local.date() - fixed).days, "day"
+    hours_match = _HOURS.search(low)
+    hour_count = parse_count(hours_match.group(1)) if hours_match else None
+    if hour_count is not None:
+        ago, unit = hour_count, "hour"
+    else:
+        fixed_day = resolve_onset(phrase, local.date())
+        if fixed_day is not None:
+            ago, unit = (local.date() - fixed_day).days, "day"
     if unit == "hour":
         return (local - timedelta(hours=ago)).isoformat(timespec="minutes"), "hour"
     day = local - timedelta(days=ago * _UNIT_DAYS[{"day": "ngày", "week": "tuần", "month": "tháng", "year": "năm"}[unit]])

@@ -87,7 +87,7 @@ public final class FinalizeDtos {
     }
 
     /** Bệnh nhân không thấy cờ nội bộ `is_reference_case` và snapshot. */
-    public record PatientFinalizeReportOutput(String id, String diagnosis, String notes, String doctorName, String createdAt) {
+    public record PatientFinalizeReportOutput(String id, String diagnosis, String notes, String doctorName, String createdAt, String encounterId) {
     }
 
     public record DraftFactOutput(String sourceFactId, String factType, String label, String detail, String origin, List<SnapshotProvenance> provenances,

@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi import FastAPI
@@ -7,10 +8,14 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_document_graph_service, require_admin
 from app.api.document_graph_api import router
 from app.api.exception_handler import register_exception_handlers
+from app.config.settings import settings
 from app.infra.llm_client import LLMClient
+from app.infra.qdrant_client import QdrantVectorClient, get_point_id
 from app.pipeline.standard_graph.reconcile import collect_unresolved
-from app.services.document_graph_service import DocumentGraphService
-from tests.pipeline.document_ingest.test_document_pipeline import Base
+from app.scripts.standard_graph import main as graph_cli
+from app.services.book_graph_reconciliation import TERMS_COLLECTION
+from app.services.document_graph_service import VOCAB_FILE, DocumentGraphService
+from tests.pipeline.document_ingest.test_document_pipeline import Base, FakeEmbedding
 
 GRAPH_PATH = "/api/v1/admin/documents/documents/tbook/graph"
 
@@ -49,9 +54,61 @@ class DocumentGraphApiTest(Base):
         item = self.broker.jobs.pop(0)
         self.graph.execute(item["document_id"], item["graph_job_id"], item["options"])
 
+    def seed_vocabulary(self) -> None:
+        values = self.graph.current_values().model_dump(mode="json")
+        values["terms"] = [{"id": "Lesion:bulla", "kind": "Lesion", "name_vi": "bọng nước", "name_en": "Bulla", "source": "test"}]
+        self.repo.files.write_json(VOCAB_FILE, values)
+
+    def test_first_vocabulary_has_only_diseases_and_saved_one_is_read_as_is(self) -> None:
+        current = self.graph.current_values()
+        self.assertEqual((current.version, current.terms), ("v0", []))  # v2 bỏ bộ value cũ: value có dần qua Reconciliation
+        self.assertTrue(current.diseases)
+        self.seed_vocabulary()
+        self.assertEqual([t.id for t in self.graph.current_values().terms], ["Lesion:bulla"])
+
+    def test_init_values_uses_supplied_codes_and_indexes_terms(self) -> None:
+        current = self.graph.current_values()
+        payload = current.model_dump(mode="json")
+        term = {
+            "id": "Descriptor:test-import", "kind": "Descriptor", "name_vi": "màu thử nhập",
+            "name_en": "test import color", "synonyms": ["tên thử nhập"], "source": "tệp thử",
+            "standard_ids": ["TEST:UPLOAD"], "aspect": "màu",
+        }
+        payload["terms"].append(term)
+        path = Path(self.tmp.name) / "terms.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        with patch.object(QdrantVectorClient, "from_settings", return_value=self.qdrant), \
+                patch("app.infra.embedding_client.EmbeddingClient", FakeEmbedding), \
+                patch.object(settings, "EMBEDDING_DIM", FakeEmbedding.dim), \
+                patch("app.api.deps.get_document_graph_service", return_value=self.graph), \
+                patch("sys.argv", ["standard_graph", "init-values", "--file", str(path)]):
+            for _ in range(2):
+                graph_cli()
+        loaded = self.graph.current_values()
+        self.assertEqual(len(loaded.terms), len(current.terms) + 1)
+        self.assertEqual(loaded.diseases, current.diseases)
+        self.assertEqual(next(t for t in loaded.terms if t.id == term["id"]).standard_ids, ["TEST:UPLOAD"])
+        point, = self.qdrant.sync_client.retrieve(TERMS_COLLECTION, [get_point_id("active|Descriptor:test-import")])
+        self.assertIn("tên thử nhập", (point.payload or {})["text"])
+
+    def test_import_rejects_duplicate_ids_and_leaves_previous_values(self) -> None:
+        current = self.graph.current_values()
+        term = {"id": "Lesion:bulla", "kind": "Lesion", "name_vi": "bọng nước", "name_en": "Bulla", "source": "test"}
+        payload = {"version": "test", "terms": [term, term]}
+        path = Path(self.tmp.name) / "duplicates.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        with patch("app.services.document_graph_service.index_terms") as index, \
+                patch("app.api.deps.get_document_graph_service", return_value=self.graph), \
+                patch("sys.argv", ["standard_graph", "init-values", "--file", str(path)]):
+            with self.assertRaisesRegex(SystemExit, "Tệp có ID thuật ngữ trùng"):
+                graph_cli()
+        index.assert_not_called()
+        self.assertEqual(self.graph.current_values(), current)
+
     def test_extract_and_apply_publish_only_resolved_candidates(self) -> None:
         self.assertEqual(self.http.post(GRAPH_PATH + "/extract").status_code, 409)
         self.seed_book()
+        self.seed_vocabulary()
         request = self.http.post(GRAPH_PATH + "/extract")
         self.assertEqual(request.status_code, 202, request.text)
         self.assertEqual(self.http.post(GRAPH_PATH + "/extract").status_code, 409)
@@ -75,7 +132,7 @@ class DocumentGraphApiTest(Base):
                     collect_unresolved(book["candidates"], merge_translations=False)]
 
         with patch("app.services.document_graph_service.LLMClient", return_value=LLMClient("fake", fn=model)), \
-                patch.object(DocumentGraphService, "_publish", side_effect=publish), \
+                patch.object(DocumentGraphService, "publish_approved", side_effect=publish), \
                 patch("app.services.document_graph_service.index_terms"), \
                 patch("app.services.document_graph_service.suggest_terms", side_effect=suggest):
             self.execute()

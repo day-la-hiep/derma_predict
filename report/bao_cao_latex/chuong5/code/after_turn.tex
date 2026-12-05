@@ -1,23 +1,17 @@
-﻿\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
-\PY{k}{async} \PY{k}{def}\PY{+w}{ }\PY{n+nf}{after\PYZus{}turn}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{,} \PY{n}{conversation\PYZus{}id}\PY{p}{,} \PY{n}{text}\PY{p}{,} \PY{n}{model}\PY{o}{=}\PY{k+kc}{None}\PY{p}{)}\PY{p}{:}
-    \PY{k}{if} \PY{o+ow}{not} \PY{n}{profile\PYZus{}id} \PY{o+ow}{or} \PY{o+ow}{not} \PY{n}{text}\PY{o}{.}\PY{n}{strip}\PY{p}{(}\PY{p}{)}\PY{p}{:}
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{async} \PY{k}{def} \PY{n+nf}{save\PYZus{}turn\PYZus{}facts}\PY{p}{(}\PY{n}{ctx}\PY{p}{:} \PY{n}{AgentContext}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Ghi fact mới của lượt vào graph theo dõi, tối đa một lần mỗi lượt. Lỗi chỉ log (không làm mất câu trả lời); fact bị knowledge từ chối log kèm lý do.\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{k}{if} \PY{n}{ctx}\PY{o}{.}\PY{n}{turn\PYZus{}facts\PYZus{}saved} \PY{o+ow}{or} \PY{o+ow}{not} \PY{n}{ctx}\PY{o}{.}\PY{n}{turn\PYZus{}facts} \PY{o+ow}{or} \PY{o+ow}{not} \PY{n}{ctx}\PY{o}{.}\PY{n}{patient\PYZus{}profile\PYZus{}id}\PY{p}{:}
         \PY{k}{return}
-    \PY{k}{async} \PY{k}{with} \PY{n}{\PYZus{}profile\PYZus{}locks}\PY{p}{[}\PY{n}{profile\PYZus{}id}\PY{p}{]}\PY{p}{:}
-        \PY{n}{now} \PY{o}{=} \PY{n}{\PYZus{}now}\PY{p}{(}\PY{p}{)}
-        \PY{n}{meta} \PY{o}{=} \PY{k}{await} \PY{n}{\PYZus{}load\PYZus{}meta}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{)}
-        \PY{k}{if} \PY{o+ow}{not} \PY{n}{meta}\PY{p}{:}
-            \PY{n}{meta} \PY{o}{=} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{last\PYZus{}batch\PYZus{}at}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{now}\PY{o}{.}\PY{n}{isoformat}\PY{p}{(}\PY{p}{)}\PY{p}{,}
-                    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{last\PYZus{}consolidated\PYZus{}at}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{now}\PY{o}{.}\PY{n}{isoformat}\PY{p}{(}\PY{p}{)}\PY{p}{,}
-                    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{changes\PYZus{}since\PYZus{}consolidate}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+m+mi}{0}\PY{p}{\PYZcb{}}
-            \PY{k}{await} \PY{n}{\PYZus{}save\PYZus{}meta}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{,} \PY{n}{meta}\PY{p}{)}
-        \PY{k}{await} \PY{n}{buffer\PYZus{}message}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{,} \PY{n}{conversation\PYZus{}id}\PY{p}{,} \PY{n}{text}\PY{o}{.}\PY{n}{strip}\PY{p}{(}\PY{p}{)}\PY{p}{)}
-        \PY{n}{pending} \PY{o}{=} \PY{n+nb}{len}\PY{p}{(}\PY{k}{await} \PY{n}{\PYZus{}pending}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{)}\PY{p}{)}
-        \PY{k}{if} \PY{o+ow}{not} \PY{n}{\PYZus{}should\PYZus{}batch}\PY{p}{(}\PY{n}{pending}\PY{p}{,} \PY{n}{meta}\PY{p}{,} \PY{n}{now}\PY{p}{)}\PY{p}{:}
-            \PY{k}{return}
-        \PY{k}{if} \PY{o+ow}{not} \PY{k}{await} \PY{n}{run\PYZus{}batch}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{,} \PY{n}{model}\PY{p}{)}\PY{p}{:}
-            \PY{k}{return}
-        \PY{n}{meta} \PY{o}{=} \PY{k}{await} \PY{n}{\PYZus{}load\PYZus{}meta}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{)}
-        \PY{k}{if} \PY{n}{\PYZus{}should\PYZus{}consolidate}\PY{p}{(}\PY{n+nb}{len}\PY{p}{(}\PY{k}{await} \PY{n}{list\PYZus{}memories}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{,} \PY{n}{limit}\PY{o}{=}\PY{l+m+mi}{200}\PY{p}{)}\PY{p}{)}\PY{p}{,}
-                               \PY{n}{meta}\PY{p}{,} \PY{n}{\PYZus{}now}\PY{p}{(}\PY{p}{)}\PY{p}{)}\PY{p}{:}
-            \PY{k}{await} \PY{n}{consolidate}\PY{p}{(}\PY{n}{store}\PY{p}{,} \PY{n}{profile\PYZus{}id}\PY{p}{,} \PY{n}{model}\PY{p}{)}
+    \PY{n}{observed\PYZus{}at} \PY{o}{=} \PY{n}{datetime}\PY{o}{.}\PY{n}{now}\PY{p}{(}\PY{n}{UTC}\PY{p}{)}\PY{o}{.}\PY{n}{isoformat}\PY{p}{(}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} `turn\PYZus{}facts` đã đúng dạng `POST /internal/patient\PYZhy{}facts/apply` (intake `to\PYZus{}graph\PYZus{}fact`).}
+    \PY{n}{facts} \PY{o}{=} \PY{p}{[}\PY{p}{\PYZob{}}\PY{o}{*}\PY{o}{*}\PY{n}{f}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{observed\PYZus{}at}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{observed\PYZus{}at}\PY{p}{\PYZcb{}} \PY{k}{for} \PY{n}{f} \PY{o+ow}{in} \PY{n}{ctx}\PY{o}{.}\PY{n}{turn\PYZus{}facts}\PY{p}{]}
+    \PY{k}{try}\PY{p}{:}
+        \PY{n}{result} \PY{o}{=} \PY{k}{await} \PY{n}{get\PYZus{}knowledge\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{apply\PYZus{}patient\PYZus{}facts}\PY{p}{(}\PY{n}{ctx}\PY{o}{.}\PY{n}{patient\PYZus{}profile\PYZus{}id}\PY{p}{,} \PY{n}{facts}\PY{p}{)}
+    \PY{k}{except} \PY{n+ne}{Exception}\PY{p}{:}  \PY{c+c1}{\PYZsh{} noqa: BLE001}
+        \PY{n}{logger}\PY{o}{.}\PY{n}{error}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Không ghi được fact của turn }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{ vào graph theo dõi}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{ctx}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{exc\PYZus{}info}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}
+        \PY{k}{return}
+    \PY{n}{ctx}\PY{o}{.}\PY{n}{turn\PYZus{}facts\PYZus{}saved} \PY{o}{=} \PY{k+kc}{True}
+    \PY{k}{for} \PY{n}{skipped} \PY{o+ow}{in} \PY{n}{result}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{skipped}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{p}{[}\PY{p}{]}\PY{p}{)}\PY{p}{:}
+        \PY{n}{logger}\PY{o}{.}\PY{n}{warning}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Knowledge bỏ fact \PYZsh{}}\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{ của turn }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{: }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{skipped}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{index}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{,} \PY{n}{ctx}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{skipped}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{reason}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{)}
 \end{Verbatim}

@@ -12,20 +12,20 @@ async def emit(conversation_id: str, payload: dict[str, Any]) -> None:
         CONVERSATION_EVENTS_STREAM.format(conversation_id=conversation_id), json.dumps(payload, ensure_ascii=False, default=str)
     )
 
-def _new_step(ctx: AgentContext, display_name: str) -> tuple[str, str]:
-    n = ctx.tool_counts.get(display_name, 0) + 1
-    ctx.tool_counts[display_name] = n
+def next_step_label(ctx: AgentContext, display_name: str) -> tuple[str, str]:
+    call_number = ctx.tool_counts.get(display_name, 0) + 1
+    ctx.tool_counts[display_name] = call_number
     # lần 1 giữ id/nhãn cũ để dữ liệu đã lưu và FE hiện tại vẫn khớp
-    if n == 1:
+    if call_number == 1:
         return f"{ctx.message_id}-tool-{display_name}", display_name
-    return f"{ctx.message_id}-tool-{display_name}-{n}", f"{display_name} (lần {n})"
+    return f"{ctx.message_id}-tool-{display_name}-{call_number}", f"{display_name} (lần {call_number})"
 
 
 async def emit_tool_step(
     ctx: AgentContext, tool_name: str, tool_args: Any, content: Any
 ) -> None:
     """Ghi bước tool vào `ctx.reasoning_steps` và phát `message.tool_result`; """
-    step_id, label = _new_step(ctx, tool_name)
+    step_id, label = next_step_label(ctx, tool_name)
     step = {
         "id": step_id,
         "title": f"Gọi tool: {label}",

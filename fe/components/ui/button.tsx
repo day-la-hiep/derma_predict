@@ -5,18 +5,18 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-[120ms] ease-out outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-gradient-to-r from-[var(--brand)] to-[var(--brand-secondary,#4d7cff)] text-brand-foreground shadow-xs hover:shadow-accent hover:-translate-y-0.5 active:scale-[0.98]",
+          "bg-brand text-brand-foreground hover:bg-brand-secondary active:scale-[0.98]",
         brand:
-          "bg-gradient-to-r from-[var(--brand)] to-[var(--brand-secondary,#4d7cff)] text-brand-foreground shadow-xs hover:shadow-accent hover:-translate-y-0.5 active:scale-[0.98]",
+          "bg-brand text-brand-foreground hover:bg-brand-secondary active:scale-[0.98]",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-xs active:scale-[0.98]",
         outline:
-          "border border-border bg-card/80 backdrop-blur-xs text-foreground hover:bg-muted hover:border-brand/30 active:scale-[0.98]",
+          "border border-border bg-card text-brand hover:bg-brand-tint hover:border-brand active:scale-[0.98]",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 active:scale-[0.98]",
         ghost:

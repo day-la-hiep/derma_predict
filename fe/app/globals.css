@@ -4,155 +4,117 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ===== Light theme (Minimalist Modern) ===== */
+/* ===== Light theme (An Tâm Clinic: Editorial Minimalism & Clinical Calm) ===== */
 :root {
-  --background: #fafafa;
-  --foreground: #0f172a;
+  --background: #f7faf6;
+  --foreground: #181d1a;
 
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #181d1a;
 
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #181d1a;
 
-  --primary: #0052ff;
+  --primary: #00543d;
   --primary-foreground: #ffffff;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
+  --secondary: #f1f5f0;
+  --secondary-foreground: #181d1a;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted: #ebefea;
+  --muted-foreground: #3f4944;
 
-  --accent: #0052ff;
-  --accent-secondary: #4d7cff;
-  --accent-foreground: #ffffff;
+  /* accent của shadcn là nền hover/đang chọn nhẹ: dùng primary-tint */
+  --accent: #e8f3ec;
+  --accent-secondary: #dae5de;
+  --accent-foreground: #003828;
 
-  --destructive: #ef4444;
+  --destructive: #ba1a1a;
   --destructive-foreground: #ffffff;
 
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #0052ff;
+  --border: #bec9c2;
+  --input: #bec9c2;
+  --ring: #00543d;
 
   --surface: #ffffff;
-  --sidebar: #f8fafc;
-  --sidebar-border: #e2e8f0;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #0052ff;
+  --sidebar: #f1f5f0;
+  --sidebar-border: #bec9c2;
+  --sidebar-foreground: #181d1a;
+  --sidebar-primary: #00543d;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f5f9;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-ring: #0052ff;
+  --sidebar-accent: #e8f3ec;
+  --sidebar-accent-foreground: #003828;
+  --sidebar-ring: #00543d;
 
-  --success: #10b981;
+  --success: #0d6e52;
   --success-foreground: #ffffff;
+  --warning: #b45309;
+  --coral: #9a442d;
+  --coral-container: #ffdbd2;
+  --coral-foreground: #5d1805;
+  --outline: #6f7a73;
 
-  --brand: #0052ff;
-  --brand-secondary: #4d7cff;
+  --brand: #00543d;
+  --brand-secondary: #0d6e52;
   --brand-foreground: #ffffff;
+  --brand-tint: #e8f3ec;
+  --brand-tint-foreground: #003828;
 }
 
-/* ===== Dark theme (Minimalist Modern Dark - Deep Midnight Slate) ===== */
+/* ===== Dark theme (An Tâm Clinic dark) ===== */
 .dark {
-  --background: #090d16;
-  --foreground: #f8fafc;
+  --background: #101412;
+  --foreground: #e0e3df;
 
-  --card: #0f172a;
-  --card-foreground: #f8fafc;
+  --card: #0b0f0d;
+  --card-foreground: #e0e3df;
 
-  --popover: #0f172a;
-  --popover-foreground: #f8fafc;
+  --popover: #181d1a;
+  --popover-foreground: #e0e3df;
 
-  --primary: oklch(0.72 0.18 262.881);
-  --primary-foreground: #090d16;
+  --primary: #83d7b5;
+  --primary-foreground: #003828;
 
-  --secondary: #1e293b;
-  --secondary-foreground: #f8fafc;
+  --secondary: #181d1a;
+  --secondary-foreground: #e0e3df;
 
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
+  --muted: #1c211e;
+  --muted-foreground: #bec9c2;
 
-  --accent: oklch(0.72 0.18 262.881);
-  --accent-secondary: oklch(0.82 0.13 260);
-  --accent-foreground: #090d16;
+  --accent: #142921;
+  --accent-secondary: #262b28;
+  --accent-foreground: #99edca;
 
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
+  --destructive: #ffb4ab;
+  --destructive-foreground: #690005;
 
-  --border: #1e293b;
-  --input: #334155;
-  --ring: oklch(0.72 0.18 262.881);
+  --border: #3f4944;
+  --input: #3f4944;
+  --ring: #83d7b5;
 
-  --surface: #090d16;
-  --sidebar: #0b1120;
-  --sidebar-border: #1e293b;
-  --sidebar-foreground: #f8fafc;
-  --sidebar-primary: oklch(0.72 0.18 262.881);
-  --sidebar-primary-foreground: #090d16;
-  --sidebar-accent: #1e293b;
-  --sidebar-accent-foreground: #f8fafc;
-  --sidebar-ring: oklch(0.72 0.18 262.881);
+  --surface: #0b0f0d;
+  --sidebar: #181d1a;
+  --sidebar-border: #3f4944;
+  --sidebar-foreground: #e0e3df;
+  --sidebar-primary: #83d7b5;
+  --sidebar-primary-foreground: #003828;
+  --sidebar-accent: #142921;
+  --sidebar-accent-foreground: #99edca;
+  --sidebar-ring: #83d7b5;
 
-  --success: #34d399;
-  --success-foreground: #090d16;
+  --success: #83d7b5;
+  --success-foreground: #003828;
+  --warning: #f59e0b;
+  --coral: #ffb4a1;
+  --coral-container: #7f301b;
+  --coral-foreground: #ffa087;
+  --outline: #88938d;
 
-  --brand: oklch(0.72 0.18 262.881);
-  --brand-secondary: oklch(0.82 0.13 260);
-  --brand-foreground: #090d16;
-}
-
-/* ===== Brand themes variants ===== */
-[data-theme="blue"] {
-  --ring: #0052ff;
-  --brand: #0052ff;
-  --brand-secondary: #4d7cff;
-  --brand-foreground: #ffffff;
-}
-.dark[data-theme="blue"] {
-  --ring: oklch(0.72 0.18 262.881);
-  --brand: oklch(0.72 0.18 262.881);
-  --brand-secondary: oklch(0.82 0.13 260);
-  --brand-foreground: #090d16;
-}
-
-[data-theme="emerald"] {
-  --ring: oklch(0.696 0.17 162.48);
-  --brand: oklch(0.696 0.17 162.48);
-  --brand-secondary: oklch(0.765 0.177 163.223);
-  --brand-foreground: #ffffff;
-}
-.dark[data-theme="emerald"] {
-  --ring: oklch(0.765 0.177 163.223);
-  --brand: oklch(0.765 0.177 163.223);
-  --brand-secondary: oklch(0.85 0.15 163.223);
-  --brand-foreground: #090d16;
-}
-
-[data-theme="violet"] {
-  --ring: oklch(0.541 0.281 293.009);
-  --brand: oklch(0.541 0.281 293.009);
-  --brand-secondary: oklch(0.606 0.25 292.717);
-  --brand-foreground: #ffffff;
-}
-.dark[data-theme="violet"] {
-  --ring: oklch(0.68 0.24 292.717);
-  --brand: oklch(0.68 0.24 292.717);
-  --brand-secondary: oklch(0.78 0.18 292.717);
-  --brand-foreground: #090d16;
-}
-
-[data-theme="red"] {
-  --ring: #ff3000;
-  --brand: #ff3000;
-  --brand-secondary: #ff6b4a;
-  --brand-foreground: #ffffff;
-}
-.dark[data-theme="red"] {
-  --ring: #ff6b4a;
-  --brand: #ff6b4a;
-  --brand-secondary: #ff9076;
-  --brand-foreground: #090d16;
+  --brand: #83d7b5;
+  --brand-secondary: #99edca;
+  --brand-foreground: #003828;
+  --brand-tint: #142921;
+  --brand-tint-foreground: #99edca;
 }
 
 /* ===== Map tokens to Tailwind CSS ===== */
@@ -184,10 +146,22 @@
   --color-brand: var(--brand);
   --color-brand-secondary: var(--brand-secondary);
   --color-brand-foreground: var(--brand-foreground);
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-serif: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-inter), system-ui, sans-serif;
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-foreground: var(--brand-tint-foreground);
+  --color-warning: var(--warning);
+  --color-coral: var(--coral);
+  --color-coral-container: var(--coral-container);
+  --color-coral-foreground: var(--coral-foreground);
+  --color-outline: var(--outline);
+  /* nội dung: Be Vietnam Pro; tiêu đề (class font-serif/font-display): Plus Jakarta Sans */
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-serif: var(--font-heading), system-ui, sans-serif;
+  --font-display: var(--font-heading), system-ui, sans-serif;
   --font-mono: var(--font-mono), monospace;
+  /* Editorial Sharp: thu nhỏ bo góc lớn để không phải sửa từng class rounded-xl/2xl */
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -243,7 +217,7 @@ body {
 
 /* ===== Minimalist Modern Utilities ===== */
 .gradient-text {
-  background: linear-gradient(135deg, var(--brand), var(--brand-secondary, #4d7cff));
+  background: linear-gradient(135deg, var(--brand), var(--brand-secondary));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -256,25 +230,25 @@ body {
   height: 0.5rem;
   width: 100%;
   border-radius: 9999px;
-  background: linear-gradient(to right, rgba(0, 82, 255, 0.25), rgba(77, 124, 255, 0.15));
+  background: linear-gradient(to right, rgba(0, 84, 61, 0.2), rgba(13, 110, 82, 0.1));
 }
 .dark .gradient-underline {
   background: linear-gradient(to right, color-mix(in srgb, var(--brand) 45%, transparent), color-mix(in srgb, var(--brand-secondary) 25%, transparent));
 }
 
 .bg-accent-gradient {
-  background: linear-gradient(135deg, var(--brand), var(--brand-secondary, #4d7cff));
+  background: linear-gradient(135deg, var(--brand), var(--brand-secondary));
 }
 
 .shadow-accent {
-  box-shadow: 0 4px 14px rgba(0, 82, 255, 0.22);
+  box-shadow: 0 2px 8px rgba(0, 84, 61, 0.12);
 }
 .dark .shadow-accent {
   box-shadow: 0 4px 14px color-mix(in srgb, var(--brand) 25%, transparent);
 }
 
 .shadow-accent-lg {
-  box-shadow: 0 8px 24px rgba(0, 82, 255, 0.32);
+  box-shadow: 0 4px 12px rgba(0, 84, 61, 0.16);
 }
 .dark .shadow-accent-lg {
   box-shadow: 0 8px 24px color-mix(in srgb, var(--brand) 35%, transparent);
@@ -282,7 +256,7 @@ body {
 
 .modern-dot-pattern {
   background-size: 32px 32px;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(rgba(24, 29, 26, 0.05) 1.5px, transparent 1.5px);
 }
 .dark .modern-dot-pattern {
   background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px);
@@ -293,7 +267,7 @@ body {
   border-radius: 9999px;
   filter: blur(140px);
   pointer-events: none;
-  background: radial-gradient(circle, rgba(0, 82, 255, 0.08), transparent 70%);
+  background: radial-gradient(circle, rgba(0, 84, 61, 0.06), transparent 70%);
 }
 .dark .ambient-glow {
   background: radial-gradient(circle, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%);

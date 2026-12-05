@@ -1,0 +1,53 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{n}{BATCH} \PY{o}{=} \PY{l+m+mi}{64}
+
+\PY{c+c1}{\PYZsh{} ...}
+
+\PY{k}{class} \PY{n+nc}{DocumentStageRunner}\PY{p}{:}
+    \PY{c+c1}{\PYZsh{} ...}
+    \PY{k}{async} \PY{k}{def} \PY{n+nf}{index\PYZus{}document\PYZus{}chunks}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{document\PYZus{}id}\PY{p}{:} \PY{n+nb}{str}\PY{p}{,} \PY{n}{on\PYZus{}progress}\PY{p}{:} \PY{n}{Callable}\PY{p}{[}\PY{p}{[}\PY{n+nb}{int}\PY{p}{,} \PY{n+nb}{int}\PY{p}{,} \PY{n+nb}{str}\PY{p}{]}\PY{p}{,} \PY{k+kc}{None}\PY{p}{]} \PY{o}{=} \PY{k}{lambda} \PY{o}{*}\PY{n}{\PYZus{}}\PY{p}{:} \PY{k+kc}{None}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{:}
+\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Embedding + nạp Qdrant từ `chunks.jsonl`; không ghi trạng thái stage nên reindex dùng lại được.\PYZdq{}\PYZdq{}\PYZdq{}}
+        \PY{n}{files} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}repo}\PY{o}{.}\PY{n}{files\PYZus{}for}\PY{p}{(}\PY{n}{document\PYZus{}id}\PY{p}{)}
+        \PY{n}{chunks} \PY{o}{=} \PY{n}{files}\PY{o}{.}\PY{n}{read\PYZus{}jsonl}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunks.jsonl}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+        \PY{c+c1}{\PYZsh{} ...}
+        \PY{n}{extra}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]} \PY{o}{=} \PY{p}{\PYZob{}}
+            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{document\PYZus{}title}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}repo}\PY{o}{.}\PY{n}{get\PYZus{}title}\PY{p}{(}\PY{n}{document\PYZus{}id}\PY{p}{)}\PY{p}{,}
+            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{source\PYZus{}bucket}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{files}\PY{o}{.}\PY{n}{bucket}\PY{p}{,}
+            \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{source\PYZus{}pdf}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{files}\PY{o}{.}\PY{n}{key}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{source.pdf}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{,}
+        \PY{p}{\PYZcb{}}
+        \PY{c+c1}{\PYZsh{} ...}
+        \PY{n}{embeddings}\PY{p}{,} \PY{n}{dim}\PY{p}{,} \PY{n}{model} \PY{o}{=} \PY{k}{await} \PY{n}{step4\PYZus{}index}\PY{o}{.}\PY{n}{embed\PYZus{}chunks}\PY{p}{(}\PY{n}{chunks}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}embedding}\PY{p}{,} \PY{k}{lambda} \PY{n}{done}\PY{p}{,} \PY{n}{\PYZus{}t}\PY{p}{,} \PY{n}{msg}\PY{p}{:} \PY{n}{on\PYZus{}progress}\PY{p}{(}\PY{n}{done}\PY{p}{,} \PY{n}{total}\PY{p}{,} \PY{n}{msg}\PY{p}{)}\PY{p}{)}
+        \PY{n}{index} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{documents}\PY{o}{.}\PY{n}{chunks}
+        \PY{k}{await} \PY{n}{asyncio}\PY{o}{.}\PY{n}{to\PYZus{}thread}\PY{p}{(}\PY{n}{index}\PY{o}{.}\PY{n}{ensure\PYZus{}collection}\PY{p}{,} \PY{n}{dim}\PY{p}{)}
+        \PY{k}{await} \PY{n}{asyncio}\PY{o}{.}\PY{n}{to\PYZus{}thread}\PY{p}{(}\PY{n}{index}\PY{o}{.}\PY{n}{delete\PYZus{}chunks}\PY{p}{,} \PY{n}{document\PYZus{}id}\PY{p}{)}  \PY{c+c1}{\PYZsh{} bỏ các đoạn cũ của tài liệu (đã đổi hoặc không còn)}
+        \PY{n}{batch} \PY{o}{=} \PY{n}{step4\PYZus{}index}\PY{o}{.}\PY{n}{BATCH}
+        \PY{k}{for} \PY{n}{i} \PY{o+ow}{in} \PY{n+nb}{range}\PY{p}{(}\PY{l+m+mi}{0}\PY{p}{,} \PY{n+nb}{len}\PY{p}{(}\PY{n}{chunks}\PY{p}{)}\PY{p}{,} \PY{n}{batch}\PY{p}{)}\PY{p}{:}
+            \PY{k}{await} \PY{n}{asyncio}\PY{o}{.}\PY{n}{to\PYZus{}thread}\PY{p}{(}\PY{n}{index}\PY{o}{.}\PY{n}{upsert\PYZus{}chunks}\PY{p}{,} \PY{n}{document\PYZus{}id}\PY{p}{,} \PY{n}{chunks}\PY{p}{[}\PY{n}{i} \PY{p}{:} \PY{n}{i} \PY{o}{+} \PY{n}{batch}\PY{p}{]}\PY{p}{,} \PY{n}{embeddings}\PY{p}{[}\PY{n}{i} \PY{p}{:} \PY{n}{i} \PY{o}{+} \PY{n}{batch}\PY{p}{]}\PY{p}{,} \PY{n}{extra}\PY{p}{)}
+        \PY{c+c1}{\PYZsh{} ...}
+        \PY{k}{return} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{points}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{stored}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{collection}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{info}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{collection}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{embedding\PYZus{}model}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{model}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{dimension}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{dim}\PY{p}{\PYZcb{}}
+
+\PY{c+c1}{\PYZsh{} ...}
+
+\PY{k}{class} \PY{n+nc}{DocumentChunkIndex}\PY{p}{:}
+    \PY{c+c1}{\PYZsh{} ...}
+    \PY{k}{def} \PY{n+nf}{upsert\PYZus{}chunks}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{document\PYZus{}id}\PY{p}{:} \PY{n+nb}{str}\PY{p}{,} \PY{n}{chunks}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{]}\PY{p}{,} \PY{n}{vectors}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{float}\PY{p}{]}\PY{p}{]}\PY{p}{,} \PY{n}{extra}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
+        \PY{n}{points}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{PointStruct}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+        \PY{k}{for} \PY{n}{chunk}\PY{p}{,} \PY{n}{dense\PYZus{}vector} \PY{o+ow}{in} \PY{n+nb}{zip}\PY{p}{(}\PY{n}{chunks}\PY{p}{,} \PY{n}{vectors}\PY{p}{,} \PY{n}{strict}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}\PY{p}{:}
+            \PY{n}{point\PYZus{}id} \PY{o}{=} \PY{n}{get\PYZus{}point\PYZus{}id}\PY{p}{(}\PY{n}{chunk}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chunk\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}
+            \PY{n}{text} \PY{o}{=} \PY{n+nb}{str}\PY{p}{(}\PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{context\PYZus{}text}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{o+ow}{or} \PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{text}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)} \PY{o+ow}{or} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+            \PY{n}{sparse\PYZus{}vector} \PY{o}{=} \PY{n}{encode\PYZus{}document}\PY{p}{(}\PY{n}{text}\PY{p}{)}
+
+            \PY{n}{payload} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{key}\PY{p}{:} \PY{n}{chunk}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{n}{key}\PY{p}{)} \PY{k}{for} \PY{n}{key} \PY{o+ow}{in} \PY{n}{\PYZus{}PAYLOAD\PYZus{}KEYS}\PY{p}{\PYZcb{}}
+            \PY{n}{payload}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{document\PYZus{}id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{=} \PY{n}{document\PYZus{}id}
+            \PY{n}{payload}\PY{o}{.}\PY{n}{update}\PY{p}{(}\PY{n}{extra}\PY{p}{)}
+
+            \PY{c+c1}{\PYZsh{} Qdrant dùng tên rỗng cho vector dense mặc định.}
+            \PY{n}{point} \PY{o}{=} \PY{n}{PointStruct}\PY{p}{(}
+                \PY{n+nb}{id}\PY{o}{=}\PY{n}{point\PYZus{}id}\PY{p}{,}
+                \PY{n}{vector}\PY{o}{=}\PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{dense\PYZus{}vector}\PY{p}{,} \PY{n}{SPARSE\PYZus{}NAME}\PY{p}{:} \PY{n}{sparse\PYZus{}vector}\PY{p}{\PYZcb{}}\PY{p}{,}
+                \PY{n}{payload}\PY{o}{=}\PY{n}{payload}\PY{p}{,}
+            \PY{p}{)}
+            \PY{n}{points}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{point}\PY{p}{)}
+
+        \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}qdrant}\PY{o}{.}\PY{n}{upsert\PYZus{}points\PYZus{}sync}\PY{p}{(}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{collection}\PY{p}{,} \PY{n}{points}\PY{p}{)}
+\end{Verbatim}

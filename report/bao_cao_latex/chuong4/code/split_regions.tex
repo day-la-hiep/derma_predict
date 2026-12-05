@@ -1,0 +1,23 @@
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
+\PY{k}{def} \PY{n+nf}{split\PYZus{}into\PYZus{}regions}\PY{p}{(}\PY{n}{nodes}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{TocNode}\PY{p}{]}\PY{p}{,} \PY{n}{units}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{int}\PY{p}{,} \PY{n+nb}{int}\PY{p}{,} \PY{n+nb}{str}\PY{p}{]}\PY{p}{]}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{tuple}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n}{ChunkUnit}\PY{p}{]}\PY{p}{]}\PY{p}{,} \PY{n+nb}{int}\PY{p}{]}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Gom các dòng trong units thành vùng theo mốc của nodes. Mỗi vùng chứa các ChunkUnit. Trả thêm số dòng nội dung trước mốc đầu tiên.\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{starts} \PY{o}{=} \PY{p}{[}\PY{p}{(}\PY{n}{node}\PY{o}{.}\PY{n}{page}\PY{p}{,} \PY{n}{node}\PY{o}{.}\PY{n}{line}\PY{p}{)} \PY{k}{for} \PY{n}{node} \PY{o+ow}{in} \PY{n}{nodes}\PY{p}{]}
+    \PY{n}{heading\PYZus{}lines} \PY{o}{=} \PY{p}{\PYZob{}}\PY{p}{(}\PY{n}{node}\PY{o}{.}\PY{n}{page}\PY{p}{,} \PY{n}{node}\PY{o}{.}\PY{n}{line}\PY{p}{)} \PY{k}{for} \PY{n}{node} \PY{o+ow}{in} \PY{n}{nodes} \PY{k}{if} \PY{n}{node}\PY{o}{.}\PY{n}{anchored}\PY{p}{\PYZcb{}}  \PY{c+c1}{\PYZsh{} dòng tiêu đề đã neo: chính tiêu đề, không phải thân}
+
+    \PY{n}{regions}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{list}\PY{p}{[}\PY{n}{ChunkUnit}\PY{p}{]}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
+    \PY{n}{last\PYZus{}node\PYZus{}index} \PY{o}{=} \PY{k+kc}{None}
+    \PY{n}{outside} \PY{o}{=} \PY{l+m+mi}{0}
+    \PY{k}{for} \PY{n}{page}\PY{p}{,} \PY{n}{line}\PY{p}{,} \PY{n}{text} \PY{o+ow}{in} \PY{n}{units}\PY{p}{:}
+        \PY{k}{if} \PY{p}{(}\PY{n}{page}\PY{p}{,} \PY{n}{line}\PY{p}{)} \PY{o+ow}{in} \PY{n}{heading\PYZus{}lines} \PY{o+ow}{or} \PY{o+ow}{not} \PY{n}{text}\PY{o}{.}\PY{n}{strip}\PY{p}{(}\PY{p}{)}\PY{p}{:}
+            \PY{k}{continue}
+        \PY{n}{node\PYZus{}index} \PY{o}{=} \PY{n}{bisect\PYZus{}right}\PY{p}{(}\PY{n}{starts}\PY{p}{,} \PY{p}{(}\PY{n}{page}\PY{p}{,} \PY{n}{line}\PY{p}{)}\PY{p}{)} \PY{o}{\PYZhy{}} \PY{l+m+mi}{1}
+        \PY{k}{if} \PY{n}{node\PYZus{}index} \PY{o}{\PYZlt{}} \PY{l+m+mi}{0}\PY{p}{:}
+            \PY{n}{outside} \PY{o}{+}\PY{o}{=} \PY{l+m+mi}{1}
+            \PY{k}{continue}
+        \PY{n}{node} \PY{o}{=} \PY{n}{nodes}\PY{p}{[}\PY{n}{node\PYZus{}index}\PY{p}{]}
+        \PY{k}{if} \PY{n}{node\PYZus{}index} \PY{o}{!=} \PY{n}{last\PYZus{}node\PYZus{}index}\PY{p}{:}  \PY{c+c1}{\PYZsh{} vào một mục mới: mở vùng mới, tiêu đề của mục mở đầu phần chữ}
+            \PY{n}{regions}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{[}\PY{n}{ChunkUnit}\PY{p}{(}\PY{n}{node}\PY{o}{=}\PY{n}{node}\PY{p}{,} \PY{n}{page}\PY{o}{=}\PY{n}{page}\PY{p}{,} \PY{n}{text}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZsh{}}\PY{l+s+s2}{\PYZdq{}} \PY{o}{*} \PY{p}{(}\PY{n}{node}\PY{o}{.}\PY{n}{level} \PY{o}{+} \PY{l+m+mi}{1}\PY{p}{)} \PY{o}{+} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ }\PY{l+s+s2}{\PYZdq{}} \PY{o}{+} \PY{n}{node}\PY{o}{.}\PY{n}{title}\PY{p}{,} \PY{n}{heading}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}\PY{p}{]}\PY{p}{)}
+            \PY{n}{last\PYZus{}node\PYZus{}index} \PY{o}{=} \PY{n}{node\PYZus{}index}
+        \PY{n}{regions}\PY{p}{[}\PY{o}{\PYZhy{}}\PY{l+m+mi}{1}\PY{p}{]}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{ChunkUnit}\PY{p}{(}\PY{n}{node}\PY{o}{=}\PY{n}{node}\PY{p}{,} \PY{n}{page}\PY{o}{=}\PY{n}{page}\PY{p}{,} \PY{n}{text}\PY{o}{=}\PY{n}{text}\PY{p}{,} \PY{n}{heading}\PY{o}{=}\PY{k+kc}{False}\PY{p}{)}\PY{p}{)}
+    \PY{k}{return} \PY{n}{regions}\PY{p}{,} \PY{n}{outside}
+\end{Verbatim}

@@ -21,7 +21,7 @@ export function ConsultationDivider({
   const resolved = messageType === "consultation_resolved";
   const line = cn(
     "h-px flex-1",
-    resolved ? "bg-border" : "bg-sky-500/30"
+    resolved ? "bg-border" : "bg-brand/30"
   );
   return (
     <div role="separator" className="flex w-full items-center gap-3 py-2">
@@ -29,7 +29,7 @@ export function ConsultationDivider({
       <span
         className={cn(
           "shrink-0 text-center text-xs font-medium",
-          resolved ? "text-muted-foreground" : "text-sky-700 dark:text-sky-300"
+          resolved ? "text-muted-foreground" : "text-brand"
         )}
       >
         {content}

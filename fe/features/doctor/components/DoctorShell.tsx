@@ -1,10 +1,11 @@
 "use client";
 
-import { ClipboardList, Stethoscope } from "lucide-react";
+import { ClipboardList, ListOrdered, Stethoscope } from "lucide-react";
 import { AppShell, type ShellNavItem } from "@/components/layout/app-shell";
 import { doctorPaths } from "../routes";
 
 const NAV: ShellNavItem[] = [
+  { href: doctorPaths.queue, label: "Khám bệnh trong ca", hint: "Bệnh nhân đã check-in trong ca, xếp theo giờ check-in", icon: ListOrdered },
   { href: doctorPaths.home, label: "Ca khám", hint: "Lịch khám, hồ sơ nhận định và trao đổi với bệnh nhân sau khám", icon: ClipboardList, exact: true },
 ];
 

@@ -1,5 +1,3 @@
-"""Chạy từng bước của pipeline `document_ingest`: đọc/ghi file, gọi hàm thuần trong `pipeline/`."""
-
 import asyncio
 import logging
 import threading
@@ -18,7 +16,7 @@ from app.infra.mistral_ocr_client import MistralOcrClient
 from app.config.settings import settings
 from app.models.document_profile import Profile
 from app.models.document_stage import STAGE_BY_ID
-from app.services.document_service import DocumentService, get_local_pdf, read_profile
+from app.services.document_service import OUTLINE_FILE, DocumentService, get_local_pdf, read_profile
 from app.services.file_store_service import FileStoreService
 from app.pipeline.document_ingest import mapping
 from app.pipeline.document_ingest.types import OcrBlock, PageRow, TocAuto, TocDoc
@@ -50,7 +48,7 @@ class StageRunState:
 
 
 
-def _save_figures(files: FileStoreService, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def save_figures(files: FileStoreService, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Ghi ảnh hình minh hoạ ra `figures/` rồi thay bytes bằng `image_key` để part JSON vẫn serialize được."""
     per_page: Counter[int] = Counter()
     for blk in blocks:
@@ -80,11 +78,11 @@ class DocumentStageRunner:
             document_id=document_id, stage_id=stage_id, options=options, profile=profile,
             files=self._repo.files_for(document_id), llm=llm if use_llm else None,
             get_pdf=partial(get_local_pdf, self._repo, document_id),
-            progress=self._make_progress(document_id, stage_id, cancel or threading.Event()),
+            progress=self.make_progress(document_id, stage_id, cancel or threading.Event()),
             log=lambda message: logger.info("[%s/%s] %s", document_id, stage_id, message),
         )
 
-    def _make_progress(self, document_id: str, stage_id: str, cancel: threading.Event) -> Callable[[int, int, str], None]:
+    def make_progress(self, document_id: str, stage_id: str, cancel: threading.Event) -> Callable[[int, int, str], None]:
         """Callback tiến độ của bước: kiểm tra Dừng, rồi ghi DB (giới hạn ~2 lần/giây)."""
         lock, last_write = threading.Lock(), [0.0]
 
@@ -100,13 +98,7 @@ class DocumentStageRunner:
 
         return progress
 
-    @staticmethod
-    def _need_llm(run: StageRunState) -> LLMClient:
-        if run.llm is None:
-            raise StageError("Bước này cần LLM nhưng profile đặt llm.enabled=false")
-        return run.llm
-
-    def _make_convert(self, run: StageRunState, pdf: Path) -> step1_ingest.Convert:
+    def make_pdf_converter(self, run: StageRunState, pdf: Path) -> step1_ingest.Convert:
         files = run.files
         if not settings.MISTRAL_API_KEY:
             raise StageError("Chưa cấu hình MISTRAL_API_KEY (knowledge_service/.env).")
@@ -121,7 +113,7 @@ class DocumentStageRunner:
             return files.read_json(part, []) if files.exists(part) else None
 
         def save_part(part: str, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-            blocks = _save_figures(files, blocks)
+            blocks = save_figures(files, blocks)
             files.write_json(part, blocks)
             return blocks
 
@@ -140,7 +132,7 @@ class DocumentStageRunner:
             raise StageError("Không tìm thấy file PDF của sách.")
         pdf = await asyncio.to_thread(run.get_pdf)
         rows, figures, summary = await step1_ingest.extract_pages(
-            pdf, ext, self._make_convert(run, pdf), document_id=run.document_id, pages_opt=run.options.get("pages"),
+            pdf, ext, self.make_pdf_converter(run, pdf), document_id=run.document_id, pages_opt=run.options.get("pages"),
             on_progress=run.progress, on_log=run.log,
         )
         files.write_jsonl("pages.jsonl", [r.model_dump() for r in rows])
@@ -151,20 +143,19 @@ class DocumentStageRunner:
         ])
         return summary
 
-    async def run_toc(self, run: StageRunState) -> dict[str, Any]:
-        llm = self._need_llm(run)
-        # LLMClient là client đồng bộ: chạy ở thread để không chặn event loop của worker
-        auto = await asyncio.to_thread(
-            step2_toc.read_toc, run.get_pdf, self._read_pages(run), llm, run.options.get("pages"), run.progress, run.log,
-        )
+    def run_toc(self, run: StageRunState) -> dict[str, Any]:
+        text = run.files.get_text(OUTLINE_FILE)
+        if text is None:
+            raise StageError("Chưa upload outline cây mục của sách — hãy upload file outline (.md) rồi chạy lại bước Mục lục.")
+        auto = step2_toc.read_outline(self.read_pages(run), text)
         run.files.write_json("toc.auto.json", auto.model_dump())
         return self.reapply_toc(run)
 
     @staticmethod
-    def _read_pages(run: StageRunState) -> list[PageRow]:
+    def read_pages(run: StageRunState) -> list[PageRow]:
         return [PageRow.model_validate(r) for r in run.files.read_jsonl("pages.jsonl")]
 
-    def _build_toc_file(self, run: StageRunState, rows: list[PageRow], total: int) -> TocDoc:
+    def build_toc_file(self, run: StageRunState, rows: list[PageRow], total: int) -> TocDoc:
         """Áp override + tính độ lệch/neo từ `toc.auto.json`, ghi `toc.json` (dùng cho bước Mục lục và Chia đoạn)."""
         raw = run.files.read_json("toc.auto.json", None)
         if raw is None:
@@ -174,22 +165,19 @@ class DocumentStageRunner:
         return doc
 
     def reapply_toc(self, run: StageRunState) -> dict[str, Any]:
-        rows = self._read_pages(run)
+        rows = self.read_pages(run)
         has_text = bool(rows) or run.files.exists("source.pdf")
-        doc = self._build_toc_file(run, rows, step2_toc.count_pages(rows, run.get_pdf) if has_text else 0)
-        summary = step2_toc.summarize_toc(doc)
-        if run.llm is not None:
-            summary["llm"] = run.llm.stats
-        return summary
+        doc = self.build_toc_file(run, rows, step2_toc.count_pages(rows, run.get_pdf) if has_text else 0)
+        return step2_toc.summarize_toc(doc)
 
     def run_chunks(self, run: StageRunState) -> dict[str, Any]:
         files = run.files
-        all_rows = self._read_pages(run)
+        all_rows = self.read_pages(run)
         rows = [r for r in all_rows if not r.noise]
         if not rows:
             raise StageError("Chưa đọc nội dung sách — hãy làm bước Đọc nội dung trước.")
         run.progress(0, 2, "tính lại độ lệch + neo")
-        doc = self._build_toc_file(run, all_rows, max(r.page for r in rows))  # dữ liệu trang có thể mới hơn lần duyệt mục lục
+        doc = self.build_toc_file(run, all_rows, max(r.page for r in rows))  # dữ liệu trang có thể mới hơn lần duyệt mục lục
         chunks, review, summary = step3_chunks.cut_chunks(
             doc, rows, run.profile.chunking, document_id=run.document_id, document_title=self._repo.get_title(run.document_id),
             figure_pages=[(f["figure_id"], f["page"]) for f in files.read_json("figures.json", []) or []], on_progress=run.progress,

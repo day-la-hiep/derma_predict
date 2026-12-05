@@ -29,8 +29,8 @@ export function PatientProfileDetails({ patient }: { patient: PatientProfile }) 
       )}
 
       {patient.allergies && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-800/50 dark:bg-amber-950/30">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+        <div className="rounded-xl border border-warning/40 bg-warning/10 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-warning">
             <TriangleAlert className="size-3.5" /> Dị ứng
           </p>
           <p className="mt-1 text-sm text-foreground">{patient.allergies}</p>

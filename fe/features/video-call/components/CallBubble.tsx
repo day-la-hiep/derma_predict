@@ -25,7 +25,7 @@ export function CallBubble({
   if (variant === "bubble") {
     return (
       <div className="flex w-full items-end justify-start gap-2 py-1">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white shadow-xs" title="Bác sĩ">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-xs" title="Bác sĩ">
           <Stethoscope className="size-3.5" />
         </span>
         <div
@@ -33,13 +33,13 @@ export function CallBubble({
             "flex items-center gap-3 rounded-2xl rounded-bl-xs border px-3.5 py-2.5 shadow-sm",
             failed
               ? "border-destructive/30 bg-destructive/5"
-              : "border-sky-500/30 bg-sky-50/60 shadow-sky-500/5 dark:bg-sky-950/20"
+              : "border-brand/30 bg-brand-tint shadow-brand/5"
           )}
         >
           <span
             className={cn(
               "flex size-8 shrink-0 items-center justify-center rounded-full",
-              failed ? "bg-destructive/10 text-destructive" : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              failed ? "bg-destructive/10 text-destructive" : "bg-success/15 text-success"
             )}
           >
             <Icon className="size-4" />
@@ -59,7 +59,7 @@ export function CallBubble({
       <span
         className={cn(
           "flex shrink-0 items-center gap-1.5 text-xs font-medium",
-          failed ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"
+          failed ? "text-destructive" : "text-success"
         )}
       >
         <Icon className="size-3.5" />

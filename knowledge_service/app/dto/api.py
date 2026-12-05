@@ -111,7 +111,7 @@ class CaseSnapshot(BaseModel):
 
 
 class CaseInput(BaseModel):
-    """Báo cáo kết luận đã chốt do clinical gửi sang để index Qdrant (ca tham khảo) và đồng bộ đồ thị bệnh nhân."""
+    """Báo cáo kết luận đã chốt do clinical gửi sang để đồng bộ đồ thị bệnh nhân."""
 
     report_id: str
     patient_profile_id: str
@@ -253,6 +253,13 @@ class FigureOutput(BaseModel):
     seq: int
     bbox: list[float] | None = None
     caption: str = ""
+
+
+class OutlineOutput(BaseModel):
+    """Outline cây mục đã upload — nguồn: MinIO `document/<id>/outline.md`."""
+
+    text: str
+    entries: int
 
 
 class FigureListOutput(BaseModel):

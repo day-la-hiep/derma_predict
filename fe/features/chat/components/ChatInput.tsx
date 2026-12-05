@@ -297,7 +297,7 @@ export function ChatInput({
                       <div
                         className={cn(
                           "flex size-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs",
-                          isSelected ? "border-brand/40 bg-brand text-white shadow-xs" : "border-border bg-muted text-brand"
+                          isSelected ? "border-brand/40 bg-brand text-brand-foreground shadow-xs" : "border-border bg-muted text-brand"
                         )}
                       >
                         <Icon className="size-4" />
@@ -600,7 +600,7 @@ export function ChatInput({
                 onClick={handleSend}
                 disabled={!canSend}
                 aria-label="Gửi tin nhắn"
-                className="flex size-9 items-center justify-center rounded-xl bg-linear-to-r from-[var(--brand)] to-[var(--brand-secondary,#4d7cff)] text-brand-foreground shadow-xs hover:shadow-accent hover:-translate-y-0.5 active:scale-[0.98] transition-all disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
+                className="flex size-9 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-xs active:scale-[0.98] transition-all disabled:pointer-events-none disabled:opacity-30 cursor-pointer"
               >
                 <ArrowUp className="size-4.5" />
               </button>

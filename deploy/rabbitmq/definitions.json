@@ -1,0 +1,16 @@
+{
+  "users": [
+    {
+      "name": "derma",
+      "password_hash": "SBzcAoB2Rk8XNWWOcUSf0edvzxYAuLkIjJoeZ518xVNmTnQ1",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": ["administrator"]
+    }
+  ],
+  "vhosts": [
+    {"name": "/"}
+  ],
+  "permissions": [
+    {"user": "derma", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*"}
+  ]
+}

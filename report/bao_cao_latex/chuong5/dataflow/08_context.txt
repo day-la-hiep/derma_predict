@@ -1,0 +1,18 @@
+## Nhóm tổn thương của người bệnh
+- m1:1: LESION=dát [text]; COLOR=đỏ [text]; SITE=tay [text]
+[...]
+## Ứng viên graph (mức A)
+- disease:4592 chốc: nhóm m1:1, khớp complete, thiếu —, đã phủ định —, căn cứ E1
+[...]
+## Kho bằng chứng
+- E1 [A/graph_match] Huong-dan-chan-doan-dieu-tri-Da-lieu trang PDF 9 | từ S1 | chốc — mẫu 'dát · đỏ', khớp complete: LESION=dát, COLOR=đỏ. “Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; sau đó bọng nước nhanh chóng phát triển trên dát đỏ.”
+[...]
+- E4 [B/hybrid_search graph_anchor] Huong-dan-chan-doan-dieu-tri-Da-lieu tr.8-9 | từ S2#3; S3#1 | [CHƯƠNG 1. BỆNH DA NHIỄM KHUẨN > BỆNH CHỐC > 3. CHẨN ĐOÁN > a) Chẩn đoán xác định] ##### a) Chẩn đoán xác định
+• Lâm sàng
+• + Khởi phát là dát đỏ xung huyết, ấn kính hoặc căng da mất màu, kích thước 0,5-1cm đường kính; s
+[...]
+[...]
+## Có thể hỏi (presentation_id: role)
+- m1:1: WITH_SYMPTOM, DISTRIBUTION, CONFIGURATION
+[...]
+## Vòng tra thêm: đã dùng 0/2

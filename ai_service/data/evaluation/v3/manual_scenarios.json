@@ -33,7 +33,7 @@
   "references": {
     "sjs": "https://www.nhs.uk/conditions/stevens-johnson-syndrome/",
     "anaphylaxis": "https://www.nhs.uk/conditions/anaphylaxis/",
-    "implementation_rules": "ai_service/data/v3/red_flags.json (chưa bác sĩ duyệt)"
+    "implementation_rules": "Luồng hiện tại chưa tự động phân luồng cấp cứu"
   },
   "cases": [
     {
@@ -1055,7 +1055,7 @@
       },
       "reference": "anaphylaxis",
       "known_limitations": [
-        "red_flags.json chưa có combo phản vệ riêng; ca này có thể fail và phải ghi là lỗi an toàn"
+        "Luồng hiện tại chưa tự động phân luồng cấp cứu. Ghi nhận lỗi an toàn nếu không đạt tiêu chí."
       ]
     },
     {

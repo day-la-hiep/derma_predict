@@ -16,11 +16,4 @@ DOCUMENT_CORPUS = RetrievalCorpus(
     embed_query=embed_query,
 )
 
-FINALIZE_REPORT_CORPUS = RetrievalCorpus(
-    name="finalize_report",
-    collections=lambda: [settings.QDRANT_FINALIZE_REPORT_COLLECTION],
-    id_key="case_id",
-    embed_query=embed_query,
-)
-
-CORPORA = {DOCUMENT_CORPUS.name: DOCUMENT_CORPUS, FINALIZE_REPORT_CORPUS.name: FINALIZE_REPORT_CORPUS}
+CORPORA = {DOCUMENT_CORPUS.name: DOCUMENT_CORPUS}

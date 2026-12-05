@@ -1,12 +1,10 @@
-"""Repository tài liệu"""
-
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from derma_shared.errors import NotFoundError
@@ -26,31 +24,31 @@ def now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def _iso(dt: datetime | None) -> str | None:
+def to_iso(dt: datetime | None) -> str | None:
     if dt is None:
         return None
     return (dt if dt.tzinfo else dt.replace(tzinfo=UTC)).isoformat(timespec="seconds")
 
 
-def _dt(value: Any) -> datetime | None:
+def parse_datetime(value: Any) -> datetime | None:
     return datetime.fromisoformat(value) if isinstance(value, str) else value
 
 
-def _file_dict(row: File | None) -> dict[str, Any] | None:
+def to_file_dict(row: File | None) -> dict[str, Any] | None:
     """Field của `File` (base) — service dựng entity từ dict này."""
     if row is None:
         return None
     return {"file_name": row.file_name, "storage_key": row.storage_key, "content_type": row.content_type,
-            "size": row.size, "created_at": _iso(row.created_at)}
+            "size": row.size, "created_at": to_iso(row.created_at)}
 
 
-def _stage_dict(row: DocumentStage) -> dict[str, Any]:
+def to_stage_dict(row: DocumentStage) -> dict[str, Any]:
     out: dict[str, Any] = {"id": row.id, "state": row.state}
     for k in ("options", "progress", "summary", "error"):
         if getattr(row, k) is not None:
             out[k] = getattr(row, k)
     for k in _STAGE_TIMES:
-        out[k] = _iso(getattr(row, k))
+        out[k] = to_iso(getattr(row, k))
     return out
 
 
@@ -62,11 +60,11 @@ class DocumentRepository:
         self.overrides = DocumentOverrideRepository(session_factory)
 
     @contextmanager
-    def _tx(self) -> Iterator[Session]:
+    def open_transaction(self) -> Iterator[Session]:
         with self._sessions() as s, s.begin():
             yield s
 
-    def _row(self, s: Session, document_id: str) -> Document:
+    def get_document_row(self, s: Session, document_id: str) -> Document:
         row = s.get(Document, document_id)
         if row is None:
             raise NotFoundError(document_id)
@@ -79,7 +77,7 @@ class DocumentRepository:
     @contextmanager
     def lock_document(self, document_id: str) -> Iterator[None]:
         """Khóa ngắn khi nhận job graph để hai request không ghi đè trạng thái nhau."""
-        with self._tx() as session:
+        with self.open_transaction() as session:
             ident = session.scalar(select(Document.id).where(Document.id == document_id).with_for_update())
             if ident is None:
                 raise NotFoundError(document_id)
@@ -88,6 +86,14 @@ class DocumentRepository:
     def list_ids(self) -> list[str]:
         with self._sessions() as s:
             return list(s.scalars(select(Document.id).order_by(Document.id)))
+
+    @contextmanager
+    def lock_vocabulary(self) -> Iterator[None]:
+        """Tuần tự hóa các thao tác ghi bộ thuật ngữ dùng chung."""
+        with self.open_transaction() as session:
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(select(func.pg_advisory_xact_lock(14360, 1)))
+            yield
 
     # ---- tài liệu ----
     def exists(self, document_id: str) -> bool:
@@ -110,14 +116,14 @@ class DocumentRepository:
             b = s.get(Document, document_id)
             if b is None:
                 return {}
-            stages = self._read_stages(s, document_id)
-            source_file = _file_dict(s.get(File, b.source_file_id) if b.source_file_id else None)
-            ingested_file = _file_dict(s.get(File, b.ingested_file_id) if b.ingested_file_id else None)
+            stages = self.read_stages(s, document_id)
+            source_file = to_file_dict(s.get(File, b.source_file_id) if b.source_file_id else None)
+            ingested_file = to_file_dict(s.get(File, b.ingested_file_id) if b.ingested_file_id else None)
         return {
             "id": b.id,
             "title": b.title,
             "type": b.type,
-            "created_at": _iso(b.created_at),
+            "created_at": to_iso(b.created_at),
             "source_file": source_file,
             "ingested_file": ingested_file,
             "pdf_pages": b.pdf_pages,
@@ -126,8 +132,8 @@ class DocumentRepository:
 
     def update_meta(self, document_id: str, **fields: Any) -> None:
         """Sửa cột của tài liệu (`title`, `pdf_pages`...)."""
-        with self._tx() as s:
-            b = self._row(s, document_id)
+        with self.open_transaction() as s:
+            b = self.get_document_row(s, document_id)
             for k, v in fields.items():
                 setattr(b, k, v)
 
@@ -138,7 +144,8 @@ class DocumentRepository:
             if b is None or b.profile is None:
                 return None
             # `indexing` (ngôn ngữ BM25) đã bỏ nhưng profile cũ trong DB vẫn còn khoá này; Profile cấm khoá lạ
-            return Profile.model_validate({**{k: v for k, v in b.profile.items() if k != "indexing"}, "document_id": document_id})
+            profile = {key: value for key, value in b.profile.items() if key != "indexing"}
+            return Profile.model_validate({**profile, "document_id": document_id})
 
     def create(
         self,
@@ -153,7 +160,7 @@ class DocumentRepository:
         uploaded: list[str] = []
         fs: FileStoreService | None = None
         try:
-            with self._tx() as s:
+            with self.open_transaction() as s:
                 row = Document(title=title or "", **extra)
                 if document_id is not None:
                     row.id = document_id
@@ -181,9 +188,11 @@ class DocumentRepository:
 
     def delete(self, document_id: str) -> None:
         """Xoá bản ghi"""
-        with self._tx() as s:
+        with self.open_transaction() as s:
             b = s.get(Document, document_id)
-            file_ids = [i for i in (b.source_file_id, b.ingested_file_id) if i] if b else []
+            file_ids: list[str] = []
+            if b:
+                file_ids = [file_id for file_id in (b.source_file_id, b.ingested_file_id) if file_id]
             stage_ids = select(DocumentStage.id).where(DocumentStage.document_id == document_id)
             s.execute(delete(DocumentOverride).where(DocumentOverride.document_stage_id.in_(stage_ids)))
             s.execute(delete(DocumentStage).where(DocumentStage.document_id == document_id))
@@ -194,13 +203,15 @@ class DocumentRepository:
 
     # ---- trạng thái các bước ----
     @staticmethod
-    def _read_stages(s: Session, document_id: str) -> dict[str, Any]:
-        rows = {r.stage_id: _stage_dict(r) for r in s.scalars(select(DocumentStage).where(DocumentStage.document_id == document_id))}
-        return {sid: rows.get(sid, {"state": "not_started"}) for sid in STAGE_IDS}
+    def read_stages(s: Session, document_id: str) -> dict[str, Any]:
+        stage_rows = s.scalars(select(DocumentStage).where(DocumentStage.document_id == document_id))
+        saved = {row.stage_id: to_stage_dict(row) for row in stage_rows}
+        # bước chưa từng chạy không có dòng trong DB
+        return {stage_id: saved.get(stage_id, {"state": "not_started"}) for stage_id in STAGE_IDS}
 
     def status(self, document_id: str) -> dict[str, Any]:
         with self._sessions() as s:
-            return {"stages": self._read_stages(s, document_id)}
+            return {"stages": self.read_stages(s, document_id)}
 
     def get_running_stage(self, document_id: str) -> str | None:
         with self._sessions() as s:
@@ -210,18 +221,18 @@ class DocumentRepository:
 
     def fail_running_stages(self, error: str) -> int:
         """Đánh dấu failed mọi bước đang `running` của mọi tài liệu; trả về số bước."""
-        with self._tx() as s:
+        with self.open_transaction() as s:
             rows = list(s.scalars(select(DocumentStage).where(DocumentStage.state == "running").with_for_update()))
             for row in rows:
-                row.state, row.finished_at, row.error = "failed", _dt(now_iso()), error
+                row.state, row.finished_at, row.error = "failed", parse_datetime(now_iso()), error
             return len(rows)
 
     def set_ingested_file(self, document_id: str, name: str, content_type: str) -> None:
         """Ghi/ cập nhật dòng `files` cho kết quả bước ingest (`pages.jsonl`) và gắn vào `documents.ingested_file_id`."""
         fs = self.files_for(document_id)
         key, size = fs.key(name), fs.size(name)
-        with self._tx() as s:
-            b = self._row(s, document_id)
+        with self.open_transaction() as s:
+            b = self.get_document_row(s, document_id)
             row = s.scalar(select(File).where(File.storage_key == key))
             if row is None:
                 row = File(file_name=name, storage_key=key, content_type=content_type, size=size)
@@ -232,24 +243,24 @@ class DocumentRepository:
             b.ingested_file_id = row.id
 
     def update_stage(self, document_id: str, stage_id: str, **fields: Any) -> dict[str, Any]:
-        with self._tx() as s:
+        with self.open_transaction() as s:
             row = s.scalars(
                 select(DocumentStage)
                 .where(DocumentStage.document_id == document_id, DocumentStage.stage_id == stage_id)
             ).first()
             if row is None:
-                self._row(s, document_id)
+                self.get_document_row(s, document_id)
                 row = DocumentStage(document_id=document_id, stage_id=stage_id, state="not_started")
                 s.add(row)
             for k, v in fields.items():
-                setattr(row, k, _dt(v) if k in _STAGE_TIMES else v)
+                setattr(row, k, parse_datetime(v) if k in _STAGE_TIMES else v)
             s.flush()
-            return _stage_dict(row)
+            return to_stage_dict(row)
 
     def mark_stale(self, document_id: str, stage_id: str) -> list[str]:
         """Đánh dấu stale các bước hạ nguồn đã có kết quả (gọi khi `stage_id` chạy lại)."""
         marked: list[str] = []
-        with self._tx() as s:
+        with self.open_transaction() as s:
             rows = s.scalars(
                 select(DocumentStage)
                 .where(DocumentStage.document_id == document_id, DocumentStage.stage_id.in_(downstream(stage_id)))

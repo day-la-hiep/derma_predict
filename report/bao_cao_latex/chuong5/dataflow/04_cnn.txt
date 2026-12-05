@@ -1,0 +1,5 @@
+[
+  {"label": "Bullous", "prob": 0.585, "disease_id": "disease:6617", "image_index": 1, "rank": 1},
+  {"label": "DrugEruption", "prob": 0.1084, "disease_id": "disease:17396", "image_index": 1, "rank": 2},
+  {"label": "Vasculitis", "prob": 0.0974, "disease_id": "disease:20576", "image_index": 1, "rank": 3}
+]

@@ -18,6 +18,7 @@ Kiểm và báo cáo: `knowledge_service/app/scripts/build_disease_concepts.py -
 | Bộ test | `evaluation/dataset/step2_map_labels.py` | Tra `find_by_label` trong bảng rồi tra đích alias bằng `find_by_name`. Nhãn thiếu ID được ghi `not_found`. |
 | Chấm điểm | `evaluation/scoring/match.py` | dự đoán `resolve`; đúng = trùng gold **hoặc thể / bệnh con của gold**; `family_hit5` tính thêm bệnh cha |
 | Graph | `knowledge_service/graph_seed/graph-values.json` | graph dựng node `Disease` từ bộ value. ID bệnh giữ định dạng `disease:<concept_id>`. |
+| Cây nhóm trong graph | `load_graph_vocabulary.py::get_disease_tree` | Khi nạp bộ value, nạp thêm từ bảng: tổ tiên của bệnh trong scope và nút mọi lớp CNN trỏ tới, cùng cạnh `IS_A` con → cha (`nguon = bang_benh`). |
 | CNN | `tools/v3/image_analysis.py` | Tra lớp qua `cnn_classes` để lấy ID bệnh chuẩn. |
 
 ## Điểm dễ nhầm
@@ -30,3 +31,5 @@ Kiểm và báo cáo: `knowledge_service/app/scripts/build_disease_concepts.py -
   Search semantic và BM25 lọc theo `eq`, ví dụ `document_id`. Payload và index bệnh trên các chunk đã nạp trước đây có thể vẫn còn trong Qdrant.
 - Bước map nhãn chạy offline. Khi dựng lại tập đánh giá, ca có nhãn chỉ từng map được qua Neo4j cũ có thể mất gold ID.
 - `ai_service/data/v3/cnn_to_disease.json` đã gộp vào bảng (`cnn_classes`). Vitiligo, DrugEruption, Infestations_Bites trước đây để `null`.
+- **10/21 lớp CNN là nhóm** (Bullous, Benign_tumors, SkinCancer, Tinea…), ứng viên graph thì là bệnh cụ thể. Đồng thuận / mâu thuẫn CNN–graph (`cnn_agreement`, `find_cnn_conflicts`) so mã CNN với `disease_id` **và `ancestor_ids`** của ứng viên (knowledge lấy theo `IS_A*1..`); `expand_diseases` với mã nhóm đi xuống bệnh con theo `IS_A*0..`. Nút nhóm / bệnh CNN ngoài scope chỉ là khung cây, không có mẫu biểu hiện riêng và không thành ứng viên (so khớp lọc `disease_kind = 'disease'`).
+- Cây nhóm chỉ vào Neo4j khi `load_values` chạy (lúc nạp candidate lên graph hoặc `standard_graph rebuild`). Đổi `parent` / `cnn_classes` trong bảng thì phải nạp lại; cạnh `IS_A` cũ không tự xoá.

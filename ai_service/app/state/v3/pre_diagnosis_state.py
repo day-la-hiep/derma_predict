@@ -9,7 +9,7 @@ from langgraph.graph.message import add_messages
 # Giá trị là dict (model_dump của `facts.Fact`, `evidence_pool.*`) để checkpoint Postgres serialize được; node chuyển sang model khi đọc.
 class PreDiagnosisState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
-    # Luồng intake → safety → gather → label → reflect ⇄ tools → answer.
+    # Luồng intake → gather → label → reflect ⇄ tools → answer.
     # Giữ qua lượt (`DIAG_KEYS`): dữ kiện (gồm tiền sử, thuốc), tín hiệu CNN, tổn thương cũ của hồ sơ, câu đã hỏi và câu hỏi lượt trước.
     facts: NotRequired[list[dict[str, Any]]]
     facts_upto: NotRequired[int]
@@ -31,9 +31,7 @@ class PreDiagnosisState(TypedDict):
     conflicts: NotRequired[list[dict[str, Any]]]
     reflection: NotRequired[dict[str, Any]]
     rounds: NotRequired[int]
-    urgency: NotRequired[Literal["routine", "soon", "urgent"]]
-    red_flags: NotRequired[list[str]]
-    finish_reason: NotRequired[Literal["urgent", "reflection_failed", "sufficient", "insufficient"]]
+    finish_reason: NotRequired[Literal["reflection_failed", "sufficient", "insufficient"]]
 
 
 class CnnScore(TypedDict):

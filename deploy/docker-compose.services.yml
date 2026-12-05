@@ -1,9 +1,7 @@
 name: derma-hospital
 
 # 6 service của kiến trúc microservice (các thư mục `<tên>_service/`), chạy cạnh hạ tầng của deploy/docker-compose.yml:
-#   make infra                                # hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO)
-#   make services-db                          # tạo 5 database identity/consultation/clinical/knowledge/ai (chạy lại không sao)
-#   docker compose -f deploy/docker-compose.services.yml --env-file .env up -d --build
+#   make services-up                          # bật hạ tầng, tạo database còn thiếu, chạy các service
 # Gateway nghe cổng 3040; core cũ vẫn giữ 3050 tới khi nghiệm thu xong. Giá trị bí mật ghi như deploy/docker-compose.yml (chỉ dùng dev).
 
 x-java-env: &java-env
@@ -22,7 +20,7 @@ x-python-env: &python-env
   INTERNAL_API_KEY: derma-internal-key-change-in-production
   JWT_SECRET_KEY: derma-secret-key-change-in-production-datn-2026
   REDIS_HOST: redis
-  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+  RABBITMQ_URL: amqp://derma:derma@rabbitmq:5672/
   MINIO_ENDPOINT: minio:9000
   CONSULTATION_URL: http://consultation:3052
   CLINICAL_URL: http://clinical:3053
@@ -30,7 +28,15 @@ x-python-env: &python-env
   QDRANT_URL: http://qdrant:6333
   # OPENROUTER_API_KEY lấy từ shell/.env của người chạy, không ghi vào file
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-  QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+  QDRANT_API_KEY: ${DERMA_QDRANT_API_KEY:-derma_qdrant_2026}
+
+x-knowledge-env: &knowledge-env
+  <<: *python-env
+  DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/knowledge
+  NEO4J_URL: bolt://neo4j-kb:7687
+  NEO4J_USER: neo4j
+  NEO4J_PASSWORD: ${DERMA_NEO4J_PASSWORD:-derma12345}
+  MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
 
 services:
   identity:
@@ -64,25 +70,23 @@ services:
   knowledge:
     build: { context: .., dockerfile: knowledge_service/Dockerfile }
     image: derma-knowledge
-    environment:
-      <<: *python-env
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/knowledge
-      NEO4J_URL: ${NEO4J_URL:-}
-      NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+    environment: *knowledge-env
     ports: ["3054:3054"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:3054/openapi.json', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
     networks: [derma-net]
 
   knowledge-worker:
     image: derma-knowledge
     command: ["python", "-u", "-m", "app.workers.document_ingest_worker"]
-    environment:
-      <<: *python-env
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/knowledge
-      NEO4J_URL: ${NEO4J_URL:-}
-      NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
-    depends_on: [knowledge]
+    environment: *knowledge-env
+    depends_on:
+      knowledge:
+        condition: service_healthy
+        restart: true
     networks: [derma-net]
 
   ai:
@@ -103,7 +107,19 @@ services:
       CLINICAL_URL: http://clinical:3053
       KNOWLEDGE_URL: http://knowledge:3054
     ports: ["3040:3040"]
-    depends_on: [identity, consultation, clinical, knowledge]
+    depends_on:
+      identity:
+        condition: service_started
+        restart: true
+      consultation:
+        condition: service_started
+        restart: true
+      clinical:
+        condition: service_started
+        restart: true
+      knowledge:
+        condition: service_healthy
+        restart: true
     networks: [derma-net]
 
 networks:

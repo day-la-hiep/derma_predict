@@ -20,13 +20,13 @@ processes; other `Document.type` values (`image`, `video`, `other`) are plain ch
 no pipeline.
 
 ```
-PDF → ingest (text/page)  → toc (LLM reads TOC, human reviews) → mapping (rule-based offset+anchor) → chunks → index (Qdrant)
+PDF → ingest (text/page)  → toc (uploaded outline.md, rule-based anchor) → chunks (one region per TOC node) → index (Qdrant)
 ```
 
 | Stage | Module | Output (in MinIO `document/<document_id>/`) | LLM |
 |---|---|---|---|
 | `ingest` | `stages/step1_ingest.py` | `pages.jsonl` | no |
-| `toc` | `stages/step2_toc.py` + `mapping.py` | `toc.auto.json` (machine), `toc.json` (+ overrides + offset + anchor) | reads a few dozen TOC pages |
+| `toc` | `stages/step2_toc.py` (`parse_outline`, `read_outline`) + `mapping.py` (`build_outline_toc`) | `outline.md` (uploaded), `toc.auto.json`, `toc.json` (+ anchor + offset from `page_printed`) | no (since 2026-12-01, `knowledge_service`; see `docs/notice/toc-outline.md`) |
 | `chunks` | `stages/step3_chunks.py` | `chunks.jsonl`, `review/chunks.json` | no |
 | `index` | `stages/step4_index.py` (+ `DocumentService`) | `index.json` + points in Qdrant | no (embedding via OpenRouter) |
 | `graph` | `stages/step5_graph.py` + `graph_schema.py` + `graph_link.py` | `graph/units.json`, `graph/unmapped.json`, `triples.auto.jsonl` (machine), `triples.jsonl` (+ overrides) | split chunks into units by the smallest TOC node, LLM names the subject and fills slots, pick among match candidates |
@@ -41,12 +41,12 @@ graph — `nodes.csv` + DermO `terms.json` built by `archive/core/graph_base`, l
 PrimeKG ids are unique only per node type, so nodes are always addressed by `(type, id)` / Neo4j label + id, never by `Entity.id` alone.
 Reviewer overrides (stage `graph`): `rejected`, `relink` (per triple side, expanded to every triple with the same
 term), `accepted_nodes` (new `doc_*` entities, only when `profile.graph.allow_new_entities`). Gotchas (PrimeKG id
-collisions across node types, topic misclassification, `KG_EDGE_SOURCES`): `docs/module/knowledge-graph.md` / `knowledge-graph-flow.md`.
+collisions across node types, topic misclassification, `KG_EDGE_SOURCES`): lịch sử git của `docs/module/knowledge-graph.md` (bản trước 2026-11-29 mô tả PrimeKG/DermO).
 
 Stage order/deps live in `app/models/document_stage.py` (`STAGES`, `downstream()`) — the single
-source of truth, shared by repository, runner, and API. `toc` does **not** depend on `ingest`:
-reading the TOC only needs a handful of OCR'd pages, so a user can try it immediately without
-waiting for the whole document. `mapping.py` (offset+anchor) is re-run on demand (`reapply`)
+source of truth, shared by repository, runner, and API. In `knowledge_service`, `toc` depends on `ingest`:
+the uploaded outline is anchored into `pages.jsonl`. Old LLM-read TOCs (`pages_source` llm/user) still rebuild through the
+legacy offset+anchor path in `mapping.build_toc`; PATCH `/toc` overrides only apply to those. `mapping.py` (offset+anchor) is re-run on demand (`reapply`)
 whenever the TOC changes or `pages.jsonl` becomes available — it's rule-based, cheap, no LLM.
 
 States: `not_started → running → pending_review → approved`; `failed`/`cancelled` on error;

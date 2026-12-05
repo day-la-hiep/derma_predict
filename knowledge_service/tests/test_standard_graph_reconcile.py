@@ -3,7 +3,7 @@ import unittest
 
 from app.infra.llm_client import LLMClient
 
-from app.pipeline.standard_graph.extract import TermIndex, build_graph_draft_from_llm_item, resolve_graph_candidate
+from app.pipeline.standard_graph.extract import PRESENTATION_ANCHOR_ERROR, TermIndex, build_graph_draft_from_llm_item, resolve_graph_candidate
 from app.pipeline.standard_graph.reconcile import (
     apply_suggestions, build_name_index, check_suggestion, collect_unresolved, fill_term_en, rank_lexical, recheck_candidate, rrf,
 )
@@ -13,7 +13,7 @@ DISEASE = "disease:1"
 DISEASES = {DISEASE: {"id": DISEASE, "kind": "Disease", "disease_kind": "disease", "name_vi": "chàm", "name_en": "Eczema"}}
 TERMS = [
     {"id": "Lesion:papule", "kind": "Lesion", "name_vi": "sẩn", "name_en": "Papule", "synonyms": [], "source": "x"},
-    {"id": "Color:red", "kind": "Color", "name_vi": "đỏ", "name_en": "Red", "synonyms": [], "source": "x"},
+    {"id": "Descriptor:red", "kind": "Descriptor", "name_vi": "đỏ", "name_en": "Red", "synonyms": [], "source": "x", "aspect": "màu"},
     {"id": "BodySite:hand", "kind": "BodySite", "name_vi": "bàn tay", "name_en": "Hand", "synonyms": [], "source": "x"},
 ]
 QUOTE = "tổn thương là vết trợt và sẩn màu đỏ ở lòng bàn tay"
@@ -25,8 +25,9 @@ def get_index(terms: list[dict]) -> TermIndex:
 
 def extract_candidate(term: str, term_en: str = "", ident: str = "c1") -> dict:
     index = get_index(TERMS)
-    body = {"quote": QUOTE, "polarity": "present", "parts": [{"relation": "LESION", "term": term, "term_en": term_en}]}
-    chunk = Chunk(id="k1", section_id="", title="", disease_id=DISEASE, page=3, original_page=3, text=QUOTE)
+    quote = f"{QUOTE}, {term}"  # cách gọi phải có trong câu trích (luật chặn thuật ngữ bịa)
+    body = {"quote": quote, "polarity": "present", "parts": [{"relation": "LESION", "term": term, "term_en": term_en}]}
+    chunk = Chunk(id="k1", section_id="", title="", disease_id=DISEASE, page=3, original_page=3, text=quote)
     draft = build_graph_draft_from_llm_item(body, DISEASE, index)
     item = resolve_graph_candidate(draft, chunk, DISEASES, index)
     return {"id": ident, "status": "unresolved", "source": {"chunk_id": "k1", "disease_id": DISEASE, "original_page": 3}, **item}
@@ -70,7 +71,7 @@ class ApplyTest(unittest.TestCase):
                        code="HP:0200043", candidates=[{"id": "HP:0200043", "name": "Erosion"}]),
             suggestion("b", action="new", texts=["trợt da"], name_vi="trợt", name_en="Erosion"),
             suggestion("c", action="synonym", texts=["nốt sần"], target="Lesion:papule"),
-            suggestion("d", action="compose", texts=["sẩn màu đỏ"], compose=[{"kind": "Lesion", "term": "sẩn"}, {"kind": "Color", "term": "đỏ"}]),
+            suggestion("d", action="compose", texts=["sẩn màu đỏ"], compose=[{"kind": "Lesion", "term": "sẩn"}, {"kind": "Descriptor", "term": "đỏ"}]),
             suggestion("e", action="new", texts=["bỏ qua"], name_vi="x", name_en="y", accept=False),
         ], index, catalog)
         self.assertEqual(errors, [])
@@ -79,11 +80,11 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual((len(terms), new["id"], new["match"], new["synonyms"]),
                          (4, "Lesion:erosion", {"HPO": "Erosion"}, ["trợt da"]))
         self.assertEqual(terms[0]["synonyms"], ["nốt sần"])
-        self.assertEqual(compose, {"Lesion|san mau do": ["Lesion:papule", "Color:red"]})
+        self.assertEqual(compose, {"Lesion|sẩn màu đỏ": ["Lesion:papule", "Descriptor:red"]})
 
     def test_invalid_suggestions_are_reported(self) -> None:
         index = get_index(TERMS)
-        self.assertIn("synonym", check_suggestion(suggestion("a", action="synonym", target="Color:red"), index))
+        self.assertIn("synonym", check_suggestion(suggestion("a", action="synonym", target="Descriptor:red"), index))
         self.assertIn("specialize", check_suggestion(suggestion("a", action="specialize", name_vi="a", name_en="b",
                                                                 target="Lesion:papule"), index))
         self.assertIn("candidates", check_suggestion(suggestion("a", action="new", name_vi="a", name_en="b", code="HP:1"), index))
@@ -102,13 +103,21 @@ class RecheckTest(unittest.TestCase):
         done = recheck_candidate(cand, DISEASES, grown, {})
         self.assertEqual(done["status"], "candidate")
         self.assertIn("Lesion:erosion", {n["id"] for n in done["nodes"]})
-        self.assertNotIn("draft", done)
+        self.assertEqual(done["draft"], cand["draft"])  # giữ chữ gốc để lần đối chiếu sau vẫn đi từ sách
 
     def test_compose_splits_part_into_existing_values(self) -> None:
         cand = extract_candidate("sẩn màu đỏ")
-        done = recheck_candidate(cand, DISEASES, get_index(TERMS), {"Lesion|san mau do": ["Lesion:papule", "Color:red"]})
+        done = recheck_candidate(cand, DISEASES, get_index(TERMS), {"Lesion|sẩn màu đỏ": ["Lesion:papule", "Descriptor:red"]})
         self.assertEqual(done["status"], "candidate")
-        self.assertEqual(sorted(e["relation"] for e in done["edges"]), ["COLOR", "HAS_PRESENTATION", "LESION"])
+        self.assertEqual(sorted(e["relation"] for e in done["edges"]), ["DESCRIPTOR", "HAS_PRESENTATION", "LESION"])
+
+    def test_part_with_wrong_kind_follows_vocabulary_after_it_grows(self) -> None:
+        cand = extract_candidate("tăng sắc tố")  # LLM ghi LESION, bộ value sau đó có Descriptor cùng tên
+        grown = get_index([*TERMS, {"id": "Descriptor:hyperpigmented", "kind": "Descriptor", "name_vi": "tăng sắc tố",
+                                    "name_en": "Hyperpigmented", "aspect": "màu"}])
+        done = recheck_candidate(cand, DISEASES, grown, {})
+        # mục chỉ còn đặc điểm, không còn LESION nên không hợp lệ thay vì tạo value Lesion trùng tên
+        self.assertEqual((done["status"], done["error"]), ("invalid", PRESENTATION_ANCHOR_ERROR))
 
 
 if __name__ == "__main__":

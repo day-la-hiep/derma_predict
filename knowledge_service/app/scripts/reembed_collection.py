@@ -35,7 +35,10 @@ def main() -> None:
     while True:
         points, offset = client.scroll(args.source, limit=_PAGE, offset=offset, with_payload=True, with_vectors=list(sparse_names) or False)
         # chạy lại được sau khi dừng giữa chừng (vd hết quota): bỏ qua point đã có ở đích
-        done = {p.id for p in client.retrieve(args.target, ids=[p.id for p in points], with_payload=False)} if points else set()
+        done: set = set()
+        if points:
+            existing = client.retrieve(args.target, ids=[point.id for point in points], with_payload=False)
+            done = {point.id for point in existing}
         todo = [p for p in points if p.id not in done and get_text(p.payload or {}, args.text_field).strip()]
         if todo:
             vectors, _, _ = embedding.embed([get_text(p.payload or {}, args.text_field) for p in todo])
