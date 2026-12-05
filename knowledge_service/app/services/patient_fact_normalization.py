@@ -23,6 +23,7 @@ class VocabularyTerm(NamedTuple):
     name_en: str
     synonyms: list[str]
     labels: list[str]
+    aspect: str = ""
 
 
 async def load_vocabulary(neo4j: Neo4jClient, labels: set[str]) -> list[VocabularyTerm]:
@@ -30,10 +31,11 @@ async def load_vocabulary(neo4j: Neo4jClient, labels: set[str]) -> list[Vocabula
         MATCH (n) WHERE any(label IN $labels WHERE label IN labels(n))
           AND coalesce(n.status, '') <> 'deprecated'
         RETURN n.id AS id, n.name AS name, n.name_en AS name_en,
-               coalesce(n.synonyms, []) AS synonyms, labels(n) AS labels
+               coalesce(n.synonyms, []) AS synonyms, labels(n) AS labels, coalesce(n.aspect, '') AS aspect
         ORDER BY n.id
     """, labels=sorted(labels))
-    return [VocabularyTerm(row["id"], row["name"] or "", row["name_en"] or "", row["synonyms"], row["labels"]) for row in rows]
+    return [VocabularyTerm(row["id"], row["name"] or "", row["name_en"] or "", row["synonyms"], row["labels"], row["aspect"])
+            for row in rows]
 
 
 async def normalize_term(

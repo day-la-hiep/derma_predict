@@ -53,8 +53,12 @@ class Settings(SharedSettings):
     OPENROUTER_API_KEY: str = ""
     # Model trích graph từ sách; rỗng = AGENT_MODEL. Gọi thẳng Google: "gemini:<tên>", vd "gemini:gemini-3.8-flash"
     GRAPH_LLM_MODEL: str = ""
+    # nhà cung cấp OpenRouter cố định cho model trích graph (không fallback), để chất lượng/tốc độ ổn định giữa các lần chạy; rỗng = OpenRouter tự chọn
+    GRAPH_LLM_PROVIDER: str = ""
     GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     GEMINI_API_KEY: str = ""
+    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
+    DEEPSEEK_API_KEY: str = ""
 
 
 settings = Settings()

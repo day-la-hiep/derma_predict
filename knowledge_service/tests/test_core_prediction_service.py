@@ -95,20 +95,21 @@ class MatchPresentationsTest(unittest.TestCase):
         lesion = PatientComponent(fact_id="l", role="LESION", text="sẩn", present=True, source_ref="m")
         hand = PatientComponent(fact_id="h", role="SITE", text="tay", present=True, source_ref="m")
         foot = PatientComponent(fact_id="f", role="SITE", text="chân", present=False, source_ref="m")
-        match = match_graph_presentation("g", [(lesion, "papule"), (hand, "hand"), (foot, "foot")], pattern, evidence)
+        match = match_graph_presentation("g", [(lesion, "papule"), (hand, "hand"), (foot, "foot")], pattern, [evidence])
         assert match is not None
         self.assertEqual((match.coverage, match.contradicted, match.missing), ("complete", [], []))
-        self.assertIsNone(match_graph_presentation("g", [(hand, "hand"), (foot, "foot")], pattern, evidence))
+        self.assertIsNone(match_graph_presentation("g", [(hand, "hand"), (foot, "foot")], pattern, [evidence]))
 
-    def test_only_components_sharing_the_quote_count_and_evidence_comes_from_edge(self) -> None:
+    def test_components_of_one_pattern_count_together_and_best_quote_is_cited(self) -> None:
         def comp(role: str, text: str) -> dict[str, Any]:
             return {"fact_id": text, "role": role, "text": text, "present": True, "source_ref": "m"}
         presentation = PatientPresentation.model_validate({"presentation_id": "g1", "components": [comp("LESION", "mụn nước"), comp("WITH_SYMPTOM", "ngứa")]})
         out = asyncio.run(match_presentations(FakeGraph(), [presentation]))  # type: ignore[arg-type]
         match = out.candidates[0].match
         self.assertEqual((match.evidence.title, match.evidence.original_page), ("BYT", 41))
-        # ngứa chỉ được trích ở đoạn khác nên không tính là khớp theo đoạn trang 41
-        self.assertEqual([m.graph_id for m in match.matched], ["Lesion:vesicle"])
+        # ngứa trích ở đoạn khác nhưng cùng mẫu (cùng thể / giai đoạn) nên vẫn tính là khớp
+        self.assertEqual([m.graph_id for m in match.matched], ["Lesion:vesicle", "HP:0000989"])
+        self.assertEqual(match.coverage, "complete")
 
     def test_rank_puts_more_matched_facts_before_complete_coverage(self) -> None:
         def comp(role: str, text: str) -> dict[str, Any]:

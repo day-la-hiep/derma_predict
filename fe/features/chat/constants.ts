@@ -20,9 +20,14 @@ export interface SkillOption {
 /** `id` phải khớp `Settings.AGENT_MODEL_CHOICES` ở backend, id lạ bị bỏ qua lặng lẽ. */
 export const MODEL_OPTIONS: ModelOption[] = [
   {
+    id: "gemini-3.5-flash",
+    label: "Gemini 3.5 Flash",
+    description: "Google Gemini — model mặc định",
+  },
+  {
     id: "gemma4-26b",
     label: "Gemma 4 26B",
-    description: "Cân bằng tốc độ và chất lượng — model mặc định",
+    description: "Cân bằng tốc độ và chất lượng",
   },
   {
     id: "deepseek-v4-pro",

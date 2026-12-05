@@ -22,7 +22,7 @@
         "detail": "Ban đỏ lan hai bên má, tăng khi gặp nắng",
         "source_message_id": "seed-msg-face-1",
         "lesion_id": "seed-lesion-self-face",
-        "graph_id": "Color:red"
+        "graph_id": "Descriptor:erythema"
       },
       {
         "role": "SITE",
@@ -150,7 +150,7 @@
         "label": "Mẩn đỏ",
         "detail": "Mẩn đỏ ở mặt gập cánh tay, trẻ gãi nhiều",
         "lesion_id": "seed-lesion-child-tay",
-        "graph_id": "Color:red"
+        "graph_id": "Descriptor:erythema"
       },
       {
         "role": "SITE",
@@ -187,7 +187,7 @@
         "label": "Ban đỏ kèm vảy mỏng",
         "detail": "Ban đỏ kèm vảy mỏng hai bên mũi",
         "lesion_id": "seed-lesion-parent-face",
-        "graph_id": "Color:red"
+        "graph_id": "Descriptor:erythema"
       },
       {
         "role": "SITE",

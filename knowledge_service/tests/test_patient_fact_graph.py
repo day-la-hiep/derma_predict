@@ -164,18 +164,13 @@ class PatientFactGraphIntegrationTest(unittest.IsolatedAsyncioTestCase):
             fact("SYSTEMIC_FINDING", "tăng bạch cầu trung tính", observed_at=now),
             fact("DRUG", "thuốc hạ huyết áp", observed_at=now),
         ])
-        self.assertEqual((result.applied, result.unmapped, result.skipped), (5, 1, []))
+        # bộ thuật ngữ v2 chỉ lấy từ sách: không có danh mục thuốc / dị nguyên nên thuốc và "nickel" thành chưa khớp
+        self.assertEqual((result.applied, result.unmapped, result.skipped), (4, 2, []))
         current = await self.service.get_current_facts(self.patient)
         self.assertEqual(current.lesions[0].site_graph_id, "BodySite:hand")
-        self.assertEqual(current.unmapped[0].fact_type, "medication")
+        self.assertEqual(sorted((f.fact_type, f.label) for f in current.unmapped), [("medication", "thuốc hạ huyết áp"), ("other", "nickel")])
         itch = next(f for f in current.facts if f.relation == "WITH_SYMPTOM")
         self.assertEqual((str(itch.onset_at), itch.source_message_id), ("2026-10-29", "m1"))
-        rows = await self.neo4j.run("""
-            MATCH (:Patient {id: $id})-[:HAS_TRIGGER]->(t:PtTriggerEvent)-[:EXPOSURE]->(:Allergen)
-            MATCH (t)-[:RESULTS_IN]->(:PtPresentation)-[:LESION]->(n:Lesion)
-            RETURN n.id AS id
-        """, id=self.patient)
-        self.assertEqual(rows, [{"id": "Lesion:vesicle"}])
 
     async def test_single_value_and_retry_doctor_diagnosis(self) -> None:
         from app.services.patient_journey_service import PatientJourneyService

@@ -21,15 +21,17 @@ from app.pipeline.standard_graph.extract import TermIndex
 from app.pipeline.standard_graph.reconcile import apply_suggestions, collect_unresolved, get_cluster_key, recheck_candidate
 from app.pipeline.standard_graph.schema import Vocabulary
 from app.repositories.document_repository import DocumentRepository, now_iso
-from app.scripts.build_graph_values import ILDS, ILDS_KINDS, check_table
+from app.pipeline.standard_graph.consolidate import build_release, group_candidates, merge_reviewed, review_assertions
+from app.scripts.build_graph_values import check_table
 from app.scripts.load_graph_vocabulary import load_values
 from app.services.book_graph_extraction import extract_book, get_diseases
 from app.services.book_graph_reconciliation import SEED, index_terms, suggest_terms
-from app.services.standard_graph_service import build_release, candidate_id, publish_release
+from app.services.standard_graph_service import candidate_id, publish_release
 
 logger = logging.getLogger(__name__)
-STATE_FILE = "graph/state.json"
-VOCAB_FILE = "graph/vocabulary.json"
+# v2 đổi schema (Descriptor, HAS_SITE…) và bỏ bộ value cũ: dùng file mới, file v1 giữ nguyên để đối chiếu
+STATE_FILE = "graph/state-v2.json"
+VOCAB_FILE = "graph/vocabulary-v2.json"
 ACTIVE = ("queued", "running")
 # ETA chỉ đáng tin sau khi đã chạy đủ lâu và đủ nhiều lô.
 _ETA_MIN_DONE = 16
@@ -168,35 +170,23 @@ class DocumentGraphService:
             if job.get("status") in ACTIVE:
                 self.fail_job(document_id, job["id"], "Worker đã khởi động lại. Hãy chạy lại bước này.")
 
-    def published_books(self) -> list[dict]:
-        """Đọc các candidate đã nạp qua API để dựng lại cùng dữ liệu seed."""
-        books: list[dict] = []
+    def published_assertions(self) -> dict[str, dict]:
+        """Assertion đã nạp của mọi sách, để dựng lại graph tri thức sách."""
+        assertions: dict[str, dict] = {}
         for document_id in self.repo.list_ids():
             _, state = self.read_state(document_id)
-            book = state.get("book")
-            if not book:
-                continue
-            published = set(state.get("published_ids", []))
-            items_by_id = dict(state.get("published_archive", {}))
-            for item in book["candidates"]:
-                if item["id"] in published:
-                    items_by_id[item["id"]] = item
-            if items_by_id:
-                books.append({**book, "candidates": list(items_by_id.values())})
-        return books
+            assertions.update((state.get("graph") or {}).get("assertions", {}))
+        return assertions
 
     # --- Bộ thuật ngữ ---
 
     def current_values(self) -> Vocabulary:
-        """Đọc bộ thuật ngữ đang dùng và chuyển định dạng lưu cũ khi cần."""
+        """Bộ value đang dùng; lần đầu chỉ có danh sách bệnh, value khác có dần qua Reconciliation."""
         saved = self.repo.files.read_json(VOCAB_FILE)
-        if saved is not None and "values" not in saved:
+        if saved is not None:
             return Vocabulary.model_validate(saved)
         seed = json.loads((SEED / "graph-values.json").read_bytes())
-        if saved is not None:
-            # Các bản cũ chỉ sửa thuật ngữ, còn danh sách bệnh lấy từ seed hiện tại.
-            seed = {**saved["values"], "diseases": seed["diseases"]}
-        return Vocabulary.model_validate(seed)
+        return Vocabulary.model_validate({"version": "v0", "diseases": seed["diseases"]})
 
     def import_values(self, content: bytes) -> dict[str, int]:
         """Nạp JSON đã có ID và mã chuẩn, giữ các mục hiện có ngoài tệp."""
@@ -272,7 +262,7 @@ class DocumentGraphService:
         vocabulary_changed = terms != terms_before
         if vocabulary_changed:
             for term in terms:
-                term.setdefault("source", ILDS if term["kind"] in ILDS_KINDS else "Từ vựng nội bộ")
+                term.setdefault("source", "Reconciliation từ sách")
             values = Vocabulary.model_validate({**values.model_dump(mode="json"), "terms": terms})
             validate_vocabulary(values)
 
@@ -291,46 +281,47 @@ class DocumentGraphService:
 
     @staticmethod
     def publish_approved(state: dict, values: Vocabulary) -> None:
+        """Candidate đã duyệt chưa nạp → dedup thành assertion → Phase 2 theo bệnh → nạp graph."""
         book = state["book"]
         published = set(state.get("published_ids", []))
-        pending_by_id: dict[str, dict] = {}
-        for item in book["candidates"]:
-            if item.get("decision") == "approved" and item["id"] not in published:
-                pending_by_id[item["id"]] = item
-        pending = list(pending_by_id.values())
+        pending = [item for item in book["candidates"] if item.get("decision") == "approved" and item["id"] not in published]
         if not pending:
             return
         if not settings.NEO4J_URL:
             raise ConflictError("Chưa cấu hình Neo4j cho knowledge-worker.")
+        graph = state.setdefault("graph", {"assertions": {}, "rejected": {}})
+        new = group_candidates(pending, graph)
+        llm = LLMClient(settings.GRAPH_LLM_MODEL or settings.AGENT_MODEL)
+
+        async def review() -> None:
+            async with llm.json_session(timeout=settings.GRAPH_LLM_TIMEOUT_SECONDS, concurrency=settings.GRAPH_LLM_CONCURRENCY) as call:
+                await review_assertions(new, graph, get_diseases(values), call, settings.GRAPH_LLM_CONCURRENCY)
+
+        asyncio.run(review())
+        counts = merge_reviewed(new, graph)
+        logger.info("Phase 2 %s: %s", book["book"]["document_id"], dict(counts))
+        reasons = {row["candidate_id"]: assertion.get("reason", "")
+                   for assertion in graph["rejected"].values() for row in assertion["evidence"]}
+        for item in book["candidates"]:
+            if item["id"] in reasons and item.get("decision") == "approved":
+                item.update(decision="rejected", review={"reason": reasons[item["id"]]})
 
         async def publish() -> None:
             neo = Neo4jClient.from_settings()
             try:
                 await load_values(neo, values)
-                errors = state.setdefault("publication_errors", {})
-
-                def write_batch(items: list[dict]) -> None:
-                    # Lô lỗi thì chia đôi tới khi còn một mục, để một candidate hỏng không chặn cả lô.
-                    try:
-                        publish_release(neo, build_release([{**book, "candidates": items}]))
-                    except ValueError as exc:
-                        if len(items) == 1:
-                            errors[items[0]["id"]] = str(exc)
-                            return
-                        middle = len(items) // 2
-                        write_batch(items[:middle])
-                        write_batch(items[middle:])
-                    else:
-                        for item in items:
-                            published.add(item["id"])
-                            errors.pop(item["id"], None)
-
-                write_batch(pending)
+                # nạp lại toàn bộ assertion của sách: MERGE theo id nên lặp lại không sinh trùng, câu trích chỉ nối thêm
+                publish_release(neo, build_release(graph))
             finally:
-                state["published_ids"] = sorted(published)
                 await neo.close()
 
-        asyncio.run(publish())
+        try:
+            asyncio.run(publish())
+        except ValueError as exc:
+            state["publication_errors"] = {"graph": str(exc)}
+            raise
+        state["publication_errors"] = {}
+        state["published_ids"] = sorted(published | {item["id"] for item in pending})
 
 
 def count_candidates(candidates: list[dict], published_ids: set[str]) -> dict[str, int]:
@@ -386,6 +377,8 @@ def sort_choices(choices: list[dict], suggestions: list[dict], index: TermIndex)
             bindings[row["key"]] = target.id
         elif row["action"] == "reject":
             rejected_keys.add(row["key"])
+        elif row["action"] == "insufficient":
+            continue  # chưa đủ căn cứ: cụm vẫn chờ, lần đề xuất sau xem lại
         else:
             if row.get("code") and row["action"] in ("new", "specialize"):
                 raise InvalidError("Nạp thuật ngữ có mã chuẩn từ tệp JSON hoặc chọn thuật ngữ đã có.")

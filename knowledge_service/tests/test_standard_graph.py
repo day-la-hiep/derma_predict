@@ -1,8 +1,10 @@
+import asyncio
 import unittest
 
-from app.pipeline.standard_graph.extract import TermIndex, check_edge, resolve_graph_candidate, validate_scope
-from app.pipeline.standard_graph.schema import CORE_RELATIONS, CORE_TYPES, RELATIONS, SAME_TYPE_RELATIONS, SCHEMA_VERSION, Chunk, Draft, Edge, Scope, Vocabulary
-from app.services.standard_graph_service import build_release, candidate_id, merge_edge_properties, publish_release, to_business_node, validate_acyclic
+from app.pipeline.standard_graph.extract import TermIndex, check_edge, is_name_only_quote, resolve_graph_candidate, validate_scope
+from app.pipeline.standard_graph.schema import CORE_RELATIONS, CORE_TYPES, RELATIONS, SAME_TYPE_RELATIONS, Chunk, Draft, Edge, Scope, Vocabulary
+from app.pipeline.standard_graph.consolidate import build_release, group_candidates, merge_reviewed, review_assertions
+from app.services.standard_graph_service import candidate_id, merge_edge_properties, publish_release, to_business_node, validate_acyclic
 
 
 class FakeNeo:
@@ -83,12 +85,12 @@ class StandardGraphTest(unittest.TestCase):
 
     def test_wrong_graph_endpoint_is_rejected(self) -> None:
         self.draft.edges[0].target = "l"
-        with self.assertRaisesRegex(ValueError, "đầu mút"):
+        with self.assertRaisesRegex(ValueError, "không nối .* được theo schema"):
             resolve_graph_candidate(self.draft, self.chunk, self.diseases, TermIndex(self.vocabulary))
 
     def test_core_scope_excludes_extended_nodes_and_relations(self) -> None:
-        self.assertEqual(19, len(CORE_TYPES))
-        self.assertEqual(29, len(CORE_RELATIONS))  # + PRECURSOR_OF, COMPLICATION_OF (bệnh → bệnh, bật 2026-12-01)
+        self.assertEqual(19, len(CORE_TYPES))  # v2: Color / Configuration / Distribution gộp thành Descriptor
+        self.assertEqual(29, len(CORE_RELATIONS))  # v2: COLOR / CONFIGURATION / DISTRIBUTION → DESCRIPTOR, + HAS_SITE  # + PRECURSOR_OF, COMPLICATION_OF (bệnh → bệnh, bật 2026-12-01)
         self.assertNotIn("Source", CORE_TYPES)
         data = self.draft.model_dump()
         data["nodes"].append({"ref": "source", "kind": "Source", "term": "source:example"})
@@ -96,35 +98,64 @@ class StandardGraphTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ngoài schema core"):
             resolve_graph_candidate(Draft.model_validate(data), self.chunk, self.diseases, TermIndex(self.vocabulary))
 
-    def test_publish_only_approved_and_content_is_hash_bound(self) -> None:
-        item = {
-            "status": "candidate", "source": {"original_page": 9, "disease_id": "disease:4592", "title": "BYT"},
-            **resolve_graph_candidate(self.draft, self.chunk, self.diseases, TermIndex(self.vocabulary)),
-        }
-        item["id"] = candidate_id(item)
-        staging = {"schema_version": SCHEMA_VERSION, "book": {"title": "BYT"}, "reviewer": "fixture",
-                   "candidates": [{**item, "decision": "pending"}]}
-        with self.assertRaisesRegex(ValueError, "Chưa có candidate"):
-            build_release([staging])
-        staging["candidates"][0]["decision"] = "approved"  # người duyệt chỉ sửa trường này
-        release = build_release([staging])
+    def make_candidate(self, number: int, text: str, polarity: str = "present") -> dict:
+        chunk = self.chunk.model_copy(update={"id": f"c{number}", "text": text})
+        draft = self.draft.model_copy(deep=True)
+        draft.quote = text
+        draft.edges[0].properties = {"polarity": polarity}
+        source = {"document_id": "book", "title": "BYT", "chunk_id": chunk.id, "section_title": "Bệnh chốc",
+                  "original_page": number, "disease_id": "disease:4592"}
+        item = {"status": "candidate", "source": source, **resolve_graph_candidate(draft, chunk, self.diseases, TermIndex(self.vocabulary))}
+        return {**item, "id": candidate_id(item), "decision": "approved"}
+
+    def test_same_fact_from_two_quotes_is_one_assertion(self) -> None:
+        graph: dict = {"assertions": {}, "rejected": {}}
+        new = group_candidates([self.make_candidate(1, "Tổn thương gồm bọng nước."), self.make_candidate(2, "Có bọng nước to.")], graph)
+        self.assertEqual([len(row["evidence"]) for row in new.values()], [2])
+        merge_reviewed(new, graph)
+        release = build_release(graph)
         self.assertEqual({"HAS_PRESENTATION", "LESION"}, {e["relation"] for e in release["edges"]})
-        self.assertEqual("fixture", release["evidence"][0]["reviewer"])
-        staging["reviewer"] = ""
-        with self.assertRaisesRegex(ValueError, "reviewer"):
-            build_release([staging])
-        staging["reviewer"] = "fixture"
-        staging["candidates"][0]["quote"] = "Bị sửa sau khi trích."
-        with self.assertRaisesRegex(ValueError, "bị sửa nội dung"):
-            build_release([staging])
+        lesion_edge = next(edge for edge in release["edges"] if edge["relation"] == "LESION")
+        self.assertEqual((len(lesion_edge["evidence_ids"]), lesion_edge["properties"]["status"]), (2, "accepted"))
+        # lần nạp sau gặp lại cùng dữ kiện: chỉ nối câu trích vào assertion đã có
+        self.assertEqual(group_candidates([self.make_candidate(3, "Bọng nước nhỏ.")], graph), {})
+        self.assertEqual(len(next(iter(graph["assertions"].values()))["evidence"]), 3)
+
+    def test_llm_is_a_and_name_only_quote_are_rejected(self) -> None:
+        data = self.draft.model_dump()
+        data["nodes"].append({"ref": "g", "kind": "Disease", "term": "disease:4592"})
+        data["edges"].append({"source": "d", "relation": "IS_A", "target": "g"})
+        with self.assertRaisesRegex(ValueError, "IS_A"):
+            resolve_graph_candidate(Draft.model_validate(data), self.chunk, self.diseases, TermIndex(self.vocabulary))
+        disease = self.diseases["disease:4592"]
+        name = disease["name_vi"]
+        self.assertTrue(is_name_only_quote(f"{name} thể bọng nước", disease))
+        self.assertFalse(is_name_only_quote(f"{name}: bọng nước nông, dễ vỡ, đóng vảy", disease))
+
+    def test_phase2_rejects_and_puts_context_on_disease_edge(self) -> None:
+        graph: dict = {"assertions": {}, "rejected": {}}
+        new = group_candidates([self.make_candidate(1, "Tổn thương gồm bọng nước."), self.make_candidate(2, "Không có bọng nước.", "absent")], graph)
+        reply = {"rejected": [{"evidence": "E2", "reason": "tả bệnh khác"}], "relations": [{"evidence": {"id": "E1"}, "label": "complement"}],
+                 "contexts": [{"variant": "thể bọng nước", "stage": "", "evidence": ["E1"]}]}
+
+        async def call(_system: str, _payload: str) -> dict:
+            return reply
+        asyncio.run(review_assertions(new, graph, self.diseases, call, concurrency=1))
+        self.assertEqual(merge_reviewed(new, graph), {"rejected": 1, "complement": 1})
+        self.assertEqual([row["reason"] for row in graph["rejected"].values()], ["tả bệnh khác"])
+        release = build_release(graph)
+        has_presentation = next(edge for edge in release["edges"] if edge["relation"] == "HAS_PRESENTATION")
+        # node Presentation dùng chung giữa các bệnh: thể ghi trên cạnh từ bệnh, không tạo node Context
+        self.assertEqual(has_presentation["properties"]["ngu_canh"], ["thể bọng nước"])
+        self.assertNotIn("Context", {node["kind"] for node in release["nodes"]})
 
     def test_ontology_relations_are_supported(self) -> None:
         expected = set("""
             IS_A PART_OF HAS_CLINICAL_SIGN HAS_SYSTEMIC_FINDING CAUSED_BY SECONDARY_TO
-            HAS_PRESENTATION LESION COLOR CONFIGURATION SITE DISTRIBUTION WITH_SYMPTOM EVOLVES_TO PRODUCES
-            IN_CONTEXT REQUIRES COUNTS_TOWARD APPLIES_TO IMPLIES BETWEEN ON_FEATURE EXPOSURE RESULTS_IN
+            HAS_PRESENTATION LESION DESCRIPTOR SITE WITH_SYMPTOM HAS_SITE EVOLVES_TO PRODUCES
+            IN_CONTEXT REQUIRES COUNTS_TOWARD APPLIES_TO IMPLIES BETWEEN ON_FEATURE EXPOSURE RESULTS_IN ACTS_ON
             CHARACTERIZES OF_TEST INDICATES HAS_COURSE HAS_MECHANISM MORE_COMMON_IN COMPLICATION_OF
-            ASSOCIATED_WITH PRECURSOR_OF DEFINED_BY FAVORS ELICITED_ON INCLUDES_SITE FINDING EXAMINES
+            ASSOCIATED_WITH PRECURSOR_OF DEFINED_BY FAVORS ELICITED_ON FINDING EXAMINES
             CONFIRMED_BY ALTERNATIVE_TO FROM
         """.split())
         self.assertEqual(expected, RELATIONS.keys())
@@ -132,6 +163,7 @@ class StandardGraphTest(unittest.TestCase):
             "HAS_PRESENTATION": {"polarity": "present"},
             "HAS_CLINICAL_SIGN": {"polarity": "present"},
             "HAS_SYSTEMIC_FINDING": {"polarity": "absent"},
+            "HAS_SITE": {"polarity": "present"},
             "INDICATES": {"polarity": "supports"},
             "MORE_COMMON_IN": {"aspect": "onset"},
         }

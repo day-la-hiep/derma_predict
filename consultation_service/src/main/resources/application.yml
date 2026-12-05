@@ -33,8 +33,8 @@ derma:
   ai-url: ${AI_URL:http://localhost:3055}
   identity-url: ${IDENTITY_URL:http://localhost:3051}
   # id ngắn hiển thị cho FE; AI map sang "provider:model" thật (services/ai/app/config/settings.py::AGENT_MODEL_CHOICES)
-  models: deepseek-v4-pro,deepseek-v4-flash,gemma4-26b
-  default-model: gemma4-26b
+  models: gemini-3.5-flash,deepseek-v4-pro,deepseek-v4-flash,gemma4-26b
+  default-model: gemini-3.5-flash
   image-models: resnet18-baseline,resnet18-amkc,resnet50,efficientnet-b0,densenet121
   default-image-model: efficientnet-b0
   # event còn trong Redis Stream bao lâu; SSE mới mở sẽ phát lại event trong cửa sổ này (bù đoạn POST → mở SSE)

@@ -21,14 +21,15 @@ async def load_vocabulary(neo: Neo4jClient, terms: list[dict]) -> dict[str, int]
         rows = [{"id": t["id"], "name": t.get("name_vi") or t.get("name_en") or t["id"], "name_en": t.get("name_en") or "",
                  "synonyms": sorted({s for s in t.get("synonyms", []) if s}), "source": t.get("source") or "",
                  "standard_ids": t.get("standard_ids") or [], "disease_kind": t.get("disease_kind"),
-                 "icd10_source": t.get("icd10_source"), "icd10_match": t.get("icd10_match")}
+                 "icd10_source": t.get("icd10_source"), "icd10_match": t.get("icd10_match"),
+                 "aspect": t.get("aspect"), "organ": t.get("organ")}
                 for t in terms if t["kind"] == kind]
         query = cast(LiteralString, f"""
             UNWIND $rows AS row
             MERGE (n:{kind} {{id: row.id}})
             ON CREATE SET n.name = row.name, n.name_en = row.name_en, n.disease_kind = row.disease_kind
             SET n.synonyms = [s IN row.synonyms WHERE s <> n.name], n.standard_ids = row.standard_ids, n.source = row.source,
-                n.icd10_source = row.icd10_source, n.icd10_match = row.icd10_match
+                n.icd10_source = row.icd10_source, n.icd10_match = row.icd10_match, n.aspect = row.aspect, n.organ = row.organ
             RETURN count(n) AS n
         """)
         counts[kind] = (await neo.run(query, rows=rows))[0]["n"]
