@@ -83,8 +83,8 @@ def build_turn_hypotheses(payload: dict[str, Any] | None, presentations: list[Pa
     hypotheses: list[dict[str, Any]] = []
     for candidate in prediction.candidates:
         match = candidate.match
-        book = match.evidence
-        site = guess_body_site(site_by_presentation.get(match.patient_presentation_id, ""))
+        book = candidate.evidence
+        site = guess_body_site(site_by_presentation.get(match.patient_presentation_id, "")) if match else None
 
         references = [{"source": "sách (graph đã duyệt)", "text": f"{book.title}, trang PDF {book.original_page}: {book.quote}"[:500],
                        "ref": book.id}]
@@ -95,14 +95,14 @@ def build_turn_hypotheses(payload: dict[str, Any] | None, presentations: list[Pa
             text = f"{item.get('title', '')} {item.get('pages', '')}".strip()[:500]
             references.append({"source": item.get("source", ""), "text": text, "ref": evidence_id})
 
-        # Khớp mẫu sách đủ thành phần mới ở mức "vừa"; không bao giờ "cao" khi chưa có bác sĩ xác nhận.
-        confidence = "vừa" if match.coverage == "complete" and not match.contextual else "thấp"
+        # Khớp trọn một mẫu biểu hiện của sách mới ở mức "vừa" (khớp rời qua đường đi khác chưa đủ); không bao giờ "cao" khi chưa có bác sĩ xác nhận.
+        confidence = "vừa" if match and match.coverage == "complete" and not match.contextual else "thấp"
         hypotheses.append({
             "disease": candidate.name,
             "code": normalize_code("", candidate.name).value,
             "body_site": site.value if site else "",
             "confidence": confidence,
-            "missing": match.missing,
+            "missing": match.missing if match else [],
             "evidence": references,
         })
     return hypotheses

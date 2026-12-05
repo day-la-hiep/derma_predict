@@ -41,7 +41,7 @@ def squash(text: str) -> str:
 
 
 def get_graph_evidence_key(candidate: DiseaseCandidate) -> str:
-    return f"graph:{candidate.disease_id}:{candidate.match.evidence.id}"
+    return f"graph:{candidate.disease_id}"
 
 
 # --- Kho bằng chứng E# ---
@@ -56,7 +56,7 @@ def build_evidence(state: PreDiagnosisState) -> list[EvidenceItem]:
             break
 
     items = build_graph_items(prediction, graph_call)
-    graph_quotes = [squash(c.match.evidence.quote) for c in prediction.candidates] if prediction else []
+    graph_quotes = get_graph_quotes(prediction)
     book_items_by_chunk: dict[str, EvidenceItem] = {}
     conversation_message_ids = {message.id for message in state["messages"] if message.id}
 
@@ -78,19 +78,42 @@ def build_evidence(state: PreDiagnosisState) -> list[EvidenceItem]:
     return items
 
 
+def get_graph_quotes(prediction: CorePrediction | None) -> list[str]:
+    # chunk sách chứa câu trích của graph (của ứng viên hoặc từng dữ kiện khớp) được đánh dấu graph_anchor
+    if not prediction:
+        return []
+    quotes: list[str] = []
+    for candidate in prediction.candidates:
+        quotes.append(squash(candidate.evidence.quote))
+        for item in candidate.matches:
+            if item.evidence:
+                quotes.append(squash(item.evidence.quote))
+    return quotes
+
+
 def build_graph_items(prediction: CorePrediction | None, call: str | None) -> list[EvidenceItem]:
     if not prediction:
         return []
     items: list[EvidenceItem] = []
     for candidate in prediction.candidates:
+        evidence = candidate.evidence
+        supporting: list[str] = []
+        conflicting: list[str] = []
+        for item in candidate.matches:
+            line = f"{item.role}={item.text}→{item.path}:{item.graph_name}"
+            if item.agrees and item.present:
+                supporting.append(line)
+            elif not item.agrees:
+                conflicting.append(line)
+        text = f"{candidate.name} — điểm {candidate.score}, khớp: {', '.join(supporting)}"
+        if conflicting:
+            text += f"; trái sách: {', '.join(conflicting)}"
         match = candidate.match
-        evidence = match.evidence
-        matched = ", ".join(f"{component.role}={component.text}" for component in match.matched)
-        missing = f"; thiếu: {', '.join(match.missing)}" if match.missing else ""
-        contradicted = f"; phủ định: {', '.join(match.contradicted)}" if match.contradicted else ""
-        contextual = "; phụ thuộc ngữ cảnh" if match.contextual else ""
-        text = (f"{candidate.name} — mẫu '{match.graph_presentation_name}', khớp {match.coverage}: "
-                f"{matched}{missing}{contradicted}{contextual}. “{evidence.quote}”")
+        if match:
+            missing = f", thiếu {', '.join(match.missing)}" if match.missing else ""
+            contextual = ", phụ thuộc ngữ cảnh" if match.contextual else ""
+            text += f"; mẫu '{match.graph_presentation_name}' khớp {match.coverage}{missing}{contextual}"
+        text += f". “{evidence.quote}”"
         items.append(EvidenceItem(
             source="graph_match", key=get_graph_evidence_key(candidate), title=evidence.title,
             pages=f"trang PDF {evidence.original_page}", text=text, calls=[CallRef(call=call)] if call else [],
@@ -103,7 +126,8 @@ def build_expand_items(data: list[dict[str, Any]], prediction: CorePrediction | 
     matched_presentation_ids: set[str] = set()
     if prediction:
         for candidate in prediction.candidates:
-            matched_presentation_ids.add(candidate.match.graph_presentation_id)
+            if candidate.match:
+                matched_presentation_ids.add(candidate.match.graph_presentation_id)
 
     items: list[EvidenceItem] = []
     for profile_payload in data:
@@ -225,7 +249,7 @@ def find_cnn_conflicts(items: list[EvidenceItem], scores: list[CnnScore], candid
         image_ref = image_source_ref(message_id, image_index)
         same_image_candidates = []
         for candidate in candidates:
-            if any(c.source == "image" and c.source_ref == image_ref for c in candidate.match.matched):
+            if any(c.source == "image" and c.source_ref == image_ref and c.agrees for c in candidate.matches):
                 same_image_candidates.append(candidate)
         # CNN thường ra nhóm (vd Bullous): ứng viên là bệnh con của nhóm đó thì không mâu thuẫn
         graph_ids: set[str] = set()
@@ -257,7 +281,9 @@ def find_image_text_conflicts(presentations: list[PatientPresentation], candidat
     cited: dict[tuple[str, PresentationRole], set[str]] = {}
     for candidate in candidates:
         evidence_id = evidence_id_by_key[get_graph_evidence_key(candidate)]
-        for component in candidate.match.matched:
+        for component in candidate.matches:
+            if not component.agrees or not component.present:
+                continue
             key = (component.source, component.role)
             if component.graph_id:  # Knowledge luôn điền graph_id cho thành phần đã khớp; kiểm để kiểu không còn None
                 graph_values.setdefault(key, set()).add(component.graph_id)

@@ -47,10 +47,13 @@ class CoreConclusionTest(unittest.TestCase):
     def test_turn_hypotheses_follow_graph_candidates_for_clinical(self):
         evidence = {"id": "ev1", "document_id": "d", "title": "Sách", "original_page": 9, "quote": "dát đỏ"}
         def candidate(disease: str, name: str, coverage: str) -> dict[str, Any]:
-            return {"disease_id": disease, "name": name, "match": {
+            component = {"fact_id": "f", "role": "LESION", "text": "dát", "present": True, "source_ref": "u1", "graph_id": "Lesion:macule"}
+            return {"disease_id": disease, "name": name, "score": 3.0, "evidence": evidence,
+                    "matches": [{**component, "path": "presentation", "relation": "LESION", "graph_name": "dát", "specificity": 3.0}],
+                    "match": {
                 "patient_presentation_id": "arm", "graph_presentation_id": "p", "graph_presentation_name": "dát đỏ", "coverage": coverage,
                 "missing": [] if coverage == "complete" else ["hình tròn"], "contextual": False, "evidence": evidence,
-                "matched": [{"fact_id": "f", "role": "LESION", "text": "dát", "present": True, "source_ref": "u1", "graph_id": "Lesion:macule"}]}}
+                "matched": [component]}}
         payload = {"candidates": [candidate("disease:1", "chốc", "complete"), candidate("disease:2", "lang ben", "partial")]}
         presentations = [conclude_module.PatientPresentation.model_validate({"presentation_id": "arm", "components": [
             {"fact_id": "s", "role": "SITE", "text": "tay", "present": True, "source_ref": "u1"}]})]

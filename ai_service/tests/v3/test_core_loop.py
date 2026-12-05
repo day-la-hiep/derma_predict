@@ -10,18 +10,24 @@ from app.state.v3.pre_diagnosis_state import PreDiagnosisState
 from derma_shared.core_prediction import PatientPresentation
 
 QUOTE = "Khởi phát là dát đỏ, sau thành bọng nước."
-PREDICTION = {
-    "candidates": [{
-        "disease_id": "disease:4592", "name": "chốc",
-        "match": {
-            "patient_presentation_id": "m1:1", "graph_presentation_id": "pattern:a", "graph_presentation_name": "dát đỏ",
-            "coverage": "partial", "missing": ["tay"], "contextual": False,
-            "matched": [{"fact_id": "m1:0", "role": "LESION", "text": "dát", "present": True, "source": "text",
-                         "source_ref": "m1", "graph_id": "Lesion:macule"}],
-            "evidence": {"id": "ev1", "document_id": "book", "title": "Sách", "original_page": 9, "quote": QUOTE},
-        },
-    }],
+
+
+def make_candidate(disease_id: str, name: str, match: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    # thành phần khớp của mẫu cũng là các dòng khớp theo đường đi "presentation"
+    matches = [{**item, "path": "presentation", "relation": item["role"], "graph_name": item["text"], "specificity": 3.0,
+                "patient_presentation_id": match["patient_presentation_id"], "graph_presentation_id": match["graph_presentation_id"]}
+               for item in match["matched"]]
+    return {"disease_id": disease_id, "name": name, "score": 3.0, "evidence": match["evidence"], "matches": matches, "match": match, **extra}
+
+
+MATCH = {
+    "patient_presentation_id": "m1:1", "graph_presentation_id": "pattern:a", "graph_presentation_name": "dát đỏ",
+    "coverage": "partial", "missing": ["tay"], "contextual": False,
+    "matched": [{"fact_id": "m1:0", "role": "LESION", "text": "dát", "present": True, "source": "text",
+                 "source_ref": "m1", "graph_id": "Lesion:macule"}],
+    "evidence": {"id": "ev1", "document_id": "book", "title": "Sách", "original_page": 9, "quote": QUOTE},
 }
+PREDICTION = {"candidates": [make_candidate("disease:4592", "chốc", MATCH)]}
 CHUNK = {"chunk_id": "c1", "title": "Sách", "section": "Chốc", "pages": "tr.9", "text": "Bệnh chốc. " + QUOTE + " Hay gặp ở trẻ."}
 PRESENTATION = {"presentation_id": "m1:1", "components": [{"fact_id": "m1:0", "role": "LESION", "text": "dát", "present": True, "source_ref": "m1"}]}
 
@@ -63,7 +69,7 @@ class LabelTest(unittest.TestCase):
     def test_cnn_group_containing_graph_candidate_is_not_a_conflict(self):
         image_fact = {"fact_id": "i", "role": "LESION", "text": "bọng nước", "present": True, "source": "image",
                       "source_ref": "m1:image:1", "graph_id": "Lesion:bulla"}
-        candidate = {**PREDICTION["candidates"][0], "match": {**PREDICTION["candidates"][0]["match"], "matched": [image_fact]}}
+        candidate = make_candidate("disease:4592", "chốc", {**MATCH, "matched": [image_fact]})
         group_score = {"image_index": 1, "rank": 1, "label": "Bullous", "prob": 0.8, "disease_id": "disease:6617"}
 
         state = make_state(core_prediction={"candidates": [candidate]}, cnn_scores=[group_score])
@@ -76,8 +82,8 @@ class LabelTest(unittest.TestCase):
     def test_image_text_conflict_cites_both_candidates(self):
         def candidate(disease: str, source: str, concept: str) -> dict[str, Any]:
             fact = {"fact_id": "f", "role": "COLOR", "text": "màu", "present": True, "source": source, "source_ref": "m1", "graph_id": concept}
-            match = {**PREDICTION["candidates"][0]["match"], "matched": [fact], "evidence": {**PREDICTION["candidates"][0]["match"]["evidence"], "id": disease}}
-            return {"disease_id": disease, "name": disease, "match": match}
+            match = {**MATCH, "matched": [fact], "evidence": {**MATCH["evidence"], "id": disease}}
+            return make_candidate(disease, disease, match)
         image = {"presentation_id": "m1:image:1:1", "components": [{"fact_id": "i", "role": "COLOR", "text": "nâu", "present": True,
                                                                     "source": "image", "source_ref": "m1:image:1"}]}
         state = make_state(core_prediction={"candidates": [candidate("disease:1", "text", "Color:red"),

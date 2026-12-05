@@ -4,14 +4,14 @@ import logging
 import re
 from typing import Any, Literal
 
-from derma_shared.core_prediction import CorePrediction, PatientPresentation, PresentationRole
+from derma_shared.core_prediction import CorePrediction, PatientComponent, PatientPresentation, PresentationRole
 from langchain_core.messages import SystemMessage
 from langgraph.runtime import Runtime
 from pydantic import BaseModel, Field, model_validator
 
 from app.common.messages import get_dialogue_history
 from app.context.agent_context import AgentContext
-from app.graph.v3.core_predict import SLOT_ROLES
+from app.graph.v3.core_predict import BODY_GROUP, SLOT_ROLES
 from app.middleware.tool_step_events import emit_tool_step
 from app.reasoning.structured_llm_calls import invoke_structured_with_retry
 from app.state.v3.evidence_pool import TIER, Conflict, EvidenceItem, SourceRecord, ToolLog
@@ -146,7 +146,7 @@ class Reflection(BaseModel):
 
 
 def get_askable(presentations: list[PatientPresentation], asked: list[str], conflicts: list[Conflict] | None = None,
-                pending_link: dict[str, Any] | None = None) -> dict[str, list[str]]:
+                pending_link: dict[str, Any] | None = None, findings: list[PatientComponent] | None = None) -> dict[str, list[str]]:
     # Vai trò đang mâu thuẫn được hỏi lại dù đã có dữ kiện; chỉ một lần (khoá `asked` như câu hỏi thường).
     disputed: set[tuple[str, str]] = set()
     for conflict in conflicts or []:
@@ -157,12 +157,19 @@ def get_askable(presentations: list[PatientPresentation], asked: list[str], conf
     if pending_link and f"{pending_link['presentation_id']}:SITE" not in asked:
         askable[pending_link["presentation_id"]] = ["SITE"]
 
+    # mới kể dữ kiện rời ("da ngứa quá"), chưa tả tổn thương nào: chỉ hỏi có nổi gì trên da và ở đâu
+    told_findings = any(not finding.source_ref.startswith("history:") for finding in findings or [])
+    if told_findings and not presentations:
+        open_roles = [role for role in ("LESION", "SITE") if f"{BODY_GROUP}:{role}" not in asked]
+        if open_roles:
+            askable[BODY_GROUP] = open_roles
+
     for presentation in presentations:
         told_by_patient = any(component.source == "text" for component in presentation.components)
         if not told_by_patient:
             continue
         observed_roles = {component.role for component in presentation.components}
-        open_roles: list[str] = []
+        open_roles = []
         for role in _SLOT_OF_ROLE:
             is_unknown = role not in observed_roles or (presentation.presentation_id, role) in disputed
             already_asked = f"{presentation.presentation_id}:{role}" in asked
@@ -190,6 +197,10 @@ def build_reflect_context(state: PreDiagnosisState, items: list[EvidenceItem], a
             absent = "" if component.present else " (KHÔNG có)"
             parts.append(f"{component.role}={component.text}{absent} [{component.source}]")
         lines.append(f"- {presentation.presentation_id}: {'; '.join(parts)}")
+    findings = [PatientComponent.model_validate(f) for f in state.get("findings", [])]
+    if findings:
+        parts = [f"{finding.role}={finding.text}{'' if finding.present else ' (KHÔNG có)'}" for finding in findings]
+        lines.append(f"- dữ kiện ngoài tổn thương: {'; '.join(parts)}")
 
     lines.append("\n## Ứng viên graph (mức A)")
     if not prediction or not prediction.candidates:
@@ -197,10 +208,14 @@ def build_reflect_context(state: PreDiagnosisState, items: list[EvidenceItem], a
     else:
         evidence_id_by_key = {item.key: item.id for item in items}
         for candidate in prediction.candidates:
+            evidence_id = evidence_id_by_key.get(f"graph:{candidate.disease_id}")
+            paths = sorted({item.path for item in candidate.matches if item.agrees})
+            line = f"- {candidate.disease_id} {candidate.name}: điểm {candidate.score}, qua {', '.join(paths)}"
             match = candidate.match
-            evidence_id = evidence_id_by_key.get(f"graph:{candidate.disease_id}:{match.evidence.id}")
-            lines.append(f"- {candidate.disease_id} {candidate.name}: nhóm {match.patient_presentation_id}, khớp {match.coverage}, "
-                         f"thiếu {match.missing or '—'}, đã phủ định {match.contradicted or '—'}, căn cứ {evidence_id}")
+            if match:
+                line += (f"; mẫu khớp nhóm {match.patient_presentation_id}, {match.coverage}, thiếu {match.missing or '—'}, "
+                         f"đã phủ định {match.contradicted or '—'}")
+            lines.append(f"{line}, căn cứ {evidence_id}")
 
     lines.append("\n## Đã tra trong lượt này")
     evidence_ids_by_call: dict[str, list[str]] = {}
@@ -346,7 +361,8 @@ async def reflect_core(state: PreDiagnosisState, runtime: Runtime[AgentContext])
     items = [EvidenceItem.model_validate(i) for i in state.get("evidence", [])]
     presentations = [PatientPresentation.model_validate(p) for p in state.get("presentations", [])]
     conflicts = [Conflict.model_validate(c) for c in state.get("conflicts", [])]
-    askable = get_askable(presentations, state.get("asked", []), conflicts, state.get("pending_link"))
+    findings = [PatientComponent.model_validate(f) for f in state.get("findings", [])]
+    askable = get_askable(presentations, state.get("asked", []), conflicts, state.get("pending_link"), findings)
     if not items and not askable:
         return {"decision": "finalize", "finish_reason": "insufficient", "question": {}, "reflection": {}}
 

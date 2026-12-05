@@ -312,13 +312,28 @@ class IntakeTest(unittest.TestCase):
 class ResolveValuesTest(unittest.TestCase):
     def test_only_graph_role_slots_are_resolved(self):
         from derma_shared.core_prediction import ResolvedValues
-        facts = [Fact(slot="color", text="đỏ", source="text"), Fact(slot="duration", text="3 ngày", source="text")]
+        facts = [Fact(slot="color", text="đỏ", source="text"), Fact(slot="duration", text="mạn tính", source="text"),
+                 Fact(slot="other", text="hay thức khuya", source="text")]
         client = AsyncMock()
-        client.resolve_values.return_value = ResolvedValues.model_validate({"items": [{"role": "COLOR", "text": "đỏ", "graph_id": "Color:red"}]})
+        client.resolve_values.return_value = ResolvedValues.model_validate({"items": [
+            {"role": "COLOR", "text": "đỏ", "graph_id": "Descriptor:red"}, {"role": "COURSE", "text": "mạn tính", "graph_id": None}]})
         with patch.object(module, "get_knowledge_client", return_value=client):
             asyncio.run(module.resolve_graph_values(facts))
-        self.assertEqual([q.role for q in client.resolve_values.call_args.args[0].items], ["COLOR"])
-        self.assertEqual([f.graph_id for f in facts], ["Color:red", None])
+        self.assertEqual([q.role for q in client.resolve_values.call_args.args[0].items], ["COLOR", "COURSE"])
+        self.assertEqual([f.graph_id for f in facts], ["Descriptor:red", None, None])
+
+    def test_unresolved_morphology_retries_as_descriptor(self):
+        from derma_shared.core_prediction import ResolvedValues
+        facts = [Fact(slot="morphology", text="bề mặt nhẵn", source="text")]
+        client = AsyncMock()
+        client.resolve_values.side_effect = [
+            ResolvedValues.model_validate({"items": [{"role": "LESION", "text": "bề mặt nhẵn", "graph_id": None}]}),
+            ResolvedValues.model_validate({"items": [{"role": "FEATURE", "text": "bề mặt nhẵn", "graph_id": "Descriptor:smooth"}]}),
+        ]
+        with patch.object(module, "get_knowledge_client", return_value=client):
+            asyncio.run(module.resolve_graph_values(facts))
+        self.assertEqual(client.resolve_values.call_args.args[0].items[0].role, "FEATURE")
+        self.assertEqual(facts[0].graph_id, "Descriptor:smooth")
 
 
 class HelpersTest(unittest.TestCase):

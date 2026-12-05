@@ -24,6 +24,8 @@ class PreDiagnosisState(TypedDict):
     # Theo lượt: nhóm tổn thương, kết quả graph, kết quả thô từng nguồn (`evidence_pool.SourceRecord`), log gọi nguồn (`ToolLog`),
     # kho E# (`EvidenceItem`), mâu thuẫn (`Conflict`), đầu ra reflect đã qua kiểm, số vòng tra thêm
     presentations: NotRequired[list[dict[str, Any]]]
+    # dữ kiện không gắn tổn thương (`PatientComponent`): triệu chứng toàn thân, thời gian, thuốc, bệnh đã có
+    findings: NotRequired[list[dict[str, Any]]]
     core_prediction: NotRequired[dict[str, Any] | None]
     sources: NotRequired[list[dict[str, Any]]]
     tool_calls: NotRequired[list[dict[str, Any]]]

@@ -2,7 +2,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-PresentationRole = Literal["LESION", "COLOR", "CONFIGURATION", "SITE", "DISTRIBUTION", "WITH_SYMPTOM"]
+# Vai trò của dữ kiện người bệnh: quyết định tra chữ theo nhãn node nào (`core_prediction_service._ROLE_LABELS`).
+# So khớp dùng id node nên vai trò không giới hạn dữ kiện khớp được đường đi nào.
+PresentationRole = Literal[
+    "LESION", "COLOR", "CONFIGURATION", "SITE", "DISTRIBUTION", "WITH_SYMPTOM",
+    "FEATURE", "COURSE", "DRUG", "EXPOSURE", "HISTORY", "PATHOGEN", "TEST_FINDING", "CONTEXT",
+]
+# Đường đi từ node giá trị tới bệnh trong graph (`core_prediction_service._PATHS`)
+GraphPath = Literal[
+    "presentation", "site", "systemic_finding", "clinical_sign", "course", "pathogen", "mechanism", "context",
+    "related_disease", "trigger", "test", "criteria", "favors",
+]
 
 
 class PatientComponent(BaseModel):
@@ -46,6 +56,8 @@ class ResolvedValues(BaseModel):
 
 class CorePredictionInput(BaseModel):
     presentations: list[PatientPresentation]
+    # dữ kiện không thuộc nhóm tổn thương nào (triệu chứng chung, thuốc, bệnh đã mắc, thời gian): khớp mọi đường đi trừ việc ghép mẫu
+    findings: list[PatientComponent] = Field(default_factory=lambda: list[PatientComponent]())
 
 
 class BookEvidence(BaseModel):
@@ -73,10 +85,30 @@ class PresentationMatch(BaseModel):
     evidence: BookEvidence
 
 
+class GraphMatch(MatchedComponent):
+    """Một dữ kiện người bệnh gặp một node giá trị trên một đường đi tới bệnh."""
+
+    path: GraphPath
+    relation: str
+    graph_name: str
+    # mẫu biểu hiện chứa node (chỉ path="presentation") và nhóm tổn thương của dữ kiện (None = dữ kiện rời)
+    graph_presentation_id: str | None = None
+    patient_presentation_id: str | None = None
+    # False: người bệnh có mà sách nói không có, hoặc ngược lại; không cộng điểm
+    agrees: bool = True
+    specificity: float
+    evidence: BookEvidence | None = None
+
+
 class DiseaseCandidate(BaseModel):
     disease_id: str
     name: str
-    match: PresentationMatch
+    score: float
+    matches: list[GraphMatch]
+    # câu sách dẫn chính: của mẫu khớp tốt nhất, không có mẫu thì của dữ kiện đặc hiệu nhất
+    evidence: BookEvidence
+    # mẫu biểu hiện khớp tốt nhất với một nhóm tổn thương; None khi bệnh chỉ khớp qua đường đi khác
+    match: PresentationMatch | None = None
     # nhóm / bệnh cha theo IS_A trong graph: nhãn CNN thường là nhóm nên so với cả các mã này
     ancestor_ids: list[str] = Field(default_factory=lambda: list[str]())
 
