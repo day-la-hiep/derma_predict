@@ -162,7 +162,7 @@ class ConsultationApiTest {
         assertEquals("patient", messages.get(0).get("sender").asText());
         assertEquals("queued", messages.get(1).get("status").asText());
         call(get("/api/v1/conversations"), token("u-create"), null).andExpect(jsonPath("$.data[0].patient_profile_id").value("pp-u-create"))
-                .andExpect(jsonPath("$.data[0].model").value("gemma4-26b"));
+                .andExpect(jsonPath("$.data[0].model").value("gemini-3.5-flash"));
     }
 
     @Test
@@ -172,7 +172,7 @@ class ConsultationApiTest {
         call(post("/api/v1/conversations"), token("u-val"), Map.of("content", "x")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Không tìm thấy hồ sơ bệnh nhân của tài khoản."));
         call(get("/api/v1/conversations"), null, null).andExpect(status().isUnauthorized());
-        call(get("/api/v1/models"), null, null).andExpect(status().isOk()).andExpect(jsonPath("$.data[2].id").value("gemma4-26b"));
+        call(get("/api/v1/models"), null, null).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value("gemini-3.5-flash"));
     }
 
     @Test

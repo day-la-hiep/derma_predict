@@ -29,7 +29,7 @@ def get_openrouter_provider() -> dict[str, Any] | None:
 def create_chat_model(model: str, temperature: float) -> BaseChatModel:
     if ":" not in model:
         raise ValueError(
-            f'model="{model}" thiếu tiền tố provider (openrouter, openai, deepseek, '
+            f'model="{model}" thiếu tiền tố provider (openrouter, gemini, openai, deepseek, '
             f'local; vd "openrouter:{model}") — xem agent/common/llm.py.'
         )
     provider = model.split(":", 1)[0]
@@ -45,6 +45,17 @@ def create_chat_model(model: str, temperature: float) -> BaseChatModel:
             api_key=settings.OPENROUTER_API_KEY,
             # chỉ ghim cho AGENT_MODEL: model khác (vd triage gemma-3-12b) không có trên các nhà cung cấp đã chọn
             extra_body=get_openrouter_provider() if model == settings.AGENT_MODEL else None,
+        )
+
+    if provider == "gemini":
+        if not settings.GEMINI_API_KEY:
+            raise ValueError('Provider "gemini" cần GEMINI_API_KEY.')
+        return init_chat_model(
+            model.split(":", 1)[1],
+            model_provider="openai",
+            temperature=temperature,
+            base_url=settings.GEMINI_BASE_URL,
+            api_key=settings.GEMINI_API_KEY,
         )
 
     if provider == "openai":
@@ -87,4 +98,4 @@ def create_chat_model(model: str, temperature: float) -> BaseChatModel:
             extra_body={"thinking": {"type": "disabled"}},
         )
 
-    raise ValueError(f'provider "{provider}" không hỗ trợ (openrouter, openai, local, deepseek).')
+    raise ValueError(f'provider "{provider}" không hỗ trợ (openrouter, gemini, openai, local, deepseek).')
