@@ -9,6 +9,7 @@ from app.common.tracing import build_run_config
 from app.config.settings import settings
 from app.context.agent_context import AgentContext
 from app.graph.chat_graph import build_chat_graph
+from app.tools.v3.extract_slots import TextSlots
 
 
 class SkeletonTest(unittest.TestCase):
@@ -20,7 +21,7 @@ class SkeletonTest(unittest.TestCase):
                 graph = build_chat_graph(version="v3")
             cfg = build_run_config("thread-skeleton")
             # model lỗi: answer phải rơi về mẫu soạn sẵn, không gọi mạng trong test
-            with patch("app.graph.v3.intake.extract_slots", AsyncMock(return_value=[])), \
+            with patch("app.graph.v3.intake.extract_slots", AsyncMock(return_value=TextSlots(questions=[]))), \
                     patch("app.graph.v3.conclude.get_model_for_turn", side_effect=RuntimeError("no model")):
                 await graph.ainvoke({"messages": [HumanMessage(content="tôi bị ngứa")]}, config=cfg, context=ctx)
             return await graph.aget_state(cfg)

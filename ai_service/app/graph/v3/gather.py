@@ -16,6 +16,9 @@ from app.tools.hybrid_retrieval.kg import ExtractedEntity
 from app.tools.v3.core_sources import call_logged, expand_diseases, get_patient_context, search_book
 
 
+MAX_QUESTION_SEARCHES = 2
+
+
 class PlannedCall(TypedDict):
     tool: Literal["graph_match"] | SourceTool
     purpose: str
@@ -27,7 +30,8 @@ async def gather(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     ctx = runtime.context
     presentations = [PatientPresentation.model_validate(p) for p in state.get("presentations", [])]
     findings = [PatientComponent.model_validate(f) for f in state.get("findings", [])]
-    if not presentations and not findings:
+    questions = state.get("questions", [])
+    if not presentations and not findings and not questions:
         # rỗng chứ không None: None là graph_match lỗi, câu trả lời sẽ báo "chưa tra được kho" thay vì xin mô tả thêm
         return {"core_prediction": CorePrediction(candidates=[]).model_dump(mode="json"), "sources": [], "tool_calls": []}
 
@@ -35,8 +39,9 @@ async def gather(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     logs: list[ToolLog] = []
 
     # Pha 1: các nguồn chỉ cần dữ kiện người bệnh. Mỗi lần gọi có mã S# để E# và reflect trỏ về.
-    prediction: CorePrediction | None = None
-    for call, result, log in await run_planned_calls(plan_patient_calls(ctx, presentations, findings), first_number=1):
+    # Chỉ có câu hỏi thì không so khớp graph: kết quả rỗng chứ không None (None là graph_match lỗi).
+    prediction = None if presentations or findings else CorePrediction(candidates=[])
+    for call, result, log in await run_planned_calls(plan_patient_calls(ctx, presentations, findings, questions), first_number=1):
         logs.append(log)
         if result is None:
             continue
@@ -68,14 +73,16 @@ async def gather(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
 
 
 def plan_patient_calls(ctx: AgentContext, presentations: list[PatientPresentation],
-                       findings: list[PatientComponent]) -> list[PlannedCall]:
-    graph_input = CorePredictionInput(presentations=presentations, findings=findings)
-    calls: list[PlannedCall] = [{
-        "tool": "graph_match",
-        "purpose": "so khớp graph",
-        "args": {"presentations": [p.presentation_id for p in presentations], "findings": [f.text for f in findings]},
-        "job": get_knowledge_client().match_core_presentations(graph_input),
-    }]
+                       findings: list[PatientComponent], questions: list[str]) -> list[PlannedCall]:
+    calls: list[PlannedCall] = []
+    if presentations or findings:
+        graph_input = CorePredictionInput(presentations=presentations, findings=findings)
+        calls.append({
+            "tool": "graph_match",
+            "purpose": "so khớp graph",
+            "args": {"presentations": [p.presentation_id for p in presentations], "findings": [f.text for f in findings]},
+            "job": get_knowledge_client().match_core_presentations(graph_input),
+        })
     searches = [(f"nhóm {p.presentation_id}", p.components) for p in presentations]
     if findings:
         searches.append(("dữ kiện ngoài tổn thương", findings))
@@ -88,6 +95,14 @@ def plan_patient_calls(ctx: AgentContext, presentations: list[PatientPresentatio
             "purpose": purpose,
             "args": {"query": query, "entities": [entity.model_dump() for entity in entities]},
             "job": search_book(query, entities),
+        })
+    # tra theo nguyên câu hỏi; thực thể để trống, reflect điền khi cần tra thêm
+    for question in questions[:MAX_QUESTION_SEARCHES]:
+        calls.append({
+            "tool": "hybrid_search",
+            "purpose": f"câu hỏi: {question}",
+            "args": {"query": question, "entities": []},
+            "job": search_book(question, []),
         })
     if ctx.patient_profile_id:
         calls.append({

@@ -83,6 +83,26 @@ class CoreConclusionTest(unittest.TestCase):
         self.assertIn("- chốc: khớp một phần", prompt)
         self.assertIn("Câu hỏi: Dát ở đâu?", prompt)
 
+    def test_question_only_turn_prompts_answer_first_and_skips_disease_guess(self):
+        evidence = [{"id": "E1", "key": "c1", "source": "hybrid_search", "title": "Sách", "pages": "tr.5", "text": "Viêm da cơ địa không lây."}]
+        state: dict[str, Any] = {"messages": [], "decision": "finalize", "core_prediction": {"candidates": []}, "evidence": evidence,
+                                 "questions": ["Viêm da cơ địa có lây không?"]}
+        model = FakeModel("Viêm da cơ địa không lây từ người sang người [E1].")
+        with patch.object(conclude_module, "get_model_for_turn", return_value=model):
+            out = asyncio.run(conclude_module.finalize(state, FakeRuntime(ctx())))  # type: ignore[arg-type]
+        prompt = model.prompts[0][0].content
+        self.assertIn("## Câu hỏi của bạn ấy\n- Viêm da cơ địa có lây không?", prompt)
+        self.assertIn("(chưa kể triệu chứng nào)", prompt)
+        self.assertIn("- [E1] Sách tr.5", out["messages"][0].text)
+
+    def test_question_only_fallback_uses_reflect_notes(self):
+        evidence = [{"id": "E1", "key": "c1", "source": "hybrid_search", "title": "Sách", "pages": "tr.5", "text": "..."}]
+        state: dict[str, Any] = {"messages": [], "questions": ["Viêm da cơ địa có lây không?"], "evidence": evidence,
+                                 "reflection": {"reply_notes": "Bệnh không lây [E1]."}}
+        answer = conclude_module.render_fallback(state, None)  # type: ignore[arg-type]
+        self.assertIn("Bệnh không lây [E1].", answer)
+        self.assertNotIn("gợi ý bệnh", answer)
+
     def test_conclusion_resets_ask_streak(self):
         state: dict[str, Any] = {"messages": [], "decision": "finalize", "asks_in_row": 2, "core_prediction": {"candidates": []}}
         with patch.object(conclude_module, "get_model_for_turn", side_effect=RuntimeError("no model")):

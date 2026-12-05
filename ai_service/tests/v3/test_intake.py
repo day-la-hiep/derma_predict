@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from app.context.agent_context import AgentContext
 from app.graph.v3 import intake as module
 from app.state.v3.facts import Fact
-from app.tools.v3.extract_slots import Slot, Slots, extract_slots
+from app.tools.v3.extract_slots import Slot, TextSlots, extract_slots
 from app.tools.v3.image_analysis import merge_cnn_predictions, parse_image_slots
 from app.tools.v3.load_history import load_history
 
@@ -22,9 +22,10 @@ class FakeRuntime:
 
 
 def run_intake(state: dict[str, Any], ctx: AgentContext, slots: list[Slot], *, image: Any = ([], None),
-               cnn: Any = None, history: Any = None, lesions: Any = None, concepts: Any = None) -> tuple[dict[str, Any], dict[str, AsyncMock]]:
+               cnn: Any = None, history: Any = None, lesions: Any = None, concepts: Any = None,
+               questions: list[str] | None = None) -> tuple[dict[str, Any], dict[str, AsyncMock]]:
     mocks = {
-        "extract_slots": AsyncMock(return_value=[s for s in slots if s.source == "text"]),
+        "extract_slots": AsyncMock(return_value=TextSlots(items=[s for s in slots if s.source == "text"], questions=questions or [])),
         "describe_image": AsyncMock(side_effect=image) if isinstance(image, Exception) else AsyncMock(return_value=image),
         "classify_images": AsyncMock(side_effect=cnn) if isinstance(cnn, Exception) else AsyncMock(return_value=cnn or []),
         "load_patient_record": AsyncMock(return_value={"facts": history or [], "lesions": lesions or []}),
@@ -37,20 +38,27 @@ def run_intake(state: dict[str, Any], ctx: AgentContext, slots: list[Slot], *, i
 
 class IntakeTest(unittest.TestCase):
     def test_uncertain_finding_is_not_forwarded_as_a_fact(self):
-        response = Slots(items=[
+        response = TextSlots(items=[
             Slot(slot="symptom", text="ngứa", assertion="absent", uncertain=True, ref=1),
             Slot(slot="symptom", text="đau", assertion="present", ref=2),
             Slot(slot="symptom", text="sốt", assertion="absent", ref=3),
-        ])
+        ], questions=["  ", "Viêm da cơ địa có lây không?"])
         with (
             patch("app.tools.v3.extract_slots.get_graph_vocabulary", new=AsyncMock(return_value={})),
             patch("app.tools.v3.extract_slots.invoke_structured_with_retry", new=AsyncMock(return_value=response)),
         ):
-            slots = asyncio.run(extract_slots(CTX_IMG, ["Hầu như không ngứa", "Hơi đau", "Không sốt"], []))
-        self.assertEqual([(slot.text, slot.assertion, slot.ref) for slot in slots], [
+            result = asyncio.run(extract_slots(CTX_IMG, ["Hầu như không ngứa", "Hơi đau", "Không sốt"], []))
+        self.assertEqual([(slot.text, slot.assertion, slot.ref) for slot in result.items], [
             ("đau", "present", 2),
             ("sốt", "absent", 3),
         ])
+        self.assertEqual(result.questions, ["Viêm da cơ địa có lây không?"])
+
+    def test_question_only_turn_keeps_question_without_facts(self):
+        state = {"messages": [HumanMessage(content="viêm da cơ địa có lây không?", id="m1")]}
+        out, _ = run_intake(state, AgentContext(user_id="u", conversation_id="c"), [], questions=["Viêm da cơ địa có lây không?"])
+        self.assertEqual(out["questions"], ["Viêm da cơ địa có lây không?"])
+        self.assertEqual(out["facts"], [])
 
     def test_reads_only_new_messages_and_keeps_absent(self):
         state = {"messages": [HumanMessage(content="cũ", id="m1"), AIMessage(content="hỏi", id="a1"), HumanMessage(content="không sốt", id="m2")], "facts_upto": 2}

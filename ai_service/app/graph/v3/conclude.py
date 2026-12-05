@@ -19,15 +19,19 @@ logger = logging.getLogger(__name__)
 
 COMPOSE_SYSTEM = """Bạn là trợ lý tư vấn da liễu đang nhắn tin trả lời người bệnh (người không học y). Xưng "mình", gọi "bạn".
 Viết tự nhiên, ân cần như nhân viên y tế nhắn tin: câu ngắn, từ thông thường, không dùng tiêu đề kiểu báo cáo. Thuật ngữ cần dùng thì giải thích ngắn trong ngoặc.
-Dựa trên dữ liệu bên dưới, viết một tin nhắn: nhắc ngắn điều bạn ấy đã kể, nói điều tài liệu cho thấy, rồi {rule}
+Dựa trên dữ liệu bên dưới, viết một tin nhắn:
+- Có mục "Câu hỏi của bạn ấy": mở đầu bằng câu trả lời thẳng cho câu hỏi đó theo tài liệu. Tài liệu không đề cập thì nói thật là tài liệu hiện có chưa nói tới và gợi ý hỏi bác sĩ; không tự trả lời bằng hiểu biết riêng.
+- Bạn ấy có kể triệu chứng: nhắc ngắn điều đã kể và nói điều tài liệu cho thấy. Bạn ấy chỉ hỏi mà không kể triệu chứng thì không nói về "khả năng bệnh" hay "chưa gợi ý được bệnh".
+- Cuối cùng {rule}
 
 Ràng buộc bắt buộc:
-- Chỉ được nêu tên bệnh có trong mục "Khả năng gần nhất trong tài liệu đã duyệt", và luôn nói ở dạng khả năng ("có thể", "gần với"), không khẳng định bạn ấy mắc bệnh. Mục đó trống thì nói rõ là chưa gợi ý được bệnh cụ thể; vẫn có thể chia sẻ thông tin tham khảo.
-- Chỉ dùng thông tin trong dữ liệu dưới đây. Không thêm triệu chứng bạn ấy chưa kể, không kê thuốc hay liều điều trị.
+- Khi nói bạn ấy có thể mắc bệnh gì: chỉ được nêu bệnh trong mục "Khả năng gần nhất trong tài liệu đã duyệt", luôn ở dạng khả năng ("có thể", "gần với"), không khẳng định. Mục đó trống mà bạn ấy có kể triệu chứng thì nói rõ là chưa gợi ý được bệnh cụ thể. Bệnh bạn ấy tự hỏi tới thì được nhắc tên khi trả lời câu hỏi, nhưng không suy ra là bạn ấy mắc.
+- Chỉ dùng thông tin trong dữ liệu dưới đây. Không thêm triệu chứng bạn ấy chưa kể. Câu hỏi về điều trị: chỉ nói hướng chung theo tài liệu, không kê tên thuốc kèm liều, và khuyên đi khám để được kê đơn.
 - Câu dựa vào tài liệu thì đặt mã nguồn [E#] ở cuối câu, chỉ dùng mã có trong dữ liệu.
 - Kết quả phân tích ảnh tự động (nếu có) chỉ để tham khảo; nói rõ như vậy khi nhắc tới.
 - Không nhắc graph, CNN, mã S#, "ứng viên", "mức A/B/C" hay cách hệ thống hoạt động.
 - Không viết câu miễn trừ trách nhiệm, hệ thống tự thêm.
+- Không mở đầu bằng lời chào ("Chào bạn"); đây là tin nhắn tiếp nối trong cuộc trò chuyện.
 Độ dài khoảng 80-200 từ; được dùng vài gạch đầu dòng ngắn khi liệt kê các khả năng.
 
 {context}"""
@@ -230,6 +234,13 @@ def build_compose_context(state: PreDiagnosisState, question: QuestionCandidate 
     findings = [PatientComponent.model_validate(item) for item in state.get("findings", [])]
     if findings:
         lines.append("- Khác: " + "; ".join(f.text if f.present else f"không {f.text}" for f in findings))
+    if len(lines) == 1:
+        lines.append("- (chưa kể triệu chứng nào)")
+
+    questions = state.get("questions", [])
+    if questions:
+        lines.append("\n## Câu hỏi của bạn ấy")
+        lines.extend(f"- {question}" for question in questions)
 
     lines.append("\n## Khả năng gần nhất trong tài liệu đã duyệt (chỉ được nêu các bệnh này)")
     candidates = CorePrediction.model_validate(payload).candidates if payload else []
@@ -291,6 +302,12 @@ async def compose_reply(state: PreDiagnosisState, ctx: AgentContext, question: Q
 
 
 def render_fallback(state: PreDiagnosisState, question: QuestionCandidate | None) -> str:
+    if state.get("questions") and not state.get("presentations") and not state.get("findings"):
+        # chỉ hỏi kiến thức: không có gì để đối chiếu, chỉ còn phần reflect đã soạn từ tài liệu
+        notes = (state.get("reflection") or {}).get("reply_notes", "")
+        reference = render_reference(notes, state.get("evidence", []))
+        reply = reference or "Hiện mình chưa tìm được thông tin trả lời câu hỏi này trong tài liệu, bạn nên hỏi trực tiếp bác sĩ da liễu nhé."
+        return f"{reply}\n\n{DISCLAIMER}"
     payload = state.get("core_prediction") or {}
     if question and not payload.get("candidates"):
         ask = " ".join(part for part in (question.get("reason"), question.get("text")) if part)

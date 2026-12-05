@@ -16,7 +16,7 @@ from app.graph.v3.gather import get_latest_message_id
 from app.middleware.tool_step_events import emit_tool_step
 from app.state.v3.facts import Fact, merge_facts
 from app.state.v3.pre_diagnosis_state import CnnScore, PreDiagnosisState, QuestionCandidate
-from app.tools.v3.extract_slots import Slot, extract_slots
+from app.tools.v3.extract_slots import Slot, TextSlots, extract_slots
 from app.tools.v3.image_analysis import classify_images, describe_image
 from app.tools.v3.load_history import load_history
 
@@ -57,10 +57,10 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     asked_text = question.get("text", "") if state.get("decision") == "ask" else ""
     labeled_question = label_question(asked_text, question, known_groups)
 
-    text_slots, image_slots, image_issues, cnn_scores = await extract_signals(
+    text_result, image_slots, image_issues, cnn_scores = await extract_signals(
         ctx, patient_texts, known_lines, labeled_question, image_keys,
     )
-    slots = dedupe_slots([*text_slots, *image_slots])
+    slots = dedupe_slots([*text_result.items, *image_slots])
     for slot in slots:
         if slot.evolves_from and slot.existing_group:
             # model hay ghi cả hai dù prompt cấm; evolves_from cụ thể hơn (trạng thái mới của N), giữ nó để không gộp về node cũ
@@ -97,6 +97,7 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
         # Ảnh chỉ gửi ở một lượt; tín hiệu CNN giữ tới khi có ảnh mới.
         "cnn_scores": cnn_scores or state.get("cnn_scores", []),
         "pending_link": {},
+        "questions": text_result.questions,
     }
     if first_turn:
         update["patient_presentations"] = lesions
@@ -168,9 +169,9 @@ async def run_or_default(name: str, coro: Any, default: Any) -> Any:
 
 async def extract_signals(
     ctx: AgentContext, patient_texts: list[str], known_lines: list[str], question: str, image_keys: list[str],
-) -> tuple[list[Slot], list[Slot], list[str], list[CnnScore]]:
+) -> tuple[TextSlots, list[Slot], list[str], list[CnnScore]]:
     # Ba nhánh song song: trích chữ ‖ mô tả ảnh ‖ CNN.
-    text_task = run_or_default("extract_slots", extract_slots(ctx, patient_texts, known_lines, question), [])
+    text_task = run_or_default("extract_slots", extract_slots(ctx, patient_texts, known_lines, question), TextSlots(questions=[]))
     image_task = describe_images(image_keys)
     if image_keys:
         cnn_task = run_or_default("cnn", classify_images(image_keys, per_image=True, model_id=ctx.image_model), [])

@@ -28,6 +28,8 @@ class PreDiagnosisState(TypedDict):
     presentations: NotRequired[list[dict[str, Any]]]
     # dữ kiện không gắn tổn thương (`PatientComponent`): triệu chứng toàn thân, thời gian, thuốc, bệnh đã có
     findings: NotRequired[list[dict[str, Any]]]
+    # câu hỏi kiến thức của lượt này ("có lây không?"): gather tra sách theo nguyên câu, answer trả lời trước
+    questions: NotRequired[list[str]]
     core_prediction: NotRequired[dict[str, Any] | None]
     sources: NotRequired[list[dict[str, Any]]]
     tool_calls: NotRequired[list[dict[str, Any]]]
