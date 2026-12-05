@@ -1,6 +1,9 @@
 import asyncio
 import unittest
 from typing import Any
+from unittest.mock import patch
+
+from langchain_core.messages import AIMessage
 
 from app.context.agent_context import AgentContext
 from app.graph.v3 import conclude as conclude_module
@@ -9,6 +12,16 @@ from app.graph.v3 import conclude as conclude_module
 class FakeRuntime:
     def __init__(self, ctx: AgentContext) -> None:
         self.context = ctx
+
+
+class FakeModel:
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.prompts: list[Any] = []
+
+    async def ainvoke(self, messages: list[Any]) -> AIMessage:
+        self.prompts.append(messages)
+        return AIMessage(content=self.text)
 
 
 def ctx(**kw: Any) -> AgentContext:
@@ -31,18 +44,51 @@ class CoreConclusionTest(unittest.TestCase):
                                                obs("SITE", "chân", "img", "image")]},
             ],
         }
-        out = asyncio.run(conclude_module.finalize(state, FakeRuntime(ctx())))  # type: ignore[arg-type]
-        answer = out["messages"][0].text
-        self.assertIn("Bạn mô tả **dát màu đỏ ở tay**.", answer)
-        self.assertIn("Từ ảnh, mình ghi nhận **mụn nước ở chân**.", answer)
-        self.assertIn("chưa có đủ dữ kiện", answer)
+        answer = conclude_module.render_fallback(state, None)  # type: ignore[arg-type]
+        self.assertIn("Bạn kể **dát màu đỏ ở tay**.", answer)
+        self.assertIn("Trong ảnh có **mụn nước ở chân**.", answer)
+        self.assertIn("chưa đủ thông tin", answer)
         self.assertTrue(answer.endswith("không phải chẩn đoán y khoa."))
 
     def test_ask_message_has_ack_reason_question_and_hint(self):
         state: dict[str, Any] = {"messages": [], "decision": "ask", "question": {
             "ack": "Mình đã ghi nhận bạn có dát ở tay.", "reason": "Màu giúp đối chiếu.", "text": "Dát màu gì?"}}
-        out = asyncio.run(conclude_module.finalize(state, FakeRuntime(ctx())))  # type: ignore[arg-type]
-        self.assertEqual(out["messages"][0].text, "Mình đã ghi nhận bạn có dát ở tay.\n\nMàu giúp đối chiếu. Dát màu gì?\n\n" + conclude_module.ASK_HINT)
+        answer = conclude_module.render_fallback(state, state["question"])  # type: ignore[arg-type]
+        self.assertEqual(answer, "Mình đã ghi nhận bạn có dát ở tay.\n\nMàu giúp đối chiếu. Dát màu gì?\n\n" + conclude_module.ASK_HINT)
+
+    def test_ask_with_candidates_shows_interim_result_then_question(self):
+        from tests.v3.test_core_loop import PREDICTION, PRESENTATION
+        state: dict[str, Any] = {"messages": [], "decision": "ask", "asks_in_row": 1, "core_prediction": PREDICTION,
+                                 "presentations": [PRESENTATION], "question": {
+            "ack": "Mình đã ghi nhận bạn có dát.", "reason": "Vị trí giúp đối chiếu.", "text": "Dát ở đâu?"}}
+        answer = conclude_module.render_fallback(state, state["question"])  # type: ignore[arg-type]
+        self.assertLess(answer.index("chốc"), answer.index("Dát ở đâu?"))
+        self.assertNotIn("Mình đã ghi nhận bạn có dát.", answer)
+        self.assertTrue(answer.endswith("không phải chẩn đoán y khoa."))
+
+    def test_model_reply_keeps_known_cites_and_code_adds_sources_and_disclaimer(self):
+        from tests.v3.test_core_loop import PREDICTION, PRESENTATION
+        evidence = [{"id": "E1", "key": "graph:disease:4592", "source": "graph_match", "title": "Sách", "pages": "tr.9", "text": "dát đỏ"}]
+        state: dict[str, Any] = {"messages": [], "decision": "ask", "asks_in_row": 1, "core_prediction": PREDICTION, "evidence": evidence,
+                                 "presentations": [PRESENTATION], "question": {"reason": "Vị trí giúp so sánh.", "text": "Dát ở đâu?"}}
+        model = FakeModel("Mô tả của bạn có thể gần với chốc [E1, E9]. Dát ở đâu vậy bạn?")
+        with patch.object(conclude_module, "get_model_for_turn", return_value=model):
+            out = asyncio.run(conclude_module.finalize(state, FakeRuntime(ctx())))  # type: ignore[arg-type]
+        answer = out["messages"][0].text
+        self.assertTrue(answer.startswith("Mô tả của bạn có thể gần với chốc [E1]."))
+        self.assertIn("- [E1] Sách tr.9", answer)
+        self.assertTrue(answer.endswith("không phải chẩn đoán y khoa."))
+        self.assertEqual(out["asks_in_row"], 2)
+        prompt = model.prompts[0][0].content
+        self.assertIn("- chốc: khớp một phần", prompt)
+        self.assertIn("Câu hỏi: Dát ở đâu?", prompt)
+
+    def test_conclusion_resets_ask_streak(self):
+        state: dict[str, Any] = {"messages": [], "decision": "finalize", "asks_in_row": 2, "core_prediction": {"candidates": []}}
+        with patch.object(conclude_module, "get_model_for_turn", side_effect=RuntimeError("no model")):
+            out = asyncio.run(conclude_module.finalize(state, FakeRuntime(ctx())))  # type: ignore[arg-type]
+        self.assertTrue(out["messages"][0].text.endswith("không phải chẩn đoán y khoa."))
+        self.assertEqual(out["asks_in_row"], 0)
 
     def test_turn_hypotheses_follow_graph_candidates_for_clinical(self):
         evidence = {"id": "ev1", "document_id": "d", "title": "Sách", "original_page": 9, "quote": "dát đỏ"}

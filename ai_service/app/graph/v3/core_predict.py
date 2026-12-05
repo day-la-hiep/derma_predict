@@ -140,19 +140,21 @@ def cnn_agreement(prediction: CorePrediction, scores: list[CnnScore], message_id
     return agreed
 
 
-def render_prediction(payload: dict[str, Any] | None, cnn_matches: list[str]) -> str:
+def render_prediction(payload: dict[str, Any] | None, cnn_matches: list[str], has_reference: bool = False) -> str:
     result = CorePrediction.model_validate(payload) if payload is not None else None
     if result is None:
-        text = "Hiện mình chưa tra được kho tài liệu da liễu để đối chiếu mô tả của bạn."
-    elif not result.candidates:
-        text = "Mình chưa có đủ dữ kiện khớp với tài liệu để gợi ý bệnh. Nếu bạn quan sát được, hãy mô tả thêm dạng tổn thương, màu và vị trí của từng vùng."
-    else:
-        lines = ["**Kết quả đối chiếu với tài liệu**"]
-        for candidate in result.candidates:
-            lines.append(render_candidate(candidate, candidate.disease_id in cnn_matches))
-        text = "\n".join(lines)
-        text += "\n\nNếu muốn xác định nguyên nhân, bạn có thể mang theo mô tả và ảnh tổn thương (nếu có) khi đi khám da liễu."
-    return text
+        return "Hiện mình chưa tra cứu được tài liệu da liễu, bạn thử lại sau ít phút nhé."
+    if not result.candidates and has_reference:
+        # phần tham khảo từ sách hiện ngay bên dưới: không nói "chưa đủ dữ kiện" kẻo người bệnh thấy mâu thuẫn
+        return "Từ mô tả hiện tại, mình chưa thấy trùng khớp rõ với một bệnh cụ thể nào trong tài liệu, nên chưa gợi ý tên bệnh. Dưới đây là một số thông tin liên quan để bạn tham khảo."
+    if not result.candidates:
+        return ("Mình chưa đủ thông tin để gợi ý bệnh cụ thể. Bạn có thể kể thêm vùng da đó trông thế nào "
+                "(nốt, mảng, mụn nước, bong vảy...), màu gì và ở đâu không?")
+    lines = ["**Mô tả của bạn có điểm giống với**"]
+    for candidate in result.candidates:
+        lines.append(render_candidate(candidate, candidate.disease_id in cnn_matches))
+    lines.append("\nĐây chỉ là các khả năng để bạn tham khảo. Khi đi khám da liễu, bạn có thể mang theo mô tả và ảnh vùng da (nếu có) để bác sĩ xem.")
+    return "\n".join(lines)
 
 
 def render_candidate(candidate: DiseaseCandidate, cnn_agrees: bool) -> str:
@@ -167,20 +169,20 @@ def render_candidate(candidate: DiseaseCandidate, cnn_agrees: bool) -> str:
             observed_texts.append(item.text)
         if not item.agrees and item.text not in conflicting_texts:
             conflicting_texts.append(item.text)
-    fit = "Có biểu hiện tương đồng" if match and match.coverage == "complete" else "Có một phần tương đồng"
+    fit = "giống" if match and match.coverage == "complete" else "giống một phần"
     from_image = any(item.source == "image" for item in candidate.matches if item.agrees)
-    observation_source = "mô tả từ ảnh" if from_image else "lời kể"
+    observation_source = "những gì thấy trong ảnh" if from_image else "những gì bạn kể"
 
     details: list[str] = []
     if match and match.missing:
-        details.append(f"Mình còn thiếu thông tin về {', '.join(match.missing)} để đối chiếu rõ hơn.")
+        details.append(f"Nếu biết thêm về {', '.join(match.missing)}, mình sẽ so sánh được chính xác hơn.")
     if conflicting_texts:
-        details.append(f"Dữ kiện không khớp với tài liệu: {', '.join(conflicting_texts)}.")
+        details.append(f"Một số điểm chưa giống mô tả trong tài liệu: {', '.join(conflicting_texts)}.")
     if match and match.contextual:
-        details.append("Mô tả trong tài liệu còn phụ thuộc vào hoàn cảnh áp dụng.")
+        details.append("Mô tả này trong tài liệu chỉ áp dụng trong một số hoàn cảnh nhất định.")
     if cnn_agrees:
-        details.append("CNN cũng xếp bệnh này đầu tiên trên cùng ảnh.")
-    detail_text = " ".join(details) + " " if details else ""
+        details.append("Phần phân tích ảnh tự động cũng nghiêng về khả năng này.")
+    detail_text = " " + " ".join(details) if details else ""
 
-    return (f"- **{candidate.name}**. {fit} với {observation_source} **{', '.join(observed_texts)}**. "
-            f"{detail_text}*{book.title}*, trang PDF {book.original_page} — “{book.quote}”")
+    return (f"- **{candidate.name}**: {fit} với {observation_source} (**{', '.join(observed_texts)}**).{detail_text}\n"
+            f"  Nguồn: *{book.title}*, trang PDF {book.original_page} — “{book.quote}”")

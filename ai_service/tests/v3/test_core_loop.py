@@ -3,7 +3,7 @@ from typing import Any, cast
 
 from langchain_core.messages import HumanMessage
 
-from app.graph.v3.deliberate import CallSpec, Reflection, RankSpec, AskSpec, check_reflection, get_askable
+from app.graph.v3.deliberate import MAX_ASKS_IN_ROW, CallSpec, Reflection, RankSpec, AskSpec, check_reflection, get_askable, reflect_core
 from app.graph.v3.label import build_evidence, find_conflicts
 from app.state.v3.evidence_pool import Conflict, EvidenceItem
 from app.state.v3.pre_diagnosis_state import PreDiagnosisState
@@ -133,6 +133,21 @@ class ReflectCheckTest(unittest.TestCase):
         # Câu gather đã tra cũng tính là trùng.
         same_as_gather = Reflection(next="retrieve", ranking=[], reply_notes="", tool_calls=[CallSpec(tool="hybrid_search", query="Chốc dát đỏ ")])
         self.assertEqual(check_reflection(same_as_gather, make_state(), self.items, self.askable)[0]["decision"], "finalize")
+
+
+class AskStreakTest(unittest.TestCase):
+    def test_reflect_stops_asking_after_max_asks_in_row(self):
+        import asyncio
+        from app.context.agent_context import AgentContext
+
+        class Runtime:
+            context = AgentContext(user_id="u", conversation_id="")
+
+        # chưa có bằng chứng, còn role để hỏi: bình thường phải gọi LLM; chạm giới hạn thì kết luận ngay
+        state = make_state(asks_in_row=MAX_ASKS_IN_ROW, presentations=[{**PRESENTATION, "components": [
+            {**PRESENTATION["components"][0], "source": "text"}]}])
+        update = asyncio.run(reflect_core(state, Runtime()))  # type: ignore[arg-type]
+        self.assertEqual(update["decision"], "finalize")
 
 
 if __name__ == "__main__":

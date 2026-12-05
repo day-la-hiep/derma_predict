@@ -17,6 +17,8 @@ class PreDiagnosisState(TypedDict):
     # PtPresentation đã có trong graph bệnh nhân (wire `lesions`: `{id, site_text, site_graph_id, site_related_graph_ids}`), nạp ở lượt đầu để nối nhóm mới vào tổn thương cũ.
     patient_presentations: NotRequired[list[dict[str, Any]]]
     asked: NotRequired[list[str]]
+    # số lượt hỏi liền nhau; reflect thôi hỏi khi chạm `MAX_ASKS_IN_ROW`, finalize đặt lại khi trả kết luận
+    asks_in_row: NotRequired[int]
     # Nhóm chỉ có trong ảnh mà vị trí máy nhìn trùng tổn thương cũ: chưa ghi graph, chờ người bệnh xác nhận vị trí
     pending_link: NotRequired[dict[str, Any]]
     decision: NotRequired[Literal["ask", "finalize", "retrieve_more"]]
@@ -56,4 +58,4 @@ class QuestionCandidate(TypedDict, total=False):
 
 
 # Phần state giữ lại giữa các lượt (`ChatState.diag`).
-DIAG_KEYS = ("facts", "facts_upto", "cnn_scores", "patient_presentations", "asked", "decision", "question", "pending_link")
+DIAG_KEYS = ("facts", "facts_upto", "cnn_scores", "patient_presentations", "asked", "asks_in_row", "decision", "question", "pending_link")

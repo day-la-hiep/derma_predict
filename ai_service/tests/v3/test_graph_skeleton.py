@@ -19,7 +19,9 @@ class SkeletonTest(unittest.TestCase):
             with patch.object(settings, "AGENT_TRIAGE_ENABLED", False):
                 graph = build_chat_graph(version="v3")
             cfg = build_run_config("thread-skeleton")
-            with patch("app.graph.v3.intake.extract_slots", AsyncMock(return_value=[])):
+            # model lỗi: answer phải rơi về mẫu soạn sẵn, không gọi mạng trong test
+            with patch("app.graph.v3.intake.extract_slots", AsyncMock(return_value=[])), \
+                    patch("app.graph.v3.conclude.get_model_for_turn", side_effect=RuntimeError("no model")):
                 await graph.ainvoke({"messages": [HumanMessage(content="tôi bị ngứa")]}, config=cfg, context=ctx)
             return await graph.aget_state(cfg)
 

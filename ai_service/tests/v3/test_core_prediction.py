@@ -112,7 +112,7 @@ class CorePredictionTest(unittest.TestCase):
         self.assertEqual(cnn_agreement(prediction, [group], "turn"), [])
         prediction.candidates[0].ancestor_ids = ["disease:6617"]  # chốc là con của nhóm bọng nước trong graph
         self.assertEqual(cnn_agreement(prediction, [group], "turn"), [disease_id])
-        self.assertIn("CNN cũng xếp", render_prediction(prediction.model_dump(), [disease_id]))
+        self.assertIn("phân tích ảnh tự động cũng nghiêng", render_prediction(prediction.model_dump(), [disease_id]))
         self.assertNotIn("CNN", render_prediction(prediction.model_dump(), []))
 
 
@@ -126,5 +126,5 @@ class RenderFindingCandidateTest(unittest.TestCase):
                          "relation": "HAS_SYSTEMIC_FINDING", "graph_name": "viêm kết mạc", "specificity": 3.5, "evidence": book}],
         }]}
         text = render_prediction(payload, [])
-        self.assertIn("Có một phần tương đồng với lời kể **viêm kết mạc**", text)
+        self.assertIn("giống một phần với những gì bạn kể (**viêm kết mạc**)", text)
         self.assertIn("trang PDF 3", text)

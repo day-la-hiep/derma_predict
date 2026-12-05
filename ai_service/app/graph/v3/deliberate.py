@@ -22,6 +22,8 @@ from app.tools.v3.core_sources import call_logged, expand_diseases, search_book
 logger = logging.getLogger(__name__)
 
 MAX_ROUNDS = 2
+# Hỏi liền 2 lượt thì lượt sau buộc trả kết luận, tránh người bệnh bị hỏi dồn mà chưa thấy kết quả
+MAX_ASKS_IN_ROW = 2
 DIGEST_TEXT = 220
 # đảo ngược để slot khai báo trước thắng: LESION -> morphology (không phải scale)
 _SLOT_OF_ROLE = {role: slot for slot, role in reversed(SLOT_ROLES.items())}
@@ -60,7 +62,7 @@ Mỗi lần gọi nguồn trong lượt có mã S# (mục "Đã tra"); mỗi E# 
 Chunk sách KHÔNG gắn bệnh: S# chỉ cho biết lần tra nào lấy ra nó; tự đọc nội dung để biết nó nói về bệnh gì. `graph_anchor` = cùng đoạn với bằng chứng graph.
 
 Chọn `next`:
-* "ask": còn thông tin người bệnh trả lời được và giúp phân biệt ứng viên, hoặc có mâu thuẫn mà người bệnh trả lời được. Điền `question` với `presentation_id` và `role` nằm trong danh sách "Có thể hỏi". Chỉ hỏi về đúng MỘT role. Người bệnh không biết hệ thống đang làm gì, nên đừng hỏi cụt lủn:
+* "ask": câu trả lời của người bệnh có thể đổi thứ hạng giữa các ứng viên đầu (vd role nằm trong "thiếu" của ứng viên đầu mà ứng viên khác không cần), hoặc có mâu thuẫn mà người bệnh trả lời được. Thông tin chỉ làm đầy hồ sơ mà không đổi thứ hạng thì không hỏi. Kết quả tạm thời vẫn được hiển thị kèm câu hỏi, nên điền `ranking` và `reply_notes` như khi answer. Điền `question` với `presentation_id` và `role` nằm trong danh sách "Có thể hỏi". Chỉ hỏi về đúng MỘT role. Người bệnh không biết hệ thống đang làm gì, nên đừng hỏi cụt lủn:
   - `ack`: 1-2 câu ghi nhận cụ thể điều người bệnh đã kể (vd "Mình đã ghi nhận bạn có một dát ở tay và hơi ngứa."), giọng ân cần.
   - `reason`: 1 câu giải thích vì sao cần biết thêm, bằng lời thường, không nêu tên bệnh (vd "Màu của dát giúp mình đối chiếu chính xác hơn với mô tả trong tài liệu.").
   - `text`: câu hỏi dễ hiểu, kèm vài lựa chọn ví dụ để người bệnh dễ trả lời.
@@ -70,7 +72,12 @@ Chọn `next`:
   - graph_expand: `disease_ids` (dạng disease:N) để xem mọi mẫu biểu hiện đã duyệt của bệnh đó, vd bệnh CNN gợi ý mà graph chưa ra.
 * "answer": đủ để trả lời, hoặc không còn gì đáng hỏi/tra.
 
-`ranking`: chỉ disease_id có trong danh sách ứng viên graph, mỗi mục kèm E# làm căn cứ. `reply_notes` (khi next=answer): 2-4 câu tiếng Việt cho người bệnh, giải thích phần tham khảo từ giáo trình, mỗi câu dẫn [E#]; không nêu bệnh ngoài danh sách ứng viên như kết luận.
+`ranking`: chỉ disease_id có trong danh sách ứng viên graph, mỗi mục kèm E# làm căn cứ.
+`reply_notes` (khi next=answer hoặc ask): 2-4 câu gửi thẳng người bệnh (người không học y), xưng "mình", gọi "bạn":
+  - Câu ngắn, từ thông thường, giọng ân cần. Thuật ngữ cần dùng thì giải thích ngay trong ngoặc, vd "dát (vùng da đổi màu, không gồ lên)".
+  - Nội dung: tài liệu nói gì liên quan tới đúng điều bạn ấy kể (vị trí, triệu chứng), rồi 1 lời khuyên cụ thể làm được ngay (vd hạn chế gãi, để ý xem có tiếp xúc chất lạ gần đây không, khi nào nên đi khám).
+  - Nhắc tới bệnh thì dùng "có thể gặp trong ...", không khẳng định người bệnh mắc bệnh đó; bệnh ngoài danh sách ứng viên graph không được nêu như kết luận.
+  - Mỗi câu kết thúc bằng [E#] làm nguồn. Không nhắc graph, mức A/B/C, mã S#, "ứng viên" hay cách hệ thống hoạt động.
 
 {context}"""
 
@@ -116,7 +123,7 @@ class Reflection(BaseModel):
     ranking: list[RankSpec] = Field(description="Ứng viên graph theo thứ tự, mỗi mục kèm E#; chưa có ứng viên thì []")
     reasoning: str = Field(default="", description="1-3 câu: vì sao chọn bước này")
     # Không có giá trị mặc định: model nhỏ bỏ qua trường tuỳ chọn.
-    reply_notes: str = Field(description="Khi next=answer: 2-4 câu cho người bệnh, mỗi câu dẫn [E#]. Bước khác: chuỗi rỗng")
+    reply_notes: str = Field(description="Khi next=answer hoặc ask: 2-4 câu dễ hiểu gửi người bệnh, mỗi câu dẫn [E#]; ask chưa có bằng chứng thì chuỗi rỗng. retrieve: chuỗi rỗng")
     tool_calls: list[CallSpec] = Field(default_factory=lambda: list[CallSpec](), description="Khi next=retrieve: 1-3 lời gọi")
 
     @model_validator(mode="before")
@@ -255,6 +262,7 @@ def build_reflect_context(state: PreDiagnosisState, items: list[EvidenceItem], a
         lines.append(f"- {presentation_id}: {', '.join(roles)}")
 
     lines.append(f"\n## Vòng tra thêm: đã dùng {state.get('rounds', 0)}/{MAX_ROUNDS}")
+    lines.append(f"## Câu hỏi liên tiếp: đã hỏi {state.get('asks_in_row', 0)}/{MAX_ASKS_IN_ROW}")
     return "\n".join(lines)
 
 
@@ -363,6 +371,9 @@ async def reflect_core(state: PreDiagnosisState, runtime: Runtime[AgentContext])
     conflicts = [Conflict.model_validate(c) for c in state.get("conflicts", [])]
     findings = [PatientComponent.model_validate(f) for f in state.get("findings", [])]
     askable = get_askable(presentations, state.get("asked", []), conflicts, state.get("pending_link"), findings)
+    if askable and state.get("asks_in_row", 0) >= MAX_ASKS_IN_ROW:
+        logger.info("reflect: đã hỏi %d lượt liền, lượt này chỉ trả kết luận", state.get("asks_in_row", 0))
+        askable = {}
     if not items and not askable:
         return {"decision": "finalize", "finish_reason": "insufficient", "question": {}, "reflection": {}}
 
