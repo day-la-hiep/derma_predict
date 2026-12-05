@@ -11,12 +11,12 @@ from app.common.messages import message_text
 from app.config.settings import settings
 from app.context.agent_context import AgentContext
 from app.deps import get_knowledge_client
-from app.graph.v3.core_predict import SLOT_ROLES, build_presentations, image_source_ref
+from app.graph.v3.core_predict import FINDING_ROLES, SLOT_ROLES, build_findings, build_presentations, image_source_ref
 from app.graph.v3.gather import get_latest_message_id
 from app.middleware.tool_step_events import emit_tool_step
 from app.state.v3.facts import Fact, merge_facts
 from app.state.v3.pre_diagnosis_state import CnnScore, PreDiagnosisState, QuestionCandidate
-from app.tools.v3.extract_slots import Slot, extract_slots
+from app.tools.v3.extract_slots import Slot, TextSlots, extract_slots
 from app.tools.v3.image_analysis import classify_images, describe_image
 from app.tools.v3.load_history import load_history
 
@@ -57,10 +57,10 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     asked_text = question.get("text", "") if state.get("decision") == "ask" else ""
     labeled_question = label_question(asked_text, question, known_groups)
 
-    text_slots, image_slots, image_issues, cnn_scores = await extract_signals(
+    text_result, image_slots, image_issues, cnn_scores = await extract_signals(
         ctx, patient_texts, known_lines, labeled_question, image_keys,
     )
-    slots = dedupe_slots([*text_slots, *image_slots])
+    slots = dedupe_slots([*text_result.items, *image_slots])
     for slot in slots:
         if slot.evolves_from and slot.existing_group:
             # model hay ghi cả hai dù prompt cấm; evolves_from cụ thể hơn (trạng thái mới của N), giữ nó để không gộp về node cũ
@@ -86,15 +86,18 @@ async def intake(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     latest_message_id = get_latest_message_id(state)
     conversation_facts = [fact for fact in merged_facts if fact.source != "history"]
     presentations = build_presentations(conversation_facts, latest_message_id, image_keys)
+    findings = build_findings(merged_facts)
 
     # State của graph con mới mỗi lượt (chỉ `DIAG_KEYS` được nạp lại) nên không cần reset các key theo lượt.
     update: dict[str, Any] = {
         "facts": [fact.model_dump(mode="json") for fact in merged_facts],
         "facts_upto": len(messages),
         "presentations": [presentation.model_dump(mode="json") for presentation in presentations],
+        "findings": [finding.model_dump(mode="json") for finding in findings],
         # Ảnh chỉ gửi ở một lượt; tín hiệu CNN giữ tới khi có ảnh mới.
         "cnn_scores": cnn_scores or state.get("cnn_scores", []),
         "pending_link": {},
+        "questions": text_result.questions,
     }
     if first_turn:
         update["patient_presentations"] = lesions
@@ -166,9 +169,9 @@ async def run_or_default(name: str, coro: Any, default: Any) -> Any:
 
 async def extract_signals(
     ctx: AgentContext, patient_texts: list[str], known_lines: list[str], question: str, image_keys: list[str],
-) -> tuple[list[Slot], list[Slot], list[str], list[CnnScore]]:
+) -> tuple[TextSlots, list[Slot], list[str], list[CnnScore]]:
     # Ba nhánh song song: trích chữ ‖ mô tả ảnh ‖ CNN.
-    text_task = run_or_default("extract_slots", extract_slots(ctx, patient_texts, known_lines, question), [])
+    text_task = run_or_default("extract_slots", extract_slots(ctx, patient_texts, known_lines, question), TextSlots(questions=[]))
     image_task = describe_images(image_keys)
     if image_keys:
         cnn_task = run_or_default("cnn", classify_images(image_keys, per_image=True, model_id=ctx.image_model), [])
@@ -404,14 +407,23 @@ async def resolve_graph_values(facts: list[Fact]) -> None:
     # Chuẩn hoá một lần theo bộ từ vựng graph core; so khớp graph và graph theo dõi dùng lại `graph_id`, không tra chữ lại.
     targets: list[Fact] = []
     for fact in facts:
-        if fact.slot in SLOT_ROLES and fact.text and fact.assertion in ("present", "absent"):
+        if fact.slot in FINDING_ROLES and fact.text and fact.assertion in ("present", "absent", "history"):
             targets.append(fact)
     if not targets:
         return
 
-    queries = [ValueQuery(role=SLOT_ROLES[fact.slot], text=fact.text[:120], text_en=fact.text_en[:120]) for fact in targets]
+    queries = [ValueQuery(role=FINDING_ROLES[fact.slot], text=fact.text[:120], text_en=fact.text_en[:120]) for fact in targets]
     result = await get_knowledge_client().resolve_values(ResolveValuesInput(items=queries))
     for fact, resolved in zip(targets, result.items, strict=True):
+        fact.graph_id = resolved.graph_id
+
+    # "bề mặt nhẵn", "bờ rõ" hay bị trích vào hình thái nhưng trên graph là Descriptor không thuộc màu / phân bố
+    unresolved = [fact for fact in targets if not fact.graph_id and FINDING_ROLES[fact.slot] == "LESION"]
+    if not unresolved:
+        return
+    queries = [ValueQuery(role="FEATURE", text=fact.text[:120], text_en=fact.text_en[:120]) for fact in unresolved]
+    result = await get_knowledge_client().resolve_values(ResolveValuesInput(items=queries))
+    for fact, resolved in zip(unresolved, result.items, strict=True):
         fact.graph_id = resolved.graph_id
 
 

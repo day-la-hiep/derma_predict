@@ -54,7 +54,9 @@ EXTRACT_SLOTS = """Bạn là bộ phận trích DỮ KIỆN LÂM SÀNG nội b�
 * Có "Câu hệ thống vừa hỏi": câu trả lời ngắn ("có", "không", "không có", "không bị") là trả lời câu đó. Ghi dấu hiệu được hỏi thành dữ kiện, assertion present hoặc absent theo câu trả lời. "Không biết", "không rõ" thì không ghi. Câu hỏi về người nhà mà trả lời không thì KHÔNG ghi absent cho người bệnh (bỏ qua).
 """ + _SLOT_RULES + """
 * `ref`: số [#i] của tin làm căn cứ.
-* Không có dữ kiện lâm sàng mới (chào hỏi, hỏi chung) thì trả danh sách rỗng."""
+* Bệnh, thuốc, dấu hiệu người bệnh chỉ HỎI về ("viêm da cơ địa có lây không?", "bôi corticoid lâu có sao không?") không phải dữ kiện của người bệnh: KHÔNG ghi thành mục. Chỉ ghi khi người bệnh nói mình có/đã bị/đang dùng ("tôi bị viêm da cơ địa, có lây không?" → disease viêm da cơ địa present).
+* `questions`: câu hỏi kiến thức hoặc tư vấn người bệnh nêu trong các tin [#i] (có lây không, nguyên nhân, có nguy hiểm không, chăm sóc, phòng ngừa, điều trị...). Viết lại gọn, đủ nghĩa khi đứng một mình, giữ tên bệnh/dấu hiệu được hỏi. Lời kể triệu chứng và câu trả lời cho "Câu hệ thống vừa hỏi" không phải câu hỏi. Không có thì [].
+* Không có dữ kiện lâm sàng mới (chào hỏi, chỉ hỏi kiến thức) thì `items` rỗng."""
 
 # {values} = giá trị graph theo slot (`render_graph_values`): text bám schema graph để chuẩn hoá được
 GRAPH_VALUES_TEXT = """

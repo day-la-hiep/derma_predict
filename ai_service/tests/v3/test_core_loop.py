@@ -3,25 +3,31 @@ from typing import Any, cast
 
 from langchain_core.messages import HumanMessage
 
-from app.graph.v3.deliberate import CallSpec, Reflection, RankSpec, AskSpec, check_reflection, get_askable
+from app.graph.v3.deliberate import MAX_ASKS_IN_ROW, CallSpec, Reflection, RankSpec, AskSpec, check_reflection, get_askable, reflect_core
 from app.graph.v3.label import build_evidence, find_conflicts
 from app.state.v3.evidence_pool import Conflict, EvidenceItem
 from app.state.v3.pre_diagnosis_state import PreDiagnosisState
 from derma_shared.core_prediction import PatientPresentation
 
 QUOTE = "Khởi phát là dát đỏ, sau thành bọng nước."
-PREDICTION = {
-    "candidates": [{
-        "disease_id": "disease:4592", "name": "chốc",
-        "match": {
-            "patient_presentation_id": "m1:1", "graph_presentation_id": "pattern:a", "graph_presentation_name": "dát đỏ",
-            "coverage": "partial", "missing": ["tay"], "contextual": False,
-            "matched": [{"fact_id": "m1:0", "role": "LESION", "text": "dát", "present": True, "source": "text",
-                         "source_ref": "m1", "graph_id": "Lesion:macule"}],
-            "evidence": {"id": "ev1", "document_id": "book", "title": "Sách", "original_page": 9, "quote": QUOTE},
-        },
-    }],
+
+
+def make_candidate(disease_id: str, name: str, match: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    # thành phần khớp của mẫu cũng là các dòng khớp theo đường đi "presentation"
+    matches = [{**item, "path": "presentation", "relation": item["role"], "graph_name": item["text"], "specificity": 3.0,
+                "patient_presentation_id": match["patient_presentation_id"], "graph_presentation_id": match["graph_presentation_id"]}
+               for item in match["matched"]]
+    return {"disease_id": disease_id, "name": name, "score": 3.0, "evidence": match["evidence"], "matches": matches, "match": match, **extra}
+
+
+MATCH = {
+    "patient_presentation_id": "m1:1", "graph_presentation_id": "pattern:a", "graph_presentation_name": "dát đỏ",
+    "coverage": "partial", "missing": ["tay"], "contextual": False,
+    "matched": [{"fact_id": "m1:0", "role": "LESION", "text": "dát", "present": True, "source": "text",
+                 "source_ref": "m1", "graph_id": "Lesion:macule"}],
+    "evidence": {"id": "ev1", "document_id": "book", "title": "Sách", "original_page": 9, "quote": QUOTE},
 }
+PREDICTION = {"candidates": [make_candidate("disease:4592", "chốc", MATCH)]}
 CHUNK = {"chunk_id": "c1", "title": "Sách", "section": "Chốc", "pages": "tr.9", "text": "Bệnh chốc. " + QUOTE + " Hay gặp ở trẻ."}
 PRESENTATION = {"presentation_id": "m1:1", "components": [{"fact_id": "m1:0", "role": "LESION", "text": "dát", "present": True, "source_ref": "m1"}]}
 
@@ -63,7 +69,7 @@ class LabelTest(unittest.TestCase):
     def test_cnn_group_containing_graph_candidate_is_not_a_conflict(self):
         image_fact = {"fact_id": "i", "role": "LESION", "text": "bọng nước", "present": True, "source": "image",
                       "source_ref": "m1:image:1", "graph_id": "Lesion:bulla"}
-        candidate = {**PREDICTION["candidates"][0], "match": {**PREDICTION["candidates"][0]["match"], "matched": [image_fact]}}
+        candidate = make_candidate("disease:4592", "chốc", {**MATCH, "matched": [image_fact]})
         group_score = {"image_index": 1, "rank": 1, "label": "Bullous", "prob": 0.8, "disease_id": "disease:6617"}
 
         state = make_state(core_prediction={"candidates": [candidate]}, cnn_scores=[group_score])
@@ -76,8 +82,8 @@ class LabelTest(unittest.TestCase):
     def test_image_text_conflict_cites_both_candidates(self):
         def candidate(disease: str, source: str, concept: str) -> dict[str, Any]:
             fact = {"fact_id": "f", "role": "COLOR", "text": "màu", "present": True, "source": source, "source_ref": "m1", "graph_id": concept}
-            match = {**PREDICTION["candidates"][0]["match"], "matched": [fact], "evidence": {**PREDICTION["candidates"][0]["match"]["evidence"], "id": disease}}
-            return {"disease_id": disease, "name": disease, "match": match}
+            match = {**MATCH, "matched": [fact], "evidence": {**MATCH["evidence"], "id": disease}}
+            return make_candidate(disease, disease, match)
         image = {"presentation_id": "m1:image:1:1", "components": [{"fact_id": "i", "role": "COLOR", "text": "nâu", "present": True,
                                                                     "source": "image", "source_ref": "m1:image:1"}]}
         state = make_state(core_prediction={"candidates": [candidate("disease:1", "text", "Color:red"),
@@ -127,6 +133,21 @@ class ReflectCheckTest(unittest.TestCase):
         # Câu gather đã tra cũng tính là trùng.
         same_as_gather = Reflection(next="retrieve", ranking=[], reply_notes="", tool_calls=[CallSpec(tool="hybrid_search", query="Chốc dát đỏ ")])
         self.assertEqual(check_reflection(same_as_gather, make_state(), self.items, self.askable)[0]["decision"], "finalize")
+
+
+class AskStreakTest(unittest.TestCase):
+    def test_reflect_stops_asking_after_max_asks_in_row(self):
+        import asyncio
+        from app.context.agent_context import AgentContext
+
+        class Runtime:
+            context = AgentContext(user_id="u", conversation_id="")
+
+        # chưa có bằng chứng, còn role để hỏi: bình thường phải gọi LLM; chạm giới hạn thì kết luận ngay
+        state = make_state(asks_in_row=MAX_ASKS_IN_ROW, presentations=[{**PRESENTATION, "components": [
+            {**PRESENTATION["components"][0], "source": "text"}]}])
+        update = asyncio.run(reflect_core(state, Runtime()))  # type: ignore[arg-type]
+        self.assertEqual(update["decision"], "finalize")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,10 @@ import unittest
 
 from derma_shared.core_prediction import CorePrediction
 
-from app.graph.v3.core_predict import build_presentations, cnn_agreement, render_prediction
+from derma_shared.core_prediction import PatientComponent
+
+from app.graph.v3.core_predict import BODY_GROUP, build_findings, build_presentations, cnn_agreement, render_prediction
+from app.graph.v3.deliberate import get_askable
 from app.graph.v3.intake import build_facts
 from app.state.v3.facts import Assertion, Fact, merge_facts
 from app.state.v3.pre_diagnosis_state import CnnScore
@@ -26,12 +29,33 @@ class CorePredictionTest(unittest.TestCase):
         ]
         groups = {group.presentation_id: group for group in build_presentations(merge_facts([], facts), "msg")}
         self.assertEqual(set(groups), {"arm", "leg"})
+        # sốt không gắn tổn thương nào: đi riêng thành dữ kiện rời
+        self.assertEqual([(f.role, f.text) for f in build_findings(facts)], [("WITH_SYMPTOM", "sốt")])
         self.assertEqual([f.text for f in groups["arm"].components], ["dát", "đỏ"])
         self.assertEqual([f.text for f in groups["leg"].components], ["dát", "đỏ"])
         self.assertEqual([f.present for f in groups["arm"].components], [True, False])
         self.assertEqual([f.present for f in groups["leg"].components], [True, True])
         # Lời kể của lượt trước vẫn được dựng lại ở lượt sau.
         self.assertEqual({p.presentation_id for p in build_presentations(facts, "another-message")}, {"arm", "leg"})
+
+    def test_facts_without_lesion_become_findings(self) -> None:
+        # "dạo này da tôi ngứa quá, đang uống thuốc X": không có hình thái nên không có nhóm, dữ kiện vẫn đi so khớp
+        facts = [
+            Fact(slot="symptom", text="ngứa", text_en="pruritus", source="text", source_ref="m1"),
+            Fact(slot="location", text="da", source="text", source_ref="m1"),
+            Fact(slot="drug", text="allopurinol", source="text", source_ref="m1", assertion="history"),
+            Fact(slot="disease", text="tiểu đường", source="text", source_ref="m1", assertion="family"),
+            Fact(slot="color", text="đỏ", source="history", source_ref="old"),
+            Fact(slot="disease", text="gout", source="history", source_ref="old"),
+        ]
+        self.assertEqual(build_presentations(facts, "m1"), [])
+        findings = build_findings(facts)
+        self.assertEqual([(f.role, f.text, f.present) for f in findings],
+                         [("WITH_SYMPTOM", "ngứa", True), ("SITE", "da", True), ("DRUG", "allopurinol", True), ("HISTORY", "gout", True)])
+        self.assertEqual(get_askable([], [], findings=findings), {BODY_GROUP: ["LESION", "SITE"]})
+        # chỉ có tiền sử trong hồ sơ, người bệnh chưa kể gì thì không hỏi
+        history_only = [f for f in findings if f.source_ref.startswith("history:")]
+        self.assertEqual(get_askable([], [], findings=history_only), {})
 
     def test_evolved_presentation_carries_previous_state_for_matching(self) -> None:
         facts = [
@@ -64,18 +88,18 @@ class CorePredictionTest(unittest.TestCase):
 
     def test_cnn_annotation_requires_graph_match_on_same_image(self) -> None:
         disease_id = "disease:4592"
+        book = {"id": "quote", "document_id": "book", "title": "Sách", "original_page": 9, "quote": "Khởi phát là dát đỏ"}
+        component = {"fact_id": "turn:image:1:0", "role": "LESION", "text": "dát", "present": True, "source": "image",
+                     "source_ref": "turn:image:1", "graph_id": "Lesion:macule"}
         prediction = CorePrediction.model_validate({
             "candidates": [{
-                "disease_id": disease_id, "name": "chốc",
+                "disease_id": disease_id, "name": "chốc", "score": 3.2, "evidence": book,
+                "matches": [{**component, "path": "presentation", "relation": "LESION", "graph_name": "dát", "specificity": 3.2,
+                             "patient_presentation_id": "turn:image:1:1", "graph_presentation_id": "pattern:red-macule"}],
                 "match": {
                     "patient_presentation_id": "turn:image:1:1",
                     "graph_presentation_id": "pattern:red-macule", "graph_presentation_name": "dát đỏ",
-                    "coverage": "complete", "missing": [], "contextual": False,
-                    "matched": [{
-                        "fact_id": "turn:image:1:0", "role": "LESION", "text": "dát",
-                        "present": True, "source": "image", "source_ref": "turn:image:1", "graph_id": "Lesion:macule",
-                    }],
-                    "evidence": {"id": "quote", "document_id": "book", "title": "Sách", "original_page": 9, "quote": "Khởi phát là dát đỏ"},
+                    "coverage": "complete", "missing": [], "contextual": False, "matched": [component], "evidence": book,
                 },
             }],
         })
@@ -88,5 +112,19 @@ class CorePredictionTest(unittest.TestCase):
         self.assertEqual(cnn_agreement(prediction, [group], "turn"), [])
         prediction.candidates[0].ancestor_ids = ["disease:6617"]  # chốc là con của nhóm bọng nước trong graph
         self.assertEqual(cnn_agreement(prediction, [group], "turn"), [disease_id])
-        self.assertIn("CNN cũng xếp", render_prediction(prediction.model_dump(), [disease_id]))
+        self.assertIn("phân tích ảnh tự động cũng nghiêng", render_prediction(prediction.model_dump(), [disease_id]))
         self.assertNotIn("CNN", render_prediction(prediction.model_dump(), []))
+
+
+class RenderFindingCandidateTest(unittest.TestCase):
+    def test_candidate_without_pattern_cites_path_evidence(self) -> None:
+        book = {"id": "q", "document_id": "b", "title": "Sách", "original_page": 3, "quote": "Viêm kết mạc gặp ở hội chứng Lyell"}
+        payload = {"candidates": [{
+            "disease_id": "disease:lyell", "name": "hội chứng Lyell", "score": 3.5, "evidence": book, "match": None,
+            "matches": [{"fact_id": "m:finding:0", "role": "WITH_SYMPTOM", "text": "viêm kết mạc", "present": True, "source": "text",
+                         "source_ref": "m", "graph_id": "SystemicFinding:conjunctivitis", "path": "systemic_finding",
+                         "relation": "HAS_SYSTEMIC_FINDING", "graph_name": "viêm kết mạc", "specificity": 3.5, "evidence": book}],
+        }]}
+        text = render_prediction(payload, [])
+        self.assertIn("giống một phần với những gì bạn kể (**viêm kết mạc**)", text)
+        self.assertIn("trang PDF 3", text)

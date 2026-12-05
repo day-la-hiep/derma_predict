@@ -37,9 +37,16 @@ class Slots(BaseModel):
     items: list[Slot] = Field(default_factory=lambda: list[Slot]())
 
 
-async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str], question: str = "") -> list[Slot]:
+class TextSlots(Slots):
+    """Bản ghi nội bộ: dữ kiện lâm sàng mới và câu hỏi kiến thức trích từ lời người bệnh."""
+
+    # Không có mặc định: model nhỏ bỏ qua trường tuỳ chọn. Ảnh không có câu hỏi nên chỉ lời kể dùng schema này.
+    questions: list[str] = Field(description="Câu hỏi kiến thức người bệnh nêu trong tin mới, viết gọn đủ nghĩa; không có thì []")
+
+
+async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str], question: str = "") -> TextSlots:
     if not messages:
-        return []
+        return TextSlots(questions=[])
     # câu vừa hỏi: không có thì trả lời ngắn ("không có") không biết phủ định dấu hiệu nào
     # mốc để hiểu "hôm qua", "lại bị" và ngày cập nhật của tổn thương trong hồ sơ
     lines = [f"Hôm nay: {datetime.now().astimezone():%d/%m/%Y}"]
@@ -54,7 +61,7 @@ async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str]
     graph_values = render_graph_values(await get_graph_vocabulary())
     if graph_values:
         prompt += GRAPH_VALUES_TEXT.replace("{values}", graph_values)
-    result = await invoke_structured_with_retry(ctx, Slots, [SystemMessage(content=prompt), HumanMessage(content="\n".join(lines))])
+    result = await invoke_structured_with_retry(ctx, TextSlots, [SystemMessage(content=prompt), HumanMessage(content="\n".join(lines))])
 
     slots: list[Slot] = []
     for slot in result.items:
@@ -63,4 +70,5 @@ async def extract_slots(ctx: AgentContext, messages: list[str], known: list[str]
         # ref ngoài phạm vi = model bịa số; giữ dữ kiện nhưng không gắn nguồn sai
         ref = slot.ref if 1 <= slot.ref <= len(messages) else 0
         slots.append(slot.model_copy(update={"source": "text", "ref": ref}))
-    return slots
+    questions = [text.strip() for text in result.questions if text.strip()]
+    return TextSlots(items=slots, questions=questions)

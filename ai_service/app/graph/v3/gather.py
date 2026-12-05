@@ -1,7 +1,9 @@
 import asyncio
 from typing import Any, Literal, TypedDict
 
-from derma_shared.core_prediction import CorePrediction, CorePredictionInput, DiseaseCandidate, PatientPresentation
+from derma_shared.core_prediction import (
+    CorePrediction, CorePredictionInput, DiseaseCandidate, PatientComponent, PatientPresentation,
+)
 from langchain_core.messages import HumanMessage
 from langgraph.runtime import Runtime
 
@@ -14,6 +16,9 @@ from app.tools.hybrid_retrieval.kg import ExtractedEntity
 from app.tools.v3.core_sources import call_logged, expand_diseases, get_patient_context, search_book
 
 
+MAX_QUESTION_SEARCHES = 2
+
+
 class PlannedCall(TypedDict):
     tool: Literal["graph_match"] | SourceTool
     purpose: str
@@ -24,15 +29,19 @@ class PlannedCall(TypedDict):
 async def gather(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
     ctx = runtime.context
     presentations = [PatientPresentation.model_validate(p) for p in state.get("presentations", [])]
-    if not presentations:
-        return {"core_prediction": None, "sources": [], "tool_calls": []}
+    findings = [PatientComponent.model_validate(f) for f in state.get("findings", [])]
+    questions = state.get("questions", [])
+    if not presentations and not findings and not questions:
+        # rỗng chứ không None: None là graph_match lỗi, câu trả lời sẽ báo "chưa tra được kho" thay vì xin mô tả thêm
+        return {"core_prediction": CorePrediction(candidates=[]).model_dump(mode="json"), "sources": [], "tool_calls": []}
 
     sources: list[SourceRecord] = []
     logs: list[ToolLog] = []
 
     # Pha 1: các nguồn chỉ cần dữ kiện người bệnh. Mỗi lần gọi có mã S# để E# và reflect trỏ về.
-    prediction: CorePrediction | None = None
-    for call, result, log in await run_planned_calls(plan_patient_calls(ctx, presentations), first_number=1):
+    # Chỉ có câu hỏi thì không so khớp graph: kết quả rỗng chứ không None (None là graph_match lỗi).
+    prediction = None if presentations or findings else CorePrediction(candidates=[])
+    for call, result, log in await run_planned_calls(plan_patient_calls(ctx, presentations, findings, questions), first_number=1):
         logs.append(log)
         if result is None:
             continue
@@ -63,21 +72,37 @@ async def gather(state: PreDiagnosisState, runtime: Runtime[AgentContext]) -> di
     }
 
 
-def plan_patient_calls(ctx: AgentContext, presentations: list[PatientPresentation]) -> list[PlannedCall]:
-    graph_input = CorePredictionInput(presentations=presentations)
-    calls: list[PlannedCall] = [{
-        "tool": "graph_match",
-        "purpose": "so khớp graph",
-        "args": {"presentations": [p.presentation_id for p in presentations]},
-        "job": get_knowledge_client().match_core_presentations(graph_input),
-    }]
-    for presentation in presentations:
-        query, entities = build_presentation_query(presentation)
+def plan_patient_calls(ctx: AgentContext, presentations: list[PatientPresentation],
+                       findings: list[PatientComponent], questions: list[str]) -> list[PlannedCall]:
+    calls: list[PlannedCall] = []
+    if presentations or findings:
+        graph_input = CorePredictionInput(presentations=presentations, findings=findings)
+        calls.append({
+            "tool": "graph_match",
+            "purpose": "so khớp graph",
+            "args": {"presentations": [p.presentation_id for p in presentations], "findings": [f.text for f in findings]},
+            "job": get_knowledge_client().match_core_presentations(graph_input),
+        })
+    searches = [(f"nhóm {p.presentation_id}", p.components) for p in presentations]
+    if findings:
+        searches.append(("dữ kiện ngoài tổn thương", findings))
+    for purpose, components in searches:
+        query, entities = build_component_query(components)
+        if not query:
+            continue
         calls.append({
             "tool": "hybrid_search",
-            "purpose": f"nhóm {presentation.presentation_id}",
+            "purpose": purpose,
             "args": {"query": query, "entities": [entity.model_dump() for entity in entities]},
             "job": search_book(query, entities),
+        })
+    # tra theo nguyên câu hỏi; thực thể để trống, reflect điền khi cần tra thêm
+    for question in questions[:MAX_QUESTION_SEARCHES]:
+        calls.append({
+            "tool": "hybrid_search",
+            "purpose": f"câu hỏi: {question}",
+            "args": {"query": question, "entities": []},
+            "job": search_book(question, []),
         })
     if ctx.patient_profile_id:
         calls.append({
@@ -133,11 +158,11 @@ async def report_gather(ctx: AgentContext, logs: list[ToolLog], presentation_cou
     await emit_tool_step(ctx, "gather", {"presentations": presentation_count, "candidates": candidate_count}, "\n".join(lines))
 
 
-def build_presentation_query(presentation: PatientPresentation) -> tuple[str, list[ExtractedEntity]]:
+def build_component_query(components: list[PatientComponent]) -> tuple[str, list[ExtractedEntity]]:
     vietnamese_words: list[str] = []
     english_words: list[str] = []
     entities: list[ExtractedEntity] = []
-    for component in presentation.components:
+    for component in components:
         if not component.present:
             continue
         if component.text not in vietnamese_words:
@@ -155,9 +180,11 @@ def build_presentation_query(presentation: PatientPresentation) -> tuple[str, li
 def build_candidate_query(candidate: DiseaseCandidate) -> tuple[str, list[ExtractedEntity]]:
     matched_texts: list[str] = []
     entities = [ExtractedEntity(text=candidate.name, vi=candidate.name, type="disease")]
-    for component in candidate.match.matched:
-        if component.text not in matched_texts:
-            matched_texts.append(component.text)
+    for component in candidate.matches:
+        # một dữ kiện khớp bệnh qua nhiều đường đi chỉ đưa vào truy vấn một lần
+        if not component.agrees or not component.present or component.text in matched_texts:
+            continue
+        matched_texts.append(component.text)
         entities.append(ExtractedEntity(text=component.text_en or component.text, vi=component.text, type="symptom"))
     return " ".join([candidate.name, *matched_texts]), entities
 
