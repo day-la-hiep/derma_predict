@@ -1,5 +1,5 @@
 % Chương 3
-\chapter[\MakeUppercase{Kỹ thuật phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN}]{Kỹ thuật phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN}
+\chapter[\MakeUppercase{Phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN}]{Kỹ thuật phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN}
 \label{ch:chuong3}
 
 Chương này trình bày nghiên cứu và xây dựng mô hình thị giác máy tính phục vụ bài toán phân loại tổn thương da từ ảnh chụp lâm sàng. Trước hết, chương phân tích đặc điểm riêng của bài toán phân loại ảnh da liễu và khảo sát các công trình liên quan về kỹ thuật tích chập đa kernel, đa tỷ lệ. Tiếp đó, chương hệ thống hóa cơ sở lý thuyết về mạng nơ-ron tích chập (CNN), kiến trúc ResNet-18 và cơ chế Residual Learning. Trên nền tảng đó, chương trình bày kiến trúc đề xuất AdaptiveCNN --- mô hình kết hợp ResNet-18 với cơ chế tích chập đa kernel thích nghi (AMKC) được đặt trước tầng stem nhằm làm giàu biểu diễn đầu vào ở nhiều phạm vi không gian. Cuối cùng, chương mô tả quy trình huấn luyện, tối ưu mô hình, kết quả thực nghiệm trên bốn bộ dữ liệu, cách tích hợp cả năm mô hình vào hệ thống triển khai và các hạn chế còn lại.
@@ -39,7 +39,7 @@ Sau tích chập, hàm ReLU $\max(0,x)$ tạo phi tuyến. Max Pooling lấy gi�
 
 \subsection{Kiến trúc ResNet-18 và Residual Learning}
 
-ResNet (Residual Network) là kiến trúc CNN sử dụng kết nối tắt (skip connection) nhằm hỗ trợ quá trình huấn luyện mạng sâu. ResNet-18 là biến thể gồm 18 lớp có trọng số, được tổ chức theo nhiều giai đoạn (layer1 đến layer4), mỗi giai đoạn chứa các residual block.
+ResNet (Residual Network)~\cite{he2016resnet} là kiến trúc CNN sử dụng kết nối tắt (skip connection) nhằm hỗ trợ quá trình huấn luyện mạng sâu. ResNet-18 là biến thể gồm 18 lớp có trọng số, được tổ chức theo nhiều giai đoạn (layer1 đến layer4), mỗi giai đoạn chứa các residual block.
 
 Trong mạng CNN truyền thống, các lớp liên tiếp phải học trực tiếp ánh xạ từ đầu vào sang đầu ra. Khi mạng sâu hơn, gradient có thể suy giảm qua nhiều lớp, gây khó khăn cho quá trình tối ưu. ResNet giải quyết vấn đề này bằng cách học phần dư (residual mapping):
 \begin{equation}
@@ -330,13 +330,13 @@ Phân bố lớp lệch mạnh (HAM10000: \textit{Melanocytic nevi} $66{,}95\%$,
 Các thực nghiệm được triển khai độc lập trên bốn bài toán phân loại tương ứng với bốn bộ dữ liệu:
 
 \begin{enumerate}[label=\textbf{\arabic*.}]
-  \item \textbf{HAM10000}: $10.015$ ảnh soi da thu thập tại Đại học Y Vienna (Áo) và Phòng khám Cliff (Australia), gán nhãn 7 nhóm tổn thương sắc tố với phân bố lệch mạnh (\textit{Melanocytic nevi} chiếm $66{,}95\%$, \textit{Dermatofibroma} chỉ $1{,}15\%$). Dữ liệu chia theo \texttt{lesion\_id} thành $7.145$ / $1.429$ / $1.441$ ảnh huấn luyện, validation và kiểm thử để tránh rò rỉ giữa các tập.
+  \item \textbf{HAM10000}~\cite{tschandl2018ham10000}: $10.015$ ảnh soi da thu thập tại Đại học Y Vienna (Áo) và Phòng khám Cliff (Australia), gán nhãn 7 nhóm tổn thương sắc tố với phân bố lệch mạnh (\textit{Melanocytic nevi} chiếm $66{,}95\%$, \textit{Dermatofibroma} chỉ $1{,}15\%$). Dữ liệu chia theo \texttt{lesion\_id} thành $7.145$ / $1.429$ / $1.441$ ảnh huấn luyện, validation và kiểm thử để tránh rò rỉ giữa các tập.
 
-  \item \textbf{ISIC 2019}: $25.331$ ảnh soi da gộp từ HAM10000, BCN\_20000 và ViDIR, mở rộng lên 8 lớp nhờ bổ sung \textit{Squamous Cell Carcinoma} (SCC); quy mô gấp 2,5 lần HAM10000.
+  \item \textbf{ISIC 2019}: $25.331$ ảnh soi da gộp từ HAM10000, BCN\_20000~\cite{combalia2019bcn20000} và ViDIR, mở rộng lên 8 lớp nhờ bổ sung \textit{Squamous Cell Carcinoma} (SCC); quy mô gấp 2,5 lần HAM10000.
 
   \item \textbf{SkinDisease (Pacificrm)}: $15.444$ ảnh chụp lâm sàng từ camera quang học và thiết bị di động, gồm 22 bệnh da liễu thường gặp (Eczema, Psoriasis, Acne, nấm da,...), chia thành $11.118$ / $2.780$ / $1.546$ ảnh.
 
-  \item \textbf{PAD-UFES-20}: $2.298$ ảnh chụp bằng điện thoại của bệnh nhân tại Đại học Liên bang Espírito Santo (Brazil), 6 nhóm bệnh và mất cân bằng mạnh (MEL chỉ $52$ ảnh); chia theo bệnh nhân thành $1.632$ / $308$ / $358$ ảnh.
+  \item \textbf{PAD-UFES-20}~\cite{pacheco2020padufes20}: $2.298$ ảnh chụp bằng điện thoại của bệnh nhân tại Đại học Liên bang Espírito Santo (Brazil), 6 nhóm bệnh và mất cân bằng mạnh (MEL chỉ $52$ ảnh); chia theo bệnh nhân thành $1.632$ / $308$ / $358$ ảnh.
 \end{enumerate}
 
 \subsection{Các mô hình đối sánh}
