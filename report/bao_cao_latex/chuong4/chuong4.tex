@@ -1,6 +1,8 @@
 \chapter[\MakeUppercase{Tổ chức và truy xuất tri thức cho RAG bằng kho vector và đồ thị tri thức}]{Tổ chức và truy xuất tri thức cho RAG bằng kho vector và đồ thị tri thức}
 \label{ch:chuong4}
 
+Chương này trình bày cách hệ thống tổ chức và truy xuất tri thức cho tác nhân tư vấn da liễu. Chương mô tả cơ sở lý thuyết về mô hình ngôn ngữ lớn, RAG và các kỹ thuật truy xuất. Chương trình bày cách xây dựng kho tài liệu và đồ thị tri thức, rồi mô tả luồng truy xuất dùng trong hệ thống.
+
 \section{Cơ sở lý thuyết xây dựng cơ sở tri thức hệ thống hỗ trợ tiền chẩn đoán}
 \label{sec:c4-ly-thuyet}
 
@@ -12,7 +14,7 @@
 
 Mô hình ngôn ngữ lớn (Large Language Model, LLM) là mô hình học sâu có nhiều tham số và được huấn luyện trên tập văn bản quy mô lớn. Trong quá trình huấn luyện, mô hình điều chỉnh các tham số để học cách từ ngữ và câu liên hệ với nhau trong từng ngữ cảnh.
 
-Với mô hình sinh tự hồi quy, hệ thống tách văn bản đầu vào thành các đơn vị gọi là token. Mỗi token có thể là một từ, một phần của từ hoặc một dấu câu. Tại mỗi bước, mô hình tính xác suất cho các token có thể xuất hiện tiếp theo dựa trên đầu vào và phần đã sinh. Hệ thống chọn một token theo phân bố xác suất này rồi thêm vào chuỗi. Chuỗi mới trở thành ngữ cảnh cho lần dự đoán kế tiếp. Quá trình lặp lại đến khi gặp token kết thúc hoặc đạt giới hạn độ dài~\cite{brown2020llm}.
+Với mô hình sinh tự hồi quy, hệ thống tách văn bản đầu vào thành các đơn vị gọi là token. Mỗi token có thể là một từ, một phần của từ hoặc một dấu câu. Tại mỗi bước, mô hình tính xác suất cho các token có thể xuất hiện tiếp theo dựa trên đầu vào và phần đã sinh. Hệ thống chọn một token theo phân bố xác suất này rồi thêm vào chuỗi. Chuỗi mới trở thành ngữ cảnh cho lần dự đoán kế tiếp. Quá trình lặp lại đến khi gặp token kết thúc hoặc đạt giới hạn độ dài.
 
 Chẳng hạn, người bệnh trả lời \emph{từ hôm qua} sau câu hỏi \emph{Bạn bắt đầu ngứa khi nào?} Khi tóm tắt cuộc hội thoại, mô hình có thể viết \emph{Triệu chứng ngứa bắt đầu từ hôm qua}. Chi tiết \emph{ngứa} đến từ câu hỏi, còn thời điểm đến từ câu trả lời. Mô hình dùng cả hai lượt để diễn đạt lại thông tin thành một câu đầy đủ.
 
@@ -20,7 +22,7 @@ Chẳng hạn, người bệnh trả lời \emph{từ hôm qua} sau câu hỏi \
 
 \begin{itemize}
   \item \textbf{Phạm vi tri thức.} Khi chỉ dựa vào tham số đã học, mô hình có thể thiếu tài liệu chuyên ngành hoặc thông tin công bố sau thời điểm huấn luyện~\cite{lewis2020rag}.
-  \item \textbf{Sai lệch nội dung.} Mô hình có thể sinh câu trả lời trôi chảy nhưng chứa thông tin sai hoặc thiếu căn cứ. Hiện tượng này thường được gọi là \textit{hallucination}~\cite{lin2022truthfulqa}.
+  \item \textbf{Sai lệch nội dung.} Mô hình có thể sinh câu trả lời trôi chảy nhưng chứa thông tin sai hoặc thiếu căn cứ. Hiện tượng này thường được gọi là \textit{hallucination}.
   \item \textbf{Khó truy vết căn cứ.} Khi câu trả lời thiếu nguồn, người đọc khó xác định tài liệu nào hỗ trợ từng nhận định. Trong tiền chẩn đoán, điều này làm giảm khả năng kiểm tra gợi ý về bệnh~\cite{lewis2020rag}.
 \end{itemize}
 
@@ -100,7 +102,7 @@ Truy xuất cần tìm đủ ứng viên liên quan từ kho tài liệu và đ�
 
 \subsubsection{Truy xuất trên kho tài liệu}
 
- \textbf{Tìm kiếm ngữ nghĩa.} Mô hình nhúng mã hóa riêng truy vấn và từng đoạn văn thành vector dense trong cùng không gian biểu diễn~\cite{karpukhin2020dpr}. Hệ thống tính sẵn vector của đoạn khi lập chỉ mục. Khi tra cứu, hệ thống mã hóa truy vấn và xếp các đoạn theo độ tương đồng cosine:
+ \textbf{Tìm kiếm ngữ nghĩa.} Mô hình nhúng mã hóa riêng truy vấn và từng đoạn văn thành vector dense trong cùng không gian biểu diễn. Hệ thống tính sẵn vector của đoạn khi lập chỉ mục. Khi tra cứu, hệ thống mã hóa truy vấn và xếp các đoạn theo độ tương đồng cosine:
 \begin{equation}
   \operatorname{cos}(\mathbf{q},\mathbf{d})
   = \frac{\mathbf{q}\cdot\mathbf{d}}{\lVert\mathbf{q}\rVert\lVert\mathbf{d}\rVert}.
@@ -118,13 +120,13 @@ $f(t,d)$ là số lần mục từ $t$ xuất hiện trong đoạn $d$. $|d|$ l�
 
 \textbf{Gộp thứ hạng và xếp hạng lại.} Gộp hạng nghịch đảo (Reciprocal Rank Fusion, RRF) dùng vị trí trong từng danh sách để gộp các kết quả có thang điểm khác nhau~\cite{cormack2009rrf}. Nếu $r_i(d)$ là vị trí của đoạn $d$ trong danh sách $i$, mỗi lần xuất hiện đóng góp $1/(k+r_i(d))$ vào điểm gộp. Hạng bắt đầu từ 1. Danh sách thiếu đoạn đó không đóng góp điểm. Vì vậy, đoạn đứng cao ở nhiều nhánh có thể vượt đoạn chỉ đứng đầu một nhánh.
 
-RRF tạo một danh sách ứng viên chung dựa trên thứ hạng ban đầu. Một đoạn đứng đầu danh sách này vẫn có thể chỉ đáp ứng một phần của câu hỏi. Xếp hạng lại (\textit{reranking}) chấm lại các ứng viên để ưu tiên đoạn đáp ứng truy vấn. Chẳng hạn, mô hình kiểu \textit{cross-encoder} đọc truy vấn và đoạn ứng viên cùng lúc để đánh giá mức liên quan của cặp đó. Chi phí đánh giá cao hơn nên bước này thường chạy trên tập ứng viên đã rút gọn~\cite{nogueira2019reranking}.
+RRF tạo một danh sách ứng viên chung dựa trên thứ hạng ban đầu. Một đoạn đứng đầu danh sách này vẫn có thể chỉ đáp ứng một phần của câu hỏi. Xếp hạng lại (\textit{reranking}) chấm lại các ứng viên để ưu tiên đoạn đáp ứng truy vấn. Chẳng hạn, mô hình kiểu \textit{cross-encoder} đọc truy vấn và đoạn ứng viên cùng lúc để đánh giá mức liên quan của cặp đó. Chi phí đánh giá cao hơn nên bước này thường chạy trên tập ứng viên đã rút gọn.
 
 Mục~\ref{sec:c4-truy-xuat-tai-lieu} trình bày cách hệ thống lấy các đoạn ứng viên. Mục~\ref{sec:c4-phoi-hop-truy-xuat} mô tả cách gộp và xếp hạng lại trước khi đưa kết quả vào ngữ cảnh của chatbot.
 
 \subsubsection{Truy xuất trên đồ thị tri thức}
 
-Truy xuất trên đồ thị bắt đầu bằng việc xác định kiểu nút tương ứng với đặc điểm rồi tra mã nút theo tên. Tên chuẩn và từ đồng nghĩa giúp các cách gọi tương đương cùng truy đến một nút. Sau khi ánh xạ, truy vấn có thể quy định loại nút, kiểu cạnh và hướng của đường đi~\cite{neo4j2026paths}. Đường từ bệnh qua mẫu biểu hiện đến các đặc điểm cho phép đối chiếu cả nhóm dữ kiện. Quan hệ phân cấp vị trí cho phép đối chiếu một vị trí cụ thể với vị trí rộng hơn trong tài liệu.
+Truy xuất trên đồ thị bắt đầu bằng việc xác định kiểu nút tương ứng với đặc điểm rồi tra mã nút theo tên. Tên chuẩn và từ đồng nghĩa giúp các cách gọi tương đương cùng truy đến một nút. Sau khi ánh xạ, truy vấn có thể quy định loại nút, kiểu cạnh và hướng của đường đi. Đường từ bệnh qua mẫu biểu hiện đến các đặc điểm cho phép đối chiếu cả nhóm dữ kiện. Quan hệ phân cấp vị trí cho phép đối chiếu một vị trí cụ thể với vị trí rộng hơn trong tài liệu.
 
 Từ mã bệnh, truy vấn có thể mở rộng đến các mẫu biểu hiện liên kết và lấy căn cứ trên cạnh. Từ một câu trích, hệ thống cũng có thể tra ngược đoạn sách chứa câu đó. Hai cách trả về lần lượt dữ liệu có cấu trúc và văn bản. Mục~\ref{sec:c4-truy-xuat-do-thi} trình bày cách hệ thống thực hiện từng truy vấn.
 
@@ -599,7 +601,7 @@ Truy vấn được ghép với chỉ dẫn dạng ``Instruct: \ldots{} Query: \
 
 \subsubsection{Tìm kiếm từ khóa bằng BM25}
 
-Truy vấn được tách từ thành vector thưa: từ chính trọng số 1, biến thể bỏ dấu trọng số 0,3 để vẫn tìm được khi gõ không dấu. Qdrant nhân IDF khi truy vấn~\cite{qdrant2026idf}, nên thêm sách không phải mã hóa lại đoạn cũ. Nhánh này trả tối đa 20 đoạn (Mã nguồn~\ref{lst:c4-tim-bm25}).
+Truy vấn được tách từ thành vector thưa: từ chính trọng số 1, biến thể bỏ dấu trọng số 0,3 để vẫn tìm được khi gõ không dấu. Qdrant nhân IDF khi truy vấn, nên thêm sách không phải mã hóa lại đoạn cũ. Nhánh này trả tối đa 20 đoạn (Mã nguồn~\ref{lst:c4-tim-bm25}).
 
 % Nguồn: knowledge_service/app/infra/bm25/sparse.py:16, 39-47
 % Nguồn: knowledge_service/app/services/retrieval_service.py:60-71
@@ -689,7 +691,7 @@ Mẫu từ đoạn \texttt{c00004} có hai thành phần \texttt{Lesion:macule} 
 
 Dịch vụ chạy song song ba nhánh: tìm kiếm ngữ nghĩa, BM25 và tìm theo câu trích từ đồ thị khi có thực thể. RRF ($k=60$) gộp các kết quả theo mã đoạn và giữ tối đa 20 đoạn. Nếu một nhánh lỗi hoặc trả rỗng, hệ thống dùng kết quả của các nhánh còn lại.
 
-Bộ xếp hạng lại mặc định là \texttt{mongodb/rerank-2.5-lite} qua OpenRouter~\cite{openrouter2026rerank}. Mô hình chấm truy vấn gốc với văn bản kèm ngữ cảnh (tối đa 3.000 ký tự mỗi đoạn). Nếu không lấy được điểm, hệ thống giữ thứ tự RRF. Chatbot nhận tối đa ba đoạn. Mã nguồn~\ref{lst:c4-gop-xep-hang} trích luồng chính và dùng \texttt{\# ...} để đánh dấu phần lược.
+Bộ xếp hạng lại mặc định là \texttt{mongodb/rerank-2.5-lite} qua OpenRouter. Mô hình chấm truy vấn gốc với văn bản kèm ngữ cảnh (tối đa 3.000 ký tự mỗi đoạn). Nếu không lấy được điểm, hệ thống giữ thứ tự RRF. Chatbot nhận tối đa ba đoạn. Mã nguồn~\ref{lst:c4-gop-xep-hang} trích luồng chính và dùng \texttt{\# ...} để đánh dấu phần lược.
 
 % Nguồn: ai_service/app/tools/hybrid_retrieval/fusion.py:7-13
 % Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:114-122
