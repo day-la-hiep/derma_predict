@@ -1,7 +1,6 @@
 package vn.derma.clinical.client;
 
 import lombok.extern.slf4j.Slf4j;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -16,7 +15,7 @@ import vn.derma.clinical.common.ApiResponse;
 import vn.derma.clinical.common.Http11;
 import vn.derma.clinical.config.DermaProperties;
 
-/** Gọi consultation: nội dung tin (nguồn của fact) và kênh chat theo dõi sau khám. */
+/** Gọi consultation: nội dung tin (nguồn của fact). */
 @Component
 @Slf4j
 public class ConsultationClient {
@@ -54,27 +53,4 @@ public class ConsultationClient {
         }
     }
 
-    /** Mở kênh theo dõi khi bắt đầu khám; lỗi chỉ ghi log vì khám vẫn tiến hành, kênh được tạo bù khi chốt kết luận. */
-    public void openFollowupChannel(String encounterId, String patientProfileId, String doctorId) {
-        try {
-            createChannel(encounterId, patientProfileId, doctorId);
-        } catch (RestClientException e) {
-            log.warn("Không mở được kênh theo dõi cho lần khám {}", encounterId, e);
-        }
-    }
-
-    /** Sau khi chốt: tạo kênh nếu thiếu rồi đặt hạn; lỗi chỉ ghi log vì báo cáo đã lưu, không rollback. */
-    public void openFollowupUntil(String encounterId, String patientProfileId, String doctorId, Instant until) {
-        try {
-            createChannel(encounterId, patientProfileId, doctorId);
-            http.put().uri("/internal/encounters/{id}/followup-channel/until", encounterId).body(Map.of("followup_until", until.toString())).retrieve().toBodilessEntity();
-        } catch (RestClientException e) {
-            log.error("Không đặt được hạn kênh theo dõi cho lần khám {}", encounterId, e);
-        }
-    }
-
-    private void createChannel(String encounterId, String patientProfileId, String doctorId) {
-        http.post().uri("/internal/encounters/{id}/followup-channel", encounterId)
-                .body(Map.of("patient_profile_id", patientProfileId, "doctor_id", doctorId)).retrieve().toBodilessEntity();
-    }
 }

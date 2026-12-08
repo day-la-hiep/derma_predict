@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
-import tools.jackson.databind.JsonNode;
 import vn.derma.clinical.common.ApiResponse;
 import vn.derma.clinical.common.AppException;
 import vn.derma.clinical.common.AuthenticatedUser;
@@ -56,11 +55,6 @@ public class FinalizeController {
         return new ApiResponse<>(service.listForProfile(profileId));
     }
 
-    @GetMapping({ "/doctor/patient-profiles/{profileId}/journey-graph", "/doctor/patients/{profileId}/journey-graph" })
-    ApiResponse<JsonNode> getJourneyGraph(@CurrentUser AuthenticatedUser user, @PathVariable String profileId) {
-        requireDoctor(user);
-        return new ApiResponse<>(service.getJourneyGraph(profileId));
-    }
 
     @GetMapping("/doctor/encounters/{encounterId}/finalize-draft")
     ApiResponse<EncounterDraftOutput> draftForEncounter(@CurrentUser AuthenticatedUser user, @PathVariable String encounterId) {

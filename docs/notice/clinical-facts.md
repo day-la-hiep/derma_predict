@@ -1,6 +1,16 @@
+# Dữ kiện lâm sàng và flow khám
+
+> **2026-12-07:** đã bỏ `ClinicalEpisode`, `AiHypothesis`, `ClinicalRecordService` và API `apply-turn`/liệt kê đợt/đổi đợt. Flow hiện tại là hồ sơ → lịch hẹn → lần khám → báo cáo kết luận. Dữ kiện tổn thương đọc từ knowledge theo hồ sơ và trả ở `facts`; dữ kiện dài hạn ở `long_term_facts`. Chốt kết luận chỉ đóng lần khám và lịch hẹn. Công cụ `/doctor/diagnosis` độc lập vẫn giữ.
+>
+> Không sửa migration cũ, không xoá dữ liệu. Bảng `clinical_episodes`, `ai_hypotheses` và cột `appointments.episode_id` còn trong DB để giữ lịch sử, nhưng không còn ORM/query hay ghi mới. `appointments.episode_id` đã nullable từ V4 nên lịch mới không cần migration. Báo cáo kết luận và snapshot cũ vẫn đọc được. Ảnh đính kèm mới chỉ lấy từ tin nguồn hợp lệ của fact, không lấy từ đợt bệnh cũ.
+>
+> Các mục dưới đây là lịch sử thiết kế, không mô tả code hiện hành.
+
 > **Đã thay thế (2026-11-12):** dữ kiện lâm sàng không còn nằm trong database clinical. Nguồn duy nhất là graph bệnh nhân (Neo4j `kb-business`, `Patient`/`PtPresentation`) do knowledge giữ, xem `docs/notice/patient-fact-graph.md`. Clinical chỉ chụp snapshot fact vào `finalize_reports.snapshot` lúc bác sĩ chốt. Bảng `clinical_facts` / `clinical_provenances` và các mục bên dưới chỉ mô tả dữ liệu cũ; entity, repository và đường ghi đã bỏ khỏi code, bảng vẫn còn trong DB (chưa drop).
 
-# Dữ kiện lâm sàng: bảng hiện trạng + nhật ký nguồn + đợt bệnh
+> **2026-12-05:** agent không còn gọi `apply-turn`: chat không ghi giả thuyết, CNN hay fact (xem [chat-qa-flow.md](chat-qa-flow.md)). Mục "Ghi theo lượt chat" bên dưới không còn chạy.
+
+## Lịch sử: bảng hiện trạng + nhật ký nguồn + đợt bệnh
 
 Từ migration `07a23a2f124b` (fact hiện trạng), `9d9ebfce7f5b` (đợt bệnh) và `5b2e8c41d7a9` (bỏ cột dị ứng / tiền sử), 2026-11-03. Thiết kế đầy đủ: `tmp/plan/2026-11-03-de-xuat-schema.html`.
 

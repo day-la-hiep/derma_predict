@@ -1,5 +1,7 @@
 # [Pending] Lưu bền dữ kiện lâm sàng tích luỹ từ chat
 
+> **2026-12-05: luồng này đã bị gỡ khỏi `ai_service`.** Chat bệnh nhân giờ chỉ còn hỏi đáp, xem [chat-qa-flow.md](../notice/chat-qa-flow.md). Phần dưới chỉ giữ để tham khảo lịch sử; code nằm trong git.
+
 Hiện `ChatState.diag.facts` (graph v2) nằm trong checkpoint Postgres (`AsyncPostgresSaver`, schema `langgraph`) theo `conversation_id` (xem `docs/notice/agent-graph-versions.md`): sống qua restart worker nhưng chỉ trong phạm vi một hội thoại, chưa vào `clinical_facts` (nên chưa dùng được ở hội thoại khác hay cho bác sĩ). Hướng mở rộng, chưa làm:
 
 1. **Ghi bền qua Core.** Sau mỗi lượt Worker gửi facts mới về Core qua RabbitMQ (`AgentResponseMessage.facts` / `provenance_pairs` đã có sẵn cho báo cáo; chỉ Core ghi Postgres); Core lưu vào `clinical_facts` bằng `ConsultationRepository.get_or_create_template` / `add_clinical_facts` / `add_provenances`, rồi đồng bộ Neo4j như `save_generated_report` nếu cần. Hồ sơ lấy từ `Conversation.patient_profile_id`; không có hồ sơ thì bỏ qua.

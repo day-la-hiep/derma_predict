@@ -11,14 +11,12 @@ import vn.derma.clinical.client.ConsultationClient.FileInfo;
 import vn.derma.clinical.client.ConsultationClient.MessageInfo;
 import vn.derma.clinical.client.IdentityClient.ProfileDetail;
 import vn.derma.clinical.dto.AppointmentDtos.FileDto;
-import vn.derma.clinical.dto.FinalizeDtos.CaseImage;
 import vn.derma.clinical.dto.FinalizeDtos.DraftFactOutput;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotFact;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotMessage;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProfile;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProvenance;
 import vn.derma.clinical.model.PatientFact;
-import vn.derma.clinical.dto.FinalizeDtos.CaseInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportItemOutput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportOutput;
 import vn.derma.clinical.dto.FinalizeDtos.PatientFinalizeReportOutput;
@@ -51,22 +49,6 @@ public interface FinalizeMapper {
     FinalizeReportItemOutput toItem(FinalizeReportOutput report, PatientProfileDto patient);
 
     PatientFinalizeReportOutput toPatientOutput(FinalizeReport report);
-
-    @Mapping(target = "fileId", source = "storageKey")
-    CaseImage toCaseImage(PatientImage image);
-
-    @Mapping(target = "reportId", source = "report.id")
-    @Mapping(target = "patientProfileId", source = "report.patientProfileId")
-    @Mapping(target = "doctorId", source = "report.doctorId")
-    @Mapping(target = "encounterId", source = "report.encounterId")
-    @Mapping(target = "consultationSessionId", source = "report.consultationSessionId")
-    @Mapping(target = "diagnosis", source = "report.diagnosis")
-    @Mapping(target = "notes", source = "report.notes")
-    @Mapping(target = "isReferenceCase", source = "report.referenceCase")
-    @Mapping(target = "createdAt", source = "report.createdAt")
-    @Mapping(target = "snapshot", source = "snapshot")
-    @Mapping(target = "images", source = "images")
-    CaseInput toCase(FinalizeReport report, Snapshot snapshot, List<CaseImage> images);
 
     @Mapping(target = "allergies", source = "allergies")
     @Mapping(target = "medicalHistory", source = "medicalHistory")

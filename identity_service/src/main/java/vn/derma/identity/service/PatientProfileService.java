@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import vn.derma.identity.client.ClinicalClient;
-import vn.derma.identity.client.KnowledgeClient;
+
 import vn.derma.identity.client.ConsultationClient;
 import vn.derma.identity.common.AppException;
 import vn.derma.identity.dto.PatientProfileDtos.CreatePatientProfileInput;
@@ -29,14 +29,13 @@ public class PatientProfileService {
 
     private final PatientProfileRepository profiles;
     private final ClinicalClient clinical;
-    private final KnowledgeClient knowledge;
+    private final tools.jackson.databind.ObjectMapper json;
     private final ConsultationClient consultation;
     private final IdentityMapper mapper;
 
     public List<PatientProfileOutput> list(String userId) {
         List<PatientProfile> mine = profiles.findByUserIdOrderByCreatedAtAsc(userId);
-        Map<String, List<ProfileFactOutput>> facts = knowledge.getLongTermFacts(mine.stream().map(p -> p.id).toList());
-        return mine.stream().map(p -> mapper.toOutput(p, facts.getOrDefault(p.id, List.of()))).toList();
+        return mine.stream().map(p -> mapper.toOutput(p, facts(p))).toList();
     }
 
     @Transactional
@@ -49,9 +48,7 @@ public class PatientProfileService {
         profile.relationship = (input.relationship() == null ? ProfileRelationship.SELF : input.relationship()).value();
         profile.phone = input.phone();
         profiles.save(profile);
-        List<ProfileFactOutput> facts = input.longTermFacts() == null || input.longTermFacts().isEmpty()
-                ? List.of()
-                : knowledge.replaceLongTermFacts(profile.id, input.longTermFacts());
+        List<ProfileFactOutput> facts = replaceFacts(profile, input.longTermFacts() == null ? List.of() : input.longTermFacts());
         return mapper.toOutput(profile, facts);
     }
 
@@ -73,9 +70,7 @@ public class PatientProfileService {
         if (input.phoneProvided()) {
             profile.phone = input.phone() == null ? null : checkPhone(input.phone());
         }
-        List<ProfileFactOutput> facts = input.longTermFacts != null
-                ? knowledge.replaceLongTermFacts(profileId, input.longTermFacts)
-                : knowledge.getLongTermFacts(List.of(profileId)).getOrDefault(profileId, List.of());
+        List<ProfileFactOutput> facts = input.longTermFacts == null ? facts(profile) : replaceFacts(profile, input.longTermFacts);
         return mapper.toOutput(profile, facts);
     }
 
@@ -104,6 +99,29 @@ public class PatientProfileService {
 
     private PatientProfile getOwned(String userId, String profileId) {
         return findOwned(userId, profileId).orElseThrow(() -> AppException.notFound("hồ sơ bệnh nhân"));
+    }
+
+    public List<ProfileFactOutput> facts(PatientProfile profile) {
+        return json.readValue(profile.longTermFacts, new tools.jackson.core.type.TypeReference<List<ProfileFactOutput>>() {});
+    }
+
+    public vn.derma.identity.controller.InternalController.ProfileDetail describe(PatientProfile p) {
+        List<Map<String, Object>> clinicalFacts = json.readValue(p.clinicalFacts,
+                new tools.jackson.core.type.TypeReference<List<Map<String, Object>>>() {});
+        return new vn.derma.identity.controller.InternalController.ProfileDetail(p.id, p.userId, p.fullName,
+                p.dob.toString(), p.gender, p.relationship, p.phone, facts(p), clinicalFacts);
+    }
+
+    private List<ProfileFactOutput> replaceFacts(PatientProfile profile,
+            List<vn.derma.identity.dto.PatientProfileDtos.ProfileFactInput> input) {
+        List<ProfileFactOutput> existing = facts(profile);
+        List<ProfileFactOutput> result = input.stream().map(f -> existing.stream()
+                .filter(old -> old.factType().equals(f.factType()) && old.label().equals(f.label())
+                        && java.util.Objects.equals(old.detail(), f.detail()))
+                .findFirst().orElseGet(() -> new ProfileFactOutput(java.util.UUID.randomUUID().toString(),
+                        f.factType(), f.label(), f.detail(), java.time.Instant.now().toString()))).toList();
+        profile.longTermFacts = json.writeValueAsString(result);
+        return result;
     }
 
     private String checkPhone(String phone) {

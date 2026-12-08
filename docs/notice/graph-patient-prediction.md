@@ -1,5 +1,7 @@
 # Đối chiếu biểu hiện người bệnh với graph core
 
+> **2026-12-05: luồng này đã bị gỡ khỏi `ai_service`.** Chat bệnh nhân giờ chỉ còn hỏi đáp, xem [chat-qa-flow.md](chat-qa-flow.md). Phần dưới chỉ giữ để tham khảo lịch sử; code nằm trong git.
+
 > **2026-11-27: bỏ tên "KB".** Nhãn Neo4j không còn tiền tố (`KBDisease` → `Disease`), id bỏ `KB:` (`BodySite:face`), trường `kb_id/kbId/kbName` → `graph_id/graphId/graphName`, route `/internal/core-kb/*` → `/internal/graph/*`, bảng `graph_unmapped_terms` (alembic 0004). Biến `NEO4J_*` giờ là graph chính (`:17688`); Neo4j cũ `:7687` chỉ còn script PrimeKG đọc qua `PRIMEKG_NEO4J_*`. Tên hạ tầng **giữ nguyên** để không mất volume: service `neo4j-kb`, container `derma-neo4j-kb-business`, volume `derma-neo4j-kb-business-data`. Snapshot báo cáo cũ còn khoá `kbId` vẫn đọc được nhờ `@JsonAlias`. Nhận diện nhãn graph (tạo constraint) theo `ATOM_TYPES | PATTERNS` trong schema, không theo tiền tố.
 
 > **2026-11-24: chỉ còn một graph.** graph duy nhất là Neo4j `derma-neo4j-kb-business` (`NEO4J_URL=bolt://127.0.0.1:17688`, Browser :17475). Không có release: mỗi giá trị một node (`Lesion`, `Color`…), chứng cứ là ba mảng trên cạnh (`sach`, `trang_goc`, `doan_trich`); id chứng cứ được băm từ ba giá trị đó. Bản release/preview `:17687` đã xoá (sao lưu `scripts/backup/neo4j-kb-preview-2026-11-24.tar.gz`). Graph bệnh nhân dùng cùng DB theo thiết kế trong `tmp/plan/graph-benh-nhan-kb.html`.

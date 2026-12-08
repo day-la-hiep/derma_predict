@@ -2,7 +2,6 @@ package vn.derma.clinical.service;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,25 +14,19 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import vn.derma.clinical.client.ConsultationClient;
 import vn.derma.clinical.client.IdentityClient;
-import vn.derma.clinical.client.KnowledgeClient;
 import vn.derma.clinical.client.AiClient;
 import vn.derma.clinical.common.AppException;
-import vn.derma.clinical.config.DermaProperties;
 import vn.derma.clinical.common.ClinicalCodes;
 import vn.derma.clinical.dto.AppointmentDtos.FileDto;
 import vn.derma.clinical.dto.AppointmentDtos.ImagePredictionOutput;
 import vn.derma.clinical.dto.AppointmentDtos.PatientProfileDto;
 import vn.derma.clinical.dto.FinalizeDtos.Assessment;
-import vn.derma.clinical.dto.FinalizeDtos.CaseImage;
-import vn.derma.clinical.dto.FinalizeDtos.CaseInput;
 import vn.derma.clinical.dto.FinalizeDtos.DiagnosisOptionOutput;
 import vn.derma.clinical.dto.FinalizeDtos.DraftFactOutput;
 import vn.derma.clinical.dto.FinalizeDtos.EncounterDraftOutput;
@@ -41,7 +34,6 @@ import vn.derma.clinical.dto.FinalizeDtos.FactInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportItemOutput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportOutput;
-import vn.derma.clinical.dto.FinalizeDtos.GraphSuggestionOutput;
 import vn.derma.clinical.dto.FinalizeDtos.PatientFinalizeReportOutput;
 import vn.derma.clinical.dto.FinalizeDtos.PatientImageInput;
 import vn.derma.clinical.dto.FinalizeDtos.PatientImageOutput;
@@ -51,19 +43,17 @@ import vn.derma.clinical.dto.FinalizeDtos.SnapshotMessage;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProfile;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProvenance;
 import vn.derma.clinical.entity.Appointment;
-import vn.derma.clinical.entity.ClinicalEpisode;
 import vn.derma.clinical.entity.Encounter;
 import vn.derma.clinical.model.PatientFact;
 import vn.derma.clinical.entity.FinalizeReport;
 import vn.derma.clinical.entity.PatientImage;
 import vn.derma.clinical.mapper.FinalizeMapper;
 import vn.derma.clinical.repository.AppointmentRepository;
-import vn.derma.clinical.repository.ClinicalEpisodeRepository;
 import vn.derma.clinical.repository.EncounterRepository;
 import vn.derma.clinical.repository.FinalizeReportRepository;
 import vn.derma.clinical.repository.PatientImageRepository;
 
-/** Bác sĩ chốt báo cáo kết luận (từ ca tư vấn hoặc lần khám) rồi nạp ca vào knowledge. Snapshot lưu bất biến để phiếu không đổi theo hồ sơ sống. */
+/** Bác sĩ chốt báo cáo kết luận (từ ca tư vấn hoặc lần khám). Snapshot lưu bất biến để phiếu không đổi theo hồ sơ sống. */
 @Service
 @Slf4j
 @AllArgsConstructor
@@ -73,14 +63,11 @@ public class FinalizeReportService {
     private final FinalizeReportRepository reports;
     private final PatientImageRepository images;
     private final PatientFactService patientFacts;
-    private final ClinicalEpisodeRepository episodes;
     private final AppointmentRepository appointments;
     private final EncounterRepository encounters;
     private final AppointmentService appointmentService;
     private final IdentityClient identity;
     private final ConsultationClient consultation;
-    private final DermaProperties properties;
-    private final KnowledgeClient knowledge;
     private final AiClient ai;
     private final TransactionTemplate tx;
     private final ObjectMapper json;
@@ -117,10 +104,6 @@ public class FinalizeReportService {
                 .map(mapper::toPatientOutput).toList();
     }
 
-    public JsonNode getJourneyGraph(String profileId) {
-        return knowledge.getJourneyGraph(profileId);
-    }
-
     public EncounterDraftOutput draftForEncounter(String encounterId, String doctorId) {
         Encounter encounter = ownedEncounter(encounterId, doctorId);
         Appointment appointment = appointments.findById(encounter.appointmentId).orElseThrow(() -> AppException.notFound("lịch hẹn của lần khám"));
@@ -137,13 +120,14 @@ public class FinalizeReportService {
                         blankToNull(f.siteText()), blankToNull(f.onsetText()), null, true));
             }
         }
-        return new EncounterDraftOutput(detail.patient(), facts, suggestions(appointment.patientProfileId, rows), encounterId, appointment.id,
-                detail.episode(), detail.episode().imagePredictions(), options);
+        return new EncounterDraftOutput(detail.patient(), facts, encounterId, appointment.id,
+                allowedImageKeys(provenancesOf(rows)).stream().sorted()
+                        .map(key -> new ImagePredictionOutput(key, appointmentService.fileDto(key), List.of())).toList(), options);
     }
 
     // ---------------------------------------------------------------- chốt
 
-    /** Một transaction: ghi fact + nhật ký bác sĩ + kết luận, đóng lần khám/lịch hẹn/đợt; sau khi lưu mới nạp knowledge. */
+    /** Một transaction: ghi fact + nhật ký bác sĩ + kết luận, đóng lần khám/lịch hẹn. */
     public FinalizeReportOutput finalizeEncounter(String encounterId, String doctorId, String doctorName, FinalizeInput body) {
         if (body.diagnosisCode() == null || !ClinicalCodes.DIAGNOSIS_CODE_LABELS.containsKey(body.diagnosisCode())) {
             throw AppException.invalid("Mã chẩn đoán không hợp lệ.");
@@ -152,8 +136,8 @@ public class FinalizeReportService {
         Encounter encounter = ownedEncounter(encounterId, doctorId);
         Appointment appointment = appointments.findById(encounter.appointmentId).orElseThrow(() -> AppException.notFound("lịch hẹn của lần khám"));
         IdentityClient.ProfileDetail profile = profileOf(appointment.patientProfileId);
-        // fact hiện hành đọc từ graph và nội dung tin nguồn lấy từ consultation trước transaction để không giữ kết nối DB trong lúc gọi mạng;
-        // graph không đọc được thì ném 502 và không chốt gì (không lưu snapshot thiếu dữ kiện)
+        // fact hiện hành đọc từ hồ sơ identity và nội dung tin nguồn lấy từ consultation trước transaction để không giữ kết nối DB trong lúc gọi mạng;
+        // hồ sơ không đọc được thì ném 502 và không chốt gì (không lưu snapshot thiếu dữ kiện)
         List<PatientFact> before = patientFacts.current(profile.id());
         Map<String, List<SnapshotProvenance>> sources = provenancesOf(before);
         // mô tả của bác sĩ → dữ kiện: gọi ai trước transaction; ai lỗi thì ném 502 và không chốt gì
@@ -161,8 +145,6 @@ public class FinalizeReportService {
         List<AiClient.DescribedFact> described = ai.extractFactsFromDescription(body.description().trim(), known, "doctor");
         FinalizeInput effective = withDescribedFacts(body, described);
         FinalizeReport report = tx.execute(status -> closeEncounter(encounter.id, appointment.id, profile, doctorId, doctorName, effective, sources, before));
-        publish(report);
-        consultation.openFollowupUntil(encounterId, profile.id(), doctorId, Instant.now().plus(Duration.ofDays(properties.followupDays())));
         return output(report, imagesOf(List.of(report)).getOrDefault(report.id, List.of()));
     }
 
@@ -213,8 +195,7 @@ public class FinalizeReportService {
             FinalizeInput body, Map<String, List<SnapshotProvenance>> sources, List<PatientFact> rows) {
         Encounter encounter = encounters.findById(encounterId).orElseThrow(() -> AppException.notFound("lần khám"));
         Appointment appointment = appointments.findById(appointmentId).orElseThrow(() -> AppException.notFound("lịch hẹn của lần khám"));
-        ClinicalEpisode episode = episodes.findById(appointment.episodeId).orElseThrow(() -> AppException.notFound("đợt bệnh của lần khám"));
-        if (!"open".equals(encounter.status) || !"in_exam".equals(episode.status)) {
+        if (!"open".equals(encounter.status) || !"in_progress".equals(appointment.status)) {
             throw AppException.conflict("Lần khám này đã được chốt.");
         }
         if (reports.existsByEncounterId(encounterId)) {
@@ -231,7 +212,7 @@ public class FinalizeReportService {
                 throw AppException.invalid("Dữ kiện nguồn không còn hiệu lực hoặc không thuộc lần khám này, hãy tải lại form.");
             }
             if (source != null && source.isLongTerm() != ClinicalCodes.LONG_TERM_FACT_TYPES.contains(f.factType())) {
-                throw AppException.invalid("Không đổi dữ kiện giữa nhóm dài hạn (dị ứng, tiền sử, thuốc) và nhóm theo đợt.");
+                throw AppException.invalid("Không đổi dữ kiện giữa nhóm dài hạn (dị ứng, tiền sử, thuốc) và nhóm tổn thương.");
             }
         }
         Set<String> kept = body.facts().stream().map(FactInput::sourceFactId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
@@ -239,21 +220,17 @@ public class FinalizeReportService {
 
         // snapshot dựng từ trạng thái TRƯỚC khi sửa để so ra fact bác sĩ đã đổi
         Snapshot snapshot = buildSnapshot(profile, body, byId, sources, removed.stream().map(f -> removedFact(f, sources)).toList());
-        Set<String> allowedImages = allowedImageKeys(profile.id(), sources);
-        allowedImages.addAll(appointmentService.imagePredictions(episode).stream().map(ImagePredictionOutput::fileId).toList());
+        Set<String> allowedImages = allowedImageKeys(sources);
 
-        // chốt không ghi ngược vào graph: fact bị bỏ, fact từ mô tả và dấu xác nhận của bác sĩ chỉ nằm trong snapshot (graph chỉ phản ánh điều người bệnh nói)
+        // Fact bị bỏ và dấu xác nhận của bác sĩ chỉ thuộc snapshot của báo cáo này.
         Instant now = Instant.now();
 
         FinalizeReport report = store(profile.id(), doctorId, doctorName, body, snapshot, encounterId, body.diagnosisCode(), allowedImages);
         encounter.status = "closed";
         encounter.closedAt = now;
         appointment.status = "done";
-        episode.status = "closed";
-        episode.closedAt = now;
         encounters.save(encounter);
         appointments.save(appointment);
-        episodes.save(episode);
         return report;
     }
 
@@ -273,7 +250,7 @@ public class FinalizeReportService {
         reports.save(report);
         for (PatientImageInput input : body.images()) {
             if (!allowedImages.contains(input.fileId())) {
-                log.warn("[finalize] bỏ ảnh {}: không thuộc hội thoại/đợt bệnh của bệnh nhân này", input.fileId());
+                log.warn("[finalize] bỏ ảnh {}: không thuộc tin nguồn của bệnh nhân này", input.fileId());
                 continue;
             }
             FileDto file = appointmentService.fileDto(input.fileId());
@@ -289,33 +266,6 @@ public class FinalizeReportService {
             images.save(image);
         }
         return report;
-    }
-
-    /** Lỗi gọi knowledge chỉ ghi log vì báo cáo đã lưu; ca thiếu được bù bằng reindex. */
-    private void publish(FinalizeReport report) {
-        knowledge.postCase(toCase(report, imagesOf(List.of(report)).getOrDefault(report.id, List.of())), report.id);
-    }
-
-    // ---------------------------------------------------------------- cho knowledge reindex
-
-    public List<CaseInput> listCases(int page, int pageSize) {
-        List<FinalizeReport> found = reports.findAllByOrderByCreatedAtAsc(PageRequest.of(Math.max(page - 1, 0), pageSize));
-        Map<String, List<PatientImage>> imagesByReport = imagesOf(found);
-        return found.stream().map(r -> toCase(r, imagesByReport.getOrDefault(r.id, List.of()))).toList();
-    }
-
-    public List<String> listPriorAdvice(String profileId) {
-        return reports.findByPatientProfileIdOrderByCreatedAtDesc(profileId).stream()
-                .filter(report -> report.snapshot != null)
-                .map(report -> json.readValue(report.snapshot, Snapshot.class))
-                .filter(snapshot -> snapshot.assessment() != null && snapshot.assessment().instructions() != null)
-                .flatMap(snapshot -> snapshot.assessment().instructions().stream())
-                .filter(advice -> advice != null && !advice.isBlank()).map(String::strip).distinct().toList();
-    }
-
-    private CaseInput toCase(FinalizeReport r, List<PatientImage> attached) {
-        Snapshot snapshot = r.snapshot == null ? null : json.readValue(r.snapshot, Snapshot.class);
-        return mapper.toCase(r, snapshot, attached.stream().map(mapper::toCaseImage).toList());
     }
 
     // ---------------------------------------------------------------- snapshot
@@ -368,7 +318,7 @@ public class FinalizeReportService {
         return String.join(" ", text.trim().split("\\s+"));
     }
 
-    /** Bằng chứng của từng fact: tin gốc (theo `sourceMessageId` trên cạnh graph) chép nguyên lúc chốt; không lấy được tin thì fact không có bằng chứng. */
+    /** Bằng chứng của từng fact: tin gốc (theo `sourceMessageId` của dữ kiện) chép nguyên lúc chốt; không lấy được tin thì fact không có bằng chứng. */
     private Map<String, List<SnapshotProvenance>> provenancesOf(List<PatientFact> list) {
         Set<String> messageIds = list.stream().map(f -> f.sourceMessageId).filter(java.util.Objects::nonNull).collect(Collectors.toCollection(LinkedHashSet::new));
         if (messageIds.isEmpty()) {
@@ -385,11 +335,10 @@ public class FinalizeReportService {
         return out;
     }
 
-    /** Ảnh được phép gắn vào kết luận: ảnh trong tin nguồn của fact và ảnh đã phân loại của các đợt đang hoạt động của bệnh nhân. */
-    private Set<String> allowedImageKeys(String profileId, Map<String, List<SnapshotProvenance>> sources) {
+    /** Ảnh được phép gắn vào kết luận: ảnh trong tin nguồn của fact. */
+    private Set<String> allowedImageKeys(Map<String, List<SnapshotProvenance>> sources) {
         Set<String> keys = new HashSet<>();
         sources.values().forEach(l -> l.forEach(p -> p.message().files().forEach(f -> keys.add(f.storageKey()))));
-        episodes.findActiveOfProfile(profileId).forEach(e -> appointmentService.imagePredictions(e).forEach(p -> keys.add(p.fileId())));
         return keys;
     }
 
@@ -430,31 +379,6 @@ public class FinalizeReportService {
     private List<SnapshotProvenance> presign(List<SnapshotProvenance> list) {
         return list.stream().map(p -> new SnapshotProvenance(new SnapshotMessage(p.message().id(), p.message().sender(), p.message().content(),
                 p.message().createdAt(), p.message().files().stream().map(f -> appointmentService.fileDto(f.storageKey())).toList()))).toList();
-    }
-
-    /** Lỗi knowledge chỉ làm mất gợi ý, không chặn đóng ca. */
-    private GraphSuggestionOutput suggestions(String profileId, List<PatientFact> list) {
-        List<String> previousConditions = new ArrayList<>(), previousAdvice = new ArrayList<>(), candidates = new ArrayList<>(), notes = new ArrayList<>();
-        try {
-            KnowledgeClient.HistoryHints hints = knowledge.getHistoryHints(profileId);
-            previousConditions.addAll(hints.conditions());
-            previousAdvice.addAll(hints.advice());
-        } catch (RuntimeException e) {
-            log.warn("Không đọc được lịch sử từ đồ thị bệnh nhân {}", profileId, e);
-            notes.add("Không đọc được lịch sử từ đồ thị bệnh nhân.");
-        }
-        // chỉ triệu chứng và hình thái (nhóm 1, 2) còn hiện diện; ưu tiên tên giá trị graph đã khớp
-        List<String> symptoms = list.stream().filter(f -> f.present && f.category != null && Set.of(1, 2).contains(f.category))
-                .map(f -> f.graphName != null ? f.graphName : f.label).distinct().toList();
-        if (!symptoms.isEmpty()) {
-            try {
-                knowledge.findDiseasesByNames(symptoms, 5).forEach(d -> candidates.add(d.name() + " (khớp: " + String.join(", ", d.matched()) + ")"));
-            } catch (RuntimeException e) {
-                log.warn("Không tra được đồ thị tri thức da liễu", e);
-                notes.add("Không tra được đồ thị tri thức da liễu.");
-            }
-        }
-        return new GraphSuggestionOutput(previousConditions, previousAdvice, candidates, notes);
     }
 
     private List<FinalizeReportOutput> history(String profileId) {

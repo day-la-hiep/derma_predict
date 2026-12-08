@@ -24,10 +24,8 @@ import vn.derma.clinical.common.CurrentUser;
 import vn.derma.clinical.dto.AppointmentDtos.AppointmentOutput;
 import vn.derma.clinical.dto.AppointmentDtos.BookAppointmentInput;
 import vn.derma.clinical.dto.AppointmentDtos.CancelAppointmentInput;
-import vn.derma.clinical.dto.AppointmentDtos.ChangeEpisodeInput;
 import vn.derma.clinical.dto.AppointmentDtos.DoctorAppointmentDetailOutput;
 import vn.derma.clinical.dto.AppointmentDtos.DoctorAppointmentItemOutput;
-import vn.derma.clinical.dto.AppointmentDtos.PatientEpisodeOutput;
 import vn.derma.clinical.dto.AppointmentDtos.SlotOutput;
 import vn.derma.clinical.service.AppointmentService;
 
@@ -37,11 +35,6 @@ import vn.derma.clinical.service.AppointmentService;
 public class AppointmentController {
 
     private final AppointmentService service;
-
-    @GetMapping("/patient-profiles/{profileId}/episodes")
-    ApiResponse<List<PatientEpisodeOutput>> listEpisodes(@CurrentUser AuthenticatedUser user, @PathVariable String profileId) {
-        return new ApiResponse<>(service.listEpisodes(user.id(), profileId));
-    }
 
     @PostMapping("/appointments")
     @ResponseStatus(HttpStatus.CREATED)
@@ -85,13 +78,6 @@ public class AppointmentController {
             @Valid @RequestBody CancelAppointmentInput body) {
         requireDoctor(user);
         return new ApiResponse<>(service.cancelByDoctor(user.id(), id, body.reason()));
-    }
-
-    @PostMapping("/doctor/appointments/{id}/change-episode")
-    ApiResponse<DoctorAppointmentDetailOutput> changeEpisode(@CurrentUser AuthenticatedUser user, @PathVariable String id,
-            @Valid @RequestBody ChangeEpisodeInput body) {
-        requireDoctor(user);
-        return new ApiResponse<>(service.changeEpisode(user.id(), id, body.episodeId()));
     }
 
     @PostMapping("/doctor/appointments/{id}/start")

@@ -27,6 +27,10 @@ public class PatientProfile {
     @Column(nullable = false)
     public String relationship = "self";
     public String phone;
+    @Column(name = "long_term_facts", nullable = false, columnDefinition = "text")
+    public String longTermFacts = "[]";
+    @Column(name = "clinical_facts", nullable = false, columnDefinition = "text")
+    public String clinicalFacts = "[]";
     @Column(name = "created_at", nullable = false)
     public Instant createdAt;
 

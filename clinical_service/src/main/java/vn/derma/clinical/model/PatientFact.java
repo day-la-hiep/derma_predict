@@ -3,12 +3,12 @@ package vn.derma.clinical.model;
 import java.time.Instant;
 import java.util.Set;
 
-/** Một dữ kiện lâm sàng hiện hành của bệnh nhân, đọc từ graph theo dõi ở knowledge (không lưu trong DB của clinical). */
+/** Một dữ kiện lâm sàng hiện hành của bệnh nhân, đọc từ hồ sơ identity để chụp snapshot báo cáo. */
 public class PatientFact {
 
     private static final Set<String> LONG_TERM_TYPES = Set.of("history", "medication", "allergy");
 
-    /** Id ổn định của cạnh trong graph; form chốt trỏ tới fact nguồn bằng id này. */
+    /** Id ổn định của dữ kiện nguồn; form chốt trỏ tới fact nguồn bằng id này. */
     public String id;
     public String patientProfileId;
     /** symptom | lesion | history | medication | allergy | other. */
@@ -21,7 +21,7 @@ public class PatientFact {
     public String lesionId;
     public String siteText;
     public String onsetText;
-    /** Ngày khởi phát ước lượng (yyyy-MM-dd) do knowledge quy đổi; null khi không suy ra được. */
+    /** Ngày khởi phát ước lượng (yyyy-MM-dd) được giữ từ dữ liệu cũ; null khi không suy ra được. */
     public String onsetAt;
     /** Id node giá trị graph (Lesion, Color…) mà dữ kiện trỏ tới; null khi chưa khớp graph. */
     public String graphId;

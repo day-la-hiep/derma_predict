@@ -2,44 +2,18 @@
 -- Mã hồ sơ/bác sĩ khớp seed identity (V2__seed_demo.sql); mã tin nhắn nguồn và lần khám khớp consultation.sql.
 -- Các tình huống: ca đã khám (3 báo cáo, kênh theo dõi mở/hết hạn), đang khám, đã hẹn, chưa đặt lịch, lịch bị huỷ.
 
--- ---------------------------------------------------------------- đợt bệnh
-INSERT INTO clinical_episodes (id, patient_profile_id, body_site, status, last_conversation_id, summary, summary_at, urgency, red_flags, image_predictions, model_version, opened_at, updated_at, closed_at) VALUES
-    ('seed-ep-self-face', 'pp-user-1-self', 'dau_mat', 'closed', 'seed-conv-self-face', 'Vùng Đầu, mặt: da đỏ hai bên má, tăng khi gặp nắng và đồ cay, nóng rát nhẹ, kéo dài khoảng 3 tuần. Gợi ý AI: trứng cá đỏ. Chưa có chẩn đoán của bác sĩ.', now() - interval '47 days', 'monitor', '[]', '[]', 'seed', now() - interval '47 days', now() - interval '45 days', now() - interval '45 days'),
-    ('seed-ep-self-tay', 'pp-user-1-self', 'tay', 'closed', 'seed-conv-self-tay', 'Vùng Tay: mảng da khô ở khuỷu tay, ngứa nhiều về đêm khoảng hai tuần, tiền sử viêm da cơ địa, dị ứng Penicillin. Gợi ý AI: chàm thể tạng.', now() - interval '22 days', 'monitor', '[]', '[]', 'seed', now() - interval '22 days', now() - interval '20 days', now() - interval '20 days'),
-    ('seed-ep-self-chan', 'pp-user-1-self', 'chan', 'open', 'seed-conv-self-chan', 'Vùng Chân: ngứa rát kèm vài mảng đỏ ở cẳng chân 4 ngày, mới đổi sữa tắm. Gợi ý AI: viêm da tiếp xúc.', now() - interval '2 days', 'monitor', '[]', '[]', 'seed', now() - interval '2 days', now() - interval '2 days', NULL),
-    ('seed-ep-spouse-mat', 'pp-user-1-spouse', 'dau_mat', 'closed', 'seed-conv-spouse-mat', 'Vùng Đầu, mặt: nhiều mụn viêm ở cằm và hai má, có mụn đầu đen, đau khi chạm, nặng hơn trước kỳ kinh, kéo dài 2 tháng. Gợi ý AI: mụn trứng cá.', now() - interval '12 days', 'monitor', '[]', '[]', 'seed', now() - interval '12 days', now() - interval '10 days', now() - interval '10 days'),
-    ('seed-ep-spouse-chan', 'pp-user-1-spouse', 'chan', 'open', 'seed-conv-spouse-chan', 'Vùng Chân: da cẳng chân khô, nứt nẻ, ngứa sau khi tắm. Gợi ý AI: chàm thể khô.', now() - interval '1 day', 'monitor', '[]', '[]', 'seed', now() - interval '1 day', now() - interval '1 day', NULL),
-    ('seed-ep-child-tay', 'pp-user-1-child', 'tay', 'open', 'seed-conv-child-tay', 'Vùng Tay: mẩn đỏ ở cánh tay trẻ 7 tuổi, gãi nhiều, 5 ngày. Gợi ý AI: chàm hoặc côn trùng đốt.', now() - interval '3 days', 'monitor', '[]', '[]', 'seed', now() - interval '3 days', now() - interval '3 days', NULL),
-    ('seed-ep-parent-face', 'pp-user-1-parent', 'dau_mat', 'in_exam', 'seed-conv-parent-face', 'Vùng Đầu, mặt: đỏ rát hai bên mũi, có vảy mỏng, hơn một tháng. Gợi ý AI: viêm da tiết bã hoặc trứng cá đỏ.', now() - interval '4 days', 'few_days', '[]', '[]', 'seed', now() - interval '4 days', now() - interval '1 hour', NULL),
-    ('seed-ep-child-old', 'pp-user-1-child', 'ban_tay', 'expired', NULL, 'Vùng Bàn tay: nổi mụn nước nhỏ ở lòng bàn tay, ngứa, trẻ 7 tuổi. Đợt đã hết hạn, lịch hẹn bị huỷ.', now() - interval '60 days', 'monitor', '[]', '[]', 'seed', now() - interval '60 days', now() - interval '30 days', now() - interval '30 days');
-
--- ---------------------------------------------------------------- giả thuyết AI (độ tin cậy: cao | vừa | thấp)
-INSERT INTO ai_hypotheses (id, episode_id, rank, diagnosis_code, disease, confidence, evidence, missing) VALUES
-    ('seed-hyp-self-face-1', 'seed-ep-self-face', 1, 'Rosacea', 'Trứng cá đỏ (rosacea)', 'vừa', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Trứng cá đỏ","text":"Ban đỏ ở vùng má và mũi, tăng khi gặp nắng, nóng, đồ cay; cảm giác nóng rát."}]', '["Có mụn mủ hoặc giãn mạch hay không"]'),
-    ('seed-hyp-self-face-2', 'seed-ep-self-face', 2, 'Eczema', 'Viêm da tiết bã', 'thấp', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Viêm da tiết bã","text":"Ban đỏ, vảy da dầu ở vùng mặt, hai bên cánh mũi."}]', '["Có vảy dầu ở cánh mũi hay không"]'),
-    ('seed-hyp-self-tay-1', 'seed-ep-self-tay', 1, 'Eczema', 'Viêm da cơ địa (chàm thể tạng)', 'cao', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Viêm da cơ địa","text":"Ngứa nhiều về đêm, mảng da khô, lichen hoá ở nếp gấp; tiền sử cá nhân hoặc gia đình có bệnh cơ địa."}]', '[]'),
-    ('seed-hyp-self-tay-2', 'seed-ep-self-tay', 2, 'Psoriasis', 'Vảy nến thể mảng', 'thấp', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Vảy nến","text":"Mảng đỏ ranh giới rõ phủ vảy trắng ở khuỷu tay, đầu gối."}]', '["Vảy trắng dày hay không","Tổn thương ở da đầu hoặc móng"]'),
-    ('seed-hyp-self-chan-1', 'seed-ep-self-chan', 1, 'Eczema', 'Viêm da tiếp xúc', 'vừa', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Viêm da tiếp xúc","text":"Ngứa rát, ban đỏ xuất hiện sau tiếp xúc chất lạ như xà phòng, sữa tắm mới."}]', '["Mảng đỏ có ranh giới theo vùng tiếp xúc không"]'),
-    ('seed-hyp-self-chan-2', 'seed-ep-self-chan', 2, 'Infestations_Bites', 'Côn trùng cắn', 'thấp', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Sẩn ngứa","text":"Sẩn ngứa rải rác ở vùng da hở sau côn trùng đốt."}]', '["Có bị côn trùng đốt gần đây không"]'),
-    ('seed-hyp-spouse-mat-1', 'seed-ep-spouse-mat', 1, 'Acne', 'Mụn trứng cá', 'cao', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Trứng cá","text":"Mụn đầu đen, mụn viêm ở mặt, nặng thêm theo chu kỳ kinh nguyệt."}]', '[]'),
-    ('seed-hyp-spouse-chan-1', 'seed-ep-spouse-chan', 1, 'Eczema', 'Chàm thể khô', 'vừa', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Chàm thể khô","text":"Da khô, nứt nẻ, ngứa tăng sau khi tắm nước nóng."}]', '["Tiền sử bệnh da"]'),
-    ('seed-hyp-child-tay-1', 'seed-ep-child-tay', 1, 'Eczema', 'Chàm', 'vừa', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Viêm da cơ địa ở trẻ em","text":"Mẩn đỏ ngứa ở mặt gập cánh tay, trẻ gãi nhiều."}]', '["Tiền sử dị ứng trong gia đình"]'),
-    ('seed-hyp-child-tay-2', 'seed-ep-child-tay', 2, 'Infestations_Bites', 'Côn trùng đốt', 'thấp', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Sẩn ngứa","text":"Sẩn đỏ ngứa rải rác ở vùng da hở."}]', '["Có tiếp xúc côn trùng hoặc vật nuôi không"]'),
-    ('seed-hyp-parent-face-1', 'seed-ep-parent-face', 1, 'Eczema', 'Viêm da tiết bã', 'vừa', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Viêm da tiết bã","text":"Ban đỏ, vảy mỏng ở nếp mũi má, đỏ rát kéo dài."}]', '["Vảy dầu ở da đầu"]'),
-    ('seed-hyp-parent-face-2', 'seed-ep-parent-face', 2, 'Rosacea', 'Trứng cá đỏ (rosacea)', 'thấp', '[{"source":"Hướng dẫn chẩn đoán và điều trị Da liễu, Trứng cá đỏ","text":"Đỏ rát vùng giữa mặt, giãn mạch."}]', '["Giãn mạch hay mụn mủ"]');
-
 -- dữ kiện lâm sàng (dị ứng, tiền sử, thuốc, triệu chứng, tổn thương) KHÔNG nằm trong database clinical: chúng ở graph theo dõi (Neo4j) do knowledge giữ;
 -- dữ liệu mẫu ở scripts/seed/patient_facts.json, nạp bởi scripts/reseed-user-data.sh qua POST /internal/patient-facts/apply. Bảng clinical_facts / clinical_provenances chỉ còn là dữ liệu cũ.
 
 -- ---------------------------------------------------------------- lịch hẹn (confirmed | in_progress | done | cancelled | no_show)
-INSERT INTO appointments (id, patient_profile_id, episode_id, doctor_id, doctor_name, scheduled_at, status, reason, cancel_reason, created_at) VALUES
-    ('seed-appt-self-face', 'pp-user-1-self', 'seed-ep-self-face', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '45 days', 'done', 'Đỏ da hai bên má kéo dài', NULL, now() - interval '46 days'),
-    ('seed-appt-self-tay', 'pp-user-1-self', 'seed-ep-self-tay', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '20 days', 'done', 'Ngứa mảng da ở khuỷu tay', NULL, now() - interval '21 days'),
-    ('seed-appt-spouse-mat', 'pp-user-1-spouse', 'seed-ep-spouse-mat', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '10 days', 'done', 'Mụn viêm ở cằm và má', NULL, now() - interval '11 days'),
-    ('seed-appt-spouse-chan', 'pp-user-1-spouse', 'seed-ep-spouse-chan', 'doctor-1', 'BS. Trần Thị Bình', now() + interval '3 days', 'confirmed', 'Da cẳng chân khô nứt, ngứa', NULL, now() - interval '12 hours'),
-    ('seed-appt-child-tay', 'pp-user-1-child', 'seed-ep-child-tay', 'doctor-1', 'BS. Trần Thị Bình', now() + interval '1 day', 'confirmed', 'Con nổi mẩn đỏ ở cánh tay', NULL, now() - interval '2 days'),
-    ('seed-appt-parent-face', 'pp-user-1-parent', 'seed-ep-parent-face', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '30 minutes', 'in_progress', 'Mẹ bị đỏ rát ở mặt hơn một tháng', NULL, now() - interval '3 days'),
-    ('seed-appt-child-old', 'pp-user-1-child', 'seed-ep-child-old', NULL, NULL, now() - interval '35 days', 'cancelled', 'Mụn nước ở lòng bàn tay', 'Bệnh nhân báo bận, đổi sang dịp khác', now() - interval '40 days');
+INSERT INTO appointments (id, patient_profile_id, doctor_id, doctor_name, scheduled_at, status, reason, cancel_reason, created_at) VALUES
+    ('seed-appt-self-face', 'pp-user-1-self', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '45 days', 'done', 'Đỏ da hai bên má kéo dài', NULL, now() - interval '46 days'),
+    ('seed-appt-self-tay', 'pp-user-1-self', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '20 days', 'done', 'Ngứa mảng da ở khuỷu tay', NULL, now() - interval '21 days'),
+    ('seed-appt-spouse-mat', 'pp-user-1-spouse', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '10 days', 'done', 'Mụn viêm ở cằm và má', NULL, now() - interval '11 days'),
+    ('seed-appt-spouse-chan', 'pp-user-1-spouse', 'doctor-1', 'BS. Trần Thị Bình', now() + interval '3 days', 'confirmed', 'Da cẳng chân khô nứt, ngứa', NULL, now() - interval '12 hours'),
+    ('seed-appt-child-tay', 'pp-user-1-child', 'doctor-1', 'BS. Trần Thị Bình', now() + interval '1 day', 'confirmed', 'Con nổi mẩn đỏ ở cánh tay', NULL, now() - interval '2 days'),
+    ('seed-appt-parent-face', 'pp-user-1-parent', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '30 minutes', 'in_progress', 'Mẹ bị đỏ rát ở mặt hơn một tháng', NULL, now() - interval '3 days'),
+    ('seed-appt-child-old', 'pp-user-1-child', NULL, NULL, now() - interval '35 days', 'cancelled', 'Mụn nước ở lòng bàn tay', 'Bệnh nhân báo bận, đổi sang dịp khác', now() - interval '40 days');
 
 -- ---------------------------------------------------------------- lần khám (id khớp kênh theo dõi trong consultation.sql)
 INSERT INTO encounters (id, appointment_id, patient_profile_id, doctor_id, status, opened_at, closed_at) VALUES
