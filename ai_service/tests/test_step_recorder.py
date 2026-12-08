@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from app.common.tracing import build_run_config
 from app.config.settings import settings
 from app.context.agent_context import AgentContext
-from app.graph import chat_graph
+from app.flows import chat as chat_graph
 from app.state.chat_state import ChatState
 
 

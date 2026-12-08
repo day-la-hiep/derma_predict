@@ -6,7 +6,7 @@ from pydantic import BaseModel
 import httpx
 from app.clients import KnowledgeClient
 from app.dto.diagnosis import DiagnosisInput, Lesion
-from app.reasoning.diagnosis_pipeline import build_prediction_input, run_diagnosis
+from app.flows.prediction import build_prediction_input, run_diagnosis
 
 
 def empty_form(model: type[BaseModel]) -> dict:
@@ -68,14 +68,14 @@ class DiagnosisPipelineTest(unittest.TestCase):
 
     def test_empty_graph_never_invents_candidates(self):
         client = KnowledgeClient(httpx.AsyncClient())
-        with patch.object(client, "_post", AsyncMock(return_value={"candidates": []})), patch("app.reasoning.diagnosis_pipeline.normalize_extra_fields", AsyncMock(return_value={})), patch("app.reasoning.diagnosis_pipeline.get_model") as llm:
+        with patch.object(client, "_post", AsyncMock(return_value={"candidates": []})), patch("app.flows.prediction.normalize_extra_fields", AsyncMock(return_value={})), patch("app.flows.prediction.get_model") as llm:
             result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client))
         self.assertEqual(result["candidates"], [])
         llm.assert_not_called()
         self.assertIn("không phải chẩn đoán y khoa", result["disclaimer"])
 
     def test_review_keeps_only_known_citations(self):
-        from app.reasoning.diagnosis_pipeline import CandidateReview, CandidateReviews
+        from app.dto.candidate_reviews import CandidateReview, CandidateReviews
         candidate = {"disease_id": "Disease:a", "name": "Bệnh A", "score": 1.0, "matches": [],
                      "evidence": {"id": "x", "document_id": "d", "title": "Sách", "original_page": 1, "quote": "q"}}
         chunk = {"chunk_id": "c1", "document_title": "Sách", "text": "đoạn A"}
@@ -86,7 +86,7 @@ class DiagnosisPipelineTest(unittest.TestCase):
         review = CandidateReviews(candidates=[CandidateReview(disease_id="Disease:a", explanation="Khớp [E1] [E7]", additional_information=[])])
         client = KnowledgeClient(httpx.AsyncClient())
         with patch.object(client, "_post", AsyncMock(side_effect=post)), patch.object(client, "search_semantic", AsyncMock(return_value=[chunk])), \
-                patch("app.reasoning.diagnosis_pipeline.normalize_extra_fields", AsyncMock(return_value={})), patch("app.reasoning.diagnosis_pipeline.get_model") as llm:
+                patch("app.flows.prediction.normalize_extra_fields", AsyncMock(return_value={})), patch("app.flows.prediction.get_model") as llm:
             llm.return_value.with_structured_output.return_value.ainvoke = AsyncMock(return_value=review)
             result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client))
         self.assertEqual(result["candidates"][0]["explanation"], "Khớp [E1]")
@@ -94,24 +94,24 @@ class DiagnosisPipelineTest(unittest.TestCase):
         self.assertEqual([s["id"] for s in result["sources"]], ["E1"])
 
     def test_scored_sign_and_row_id_are_not_extra_fields(self):
-        from app.reasoning.diagnosis_pipeline import normalize_extra_fields
+        from app.flows.prediction import normalize_extra_fields
         data = empty_form(DiagnosisInput)
         data["signs"] = [{"id": "uuid-1", "name": "ClinicalSign:nikolsky_sign", "result": "Dương tính", "sensation": "", "method": "", "site": "", "when": ""}]
         form = DiagnosisInput.model_validate(data)
-        with patch("app.reasoning.diagnosis_pipeline.get_model") as llm:
+        with patch("app.flows.prediction.get_model") as llm:
             unresolved = asyncio.run(normalize_extra_fields(form, build_prediction_input(form), KnowledgeClient(httpx.AsyncClient())))
         self.assertEqual(unresolved, {})
         llm.assert_not_called()
 
     def test_normalization_failure_returns_warning(self):
         client = KnowledgeClient(httpx.AsyncClient())
-        with patch.object(client, "_post", AsyncMock(return_value={"candidates": []})), patch("app.reasoning.diagnosis_pipeline.normalize_extra_fields", AsyncMock(side_effect=ValueError("invalid"))):
+        with patch.object(client, "_post", AsyncMock(return_value={"candidates": []})), patch("app.flows.prediction.normalize_extra_fields", AsyncMock(side_effect=ValueError("invalid"))):
             result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client))
         self.assertIsNotNone(result["warning"])
 
     def test_api_uses_exact_form_and_envelope(self):
         from fastapi import FastAPI
-        from app.diagnosis_controller import router, require_doctor
+        from app.controller.diagnosis_controller import router, require_doctor
         app = FastAPI()
         app.include_router(router)
         app.dependency_overrides[require_doctor] = lambda: None
@@ -120,17 +120,17 @@ class DiagnosisPipelineTest(unittest.TestCase):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
                 return await http.post("/api/v1/doctor/diagnosis/predict", json=empty_form(DiagnosisInput))
 
-        with patch("app.diagnosis_controller.run_diagnosis", AsyncMock(return_value={"candidates": [], "steps": ["answer"]})) as run:
+        with patch("app.controller.diagnosis_controller.run_diagnosis", AsyncMock(return_value={"candidates": [], "steps": ["answer"]})) as run:
             response = asyncio.run(request())
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["data"]["candidates"], [])
         self.assertIsInstance(run.call_args.args[0], DiagnosisInput)
 
     def test_patient_cannot_call_doctor_endpoint(self):
-        from app.diagnosis_controller import require_doctor
+        from app.controller.diagnosis_controller import require_doctor
         from fastapi import Request
         from derma_shared.errors import ForbiddenError
         request = Request({"type": "http", "headers": [(b"authorization", b"Bearer token")]})
-        with patch("app.diagnosis_controller.decode_token", return_value={"type": "access", "sub": "patient", "role": "patient"}):
+        with patch("app.controller.diagnosis_controller.decode_token", return_value={"type": "access", "sub": "patient", "role": "patient"}):
             with self.assertRaises(ForbiddenError):
                 require_doctor(request)

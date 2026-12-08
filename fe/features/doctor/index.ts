@@ -7,3 +7,5 @@ export { patientSubtitle } from "./components/PatientProfileDetails";
 export * from "./constants";
 export { describeFactContext, isAbsentFact } from "./factContext";
 export type * from "./types";
+
+export { newReportSections, serializeReportSections } from "./report";

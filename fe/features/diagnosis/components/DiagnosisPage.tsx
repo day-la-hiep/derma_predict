@@ -9,56 +9,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import { cn } from "@/lib/utils";
-import { DISCLAIMER, STEPS, newDiagnosisInput, type StepId } from "../constants";
-import type { DiagnosisCandidate, DiagnosisInput, DiagnosisPhoto, DiagnosisSource, Tri } from "../types";
+import { DISCLAIMER, STEPS, newDiagnosisInput } from "../constants";
+import type { DiagnosisCandidate, DiagnosisInput, DiagnosisPhoto, DiagnosisSource } from "../types";
 import { CitedText } from "./CitedText";
-import { MedicalRecord, summarizeLesion } from "./MedicalRecord";
+import { MedicalRecord } from "./MedicalRecord";
 import { useVocabulary } from "../vocabulary";
+import { summarizeDiagnosisInput } from "../summary";
 import { toExamReport } from "../report";
 import type { ExamReportDraft } from "../types";
 import { HistoryStep, LesionsStep, NotesStep, PatientStep, SignsStep, SymptomsStep, TestsStep } from "./DiagnosisSteps";
-
-const triText = (label: string, v: Tri) => (v === "yes" ? label : v === "no" ? `Không ${label.toLowerCase()}` : "");
-
-type Label = (id: string) => string;
-
-// mỗi bước → danh sách dữ kiện đã nhập, dùng cho cột tóm tắt và số đếm trên thanh bước
-function summarize(input: DiagnosisInput, label: Label): Record<StepId, string[]> {
-  const { patient: p, extent: e, symptoms: s, history: h, general: g } = input;
-  return {
-    patient: [
-      p.age && `${p.age} ${p.ageUnit}`,
-      p.sex,
-      p.occupation,
-      p.region,
-      ...p.states,
-    ].filter(Boolean) as string[],
-    lesions: [
-      ...input.lesions.map((l) => summarizeLesion(l, label)).filter(Boolean),
-      e.bsa && `Diện tích da ${e.bsa}%`,
-    ].filter(Boolean) as string[],
-    symptoms: [
-      ...Object.entries(s.items).map(([id, it]) => (it.state === "yes" && it.severity ? `${label(id)} ${it.severity.toLowerCase()}` : triText(label(id), it.state))),
-      s.other,
-      g.pulse && `Mạch ${g.pulse}`, g.temperature && `${g.temperature} °C`,
-      g.systolic && `HA ${g.systolic}/${g.diastolic || "?"}`, g.respiratoryRate && `Thở ${g.respiratoryRate}`, g.weight && `${g.weight} kg`,
-      ...s.systemic.map(label),
-      ...input.signs.filter((row) => row.name).map((row) => [label(row.name), row.result.toLowerCase(), row.site && `tại ${label(row.site)}`].filter(Boolean).join(" · ")),
-    ].filter(Boolean),
-    history: [
-      h.chiefComplaint, h.courseDescription, h.surgery, h.habits, h.family,
-      ...h.diseases.map(label),
-      ...h.drugs.filter((d) => d.name).map((d) => label(d.name)),
-      h.treatments && `Đã điều trị${h.response ? `: ${h.response.toLowerCase()}` : ""}`,
-      ...h.allergies.map((a) => `Dị ứng ${label(a)}`),
-      ...h.exposures.map(label),
-      triText("Người xung quanh bị tương tự", h.contact),
-    ].filter(Boolean),
-    tests: input.tests.filter((t) => t.name).map((t) =>
-      [label(t.name), t.result.toLowerCase(), t.value && `${t.value}${t.unit ? ` ${t.unit}` : ""}`, ...(t.findings ?? []).map(label)].filter(Boolean).join(" ")),
-    notes: input.impression.trim() ? [input.impression.trim()] : [],
-  };
-}
 
 function StepBar({ active, counts, onSelect }: { active: number; counts: number[]; onSelect: (i: number) => void }) {
   return (
@@ -179,7 +138,7 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
   const reportGeneration = useMutation({
     mutationFn: ({ form, diseaseId }: { form: DiagnosisInput; diseaseId: string }) => generateDiagnosisReport(form, diseaseId),
     onSuccess: (generated, variables) => {
-      onReport?.(toExamReport(variables.form, generated, summarize(variables.form, vocab.label), vocab.label, patientName));
+      onReport?.(toExamReport(variables.form, generated, summarizeDiagnosisInput(variables.form, vocab.label), vocab.label, patientName));
     },
   });
   const busy = prediction.isPending || reportGeneration.isPending;
@@ -188,7 +147,7 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
   const clearResult = () => { onInvalidate?.(); prediction.reset(); setSavedResult(null); setSelectedDisease(null); reportGeneration.reset(); };
   const set = <K extends keyof DiagnosisInput>(key: K) => (v: DiagnosisInput[K]) => { clearResult(); setInput((prev) => ({ ...prev, [key]: v })); };
   const vocab = useVocabulary();
-  const summary = summarize(input, vocab.label);
+  const summary = summarizeDiagnosisInput(input, vocab.label);
   const counts = STEPS.map((s) => summary[s.id].length);
   const filled = counts.slice(0, -1).reduce((a, b) => a + b, 0);
   const current = STEPS[step];

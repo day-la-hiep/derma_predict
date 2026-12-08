@@ -197,6 +197,7 @@ export interface GeneratedDiagnosisReport {
 }
 
 export interface ExamReportDraft {
+  reportSections: import("@/features/doctor").ReportSections;
   diagnosis: string;
   reasoning: string;
   description: string;

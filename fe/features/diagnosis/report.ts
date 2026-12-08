@@ -1,8 +1,8 @@
+import { newReportSections, serializeReportSections } from "@/features/doctor";
 import type { DiagnosisInput, ExamReportDraft, GeneratedDiagnosisReport } from "./types";
 
-// Lưu đủ các phần vào báo cáo hiện có, không cần thêm bảng bệnh án.
-export function toExamReport(input: DiagnosisInput, generated: GeneratedDiagnosisReport, summary: Record<string, string[]>, label: (id: string) => string, patientName?: string): ExamReportDraft {
-  const r = generated.record;
+// Các mục 1–6 lấy từ thông tin tiếp nhận và dữ kiện khám, không phụ thuộc kết quả AI.
+export function deriveExamSections(input: DiagnosisInput, summary: Record<string, string[]>, label: (id: string) => string, patientName?: string) {
   const h = input.history;
   const history = [h.surgery, h.habits, h.family, ...h.diseases.map(label),
     ...h.drugs.filter((d) => d.name).map((d) => [label(d.name), d.duration].filter(Boolean).join(" · ")),
@@ -11,29 +11,31 @@ export function toExamReport(input: DiagnosisInput, generated: GeneratedDiagnosi
   const tests = input.tests.filter((test) => test.name).map((test) =>
     [label(test.name), test.specimen, test.site && label(test.site), test.date, test.result,
       [test.value, test.unit].filter(Boolean).join(" "), test.description, ...(test.findings ?? []).map(label)].filter(Boolean).join(" · "));
-  const section = (title: string, lines: (string | undefined)[]) => `${title}\n${lines.filter(Boolean).join("\n") || "Chưa ghi nhận"}`;
-  const details = [
-    section("1. Hành chính", [patientName, ...(summary.patient ?? [])]),
-    section("2. Lý do đến khám", [input.history.chiefComplaint]),
-    section("3. Quá trình bệnh lý", [input.history.courseDescription, input.history.treatments, input.history.response]),
-    section("4. Tiền sử", history),
-    section("5. Thăm khám hiện tại", [...(summary.lesions ?? []), ...(summary.symptoms ?? [])]),
-    section("6. Cận lâm sàng", [...tests, ...r.suggested_tests.map((s) => `Đề nghị: ${s}`)]),
-    section("7. Tóm tắt – biện luận – chẩn đoán", [r.summary, r.reasoning, r.definitive_diagnosis,
-      r.stage_diagnosis && `Giai đoạn: ${r.stage_diagnosis}`, r.complication_diagnosis && `Biến chứng: ${r.complication_diagnosis}`,
-      ...r.differential_diagnosis.map((s) => `Phân biệt: ${s}`)]),
-    section("8. Điều trị", [r.local_treatment && `Tại chỗ: ${r.local_treatment}`, r.systemic_treatment && `Toàn thân: ${r.systemic_treatment}`,
-      r.surgical_treatment && `Can thiệp: ${r.surgical_treatment}`, r.follow_up && `Theo dõi: ${r.follow_up}`]),
-    section("9. Tiên lượng", [r.prognosis]),
-    section("10. Phòng bệnh", [r.prevention]),
-    section("Tài liệu tham khảo", generated.sources.map((s) => `[${s.id}] ${s.title}${s.pages ? ` · trang ${s.pages}` : ""}`)),
-    generated.disclaimer,
-  ];
   return {
-    diagnosis: generated.diagnosis,
-    reasoning: r.reasoning,
-    description: [...details.slice(1, 5), section("Cận lâm sàng đã có", tests)].join("\n\n"),
-    notes: details.join("\n\n"),
-    instructions: [r.local_treatment, r.systemic_treatment, r.surgical_treatment, r.follow_up, r.prevention].filter(Boolean),
+    administration: [patientName, ...(summary.patient ?? [])].filter(Boolean).join(" · "),
+    chiefComplaint: h.chiefComplaint,
+    course: [h.courseDescription, h.treatments, h.response].filter(Boolean).join("\n"),
+    history: history.filter(Boolean).join("\n"),
+    examination: [...(summary.lesions ?? []), ...(summary.symptoms ?? [])].join("\n"),
+    performedTests: tests.join("\n"),
+  };
+}
+
+export function toExamReport(input: DiagnosisInput, generated: GeneratedDiagnosisReport, summary: Record<string, string[]>, label: (id: string) => string, patientName?: string): ExamReportDraft {
+  const r = generated.record;
+  const reportSections = {
+    ...newReportSections(),
+    ...deriveExamSections(input, summary, label, patientName),
+    suggestedTests: r.suggested_tests.join("\n"),
+    summary: r.summary, stage: r.stage_diagnosis, complications: r.complication_diagnosis,
+    differential: r.differential_diagnosis.join("\n"),
+    localTreatment: r.local_treatment, systemicTreatment: r.systemic_treatment, surgicalTreatment: r.surgical_treatment,
+    followUp: r.follow_up, prognosis: r.prognosis, prevention: r.prevention,
+    references: generated.sources.map((source) => `[${source.id}] ${source.title}${source.pages ? ` · trang ${source.pages}` : ""}`).join("\n"),
+    disclaimer: generated.disclaimer,
+  };
+  return {
+    diagnosis: generated.diagnosis, reasoning: r.reasoning, reportSections,
+    ...serializeReportSections(reportSections, generated.diagnosis, r.reasoning),
   };
 }

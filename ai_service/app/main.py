@@ -15,10 +15,10 @@ from derma_shared.log import RequestLogMiddleware, setup_logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.diagnosis_controller import router as diagnosis_router
-from app.graph.chat_graph import chat_graph
+from app.controller.diagnosis_controller import router as diagnosis_router
+from app.flows.chat import chat_graph
 from app.langgraph_postgres_persistence import postgres_persistence
-from app.controller import router as internal_router
+from app.controller.internal_controller import router as internal_router
 from app.config.settings import log_startup_infra, settings
 from app.deps import close_clients
 

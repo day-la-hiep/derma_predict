@@ -2,32 +2,14 @@ import type { ReactNode } from "react";
 import { DISCLAIMER } from "../constants";
 import { CitationButton } from "@/features/citation";
 import { CitedText, toCitation } from "./CitedText";
-import type { DiagnosisInput, Lesion, DiagnosisSource, MedicalRecord as Record_, Tri } from "../types";
+import type { DiagnosisInput, DiagnosisSource, MedicalRecord as Record_, Tri } from "../types";
+
+import { summarizeLesion } from "../summary";
 
 type Label = (id: string) => string;
 
 const join = (items: (string | false | undefined)[]) => items.filter(Boolean).join(", ");
 const triText = (label: string, v: Tri) => (v === "yes" ? label : v === "no" ? `Không ${label.toLowerCase()}` : "");
-
-export function summarizeLesion(l: Lesion, label: Label): string {
-  const names = (ids: string[]) => ids.map((id) => label(id).toLowerCase());
-  return join([
-    ...l.types.map(label),
-    l.other,
-    ...names(l.colors),
-    ...names(l.surfaces),
-    ...names(l.palpation ?? []),
-    l.depth && `độ sâu: ${l.depth}`,
-    l.count && `${l.count} tổn thương`,
-    l.length && `dài ${l.length} cm`,
-    l.width && `rộng ${l.width} cm`,
-    l.diameter && `đường kính ${l.diameter} cm`,
-    ...names(l.shape),
-    l.borders.length > 0 && `bờ ${names(l.borders).join(", ")}`,
-    ...names(l.distribution),
-    l.sites.length > 0 && `ở ${l.sites.map((id) => [label(id).toLowerCase(), l.siteNotes?.[id]?.detail, l.siteNotes?.[id]?.laterality.toLowerCase()].filter(Boolean).join(" ")).join(", ")}`,
-  ]);
-}
 
 // dòng trống thì ghi "Chưa ghi nhận" để bác sĩ thấy mục nào của khung bệnh án còn thiếu
 // `sources` chỉ truyền cho dòng LLM viết: nhãn [E1] trong đó bấm được để mở nguồn

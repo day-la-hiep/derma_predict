@@ -6,9 +6,9 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.controller import router
+from app.controller.internal_controller import router
 from app.config.settings import settings
-from app.reasoning.description_fact_extractor import DescribedFact, DescribedFacts, DescriptionExtractionError, extract_facts_from_description
+from app.flows.description_facts import DescribedFact, DescribedFacts, DescriptionExtractionError, extract_facts_from_description
 
 
 class FakeStructured:
@@ -38,7 +38,7 @@ def fact(label: str, detail: str, kind: str = "lesion", site: str = "", onset: s
 class DescriptionFactsTest(unittest.TestCase):
     def _run(self, result: Any, known: list[dict[str, Any]] | None = None, text: str = "mảng đỏ bờ rõ 2cm ở khuỷu tay") -> tuple[Any, FakeStructured]:
         structured = FakeStructured(result)
-        with patch("app.reasoning.description_fact_extractor.get_model", return_value=FakeModel(structured)):
+        with patch("app.flows.description_facts.get_model", return_value=FakeModel(structured)):
             return asyncio.run(extract_facts_from_description(text, known or [])), structured
 
     def test_blank_description_skips_llm(self):
@@ -59,7 +59,7 @@ class DescriptionFactsTest(unittest.TestCase):
 
     def test_failure_raises_after_retry(self):
         structured = FakeStructured(RuntimeError("boom"))
-        with patch("app.reasoning.description_fact_extractor.get_model", return_value=FakeModel(structured)):
+        with patch("app.flows.description_facts.get_model", return_value=FakeModel(structured)):
             with self.assertRaises(DescriptionExtractionError):
                 asyncio.run(extract_facts_from_description("mảng đỏ", []))
         self.assertEqual(structured.calls, 2)
@@ -78,7 +78,7 @@ class EndpointTest(unittest.TestCase):
 
     def test_patient_speaker_uses_booking_prompt(self):
         structured = FakeStructured(DescribedFacts(facts=[fact("Ngứa", "về đêm", "symptom")]))
-        with patch("app.reasoning.description_fact_extractor.get_model", return_value=FakeModel(structured)):
+        with patch("app.flows.description_facts.get_model", return_value=FakeModel(structured)):
             r = self.client.post("/internal/extract-facts-from-description", headers=self.headers,
                                  json={"description": "em bị ngứa về đêm", "speaker": "patient"})
         self.assertEqual(r.json()["data"]["facts"][0]["label"], "Ngứa")
@@ -90,13 +90,13 @@ class EndpointTest(unittest.TestCase):
 
     def test_success_wraps_in_data(self):
         structured = FakeStructured(DescribedFacts(facts=[fact("Mảng đỏ", "bờ rõ")]))
-        with patch("app.reasoning.description_fact_extractor.get_model", return_value=FakeModel(structured)):
+        with patch("app.flows.description_facts.get_model", return_value=FakeModel(structured)):
             r = self.client.post("/internal/extract-facts-from-description", headers=self.headers, json={"description": "mảng đỏ bờ rõ"})
         self.assertEqual(r.json(), {"data": {"facts": [{"fact_type": "lesion", "label": "Mảng đỏ", "detail": "bờ rõ", "site_text": "", "onset_text": ""}]}})
 
     def test_llm_failure_is_502_with_message(self):
         structured = FakeStructured(RuntimeError("boom"))
-        with patch("app.reasoning.description_fact_extractor.get_model", return_value=FakeModel(structured)):
+        with patch("app.flows.description_facts.get_model", return_value=FakeModel(structured)):
             r = self.client.post("/internal/extract-facts-from-description", headers=self.headers, json={"description": "mảng đỏ"})
         self.assertEqual(r.status_code, 502)
         self.assertIn("Chưa chuyển được mô tả", r.json()["detail"])

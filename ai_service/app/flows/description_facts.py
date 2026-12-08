@@ -41,8 +41,12 @@ class DescribedFact(BaseModel):
     template_label: str = Field(description="Tên chuẩn ngắn của dữ kiện (tối đa 8 từ)")
     fact_type: FactType
     detail: str = Field(description="Đúng lời người mô tả về dữ kiện này (tối đa 25 từ)")
-    site_text: str = Field(default="", description="Vị trí trên cơ thể đúng lời người mô tả; để trống nếu không nêu vị trí cho dữ kiện này")
-    onset_text: str = Field(default="", description="Cụm thời gian khởi phát đúng lời người mô tả; để trống nếu không nêu")
+    site_text: str = Field(
+        default="", description="Vị trí trên cơ thể đúng lời người mô tả; để trống nếu không nêu vị trí cho dữ kiện này"
+    )
+    onset_text: str = Field(
+        default="", description="Cụm thời gian khởi phát đúng lời người mô tả; để trống nếu không nêu"
+    )
 
 
 class DescribedFacts(BaseModel):
@@ -66,8 +70,9 @@ def get_fact_key(fact_type: str, label: str) -> tuple[str, str]:
     return fact_type, " ".join(label.lower().split())
 
 
-async def extract_facts_from_description(description: str, known: list[dict[str, Any]], *,
-                                        speaker: Speaker = "doctor") -> list[dict[str, str]]:
+async def extract_facts_from_description(
+    description: str, known: list[dict[str, Any]], *, speaker: Speaker = "doctor"
+) -> list[dict[str, str]]:
     """Trả [{fact_type, label, detail, site_text, onset_text}] trong mô tả mà `known` (dict có `fact_type`, `template_label`, `detail`) chưa có; lỗi LLM thì ném `DescriptionExtractionError`."""
     text = description.strip()
     if not text:
@@ -75,17 +80,23 @@ async def extract_facts_from_description(description: str, known: list[dict[str,
     author = "bác sĩ" if speaker == "doctor" else "bệnh nhân"
     messages = [
         SystemMessage(content=DESCRIPTION_SYSTEM if speaker == "doctor" else PATIENT_DESCRIPTION_SYSTEM),
-        HumanMessage(content=f"Dữ kiện đã biết:\n{render_known_facts(known)}\n\nMô tả của {author}:\n{text}\n\nGọi hàm DescribedFacts."),
+        HumanMessage(
+            content=f"Dữ kiện đã biết:\n{render_known_facts(known)}\n\nMô tả của {author}:\n{text}\n\nGọi hàm DescribedFacts."
+        ),
     ]
     structured = get_model().with_structured_output(DescribedFacts, method="function_calling")
     for attempt in range(_MAX_ATTEMPTS):
         try:
             result = await structured.ainvoke(messages)
         except Exception as exc:  # noqa: BLE001  # sai schema / lỗi mạng: thử lại rồi báo lỗi
-            logger.warning("lần %d/%d: không trích được dữ kiện từ mô tả của %s: %s", attempt + 1, _MAX_ATTEMPTS, author, exc)
+            logger.warning(
+                "lần %d/%d: không trích được dữ kiện từ mô tả của %s: %s", attempt + 1, _MAX_ATTEMPTS, author, exc
+            )
             continue
         if not isinstance(result, DescribedFacts):
-            logger.warning("lần %d/%d: model không trả DescribedFacts (nhận %s)", attempt + 1, _MAX_ATTEMPTS, type(result).__name__)
+            logger.warning(
+                "lần %d/%d: model không trả DescribedFacts (nhận %s)", attempt + 1, _MAX_ATTEMPTS, type(result).__name__
+            )
             continue
         return keep_new_facts(result.facts, known)
     logger.error("không chuyển được mô tả của %s thành dữ kiện sau %d lần thử", author, _MAX_ATTEMPTS)
@@ -106,6 +117,11 @@ def keep_new_facts(described: list[DescribedFact], known: list[dict[str, Any]]) 
         key = get_fact_key(fact.fact_type, label)
         if not label or known_detail_by_key.get(key) == detail:  # trùng hệt dữ kiện đã biết thì bỏ
             continue
-        new_by_key[key] = {"fact_type": fact.fact_type, "label": label, "detail": detail,
-                           "site_text": fact.site_text.strip(), "onset_text": fact.onset_text.strip()}
+        new_by_key[key] = {
+            "fact_type": fact.fact_type,
+            "label": label,
+            "detail": detail,
+            "site_text": fact.site_text.strip(),
+            "onset_text": fact.onset_text.strip(),
+        }
     return list(new_by_key.values())[:MAX_FACTS]

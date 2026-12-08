@@ -7,8 +7,8 @@ from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 
 from app.common.tracing import build_run_config
 from app.context.agent_context import AgentContext
-from app.graph import chat_graph
-from app.prompt.qa_prompt import DISCLAIMER
+from app.flows import chat as chat_graph
+from app.prompt.chat_prompt import DISCLAIMER
 
 
 class FakeModel:

@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Plus, RotateCcw, X } from "lucide-react";
+import { ChevronDown, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { FACT_TYPE_CONFIG, URGENCY_CONFIG, URGENCY_ORDER } from "../constants";
 import { describeFactContext, isAbsentFact } from "../factContext";
-import type { FactDraft, FinalizeInput } from "../types";
+import type { FactDraft, FinalizeInput, PatientProfile, ReportSections } from "../types";
 import { FactSources } from "./FactSources";
 import { OriginBadge } from "./FinalReportBadges";
+import { newReportSections, serializeReportSections } from "../report";
 
 export const EMPTY_FINALIZE: FinalizeInput = {
   diagnosis: "",
@@ -28,7 +28,8 @@ export const EMPTY_FINALIZE: FinalizeInput = {
 
 /** Ba trường bắt buộc của kết luận: nhận định, cơ sở nhận định, mô tả của bác sĩ */
 export function isFinalizeComplete(v: FinalizeInput): boolean {
-  return Boolean(v.diagnosis.trim() && v.reasoning.trim() && v.description.trim());
+  return Boolean(v.diagnosis.trim() && v.reasoning.trim() && v.description.trim()
+    && (!v.reportSections || v.reportSections.examination.trim()));
 }
 
 function Label({ children, hint, required }: { children: React.ReactNode; hint?: string; required?: boolean }) {
@@ -90,122 +91,95 @@ function FactRow({ fact, onToggle }: { fact: FactDraft; onToggle: () => void }) 
   );
 }
 
-/** Thân form kết luận lần khám: nhận định, cơ sở, mô tả của bác sĩ (bắt buộc) và dữ kiện AI để giữ / bỏ */
-export function FinalReportForm({ value, onChange }: { value: FinalizeInput; onChange: (v: FinalizeInput) => void }) {
-  const set = <K extends keyof FinalizeInput>(k: K, v: FinalizeInput[K]) => onChange({ ...value, [k]: v });
-  const toggleFact = (i: number) => set("facts", value.facts.map((x, j) => (j === i ? { ...x, removed: !x.removed } : x)));
-  const kept = value.facts.filter((f) => !f.removed).length;
+function ReportSection({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
+  return <section className="space-y-3 border-b border-border pb-5 last:border-b-0">
+    <h3 className="font-serif text-base font-semibold text-foreground"><span className="mr-2 font-mono text-xs text-brand">{number}.</span>{title}</h3>
+    {children}
+  </section>;
+}
 
-  return (
-    <div className="grid gap-8 md:grid-cols-2">
-      <section className="space-y-4">
-        <div className="space-y-1.5">
-          <Label required>Nhận định</Label>
-          <Input
-            value={value.diagnosis}
-            onChange={(e) => set("diagnosis", e.target.value)}
-            placeholder="Vd: Nghi vảy nến mảng"
-            aria-required="true"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label required hint="Cơ sở dẫn tới nhận định. Chỉ bác sĩ xem, bệnh nhân không thấy.">
-            Cơ sở nhận định
-          </Label>
-          <Textarea rows={3} value={value.reasoning} onChange={(e) => set("reasoning", e.target.value)} aria-required="true" className="text-sm" />
-        </div>
-        <div className="space-y-1.5">
-          <Label required hint="Mô tả những gì bạn khám thấy. Khi lưu kết luận, hệ thống đọc mô tả và chuyển thành dữ kiện đã xác nhận.">
-            Mô tả của bác sĩ
-          </Label>
-          <Textarea
-            rows={5}
-            value={value.description}
-            onChange={(e) => set("description", e.target.value)}
-            placeholder="Vd: Mảng đỏ ranh giới rõ, phủ vảy trắng ở khuỷu tay phải, kích thước khoảng 3 cm, không có dịch tiết."
-            aria-required="true"
-            className="text-sm"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label>Mức khẩn cấp</Label>
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Mức khẩn cấp">
-            {URGENCY_ORDER.map((u) => (
-              <Hint key={u} content={URGENCY_CONFIG[u].hint}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={value.urgency === u}
-                  onClick={() => set("urgency", u)}
-                  className={cn(
-                    "rounded-lg px-2 py-1.5 text-xs font-medium transition-all",
-                    value.urgency === u ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {URGENCY_CONFIG[u].label}
-                </button>
-              </Hint>
-            ))}
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label hint="Hướng dẫn bệnh nhân sau khám, mỗi dòng một ý.">Dặn dò bệnh nhân</Label>
-          <ul className="space-y-1.5">
-            {value.instructions.map((ins, i) => (
-              <li key={i} className="flex gap-1.5">
-                <Input
-                  value={ins}
-                  onChange={(e) => set("instructions", value.instructions.map((x, j) => (j === i ? e.target.value : x)))}
-                  placeholder="Vd: Dưỡng ẩm thường xuyên"
-                  className="h-8 text-sm"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Bỏ dòng dặn dò"
-                  className="size-8 shrink-0"
-                  onClick={() => set("instructions", value.instructions.filter((_, j) => j !== i))}
-                >
-                  <X className="size-4" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-          <Button type="button" variant="ghost" size="xs" className="gap-1 text-muted-foreground" onClick={() => set("instructions", [...value.instructions, ""])}>
-            <Plus className="size-3.5" /> Thêm dòng
-          </Button>
-        </div>
-        <div className="space-y-1.5">
-          <Label hint="Hướng điều trị, hẹn tái khám… Bệnh nhân xem được ở tab Kết luận.">Ghi chú</Label>
-          <Textarea rows={2} value={value.notes} onChange={(e) => set("notes", e.target.value)} className="text-sm" />
-        </div>
-        <Hint side="right" content="Đánh dấu ca này để cân nhắc đưa vào kho tri thức tham khảo (ẩn định danh bệnh nhân).">
-          <label className="flex w-fit items-center gap-2 text-xs text-muted-foreground">
-            <Switch size="sm" checked={value.isReferenceCase} onCheckedChange={(v) => set("isReferenceCase", v)} />
-            Ca tham khảo
-          </label>
-        </Hint>
-      </section>
-
-      <section className="space-y-2">
-        <div>
-          <Label hint="Dữ kiện AI ghi nhận từ cuộc trò chuyện. Giữ nguyên thì được đánh dấu đã xác nhận, bỏ đi thì bị xoá khỏi hồ sơ. Không sửa trực tiếp: điều bạn khám thấy hãy ghi ở phần mô tả.">
-            Dữ kiện do AI ghi nhận <span className="font-mono text-muted-foreground">{kept}/{value.facts.length}</span>
-          </Label>
-        </div>
-        {value.facts.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
-            AI chưa ghi nhận dữ kiện nào. Các dữ kiện từ phần mô tả sẽ được thêm khi lưu kết luận.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {value.facts.map((f, i) => (
-              <FactRow key={f.key || `fact-${i}`} fact={f} onToggle={() => toggleFact(i)} />
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+/** Mỗi mục chỉ sửa một lần; notes và description được ghép từ chính các mục đang hiển thị. */
+export function FinalReportForm({ value, onChange, patient, reason = "", diagnosisCode, readonlySource = false }: {
+  value: FinalizeInput; onChange: (v: FinalizeInput) => void; patient: PatientProfile; reason?: string; diagnosisCode?: React.ReactNode; readonlySource?: boolean;
+}) {
+  const initialSections = newReportSections(patient, reason);
+  const longTerm = value.facts.filter((fact) => !fact.removed && ["history", "allergy", "medication"].includes(fact.factType));
+  initialSections.history = [...new Set([initialSections.history, ...longTerm.map((fact) =>
+    `${FACT_TYPE_CONFIG[fact.factType]?.label ?? fact.factType}: ${fact.label}${fact.detail ? ` · ${fact.detail}` : ""}`)
+  ].filter(Boolean))].join("\n");
+  const sections = value.reportSections ?? initialSections;
+  const update = (patch: Partial<FinalizeInput>, sectionPatch: Partial<ReportSections> = {}) => {
+    const next = { ...value, ...patch };
+    const reportSections = { ...sections, ...sectionPatch };
+    onChange({ ...next, reportSections, ...serializeReportSections(reportSections, next.diagnosis, next.reasoning) });
+  };
+  const field = (key: keyof ReportSections, label: string, required = false) => readonlySource && ["course", "history", "examination", "performedTests"].includes(key) ? (
+    <div className="space-y-1.5"><p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="whitespace-pre-line rounded-lg bg-muted/40 px-3 py-2.5 text-sm text-foreground">{sections[key] || "Chưa ghi nhận trong phần thăm khám."}</p></div>
+  ) : (
+    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+      <span>{label}{required && <span className="ml-1 text-destructive">*</span>}</span>
+      <Textarea aria-label={label} aria-required={required} rows={key === "examination" ? 5 : 3}
+        value={sections[key]} onChange={(event) => update({}, { [key]: event.target.value })} className="text-sm text-foreground" />
+    </label>
   );
+  const kept = value.facts.filter((fact) => !fact.removed).length;
+  return <div className="space-y-5">
+    <p className="text-xs text-muted-foreground">Các mục lấy từ thông tin tiếp nhận và thăm khám được điền sẵn. Bác sĩ chỉ hoàn thiện các mục kết luận; nội dung AI sinh vẫn cần kiểm tra trước khi lưu.</p>
+    <ReportSection number={1} title="Hành chính">
+      <p className="whitespace-pre-line text-sm text-foreground">{sections.administration || patient.fullName}</p>
+    </ReportSection>
+    <ReportSection number={2} title="Lý do đến khám">
+      <p className="whitespace-pre-line text-sm text-foreground">{sections.chiefComplaint || "Chưa có mô tả trong lịch hẹn."}</p>
+    </ReportSection>
+    <ReportSection number={3} title="Quá trình bệnh lý">{field("course", "Diễn biến, điều trị đã dùng và đáp ứng")}</ReportSection>
+    <ReportSection number={4} title="Tiền sử">{field("history", "Tiền sử, dị ứng và thuốc")}</ReportSection>
+    <ReportSection number={5} title="Thăm khám hiện tại">
+      {field("examination", "Mô tả khám và dấu hiệu ghi nhận", true)}
+    </ReportSection>
+    <ReportSection number={6} title="Cận lâm sàng">
+      {field("performedTests", "Xét nghiệm đã thực hiện và kết quả")}
+      {field("suggestedTests", "Xét nghiệm đề nghị")}
+    </ReportSection>
+    <ReportSection number={7} title="Tóm tắt – biện luận – chẩn đoán">
+      {field("summary", "Tóm tắt bệnh án")}
+      <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+        <span>Biện luận / cơ sở nhận định <span className="text-destructive">*</span></span>
+        <Textarea aria-label="Biện luận / cơ sở nhận định" aria-required rows={4} value={value.reasoning}
+          onChange={(event) => update({ reasoning: event.target.value })} className="text-sm text-foreground" />
+      </label>
+      <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+        <span>Chẩn đoán <span className="text-destructive">*</span></span>
+        <Input aria-label="Chẩn đoán" aria-required value={value.diagnosis} onChange={(event) => update({ diagnosis: event.target.value })} />
+      </label>
+      {diagnosisCode}
+      {field("stage", "Giai đoạn")}{field("complications", "Biến chứng")}{field("differential", "Chẩn đoán phân biệt")}
+      <div className="space-y-1.5">
+        <Label>Mức khẩn cấp</Label>
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Mức khẩn cấp">
+          {URGENCY_ORDER.map((urgency) => <Hint key={urgency} content={URGENCY_CONFIG[urgency].hint}>
+            <button type="button" role="radio" aria-checked={value.urgency === urgency} onClick={() => update({ urgency })}
+              className={cn("rounded-lg px-2 py-1.5 text-xs font-medium", value.urgency === urgency ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{URGENCY_CONFIG[urgency].label}</button>
+          </Hint>)}
+        </div>
+      </div>
+    </ReportSection>
+    <ReportSection number={8} title="Điều trị">
+      {field("localTreatment", "Điều trị tại chỗ")}{field("systemicTreatment", "Điều trị toàn thân")}
+      {field("surgicalTreatment", "Can thiệp / ngoại khoa")}{field("followUp", "Theo dõi, dặn dò và tái khám")}
+    </ReportSection>
+    <ReportSection number={9} title="Tiên lượng">{field("prognosis", "Nhận định tiên lượng")}</ReportSection>
+    <ReportSection number={10} title="Phòng bệnh">{field("prevention", "Hướng dẫn phòng bệnh")}</ReportSection>
+    {sections.references && <section className="space-y-1.5"><h3 className="text-xs font-semibold">Tài liệu tham khảo</h3><p className="whitespace-pre-line text-xs text-muted-foreground">{sections.references}</p></section>}
+    <p className="text-xs text-muted-foreground">{sections.disclaimer}</p>
+    {!readonlySource && (
+    <details className="rounded-lg border border-border p-3">
+      <summary className="cursor-pointer text-xs font-semibold">Dữ kiện nguồn được đưa vào báo cáo ({kept}/{value.facts.length})</summary>
+      <p className="mt-2 text-xs text-muted-foreground">Bỏ dữ kiện chỉ loại khỏi báo cáo này; không xoá dữ liệu hồ sơ cũ.</p>
+      {value.facts.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">Không có dữ kiện nguồn. Dữ kiện khám được trích từ phần mô tả khi lưu.</p> :
+        <ul className="mt-2 divide-y divide-border">{value.facts.map((fact, index) => <FactRow key={fact.key || `fact-${index}`} fact={fact}
+          onToggle={() => update({ facts: value.facts.map((item, row) => row === index ? { ...item, removed: !item.removed } : item) })} />)}</ul>}
+    </details>
+    )}
+  </div>;
 }

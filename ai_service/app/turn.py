@@ -7,7 +7,7 @@ from derma_shared.constants import CONVERSATION_EVENTS_STREAM, STREAM_DONE_SENTI
 
 from app.dto.turn_request import TurnRequest
 from app.common.tracing import build_run_config
-from app.graph.chat_graph import chat_graph
+from app.flows.chat import chat_graph
 from app.middleware.tool_step_events import emit
 from app.context.agent_context import AgentContext
 from app.context.turn_context_builder import build_context
@@ -50,7 +50,7 @@ async def stream_chat_graph(
         stream_mode=["updates", "custom"],
     ):
         if mode == "custom":
-            # token câu trả lời do node `qa` phát qua stream writer (`graph/chat_graph.py::answer_question`)
+            # token câu trả lời do node `qa` phát qua stream writer (`flows/chat.py::answer_question`)
             payload = cast("dict[str, Any]", chunk)
             if payload.get("type") == "token" and payload.get("text"):
                 streamed_text.append(payload["text"])

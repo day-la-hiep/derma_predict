@@ -11,9 +11,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request, File, UploadFile
 from app.deps import get_knowledge_client
 from app.dto.diagnosis import DiagnosisInput, DiagnosisReportInput
 from app.dto.diagnosis_image import DiagnosisImage
-from app.reasoning.diagnosis_pipeline import run_diagnosis
-from app.reasoning.diagnosis_report import generate_diagnosis_report
-from app.reasoning.diagnosis_images import classify_diagnosis_images
+from app.flows.prediction import run_diagnosis
+from app.flows.report import generate_diagnosis_report
+from app.flows.images import classify_diagnosis_images
 
 
 def require_doctor(request: Request) -> None:

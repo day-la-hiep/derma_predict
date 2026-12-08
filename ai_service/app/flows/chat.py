@@ -1,5 +1,4 @@
 import logging
-import re
 from typing import Any
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
@@ -10,13 +9,14 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.runtime import Runtime
 
+from app.common.evidence import EVIDENCE_CHARS, get_cited_ids, keep_known_cites
 from app.common.llm import get_model
 from app.common.messages import get_dialogue_history, message_text
 from app.config.settings import settings
 from app.context.agent_context import AgentContext
 from app.deps import get_attachment_store
 from app.middleware.tool_step_events import emit_tool_step
-from app.prompt.qa_prompt import ANSWER_SYSTEM, DISCLAIMER, REWRITE_SYSTEM
+from app.prompt.chat_prompt import ANSWER_SYSTEM, DISCLAIMER, REWRITE_SYSTEM
 from app.state.chat_state import ChatState
 from app.tools.hybrid_retrieval.pipeline import run_hybrid
 from app.tools.skin_image.analysis import predict_skin_image_labels
@@ -27,15 +27,54 @@ logger = logging.getLogger(__name__)
 BOOK_TOP = 4
 HISTORY_MESSAGES = 8  # số tin gần nhất đưa vào model: đủ hiểu câu tiếp nối, không kéo cả hội thoại dài
 CNN_TOP = 3
-EVIDENCE_CHARS = 1200
 # `turn.build_human_message_content` gắn khối này vào tin có ảnh
 IMAGE_MARKER = "\n\n[Ảnh đính kèm]"
-# Model dẫn nguồn dạng [E1] hoặc [E1, E2].
-CITE = re.compile(r"\[(E\d+(?:\s*,\s*E\d+)*)\]")
 
 
-def strip_image_block(text: str) -> str:
-    return text.split(IMAGE_MARKER, 1)[0].strip()
+def build_chat_graph(
+    checkpointer: BaseCheckpointSaver[str] | None = None,
+) -> CompiledStateGraph[Any, AgentContext, Any, Any]:
+    graph = StateGraph(ChatState, context_schema=AgentContext)
+    graph.add_node("qa", answer_question)
+    graph.add_edge(START, "qa")
+    graph.add_edge("qa", END)
+    # Bản RAM dùng cho test/debug và lúc import; `main.py` thay bằng Postgres khi khởi động.
+    return graph.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
+    ctx = runtime.context
+    history = get_dialogue_history(state["messages"])[-HISTORY_MESSAGES:]
+
+    image_lines: list[str] = []
+    top_labels: list[str] = []
+    if ctx.image_keys:
+        image_lines, top_labels = await analyze_images(ctx)
+        await emit_tool_step(
+            ctx, "Phân tích ảnh", {"images": len(ctx.image_keys)}, "\n".join(image_lines) or "không phân tích được ảnh"
+        )
+
+    # chỉ gửi ảnh, không viết gì: tra theo nhãn máy đoán để vẫn có tài liệu tham khảo
+    query = await rewrite_query(history, ctx) or " ".join(top_labels)
+    evidence: list[dict[str, Any]] = []
+    if query:
+        evidence = await search_book(query)
+        found = "\n".join(f"[{item['id']}] {item['title']} {item['pages']}" for item in evidence)
+        await emit_tool_step(ctx, "Tra cứu tài liệu", {"query": query}, found or "không tìm thấy đoạn nào")
+
+    system = ANSWER_SYSTEM.replace("{context}", build_answer_context(evidence, image_lines))
+    write = get_stream_writer()
+    parts: list[str] = []
+    async for chunk in get_model(ctx.model or None).astream([SystemMessage(content=system), *history]):
+        if chunk.text:
+            parts.append(chunk.text)
+            write({"type": "token", "text": chunk.text})
+    text = keep_known_cites("".join(parts), {item["id"] for item in evidence})
+    if not text:
+        raise ValueError("model trả lời rỗng")
+    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
+    content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
+    return {"messages": [AIMessage(content=content)]}
 
 
 async def rewrite_query(history: list[AnyMessage], ctx: AgentContext) -> str:
@@ -87,13 +126,15 @@ async def search_book(query: str) -> list[dict[str, Any]]:
     candidates = await run_hybrid(query)
     evidence: list[dict[str, Any]] = []
     for number, candidate in enumerate(candidates[:BOOK_TOP], 1):
-        evidence.append({
-            "id": f"E{number}",
-            "title": candidate.get("title"),
-            "section": candidate.get("section"),
-            "pages": candidate.get("pages"),
-            "text": candidate.get("text") or "",
-        })
+        evidence.append(
+            {
+                "id": f"E{number}",
+                "title": candidate.get("title"),
+                "section": candidate.get("section"),
+                "pages": candidate.get("pages"),
+                "text": candidate.get("text") or "",
+            }
+        )
     return evidence
 
 
@@ -102,23 +143,17 @@ def build_answer_context(evidence: list[dict[str, Any]], image_lines: list[str])
     if not evidence:
         lines.append("- (không tìm thấy đoạn nào liên quan)")
     for item in evidence:
-        lines.append(f"- [{item['id']}] {item['title']} {item['pages']} ({item['section']}): {item['text'][:EVIDENCE_CHARS]}")
+        lines.append(
+            f"- [{item['id']}] {item['title']} {item['pages']} ({item['section']}): {item['text'][:EVIDENCE_CHARS]}"
+        )
     if image_lines:
         lines.append("\n## Phân tích ảnh tự động (chỉ để tham khảo)")
         lines.extend(image_lines)
     return "\n".join(lines)
 
 
-def keep_known_cites(text: str, ids: set[str]) -> str:
-    def keep_known(match: re.Match[str]) -> str:
-        known = [evidence_id.strip() for evidence_id in match.group(1).split(",") if evidence_id.strip() in ids]
-        return f"[{', '.join(known)}]" if known else ""
-
-    return CITE.sub(keep_known, text).strip()
-
-
 def render_sources(text: str, evidence: list[dict[str, Any]]) -> str:
-    cited = {evidence_id.strip() for match in CITE.finditer(text) for evidence_id in match.group(1).split(",")}
+    cited = get_cited_ids(text)
     lines: list[str] = []
     for item in evidence:
         if item["id"] in cited:
@@ -128,46 +163,8 @@ def render_sources(text: str, evidence: list[dict[str, Any]]) -> str:
     return "**Nguồn tham khảo**\n" + "\n".join(lines)
 
 
-async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
-    ctx = runtime.context
-    history = get_dialogue_history(state["messages"])[-HISTORY_MESSAGES:]
-
-    image_lines: list[str] = []
-    top_labels: list[str] = []
-    if ctx.image_keys:
-        image_lines, top_labels = await analyze_images(ctx)
-        await emit_tool_step(ctx, "Phân tích ảnh", {"images": len(ctx.image_keys)}, "\n".join(image_lines) or "không phân tích được ảnh")
-
-    # chỉ gửi ảnh, không viết gì: tra theo nhãn máy đoán để vẫn có tài liệu tham khảo
-    query = await rewrite_query(history, ctx) or " ".join(top_labels)
-    evidence: list[dict[str, Any]] = []
-    if query:
-        evidence = await search_book(query)
-        found = "\n".join(f"[{item['id']}] {item['title']} {item['pages']}" for item in evidence)
-        await emit_tool_step(ctx, "Tra cứu tài liệu", {"query": query}, found or "không tìm thấy đoạn nào")
-
-    system = ANSWER_SYSTEM.replace("{context}", build_answer_context(evidence, image_lines))
-    write = get_stream_writer()
-    parts: list[str] = []
-    async for chunk in get_model(ctx.model or None).astream([SystemMessage(content=system), *history]):
-        if chunk.text:
-            parts.append(chunk.text)
-            write({"type": "token", "text": chunk.text})
-    text = keep_known_cites("".join(parts), {item["id"] for item in evidence})
-    if not text:
-        raise ValueError("model trả lời rỗng")
-    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
-    content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
-    return {"messages": [AIMessage(content=content)]}
-
-
-def build_chat_graph(checkpointer: BaseCheckpointSaver[str] | None = None) -> CompiledStateGraph[Any, AgentContext, Any, Any]:
-    graph = StateGraph(ChatState, context_schema=AgentContext)
-    graph.add_node("qa", answer_question)
-    graph.add_edge(START, "qa")
-    graph.add_edge("qa", END)
-    # Bản RAM dùng cho test/debug và lúc import; `main.py` thay bằng Postgres khi khởi động.
-    return graph.compile(checkpointer=checkpointer or InMemorySaver())
+def strip_image_block(text: str) -> str:
+    return text.split(IMAGE_MARKER, 1)[0].strip()
 
 
 chat_graph = build_chat_graph()

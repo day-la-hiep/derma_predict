@@ -109,7 +109,16 @@ export interface FinalizeDraft {
   facts: FactDraft[];
 }
 
+/** Các mục của form kết luận; chỉ ở frontend, được ghép vào notes/description/instructions khi lưu. */
+export interface ReportSections {
+  administration: string; chiefComplaint: string; course: string; history: string; examination: string;
+  performedTests: string; suggestedTests: string; summary: string; stage: string; complications: string; differential: string;
+  localTreatment: string; systemicTreatment: string; surgicalTreatment: string; followUp: string; prognosis: string; prevention: string;
+  references: string; disclaimer: string;
+}
+
 export interface FinalizeInput {
+  reportSections?: ReportSections;
   diagnosis: string;
   notes: string;
   isReferenceCase: boolean;

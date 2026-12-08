@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app import turn
 from app.context.turn_context_builder import build_context
 from app.dto.turn_request import TurnAttachment, TurnRequest
-from app import controller as turn_runner
+from app.controller import internal_controller as turn_runner
 from app.main import app as main_app
 from app.config.settings import settings
 
@@ -108,11 +108,11 @@ class TurnRunnerAndApiTest(unittest.TestCase):
         client = TestClient(main_app)  # không vào `with`: không chạy lifespan (Postgres)
         body = make_request().model_dump()
         self.assertEqual(client.post("/internal/turns", json=body).status_code, 403)
-        with patch("app.controller.start_turn") as start:
+        with patch("app.controller.internal_controller.start_turn") as start:
             r = client.post("/internal/turns", json=body, headers=HEADERS)
         self.assertEqual((r.status_code, r.json()), (202, {"accepted": True}))
         self.assertEqual(start.call_args.args[0].message_id, "m1")
-        with patch("app.controller.cancel_turn", return_value=True):
+        with patch("app.controller.internal_controller.cancel_turn", return_value=True):
             self.assertEqual(client.post("/internal/turns/m1/cancel", headers=HEADERS).json(), {"cancelled": True})
 
 

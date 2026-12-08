@@ -17,5 +17,11 @@ async def classify_diagnosis_images(images: list[DiagnosisImage]) -> list[dict]:
             results.append({"name": image.name, "top": top, "warning": None})
         except Exception as exc:
             logger.warning("CNN không phân loại được ảnh: %s", exc)
-            results.append({"name": image.name, "top": [], "warning": "CNN chưa phân loại được ảnh này. Kiểm tra ảnh hoặc checkpoint của model."})
+            results.append(
+                {
+                    "name": image.name,
+                    "top": [],
+                    "warning": "CNN chưa phân loại được ảnh này. Kiểm tra ảnh hoặc checkpoint của model.",
+                }
+            )
     return results

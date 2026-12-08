@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, status
 
 from app.dto.description_facts import DescriptionFactsRequest
 from app.dto.turn_request import TurnRequest
-from app.reasoning.description_fact_extractor import extract_facts_from_description as extract_description_facts
+from app.flows.description_facts import extract_facts_from_description as extract_description_facts
 from app.turn import handle_turn
 from app.config.settings import settings
 
