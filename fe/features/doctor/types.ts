@@ -15,7 +15,7 @@ export interface PatientProfile {
   medicalHistory: string;
 }
 
-/* ────────── Finalize Report (báo cáo kết luận) ────────── */
+/* ────────── Final Report (báo cáo kết luận) ────────── */
 
 export type Urgency = "emergency" | "few_days" | "monitor";
 export type FactOrigin = "patient_reported" | "ai_inferred" | "doctor_observed" | "doctor_corrected";
@@ -46,14 +46,14 @@ export interface SnapshotFact {
   present?: boolean;
 }
 
-/** Bản chụp bất biến của phiếu bác sĩ đã chốt (cột `finalize_reports.snapshot`) */
-export interface FinalizeReportSnapshot {
+/** Bản chụp bất biến của phiếu bác sĩ đã chốt (cột `final_reports.snapshot`) */
+export interface FinalReportSnapshot {
   patientProfile: Omit<PatientProfile, "id">;
   assessment: { reasoning: string; urgency: Urgency; instructions: string[]; /** mô tả của bác sĩ lúc khám; báo cáo cũ không có */ description?: string };
   clinicalFacts: SnapshotFact[];
 }
 
-export interface FinalizeReportImage {
+export interface FinalReportImage {
   id: string;
   file: { fileName: string; contentType: string | null; storageKey: string; url: string | null };
   bodySite: string;
@@ -62,7 +62,7 @@ export interface FinalizeReportImage {
   capturedAt: string | null;
 }
 
-export interface FinalizeReport {
+export interface FinalReport {
   id: string;
   diagnosis: string;
   notes: string;
@@ -74,12 +74,12 @@ export interface FinalizeReport {
   /** lần khám tạo ra báo cáo; null với báo cáo cũ chốt theo phiên tư vấn */
   encounterId: string | null;
   /** null với báo cáo kết luận ghi trước khi có snapshot */
-  snapshot: FinalizeReportSnapshot | null;
-  images: FinalizeReportImage[];
+  snapshot: FinalReportSnapshot | null;
+  images: FinalReportImage[];
 }
 
 /** Một dòng ở màn Lịch sử khám: báo cáo kết luận kèm hồ sơ bệnh nhân */
-export interface FinalizeReportItem extends FinalizeReport {
+export interface FinalReportItem extends FinalReport {
   patient: PatientProfile;
 }
 
@@ -103,20 +103,22 @@ export interface FactDraft {
 }
 
 /** Gợi ý tổng hợp từ graph bệnh nhân và graph da liễu; chỉ tham khảo, không phải chẩn đoán */
-export interface GraphSuggestions {
-  previousConditions: string[];
-  previousAdvice: string[];
-  candidateDiseases: string[];
-  notes: string[];
-}
 
 export interface FinalizeDraft {
   patient: PatientProfile;
   facts: FactDraft[];
-  suggestions: GraphSuggestions;
+}
+
+/** Các mục của form kết luận; chỉ ở frontend, được ghép vào notes/description/instructions khi lưu. */
+export interface ReportSections {
+  administration: string; chiefComplaint: string; course: string; history: string; examination: string;
+  performedTests: string; suggestedTests: string; summary: string; stage: string; complications: string; differential: string;
+  localTreatment: string; systemicTreatment: string; surgicalTreatment: string; followUp: string; prognosis: string; prevention: string;
+  references: string; disclaimer: string;
 }
 
 export interface FinalizeInput {
+  reportSections?: ReportSections;
   diagnosis: string;
   notes: string;
   isReferenceCase: boolean;
@@ -171,29 +173,4 @@ export interface DoctorViewMessage {
   messageType: string;
   createdAt: string;
   attachments?: { id: string; name: string; url?: string; contentType?: string }[];
-}
-
-/* ────────── Patient Journey Graph ────────── */
-
-export interface PatientJourneyNode {
-  id: string;
-  label: string;
-  name: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  properties: Record<string, any>;
-}
-
-export interface PatientJourneyEdge {
-  id?: string;
-  source: string;
-  target: string;
-  type: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  properties: Record<string, any>;
-}
-
-export interface PatientJourneyGraph {
-  patientId: string;
-  nodes: PatientJourneyNode[];
-  edges: PatientJourneyEdge[];
 }

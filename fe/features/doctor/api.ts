@@ -4,20 +4,18 @@ import axios from "axios";
 import { api } from "@/services/client";
 import type {
   ClinicalFactType,
-  FinalizeReportItem,
+  FinalReportItem,
   DoctorViewMessage,
   FactOrigin,
   FinalizeDraft,
   FinalizeInput,
-  FinalizeReport,
-  FinalizeReportSnapshot,
+  FinalReport,
+  FinalReportSnapshot,
   PatientProfile,
   ProfileRelationship,
   SnapshotMessage,
   Urgency,
-  PatientJourneyGraph,
 } from "./types";
-import { getMockPatientJourneyGraph } from "./mockData";
 
 /** Trích xuất thông báo lỗi chuẩn từ FastAPI detail */
 export function errorMessage(e: unknown): string {
@@ -75,7 +73,7 @@ function adaptSources(provenances: any[] | undefined): SnapshotMessage[] {
   return (provenances ?? []).map((p) => adaptSnapshotMessage(p.message));
 }
 
-function adaptSnapshot(raw: any): FinalizeReportSnapshot | null {
+function adaptSnapshot(raw: any): FinalReportSnapshot | null {
   if (!raw) return null;
   const p = adaptPatient(raw.patient_profile);
   return {
@@ -107,7 +105,7 @@ function adaptSnapshot(raw: any): FinalizeReportSnapshot | null {
   };
 }
 
-export function adaptFinalizeReport(raw: any): FinalizeReport {
+export function adaptFinalReport(raw: any): FinalReport {
   return {
     id: raw.id ?? "",
     diagnosis: raw.diagnosis ?? "",
@@ -135,19 +133,13 @@ export function adaptFinalizeReport(raw: any): FinalizeReport {
   };
 }
 
-function adaptFinalizeReportItem(raw: any): FinalizeReportItem {
-  return { ...adaptFinalizeReport(raw), patient: adaptPatient(raw.patient) };
+function adaptFinalReportItem(raw: any): FinalReportItem {
+  return { ...adaptFinalReport(raw), patient: adaptPatient(raw.patient) };
 }
 
 export function adaptDraft(raw: any): FinalizeDraft {
   return {
     patient: adaptPatient(raw.patient),
-    suggestions: {
-      previousConditions: raw.suggestions?.previous_conditions ?? [],
-      previousAdvice: raw.suggestions?.previous_advice ?? [],
-      candidateDiseases: raw.suggestions?.candidate_diseases ?? [],
-      notes: raw.suggestions?.notes ?? [],
-    },
     facts: (raw.facts ?? []).map((f: any) => {
       const factType = (f.fact_type ?? "other") as ClinicalFactType;
       return {
@@ -236,47 +228,21 @@ export const doctorApi = {
   },
 
   /** Lịch sử khám: báo cáo kết luận do chính bác sĩ đang đăng nhập chốt */
-  async listMyFinalizeReports(q: string): Promise<FinalizeReportItem[]> {
+  async listMyFinalReports(q: string): Promise<FinalReportItem[]> {
     if (USE_MOCK) return [];
-    const raw = await unwrap<any[]>(api.get("/doctor/finalize-reports", { params: q ? { q } : undefined }));
-    return Array.isArray(raw) ? raw.map(adaptFinalizeReportItem) : [];
+    const raw = await unwrap<any[]>(api.get("/doctor/final-reports", { params: q ? { q } : undefined }));
+    return Array.isArray(raw) ? raw.map(adaptFinalReportItem) : [];
   },
 
   /** Toàn bộ lịch sử khám của một bệnh nhân (mọi bác sĩ) */
-  async listProfileFinalizeReports(profileId: string): Promise<FinalizeReport[]> {
+  async listProfileFinalReports(profileId: string): Promise<FinalReport[]> {
     if (USE_MOCK) return [];
     const raw = await unwrap<any[]>(
-      api.get(`/doctor/patient-profiles/${encodeURIComponent(profileId)}/finalize-reports`)
+      api.get(`/doctor/patient-profiles/${encodeURIComponent(profileId)}/final-reports`)
     );
-    return Array.isArray(raw) ? raw.map(adaptFinalizeReport) : [];
+    return Array.isArray(raw) ? raw.map(adaptFinalReport) : [];
   },
 
   /** Lấy đồ thị hành trình bệnh nhân (Personal Knowledge Graph qua các phiên) */
-  async getPatientJourneyGraph(patientId: string): Promise<PatientJourneyGraph> {
-    if (USE_MOCK) {
-      return getMockPatientJourneyGraph(patientId);
-    }
-    const raw = await unwrap<any>(
-      api.get(`/doctor/patient-profiles/${encodeURIComponent(patientId)}/journey-graph`)
-    );
-    return {
-      patientId: raw?.patient_id ?? patientId,
-      nodes: Array.isArray(raw?.nodes)
-        ? raw.nodes.map((n: any) => ({
-            id: String(n.id),
-            label: String(n.label),
-            name: String(n.name ?? ""),
-            properties: n.properties ?? {},
-          }))
-        : [],
-      edges: Array.isArray(raw?.edges)
-        ? raw.edges.map((e: any) => ({
-            source: String(e.source),
-            target: String(e.target),
-            type: String(e.type),
-            properties: e.properties ?? {},
-          }))
-        : [],
-    };
-  },
+
 };

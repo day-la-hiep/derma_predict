@@ -17,14 +17,18 @@ spring:
                 exposed-headers: '*'
           # Đường dẫn dài/cụ thể phải đứng trước: một số route con của /doctor và /patient-profiles thuộc clinical, phần còn lại thuộc service khác.
           routes:
+            - id: diagnosis
+              uri: ${AI_URL:http://localhost:3055}
+              predicates:
+                - Path=/api/v1/doctor/diagnosis/**
             - id: clinical
               uri: ${CLINICAL_URL:http://localhost:3053}
               predicates:
-                - Path=/api/v1/appointments,/api/v1/appointments/**,/api/v1/doctor/appointments,/api/v1/doctor/appointments/**,/api/v1/doctor/encounters/**,/api/v1/doctor/finalize-reports,/api/v1/doctor/patient-profiles/**,/api/v1/doctor/patients/**,/api/v1/patient-profiles/*/episodes,/api/v1/patient-profiles/*/finalize-reports,/api/v1/reception/**
-            - id: consultation
-              uri: ${CONSULTATION_URL:http://localhost:3052}
+                - Path=/api/v1/appointments,/api/v1/appointments/**,/api/v1/doctor/appointments,/api/v1/doctor/appointments/**,/api/v1/doctor/encounters/**,/api/v1/doctor/final-reports,/api/v1/doctor/patient-profiles/**,/api/v1/doctor/patients/**,/api/v1/patient-profiles/*/final-reports,/api/v1/reception/**
+            - id: conversation
+              uri: ${CONVERSATION_URL:http://localhost:3052}
               predicates:
-                - Path=/api/v1/conversations,/api/v1/conversations/**,/api/v1/followup-channels/**,/api/v1/doctor/followup-channels,/api/v1/doctor/followup-channels/**,/api/v1/video-calls/**,/api/v1/uploads,/api/v1/files/**,/api/v1/models
+                - Path=/api/v1/conversations,/api/v1/conversations/**,/api/v1/uploads,/api/v1/files/**,/api/v1/models
             - id: identity
               uri: ${IDENTITY_URL:http://localhost:3051}
               predicates:
@@ -32,7 +36,7 @@ spring:
             - id: knowledge
               uri: ${KNOWLEDGE_URL:http://localhost:3054}
               predicates:
-                - Path=/api/v1/admin/**,/api/v1/citations/**
+                - Path=/api/v1/admin/**,/api/v1/citations/**,/api/v1/vocabulary/**
 
 management:
   endpoints:

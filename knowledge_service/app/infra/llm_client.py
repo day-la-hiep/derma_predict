@@ -195,53 +195,6 @@ class LLMClient:
 
             yield call
 
-    def complete_json(
-        self, system: str, user: str, *, name: str = "", retries: int = 2
-    ) -> Any:
-        model_key = "fake" if self._fn is not None else self.get_model_name()
-        key = sha(model_key, system, user)
-        response_text: str | None = None
-        cached = self.read_cache(key)
-        if cached is not None:
-            try:
-                response_text = json.loads(cached)["response"]
-                with self._lock:
-                    self.stats["cache_hits"] += 1
-            except (json.JSONDecodeError, KeyError):
-                response_text = None
-
-        last_err: Exception | None = None
-        for attempt in range(retries + 1):
-            if response_text is None:
-                try:
-                    response_text = self.invoke_model(
-                        system, user if attempt == 0 else user + _RETRY_NUDGE
-                    )
-                except Exception as e:  # lỗi mạng/API: thử lại
-                    last_err = e
-                    with self._lock:
-                        self.stats["failures"] += 1
-                    continue
-                with self._lock:
-                    self.stats["calls"] += 1
-            try:
-                data = extract_json(response_text)
-            except LLMError as e:
-                last_err = e
-                response_text = None  # đừng cache phản hồi hỏng
-                continue
-            if cached is None:
-                self.write_cache(
-                    key,
-                    json.dumps(
-                        {"model": model_key, "name": name, "response": response_text},
-                        ensure_ascii=False,
-                    ),
-                )
-            return data
-        raise LLMError(
-            f"LLM thất bại sau {retries + 1} lần ({name}): {last_err}"
-        )
 
 
 _RETRY_NUDGE = (

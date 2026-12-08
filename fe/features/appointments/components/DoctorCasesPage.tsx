@@ -8,10 +8,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UrgencyBadge, useMyFinalizeReports, type FinalizeReportItem } from "@/features/doctor";
+import { UrgencyBadge, useMyFinalReports, type FinalReportItem } from "@/features/doctor";
 import { doctorPaths } from "@/features/doctor/routes";
-import { useDoctorFollowups, type FollowupChannel } from "@/features/followup";
-import { cn, formatRelativeTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { compareQueue, DOCTOR_CANCEL_REASONS, formatShift, queueNumbers } from "../constants";
 import { useAppointmentAction, useDoctorAppointments } from "../hooks";
 import type { AppointmentStatus, DoctorAppointment } from "../types";
@@ -93,7 +92,7 @@ function RowActions({ a, onFinalize, onPreview, onOpenDetail }: { a: DoctorAppoi
   );
 }
 
-function Conclusion({ a, report }: { a: DoctorAppointment; report: FinalizeReportItem | undefined }) {
+function Conclusion({ report }: { report: FinalReportItem | undefined }) {
   if (report) {
     const urgency = report.snapshot?.assessment.urgency;
     return (
@@ -103,25 +102,12 @@ function Conclusion({ a, report }: { a: DoctorAppointment; report: FinalizeRepor
       </div>
     );
   }
-  // chưa có kết luận thì chỉ có gợi ý AI, ghi rõ để không nhầm với chẩn đoán
-  return a.topHypothesis ? <span className="truncate text-muted-foreground">AI gợi ý: {a.topHypothesis}</span> : <span className="text-xs text-muted-foreground">—</span>;
-}
-
-function Channel({ channel }: { channel: FollowupChannel | undefined }) {
-  if (!channel) return <span className="text-xs text-muted-foreground">—</span>;
-  return (
-    <span className="text-[11px] text-muted-foreground">
-      <span className={cn("mr-1.5 inline-block size-1.5 rounded-full", channel.status === "open" ? "bg-success" : "bg-muted-foreground/40")} />
-      {channel.status === "open" ? "Đang mở" : "Chỉ đọc"}
-      {channel.lastMessageAt ? ` · ${formatRelativeTime(channel.lastMessageAt)}` : ""}
-    </span>
-  );
+  return <span className="text-xs text-muted-foreground">—</span>;
 }
 
 export function DoctorCasesPage() {
   const { data: list = [], isLoading } = useDoctorAppointments();
-  const { data: reports = [] } = useMyFinalizeReports("");
-  const { data: channels = [] } = useDoctorFollowups();
+  const { data: reports = [] } = useMyFinalReports("");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const router = useRouter();
@@ -129,9 +115,8 @@ export function DoctorCasesPage() {
   const [finalizeEncounterId, setFinalizeEncounterId] = useState<string | null>(null);
   const openDetail = (id: string) => router.push(doctorPaths.caseDetail(id));
 
-  // ghép ba nguồn theo lần khám: lịch hẹn, báo cáo kết luận, kênh theo dõi
+  // Ghép lịch hẹn và báo cáo kết luận theo lần khám.
   const reportByEncounter = useMemo(() => new Map(reports.filter((r) => r.encounterId).map((r) => [r.encounterId!, r])), [reports]);
-  const channelByEncounter = useMemo(() => new Map(channels.map((c) => [c.encounterId, c])), [channels]);
 
   const summary = list.find((a) => a.id === summaryId);
   const q = query.trim().toLowerCase();
@@ -179,7 +164,6 @@ export function DoctorCasesPage() {
                 <th className={TH}>Ca khám</th>
                 <th className={TH}>Trạng thái</th>
                 <th className={TH}>Kết luận</th>
-                <th className={TH}>Trao đổi</th>
                 <th className={cn(TH, "text-right")}>Thao tác</th>
               </tr>
             </thead>
@@ -187,14 +171,14 @@ export function DoctorCasesPage() {
               {isLoading ? (
                 [0, 1, 2, 3, 4].map((i) => (
                   <tr key={i} className="border-b border-border/60">
-                    <td colSpan={7} className="px-4 py-3.5">
+                    <td colSpan={6} className="px-4 py-3.5">
                       <Skeleton className="h-4 w-full rounded" />
                     </td>
                   </tr>
                 ))
               ) : shown.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-16 text-center text-muted-foreground">
+                  <td colSpan={6} className="py-16 text-center text-muted-foreground">
                     <Inbox className="mx-auto mb-2 size-7 opacity-30" />
                     <p className="text-xs">Chưa có ca khám nào</p>
                   </td>
@@ -217,7 +201,7 @@ export function DoctorCasesPage() {
                         </p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="line-clamp-2 text-foreground">{a.bodySiteLabel ?? a.reason}</p>
+                        <p className="line-clamp-2 text-foreground">{a.reason}</p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-muted-foreground">
                         {formatShift(a.scheduledAt)}
@@ -229,10 +213,7 @@ export function DoctorCasesPage() {
                         <StatusBadge status={a.status} />
                       </td>
                       <td className="max-w-56 px-4 py-3.5">
-                        <Conclusion a={a} report={report} />
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <Channel channel={a.encounterId ? channelByEncounter.get(a.encounterId) : undefined} />
+                        <Conclusion report={report} />
                       </td>
                       <td className="px-4 py-3.5">
                         <RowActions a={a} onFinalize={() => setFinalizeEncounterId(a.encounterId)} onPreview={() => setSummaryId(a.id)} onOpenDetail={() => openDetail(a.id)} />
@@ -253,7 +234,6 @@ export function DoctorCasesPage() {
         <CaseSummarySheet
           a={summary}
           report={summary.encounterId ? reportByEncounter.get(summary.encounterId) : undefined}
-          channel={summary.encounterId ? channelByEncounter.get(summary.encounterId) : undefined}
           onClose={() => setSummaryId(null)}
           onOpenDetail={() => openDetail(summary.id)}
         />

@@ -26,14 +26,11 @@ derma:
   jwt:
     secret: ${JWT_SECRET_KEY:derma-secret-key-change-in-production-datn-2026}
   internal-api-key: ${INTERNAL_API_KEY:derma-internal-key-change-in-production}
-  consultation-url: ${CONSULTATION_URL:http://localhost:3052}
-  knowledge-url: ${KNOWLEDGE_URL:http://localhost:3054}
+  conversation-url: ${CONVERSATION_URL:http://localhost:3052}
   identity-url: ${IDENTITY_URL:http://localhost:3051}
   ai-url: ${AI_URL:http://localhost:3055}
   # đợt bệnh `open` quá hạn không cập nhật thì chuyển `expired` (trừ đợt có lịch hẹn còn hiệu lực)
-  episode-expire-days: 30
   # kênh chat theo dõi sau khám mở thêm bao nhiêu ngày kể từ lúc chốt kết luận (hết hạn thì chỉ đọc)
-  followup-days: 30
   # chỉ đọc bucket ảnh đính kèm để tạo link tạm cho ảnh trong báo cáo; không tự tạo bucket
   minio:
     endpoint: ${MINIO_ENDPOINT:localhost:9000}

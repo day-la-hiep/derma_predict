@@ -26,7 +26,6 @@ public interface IdentityMapper {
     @Mapping(target = "longTermFacts", source = "facts")
     PatientProfileOutput toOutput(PatientProfile profile, List<ProfileFactOutput> facts);
 
-    ProfileDetail toProfileDetail(PatientProfile profile);
 
     ProfileRef toProfileRef(PatientProfile profile);
 

@@ -188,14 +188,21 @@ export type GraphJob = {
 };
 
 export type GraphItem = {
+  publication_status?: "full" | "none" | "conflict";
   id: string;
   status: "candidate" | "unresolved" | "invalid";
   decision: "approved" | "pending" | "rejected";
   quote?: string;
+  // đoạn trích thêm ở chỗ khác cùng quyển (tiêu đề nhóm, câu nêu điều kiện); `before` = đứng trước đoạn chính khi đọc
+  more_quotes?: { chunk_id: string; quote: string; before: boolean; original_page?: number }[];
   source: { original_page: number; chunk_id: string; section_title: string; disease_id?: string | null };
   error?: string;
-  draft?: { quote?: string; chunk_id?: string; nodes?: { ref: string; term?: string; kind: string }[]; edges?: GraphEdge[] } | null;
-  nodes?: { id: string; kind: string; name_vi?: string; label_vi?: string; name_en?: string }[];
+  draft?: {
+    quote?: string; chunk_id?: string; nodes?: { ref: string; term?: string; kind: string; properties?: Record<string, unknown> }[];
+    edges?: GraphEdge[];
+  } | null;
+  // node mẫu (Treatment…) mang thêm thuộc tính phác đồ (route, dose…)
+  nodes?: ({ id: string; kind: string; name_vi?: string; label_vi?: string; name_en?: string } & Record<string, unknown>)[];
   edges?: GraphEdge[];
   unresolved?: { ref: string; kind: string; text: string; matches: string[] }[];
 };

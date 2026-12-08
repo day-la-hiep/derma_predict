@@ -1,0 +1,66 @@
+# Pipeline gợi ý bệnh của bác sĩ
+
+Màn `/doctor/diagnosis` gửi nguyên `DiagnosisInput` tới `POST /api/v1/doctor/diagnosis/predict` qua gateway → ai_service; bác sĩ chọn một bệnh rồi gọi `POST .../report` để sinh bệnh án (mục 3.6–3.10). Đã bỏ `/suggest` (gộp dự đoán + bệnh án bệnh đứng đầu): bệnh án chỉ sinh cho bệnh bác sĩ chọn. Ca lưu tạm trong trình duyệt chỉ giữ kết quả dự đoán, không giữ bệnh án đã tạo. API tự verify JWT và giới hạn doctor/admin. Đây là công cụ tra cứu theo lần nhập, chưa lưu phiên hoặc gắn encounter.
+
+Pipeline nằm tại `ai_service/app/reasoning/diagnosis_pipeline.py`: intake → graph_match → gather → label → reflect → answer. Khôi phục các bước chính của luồng lập luận cũ dưới dạng pipeline một lần chạy; không khôi phục agent chat v3, checkpoint hoặc vòng hỏi đáp. Chat bệnh nhân vẫn chỉ hỏi đáp.
+
+- ID Controlled Vocabulary được chuyển trực tiếp thành dữ kiện. Từng tổn thương giữ nhóm riêng; triệu chứng, tiền sử, thuốc là dữ kiện chung. `no` là âm tính; `unknown` bỏ qua.
+- Các trường bổ sung (người bệnh, kích thước, khám thần kinh, xét nghiệm…) được LLM chuẩn hoá và knowledge resolve lại từ vựng. Chỉ dữ kiện resolve được mới tham gia so khớp. Chuẩn hoá vẫn có thể sai về ngữ nghĩa; cần bác sĩ kiểm tra. Không diễn giải ô trống thành âm tính. Chuẩn hoá lỗi thì trả cảnh báo và dùng dữ kiện ID đã chọn.
+- Chỉ graph tạo tối đa ba ứng viên và tính điểm IDF; điểm không phải xác suất mắc bệnh. LLM không thay đổi danh sách hoặc điểm. Không có ứng viên thì không tự đoán thêm bệnh.
+- Gather mở rộng hồ sơ ứng viên trong graph và tra semantic tài liệu. Reflect giải thích, chỉ ra dữ kiện cần bổ sung. Bản đầu dùng một vòng đối chiếu, chưa khôi phục vòng gọi thêm tool của v3. Lỗi reflect thì còn kết quả graph và cảnh báo. Nội dung giải thích do LLM sinh; tên bệnh trong văn bản tự do chưa được kiểm bằng code.
+- Nhận định ban đầu của bác sĩ chỉ đưa cho bước đối chiếu, không làm dữ kiện tạo ứng viên. Trích dẫn hiển thị trên thẻ lấy trực tiếp từ kết quả graph.
+- Mọi kết quả là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Chất lượng phụ thuộc độ phủ graph; trường chưa ánh xạ được không được tính điểm.
+
+## Ảnh tổn thương: CNN
+
+Màn bác sĩ có Chụp ảnh bằng camera trình duyệt và Chọn ảnh có sẵn, xem trước và xoá (tối đa 3 ảnh JPEG/PNG/WebP, mỗi ảnh 10 MB). Camera cần HTTPS hoặc localhost; đóng camera hoặc rời trang sẽ dừng stream. Ảnh chỉ gửi khi bấm Gợi ý, endpoint `POST /api/v1/doctor/diagnosis/classify-images` kiểm JWT doctor/admin và kiểm dữ liệu ảnh thực tế trước inference.
+
+Theo yêu cầu người dùng, ảnh chỉ đi qua CNN: top 5 nhãn và softmax score của model mặc định. Không gọi model đọc ảnh/LLM, không trích hình thái hoặc dùng nhãn CNN làm dữ kiện graph. Chỉ có ảnh thì không gọi pipeline graph; nếu có dữ kiện nhập tay, FE gọi hai nhánh độc lập và giữ kết quả nhánh thành công khi nhánh kia lỗi. Ảnh không được lưu vào DB/MinIO trong công cụ này. Điểm CNN không phải xác suất mắc bệnh; mọi kết quả là gợi ý, không phải chẩn đoán y khoa.
+
+## Mô tả tổn thương theo ILDS
+
+Form giữ loại tổn thương, màu, bề mặt, vảy, hình dạng, bờ, phân bố và vị trí. Đã bỏ lông, mồ hôi và bên khỏi nhóm tổn thương và hợp đồng JSON tương ứng; bên của khám thần kinh vẫn giữ vì thuộc nghiệp vụ khác. Các ô mô tả `Lesion`/`Descriptor` chỉ nhận bộ ILDS; vị trí `BodySite` vẫn dùng nguồn giải phẫu riêng. Value cũ ngoài ILDS không bị xoá hoặc tự ánh xạ lại.
+
+## Chọn thuật ngữ và mô tả tự do
+
+Các ô danh mục dài dùng tìm kiếm theo tên Việt/Anh/đồng nghĩa, có hỗ trợ gõ không dấu. Chỉ chọn một kết quả mới ghi ID; gõ rồi rời ô không tự tạo dữ kiện hoặc value mới. Triệu chứng cơ năng chỉ hiện các mục bác sĩ đã thêm; mục mới mặc định Chưa rõ, Có mới mở mức độ, Không/Chưa rõ xoá mức độ. Bỏ một mục xoá luôn trạng thái và mức độ của mục đó. Toàn thân, vị trí và các danh mục chọn nhiều giữ dạng chip đã chọn.
+
+Hình thái cơ bản hiển thị 13 mục ILDS; phần Lesion bổ sung chọn bằng tìm kiếm. `lesions[].other` giữ mô tả tự do riêng với `impression` (giả thuyết bệnh); mô tả được đưa vào bước chuẩn hoá dữ kiện, không tự bổ sung Controlled Vocabulary. Backend chấp nhận không gửi `other` để tương thích input cũ.
+
+### Tìm rồi chọn theo từng trường
+
+- Các trường thuật ngữ dùng ô tìm kiếm rồi chọn. Tổn thương tra bộ ILDS đang active theo từng nhóm, gồm cả loại cơ bản và bổ sung.
+- Gõ tìm chưa tạo dữ kiện; chỉ chọn kết quả mới lưu ID. Có thể chọn nhiều và bỏ từng chip. Trạng thái Có/Không/Chưa rõ và mức độ vẫn chọn trực tiếp.
+- Mô tả khác không tự tạo thuật ngữ active; pipeline chuẩn hoá phần bổ sung hiện có vẫn có thể xử lý ghi chú khi chạy gợi ý.
+
+### Triệu chứng cơ năng chỉ chọn
+
+Phần cơ năng dùng tìm rồi chọn nhiều triệu chứng, không hỏi mức độ hoặc Có/Không/Chưa rõ. Mỗi triệu chứng được chọn gửi `state=yes`, `severity=""`; bỏ chọn là chưa ghi nhận, không phải phủ định. Schema vẫn giữ trạng thái để tương thích các đầu vào cũ.
+
+Ô thời gian bệnh đã bỏ khỏi form và tóm tắt. Các trường `symptoms.duration`/`durationUnit` còn trong hợp đồng API để tương thích; form mới luôn để duration rỗng.
+
+Ô diễn tiến cũng đã bỏ khỏi form và tóm tắt; `symptoms.course` giữ trong API để tương thích và form mới để rỗng.
+
+## Bố cục hỏi bệnh và thăm khám
+
+Form có 6 bước: Người bệnh → Hỏi bệnh → Tổn thương → Thăm khám → Cận lâm sàng → Nhận định. Cơ năng là người bệnh cảm nhận/kể lại; dấu hiệu khám là bác sĩ ghi nhận và có kết quả. Bỏ nhóm thần kinh ngoại biên/vận động-cảm giác riêng; API vẫn nhận trường cũ để tương thích nhưng form mới không nhập chúng. Không thêm lại ô thời gian/diễn tiến riêng; quá trình bệnh là lời kể tự do.
+
+Số lượng và số đo đặt theo từng nhóm tổn thương, gồm lesions[].count, length/width/diameter (cm), palpation (ID Descriptor), depth (text). Các trường mới mặc định rỗng khi nhận input cũ. Palpation vào graph dưới vai trò FEATURE; số lượng/độ sâu cùng các trường hỏi bệnh mới đi qua chuẩn hoá phần bổ sung hiện có, chưa bảo đảm đều ánh xạ được vào graph. Ảnh chỉ nằm tại bước Tổn thương và tiếp tục dùng CNN; rời bước dừng camera. Nhận định là giả thuyết, không thành bằng chứng.
+
+## Trích nguồn trong giải thích và bệnh án
+
+Chunk tra được đánh số `E1…En` (gộp trùng theo `chunk_id`). LLM chỉ được ghi `[E…]` có trong danh sách; code bỏ id không tồn tại khỏi `explanation` và mọi trường `record`, response chỉ trả `sources` thực sự được trích. FE biến `[E1]` thành nút mở PDF đúng trang (`CitationButton`). Code chỉ kiểm id có tồn tại, **không** kiểm câu văn có đúng nội dung chunk.
+
+## Nhớ tạm ca gần nhất
+
+FE lưu dữ kiện, bước đang ở và kết quả gợi ý vào `localStorage` (`derma-diagnosis-last-case`) để tải lại trang không mất. Ảnh không lưu (File không serialize được); kết quả CNN cũ vẫn hiện. Chỉ một ca, ghi đè liên tục; sửa dữ kiện thì kết quả cũ bị xoá. Dữ liệu người bệnh nằm trên máy bác sĩ: bị xoá khi bấm "Nhập lại" hoặc đăng xuất, nhưng đóng trình duyệt thì vẫn còn.
+
+## Tích hợp vào buổi khám (2026-12-07)
+
+Tab Thăm khám tại `/doctor/cases/{appointmentId}` dùng lại form của màn dự đoán. Chỉ ca `in_progress` có `encounter_id` mới mở form; tuổi, giới và lý do đến khám được điền từ hồ sơ/lịch hẹn. Các giá trị còn lại do bác sĩ nhập.
+
+Luồng: nhập thông số → Dự đoán (`POST /doctor/diagnosis/predict`, không sinh record) → chọn một bệnh trong kết quả graph → Tạo báo cáo (`POST /doctor/diagnosis/report`, gửi form và `disease_id`) → bác sĩ sửa phiếu kết luận → Hoàn thành buổi khám. API sinh báo cáo lấy lại tên bệnh từ graph, không tự đổi sang bệnh đứng đầu. Chưa chọn bệnh thì không sinh báo cáo. Sửa thông số, ảnh hoặc chọn bệnh khác làm bản nháp cũ hết hiệu lực, phải tạo lại trước khi chốt.
+
+Bản nháp có đủ 10 phần của mẫu bệnh án và nguồn tham khảo, được lưu bằng các field hiện có: nhận định, biện luận, mô tả, hướng dẫn và `notes` chứa toàn bộ báo cáo. Không thêm bảng hay tự chốt kết luận. Mô tả dùng trích fact chỉ chứa dữ kiện đã nhập, không chép xét nghiệm đề nghị/hướng điều trị vào phần dữ kiện đã có. Mã chẩn đoán khớp đúng tên trong danh mục thì điền mã đó; không khớp dùng `OTHER`, bác sĩ vẫn sửa được.
+
+Form tích hợp giữ tạm trong bộ nhớ theo ca đang mở, không đọc/ghi ca độc lập `derma-diagnosis-last-case`. Chuyển tab giữ dữ kiện; tải lại hoặc rời ca sẽ mất phần chưa chốt. Ảnh tiếp tục chỉ phục vụ CNN, không được đưa vào graph hoặc tự lưu vào báo cáo. Nút Tạo báo cáo ghi đè phần văn bản bản nháp trước đó; giữ dữ kiện nguồn và ảnh đã chọn trong phiếu. Kết quả AI luôn là gợi ý hỗ trợ, không phải chẩn đoán y khoa.

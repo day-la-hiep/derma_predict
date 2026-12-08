@@ -139,11 +139,11 @@ Table video_calls {
 // ===================== Báo cáo kết luận =====================
 
 TableGroup benh_an {
-  finalize_reports
+  final_reports
   patient_images
 }
 
-Table finalize_reports {
+Table final_reports {
   id varchar(64) [pk, default: `gen_random_uuid()`]
   patient_profile_id varchar(64) [not null, ref: > patient_profiles.id]
   doctor_id varchar(64) [null, ref: > doctors.user_id, note: 'bác sĩ ghi báo cáo kết luận']
@@ -167,16 +167,16 @@ Table finalize_reports {
 
 Table patient_images {
   id varchar(64) [pk, default: `gen_random_uuid()`]
-  finalize_report_id varchar(64) [not null, ref: > finalize_reports.id]
+  final_report_id varchar(64) [not null, ref: > final_reports.id]
   file_id varchar(64) [not null, ref: > files.id, note: 'có thể dùng lại file bệnh nhân đã gửi trong chat']
   body_site varchar(128) [not null, default: '', note: 'vị trí trên cơ thể']
   description text [not null, default: '']
   confirmed_label varchar(128) [null, note: 'nhãn bác sĩ xác nhận — dữ liệu huấn luyện CNN']
   captured_at timestamptz [null]
   Indexes {
-    finalize_report_id
+    final_report_id
   }
-  Note: 'Ảnh bệnh do bác sĩ gắn vào báo cáo kết luận. ON DELETE CASCADE theo finalize_reports và files.'
+  Note: 'Ảnh bệnh do bác sĩ gắn vào báo cáo kết luận. ON DELETE CASCADE theo final_reports và files.'
 }
 
 // ===================== Clinical fact & báo cáo tiền tư vấn =====================
@@ -210,7 +210,7 @@ Table clinical_facts {
   }
   Note: '''
   [P1] TÌNH TRẠNG HIỆN TẠI, sửa tại chỗ. Bỏ template_id, status, superseded_by_id.
-  Lịch sử: nhật ký clinical_provenances + snapshot của finalize_reports.
+  Lịch sử: nhật ký clinical_provenances + snapshot của final_reports.
   AI ghi khi chat (chưa xác nhận), không được xoá; bác sĩ sửa / thêm / xoá lúc chốt.
   CHECK long_term_no_episode: (fact_type IN ('allergy','history','medication')) = (episode_id IS NULL)
   UNIQUE uq_clinical_facts_long_term: (patient_profile_id, fact_type, lower(label)) WHERE episode_id IS NULL
@@ -282,7 +282,7 @@ Table ai_hypotheses [headercolor: #E67E22] {
   }
   Note: '''
   [P2] Giả thuyết xếp hạng của đợt, từ node reflect (graph v2). Đợt open: mỗi lượt thay toàn bộ; từ in_exam: chỉ đọc.
-  Chỉ số so tự động diagnosis_code với finalize_reports.diagnosis_code (cùng OTHER không tính trúng). Không có cột bác sĩ chấm.
+  Chỉ số so tự động diagnosis_code với final_reports.diagnosis_code (cùng OTHER không tính trúng). Không có cột bác sĩ chấm.
   CHECK rank >= 1. ON DELETE CASCADE.
   '''
 }
@@ -331,7 +331,7 @@ Table encounters [headercolor: #E67E22] {
   '''
 }
 
-// lab_orders, prescriptions, finalize_reports.diagnosis_certainty: HOÃN — docs/pending/lab-prescription.md
+// lab_orders, prescriptions, final_reports.diagnosis_certainty: HOÃN — docs/pending/lab-prescription.md
 
 // ===================== File =====================
 

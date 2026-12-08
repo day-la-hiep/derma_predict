@@ -59,7 +59,6 @@ const impl = {
             userId: input?.userId ?? getCurrentUserId(),
             content: input?.content ?? "",
             title: input?.title ?? "",
-            patientProfileId: input?.patientProfileId ?? null,
           };
 
     const { data } = await api.post<{ data: ApiConversation }>(
@@ -68,7 +67,6 @@ const impl = {
         user_id: payload.userId,
         content: payload.content,
         title: payload.title,
-        patient_profile_id: payload.patientProfileId || undefined,
       }
     );
     return toConversation(data.data);

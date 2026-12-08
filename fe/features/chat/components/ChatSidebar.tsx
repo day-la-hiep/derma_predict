@@ -18,8 +18,6 @@ import { getInitials } from "@/features/user";
 import { logout } from "@/features/auth/logout";
 import { getAuthenticatedUser, type AuthenticatedUser } from "@/services/client";
 import { SettingsDialog } from "@/features/settings/components/SettingsDialog";
-import { ProfileSwitcher } from "@/features/patient-profile/components/ProfileSwitcher";
-import { useActiveProfile } from "@/features/patient-profile/hooks";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -63,7 +61,6 @@ function SidebarInner({
   onOpenAppointments,
   onNewChat,
   onSelectConversation,
-  onSwitchProfile,
   setSettingsOpen,
 }: {
   collapsed: boolean;
@@ -74,22 +71,14 @@ function SidebarInner({
   onOpenAppointments: () => void;
   onNewChat: () => void;
   onSelectConversation: (id: string) => void;
-  onSwitchProfile: (profileId: string) => void;
   setSettingsOpen: (open: boolean) => void;
 }) {
   const [currentUser, setCurrentUser] = useState<AuthenticatedUser | null>(null);
-  const allConversations = useChatStore((s) => s.conversations);
+  const conversations = useChatStore((s) => s.conversations);
   const activeId = useChatStore((s) => s.activeId);
   const loading = useChatStore((s) => s.loadingConversations);
-  // gọi cả khi thu gọn: giữ hồ sơ đang chọn hợp lệ dù switcher bị ẩn
-  const { activeProfile } = useActiveProfile();
-  // hội thoại không có `patientProfileId` (mock) thì vẫn hiện
-  const conversations = activeProfile
-    ? allConversations.filter((c) => !c.patientProfileId || c.patientProfileId === activeProfile.id)
-    : allConversations;
   // "Cuộc trò chuyện mới" được coi là đang chọn khi chưa vào hội thoại nào (chưa gửi tin đầu tiên)
   const isNewChatActive = activeView === "chat" && activeId === null;
-  const handleSwitchProfile = onSwitchProfile;
 
   useEffect(() => {
     setCurrentUser(getAuthenticatedUser());
@@ -221,11 +210,8 @@ function SidebarInner({
         </div>
       </SidebarGroup>
 
-      {/* Chọn hồ sơ thay cho nhãn "Lịch sử tư vấn": danh sách bên dưới chính là lịch sử của hồ sơ đang chọn */}
       {!collapsed && (
-        <div className="px-2.5 pt-2 pb-1">
-          <ProfileSwitcher compact onSwitch={handleSwitchProfile} />
-        </div>
+        <p className="px-5 pt-3 pb-1 text-xs text-muted-foreground">Lịch sử trò chuyện</p>
       )}
 
       {/* Danh sách các cuộc trò chuyện */}
@@ -347,7 +333,6 @@ export function ChatSidebar({
   onOpenAppointments,
   onNewChat,
   onSelectConversation,
-  onSwitchProfile,
 }: {
   open: boolean;
   collapsed: boolean;
@@ -358,7 +343,6 @@ export function ChatSidebar({
   onOpenAppointments: () => void;
   onNewChat: () => void;
   onSelectConversation: (id: string) => void;
-  onSwitchProfile: (profileId: string) => void;
 }) {
   const init = useChatStore((s) => s.init);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -382,7 +366,6 @@ export function ChatSidebar({
             onOpenAppointments={onOpenAppointments}
             onNewChat={onNewChat}
             onSelectConversation={onSelectConversation}
-            onSwitchProfile={onSwitchProfile}
             setSettingsOpen={setSettingsOpen}
           />
         </SheetContent>
@@ -404,7 +387,6 @@ export function ChatSidebar({
           onOpenAppointments={onOpenAppointments}
           onNewChat={onNewChat}
           onSelectConversation={onSelectConversation}
-            onSwitchProfile={onSwitchProfile}
           setSettingsOpen={setSettingsOpen}
         />
       </aside>

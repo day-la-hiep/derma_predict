@@ -6,9 +6,10 @@ import threading
 
 from aio_pika.abc import AbstractIncomingMessage
 
-from app.api.deps import (
+from app.controller.deps import (
     close_clients,
     get_document_graph_service,
+    get_document_repository,
     get_document_ingest_pipeline_service,
     get_document_service,
     get_rabbitmq_client,
@@ -51,6 +52,10 @@ async def handle_message(message: AbstractIncomingMessage) -> None:
             if not stage_id:
                 logger.warning("Job tài liệu thiếu stage_id")
                 return
+            stage_status = await asyncio.to_thread(get_document_repository().status, document_id)
+            if stage_status["stages"].get(stage_id, {}).get("state") != "running":
+                logger.info("Bỏ message cũ của bước %s tài liệu %s", stage_id, document_id)
+                return
             cancel = threading.Event()
             _cancels[(document_id, stage_id)] = cancel
             try:
@@ -87,8 +92,8 @@ async def main() -> None:
     log_startup_infra()
     rabbit = get_rabbitmq_client()
     await rabbit.connect()
-    queue = await rabbit.declare_queue(DOCUMENT_INGEST_QUEUE)
-    await queue.purge()
+    # Job graph queued phải còn trong queue để xử lý cả khi API khởi động trước worker.
+    await rabbit.declare_queue(DOCUMENT_INGEST_QUEUE)
     failed = await asyncio.to_thread(get_document_service().fail_orphaned_runs)
     await asyncio.to_thread(get_document_graph_service().fail_orphaned_jobs)
     if failed:

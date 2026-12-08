@@ -83,8 +83,7 @@ export function useDoctorAppointment(id: string | null) {
 
 type Act =
   | { kind: "start" | "revert-start" }
-  | { kind: "cancel"; reason: string }
-  | { kind: "change"; episodeId: string };
+  | { kind: "cancel"; reason: string };
 
 export function useAppointmentAction(id: string) {
   const refresh = useRefresh();
@@ -92,9 +91,7 @@ export function useAppointmentAction(id: string) {
     mutationFn: (a: Act) =>
       a.kind === "cancel"
         ? appointmentApi.cancelDoctor(id, a.reason)
-        : a.kind === "change"
-          ? appointmentApi.changeEpisode(id, a.episodeId)
-          : appointmentApi.action(id, a.kind),
+        : appointmentApi.action(id, a.kind),
     onSuccess: refresh,
     onError: (e) => toast.error(errorMessage(e)),
   });

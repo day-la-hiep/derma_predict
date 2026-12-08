@@ -11,8 +11,6 @@ import vn.derma.clinical.entity.Appointment;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, String> {
 
-    /** Lịch hẹn còn hiệu lực của đợt (requested/confirmed/in_progress). */
-    List<Appointment> findByEpisodeIdInAndStatusIn(java.util.Collection<String> episodeIds, java.util.Collection<String> statuses);
 
     List<Appointment> findByPatientProfileIdInOrderByScheduledAtDesc(java.util.Collection<String> profileIds);
 
@@ -35,5 +33,4 @@ public interface AppointmentRepository extends JpaRepository<Appointment, String
 
     List<Appointment> findByStatusAndScheduledAtLessThan(String status, Instant before);
 
-    boolean existsByEpisodeIdAndStatusIn(String episodeId, java.util.Collection<String> statuses);
 }

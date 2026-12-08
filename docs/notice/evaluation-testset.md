@@ -1,5 +1,7 @@
 # Bộ test đánh giá tiền chẩn đoán v3: điểm dễ hiểu nhầm
 
+> **2026-12-05: luồng này đã bị gỡ khỏi `ai_service`.** Chat bệnh nhân giờ chỉ còn hỏi đáp, xem [chat-qa-flow.md](chat-qa-flow.md). Phần dưới chỉ giữ để tham khảo lịch sử; code nằm trong git.
+
 Code: `ai_service/evaluation/dataset/` (xem `ai_service/evaluation/README.md`).
 
 ## Nhãn đúng

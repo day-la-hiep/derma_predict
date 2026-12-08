@@ -2,7 +2,7 @@
 
 ## 1. Thiết Kế Class
 
-> *Sơ đồ lớp (Class Diagram) thể hiện mối quan hệ giữa các thực thể hệ thống: Người dùng, Hội thoại, Buổi tư vấn, Hồ sơ báo cáo kết luận, Dữ kiện lâm sàng và Pipeline tài liệu.*
+> *Sơ đồ lớp (Class Diagram) thể hiện mối quan hệ giữa các thực thể hệ thống: Người dùng, Hội thoại, Hồ sơ báo cáo kết luận và Pipeline tài liệu.*
 
 ```mermaid
 classDiagram
@@ -39,24 +39,8 @@ classDiagram
         +content: text
         +status: varchar
     }
-    class VideoCall {
-        +room_id: varchar
-        +status: varchar
-    }
-    class ConsultationSession {
-        +status: varchar
-        +reason: text
-    }
-    class PreConsultationReport {
-        +summary: text
-    }
-
     PatientProfile o-- Conversation
-    Doctor o-- ConsultationSession
-    Conversation o-- ConsultationSession
     Conversation o-- Message
-    VideoCall o-- Conversation
-    ConsultationSession o-- PreConsultationReport
 
     %% Files
     class File {
@@ -67,8 +51,8 @@ classDiagram
     Message o-- MessageFile
     File o-- MessageFile
 
-    %% Finalize Reports
-    class FinalizeReport {
+    %% Final Reports
+    class FinalReport {
         +diagnosis: text
         +notes: text
     }
@@ -76,26 +60,10 @@ classDiagram
         +body_site: varchar
         +description: text
     }
-    FinalizeReport o-- PatientImage
+    FinalReport o-- PatientImage
     File o-- PatientImage
-    PatientProfile o-- FinalizeReport
-    Doctor o-- FinalizeReport
-
-    %% Clinical Facts
-    class ClinicalFactTemplate {
-        +fact_type: varchar
-        +label: varchar
-    }
-    class ClinicalFact {
-        +detail: text
-        +status: varchar
-    }
-    class ClinicalProvenance
-
-    ClinicalFactTemplate o-- ClinicalFact
-    PatientProfile o-- ClinicalFact
-    ClinicalFact o-- ClinicalProvenance
-    Message o-- ClinicalProvenance
+    PatientProfile o-- FinalReport
+    Doctor o-- FinalReport
 
     %% Document Pipeline
     class Document {
@@ -188,16 +156,16 @@ Một cuộc chat của một hồ sơ bệnh nhân. Chủ tài khoản suy ra q
 | `updated_at` | timestamptz | Không | Lần cập nhật gần nhất (tự cập nhật khi sửa). |
 
 ##### `messages` — Tin nhắn
-Một luồng chung cho AI, bệnh nhân và bác sĩ, phân biệt bằng `sender`. Các mốc tư vấn và cuộc gọi video cũng hiện thành tin trong luồng này.
+Một luồng chung cho AI, bệnh nhân và bác sĩ, phân biệt bằng `sender`.
 
 | Field | Kiểu | Null | Ý nghĩa |
 | :--- | :--- | :---: | :--- |
 | `id` | varchar(64) PK | Không | Mã tin nhắn. |
 | `conversation_id` | varchar(64) FK → conversations.id | Không | Hội thoại chứa tin. |
 | `sender` | varchar(20) | Không | Người gửi: `patient` \| `ai` \| `doctor`. |
-| `message_type` | varchar(32) | Không, mặc định `text` | Loại tin: `text`, `attached` (có đính kèm), `video_call`, `consultation_requested`, `consultation_accepted`, `consultation_resolved`. Là cột riêng để lọc / đếm theo loại. |
-| `video_call_id` | varchar(64) FK → video_calls.id | Có | Chỉ điền với `message_type = video_call`. `ON DELETE SET NULL`. |
-| `consultation_session_id` | varchar(64) FK → consultation_sessions.id | Có | Chỉ điền với 3 tin mốc `consultation_*`: tin thuộc phiên tư vấn nào. `ON DELETE SET NULL`. Có index. |
+| `message_type` | varchar(32) | Không, mặc định `text` | Loại tin: `text`, `attached` (có đính kèm). `video_call`, `consultation_*` chỉ còn ở dữ liệu cũ. Là cột riêng để lọc / đếm theo loại. |
+| `video_call_id` | varchar(64) | Có | Dữ liệu lịch sử của tính năng gọi video đã bỏ; không còn FK, tin mới không ghi. |
+| `consultation_session_id` | varchar(64) | Có | Dữ liệu lịch sử của phiên tư vấn đã bỏ; không còn FK, tin mới không ghi. |
 | `content` | text | Không, mặc định `''` | Nội dung chữ. |
 | `status` | varchar(20) | Không | Trạng thái xử lý: `queued` \| `done` \| `question` (còn khai báo `pending` \| `streaming`). `question` = agent đang chờ người dùng trả lời. |
 | `metadata` | jsonb | Có | Dữ liệu phụ (ORM đặt tên attribute là `extra` vì metadata trùng tên reserved của SQLAlchemy).<br>- **Tin AI:** `reasoning[]` (các bước lập luận), `choice` (câu hỏi lại), `sources[]` (nguồn trích dẫn).<br>- **Tin người dùng:** `attached_files`, `is_option_response`. |
@@ -211,43 +179,12 @@ Bảng nối giữa tin nhắn và file. Một tin có thể đính kèm nhiều
 | `message_id` | varchar(64) PK, FK → messages.id | Không | Tin nhắn. `ON DELETE CASCADE`. |
 | `file_id` | varchar(64) PK, FK → files.id | Không | File đính kèm. `ON DELETE CASCADE`. |
 
-##### `consultation_sessions` — Phiên tư vấn bác sĩ
-Mốc đánh dấu một lần bệnh nhân nhờ bác sĩ hỗ trợ; bảng này không chứa tin nhắn. Tin trao đổi nằm trong `messages` (`sender = doctor`), ba mốc yêu cầu / nhận / đóng là tin `consultation_*` trỏ về phiên. Bác sĩ xem luồng chat từ đầu đến tin `consultation_resolved` của phiên (phiên còn mở: tới hiện tại). Bệnh nhân vẫn chat AI song song. *(Mới có schema)*.
-
-| Field | Kiểu | Null | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `id` | varchar(64) PK | Không | Mã phiên. |
-| `conversation_id` | varchar(64) FK → conversations.id | Không | Hội thoại có phiên tư vấn. `ON DELETE CASCADE`. Có index. |
-| `doctor_id` | varchar(64) FK → doctors.user_id | Có | Bác sĩ nhận ca. NULL khi chưa ai nhận. `ON DELETE SET NULL`. |
-| `status` | varchar(16) | Không, mặc định `pending` | `pending` (chờ bác sĩ nhận) → `active` (đang trao đổi) → `resolved` (đã đóng). |
-| `reason` | text | Không | Lý do bệnh nhân nhờ bác sĩ. |
-| `requested_at` | timestamptz | Không | Lúc bệnh nhân gửi yêu cầu. |
-| `started_at` | timestamptz | Có | Lúc bác sĩ nhận. |
-| `resolved_at` | timestamptz | Có | Lúc đóng phiên. |
-
-**Ràng buộc & Chỉ mục:**
-- **CHECK `doctor_when_not_pending`**: `status = 'pending' OR doctor_id IS NOT NULL` — phiên đã nhận hoặc đã đóng thì bắt buộc có bác sĩ.
-- **CHECK `resolved_at_when_resolved`**: `status <> 'resolved' OR resolved_at IS NOT NULL`.
-- **Unique partial index `uq_consultation_sessions_open_per_conversation`** trên `conversation_id` với điều kiện `status <> 'resolved'` — mỗi hội thoại tối đa 1 phiên đang mở, tránh chồng chéo tin nhắn bác sĩ trong cùng khoảng thời gian.
-
-##### `video_calls` — Cuộc gọi video
-Tách bảng riêng (không chỉ nằm trong `messages.metadata`) vì cuộc gọi có vòng đời `pending` → `ongoing` → `ended` được cập nhật sau khi tin nhắn đã tạo. Tin `message_type = video_call` trỏ tới đây qua `messages.video_call_id`. *(Mới có schema)*.
-
-| Field | Kiểu | Null | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `id` | varchar(64) PK | Không | Mã cuộc gọi. |
-| `room_id` | varchar(128) | Không, Unique | Mã phòng video. |
-| `status` | varchar(16) | Không, mặc định `pending` | `pending` \| `ongoing` \| `ended`. |
-| `started_at` | timestamptz | Có | Lúc bắt đầu gọi. |
-| `ended_at` | timestamptz | Có | Lúc kết thúc. |
-| `created_at` | timestamptz | Không | Lúc tạo cuộc gọi. |
-
 ---
 
 #### 2.2.3. Nhóm Bệnh Án
 
-##### `finalize_reports` — Báo cáo kết luận
-Báo cáo kết luận do bác sĩ ghi cho một hồ sơ bệnh nhân; một hồ sơ có nhiều báo cáo kết luận. Mỗi báo cáo gắn với một phiên tư vấn (`consultation_session_id`, unique).
+##### `final_reports` — Báo cáo kết luận
+Báo cáo kết luận do bác sĩ ghi cho một hồ sơ bệnh nhân; một hồ sơ có nhiều báo cáo kết luận. Báo cáo chốt từ buổi khám gắn với một lần khám (`encounter_id`, unique).
 
 | Field | Kiểu | Null | Ý nghĩa |
 | :--- | :--- | :---: | :--- |
@@ -265,7 +202,7 @@ Báo cáo kết luận do bác sĩ ghi cho một hồ sơ bệnh nhân; một h�
 | Field | Kiểu | Null | Ý nghĩa |
 | :--- | :--- | :---: | :--- |
 | `id` | varchar(64) PK | Không | Mã ảnh. |
-| `finalize_report_id` | varchar(64) FK → finalize_reports.id | Không | Báo cáo kết luận chứa ảnh. `ON DELETE CASCADE`. Có index. |
+| `final_report_id` | varchar(64) FK → final_reports.id | Không | Báo cáo kết luận chứa ảnh. `ON DELETE CASCADE`. Có index. |
 | `file_id` | varchar(64) FK → files.id | Không | File ảnh trong MinIO. `ON DELETE CASCADE`. |
 | `body_site` | varchar(128) | Không, mặc định `''` | Vị trí trên cơ thể. |
 | `description` | text | Không, mặc định `''` | Mô tả tổn thương. |
@@ -274,55 +211,7 @@ Báo cáo kết luận do bác sĩ ghi cho một hồ sơ bệnh nhân; một h�
 
 ---
 
-#### 2.2.4. Nhóm Lâm Sàng
-
-> **Luồng ý tưởng:** Agent trích dữ kiện lâm sàng từ hội thoại, mỗi dữ kiện luôn tạo từ một mẫu chuẩn, ghi lại tin nhắn nguồn, và khi bệnh nhân nhờ bác sĩ thì có một báo cáo tóm tắt cho phiên đó. *(Cả nhóm mới có schema, chưa có bước trích xuất).*
-
-##### `clinical_fact_templates` — Mẫu dữ kiện lâm sàng
-Danh mục chuẩn (ví dụ "ngứa", "dị ứng penicillin"). Agent chỉ được trích fact theo mẫu có sẵn để nhãn và `ontology_id` nhất quán giữa các bệnh nhân.
-
-| Field | Kiểu | Null | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `id` | varchar(64) PK | Không | Mã mẫu. |
-| `fact_type` | varchar(32) | Không | Loại: `symptom` (triệu chứng cơ năng), `lesion` (tổn thương da), `history` (tiền sử / diễn tiến), `medication` (thuốc), `allergy` (dị ứng), `image_finding` (kết quả phân loại ảnh, chỉ là giả thuyết), `other`. |
-| `label` | varchar(255) | Không, Unique | Tên chuẩn của mẫu. |
-| `description` | text | Không, mặc định `''` | Gợi ý cho agent / bác sĩ biết cần hỏi và ghi gì vào `clinical_facts.detail`. |
-| `ontology_id` | varchar(128) | Có | Id DermO / PrimeKG đã chuẩn hoá, dùng để vẽ KG liên quan bệnh nhân. |
-
-##### `clinical_facts` — Dữ kiện lâm sàng
-Dữ kiện của hồ sơ bệnh nhân (không thuộc riêng một cuộc chat), luôn tạo từ một mẫu. Không sửa đè: bệnh nhân đính chính thì tạo fact mới và đánh dấu fact cũ `superseded`, để bác sĩ vẫn thấy lịch sử khai báo. Hội thoại sinh ra fact truy ngược qua `clinical_provenances` → `messages`.
-
-| Field | Kiểu | Null | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `id` | varchar(64) PK | Không | Mã fact. |
-| `patient_profile_id` | varchar(64) FK → patient_profiles.id | Không | Hồ sơ bệnh nhân sở hữu fact. `ON DELETE CASCADE`. Có index. |
-| `template_id` | varchar(64) FK → clinical_fact_templates.id | Không | Mẫu của fact; loại / nhãn / ontology lấy từ mẫu. `ON DELETE RESTRICT` — không xoá được mẫu đang có fact dùng. Có index. |
-| `detail` | text | Không, mặc định `''` | Giá trị cụ thể của bệnh nhân: vị trí, thời gian khởi phát, mức độ, diễn tiến... |
-| `status` | varchar(16) | Không, mặc định `active` | `active` \| `superseded` (đã bị fact mới thay). |
-| `superseded_by_id` | varchar(64) FK → clinical_facts.id | Có | Fact mới thay thế fact này (tự tham chiếu). `ON DELETE SET NULL`. |
-| `created_at` | timestamptz | Không | Lúc ghi fact. |
-
-##### `clinical_provenances` — Nguồn gốc của fact (n-n)
-Bảng nối giữa fact và tin nhắn, thể hiện entity `ClinicalProvenance`. Một fact có thể đến từ nhiều tin (kể cả ở nhiều hội thoại), một tin có thể sinh nhiều fact. Fact do bác sĩ tự nhập thì không có dòng nào ở đây.
-
-| Field | Kiểu | Null | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `fact_id` | varchar(64) PK, FK → clinical_facts.id | Không | Fact. `ON DELETE CASCADE`. |
-| `message_id` | varchar(64) PK, FK → messages.id | Không | Tin nhắn gốc làm bằng chứng. `ON DELETE CASCADE`. |
-
-##### `pre_consultation_reports` — Báo cáo tiền tư vấn
-Báo cáo AI tóm tắt cho bác sĩ đọc trước khi nhận ca, 1 báo cáo / phiên tư vấn. Chỉ là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Tạm thời chỉ có phần tóm tắt; fact lâm sàng bác sĩ xem trực tiếp từ hồ sơ bệnh nhân.
-
-| Field | Kiểu | Null | Ý nghĩa |
-| :--- | :--- | :---: | :--- |
-| `id` | varchar(64) PK | Không | Mã báo cáo. |
-| `consultation_session_id` | varchar(64) FK → consultation_sessions.id | Không, Unique | Phiên tư vấn của báo cáo; unique tạo quan hệ 1-1. `ON DELETE CASCADE`. |
-| `summary` | text | Không | Nội dung tóm tắt. |
-| `created_at` | timestamptz | Không | Lúc sinh báo cáo. |
-
----
-
-#### 2.2.5. Bảng File
+#### 2.2.4. Bảng File
 
 ##### `files` — Metadata file trong MinIO
 Dùng chung cho ảnh đính kèm tin nhắn, ảnh bệnh trong báo cáo kết luận và file của tài liệu. Nội dung file nằm ở MinIO, không nằm trong DB.
@@ -338,7 +227,7 @@ Dùng chung cho ảnh đính kèm tin nhắn, ảnh bệnh trong báo cáo kết
 
 ---
 
-#### 2.2.6. Nhóm Tài Liệu (Pipeline số hoá sách)
+#### 2.2.5. Nhóm Tài Liệu (Pipeline số hoá sách)
 
 > Admin upload PDF → qua 4 bước (`ingest` → `toc` → `chunks` → `index`), mỗi bước người duyệt phải approve trước khi bước sau chạy.
 > Entity lồng nhau: `Document` → `DocumentStage` → `DocumentStageOverride`.
@@ -386,20 +275,14 @@ Chỉnh sửa tay của người duyệt lên kết quả một bước, tách k
 
 ---
 
-### 2.2.7. Hành Vi Xoá (ON DELETE) Tóm Tắt
+### 2.2.6. Hành Vi Xoá (ON DELETE) Tóm Tắt
 
 | Quan hệ | Khi xoá bảng cha |
 | :--- | :--- |
 | `users` → `patient_profiles`, `doctors`, `admins` | **CASCADE** |
-| `patient_profiles` → `finalize_reports`, `clinical_facts` | **CASCADE** |
-| `conversations` → `consultation_sessions` | **CASCADE** |
-| `consultation_sessions` → `pre_consultation_reports` | **CASCADE** |
+| `patient_profiles` → `final_reports` | **CASCADE** |
 | `messages` / `files` → `message_files` | **CASCADE** |
-| `finalize_reports` / `files` → `patient_images` | **CASCADE** |
-| `clinical_facts` / `messages` → `clinical_provenances` | **CASCADE** |
+| `final_reports` / `files` → `patient_images` | **CASCADE** |
 | `documents` → `document_stages` → `document_overrides` | **CASCADE** |
-| `doctors` → `consultation_sessions.doctor_id`, `finalize_reports.doctor_id`, `documents.uploaded_by_id` | **SET NULL** *(dữ liệu vẫn giữ)* |
-| `video_calls` / `consultation_sessions` → `messages` | **SET NULL** |
+| `doctors` → `final_reports.doctor_id`, `documents.uploaded_by_id` | **SET NULL** *(dữ liệu vẫn giữ)* |
 | `files` → `documents.source_file_id` / `ingested_file_id` | **SET NULL** |
-| `clinical_facts` → `clinical_facts.superseded_by_id` | **SET NULL** |
-| `clinical_fact_templates` → `clinical_facts` | **RESTRICT** *(không xoá được mẫu đang được dùng)* |

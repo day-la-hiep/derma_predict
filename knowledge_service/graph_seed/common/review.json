@@ -1,0 +1,3934 @@
+{
+  "total": 783,
+  "by_kind": {
+    "Lesion": 39,
+    "Descriptor": 100,
+    "ClinicalSign": 12,
+    "Symptom": 79,
+    "BodySite": 164,
+    "Test": 80,
+    "SystemicFinding": 140,
+    "Drug": 12,
+    "Exposure": 15,
+    "Pathogen": 8,
+    "TestFinding": 11,
+    "Disease": 123
+  },
+  "by_status": {
+    "needs_review": 604,
+    "active": 179
+  },
+  "excluded_non_ilds": [
+    "Descriptor:hyperpigmentation",
+    "Lesion:scar",
+    "Lesion:hyperkeratosis",
+    "Lesion:erythroderma",
+    "Descriptor:oozing",
+    "Descriptor:superficial",
+    "Lesion:erythematous_macule",
+    "Lesion:vegetation",
+    "Lesion:target_lesion",
+    "Descriptor:wrinkled_skin",
+    "Descriptor:edema",
+    "Descriptor:scattered",
+    "Descriptor:infiltration",
+    "Lesion:scaling",
+    "Lesion:pachyderma",
+    "Descriptor:fragile_skin",
+    "Descriptor:greasy_scale",
+    "Lesion:nail_thickening",
+    "Lesion:keratosis_pilaris",
+    "Lesion:cheilitis",
+    "Lesion:hypopigmented_macule",
+    "Descriptor:shiny_skin",
+    "Descriptor:on_normal_appearing_skin",
+    "Descriptor:reddish_brown",
+    "Lesion:genital_warts",
+    "Lesion:atrophic_scar",
+    "Lesion:nail_dystrophy",
+    "Lesion:dermatitis",
+    "Lesion:depigmented_patch",
+    "Descriptor:clear_fluid_content",
+    "Descriptor:bleeds_easily",
+    "Descriptor:telangiectasis",
+    "Descriptor:butterfly_shaped",
+    "Descriptor:absent_comedo",
+    "Descriptor:confluent",
+    "Descriptor:large",
+    "Descriptor:central_clearing",
+    "Descriptor:hemorrhagic",
+    "Descriptor:dark_red",
+    "Descriptor:moist",
+    "Lesion:onycholysis",
+    "Lesion:eczematoid_dermatitis",
+    "Lesion:subungual_hyperkeratosis",
+    "Lesion:hypermelanotic_macule",
+    "Lesion:ectropion",
+    "Lesion:nail_pits",
+    "Lesion:pigmented_lesion",
+    "Lesion:hyperpigmentation_of_free_edge",
+    "Lesion:mucosal_lesion",
+    "Lesion:neoplasm",
+    "Lesion:pityriasis",
+    "Lesion:hemorrhage",
+    "Descriptor:concentric_rings",
+    "Descriptor:swan_neck_deformity",
+    "Descriptor:matted_hair",
+    "Descriptor:secondary_infection",
+    "Descriptor:firm_border",
+    "Descriptor:overlapping",
+    "Descriptor:serous_content",
+    "Descriptor:purulent",
+    "Descriptor:healing_tendency",
+    "Descriptor:velvety",
+    "Descriptor:small_nodule",
+    "Descriptor:large_nodule",
+    "Descriptor:greasy_skin",
+    "Descriptor:attached_at_periphery_with_free_inner_edge",
+    "Descriptor:lichenoid",
+    "Descriptor:urticarial",
+    "Descriptor:brittle",
+    "Descriptor:crateriform",
+    "Descriptor:nodular",
+    "Descriptor:necrosis",
+    "Descriptor:petaloid",
+    "Descriptor:sausage_like",
+    "Descriptor:slightly_edematous",
+    "Descriptor:pink_brown",
+    "Descriptor:hard_to_rupture",
+    "Descriptor:xerosis",
+    "Descriptor:non_scarring",
+    "Descriptor:small",
+    "Descriptor:not_raised",
+    "Descriptor:non_indurated",
+    "Descriptor:atypical",
+    "Descriptor:scleroderma_like",
+    "Descriptor:size_variation",
+    "Descriptor:achromasia",
+    "Descriptor:dull",
+    "Descriptor:layered",
+    "Descriptor:pigmented",
+    "Descriptor:flaccid",
+    "Descriptor:central_pallor",
+    "Descriptor:cutaneous_photosensitivity",
+    "Descriptor:pinpoint",
+    "Descriptor:branny_scale",
+    "Descriptor:paler_than_surrounding_skin",
+    "Descriptor:dirty_brown",
+    "Descriptor:deeply_seated",
+    "Descriptor:deeply_seated_in_dermis",
+    "Descriptor:accentuated_skin_markings",
+    "Descriptor:accentuated_palmar_creases",
+    "Descriptor:peripheral_spread",
+    "Descriptor:covering_the_lesion_entirely_or_partially",
+    "Descriptor:erythematous_halo",
+    "Descriptor:inflammatory_erythematous_halo",
+    "Descriptor:discrete",
+    "Descriptor:diffuse_loss_of_scalp_hair",
+    "Descriptor:diffuse_hair_thinning",
+    "Descriptor:deep_to_dermis",
+    "Descriptor:diffuse_swelling",
+    "Descriptor:central",
+    "Descriptor:on_normal_skin",
+    "Descriptor:cyanotic",
+    "Descriptor:inflamed",
+    "Descriptor:dirty_yellow",
+    "Descriptor:yellow_brown",
+    "Descriptor:dirty_yellowish_gray",
+    "Descriptor:hyperemia",
+    "Descriptor:hyperpigmented_rim",
+    "Descriptor:gray",
+    "Descriptor:pale_grayish_white",
+    "Descriptor:targetoid",
+    "Descriptor:uneven_thickness",
+    "Descriptor:cloudy",
+    "Descriptor:punched_out",
+    "Descriptor:blanching_on_pressure",
+    "Descriptor:at_periphery_of_healed_lesions",
+    "Descriptor:at_border_and_center",
+    "Descriptor:subcorneal_blister",
+    "Descriptor:at_periphery",
+    "Lesion:desquamation",
+    "Lesion:secondary_skin_infection",
+    "Lesion:halo_nevus",
+    "Lesion:white_maceration",
+    "Lesion:eczematization",
+    "Lesion:xerotic_eczema",
+    "Lesion:nipple_eczema",
+    "Lesion:ichthyosis",
+    "Lesion:postinflammatory_hyperpigmentation",
+    "Lesion:dandruff",
+    "Lesion:erythema_nodosum",
+    "Lesion:erythema_multiforme",
+    "Lesion:ridged_nail",
+    "Lesion:cyst",
+    "Lesion:sparse_eyelashes",
+    "Lesion:white_hair",
+    "Lesion:livedo_reticularis",
+    "Lesion:hyperplasia",
+    "Lesion:madarosis",
+    "Lesion:scarring_alopecia_of_scalp",
+    "Lesion:papular_wart",
+    "Lesion:giant_condyloma",
+    "Lesion:acuminate_wart",
+    "Lesion:follicular_papule",
+    "Lesion:inflammatory_papule",
+    "Lesion:satellite_papule",
+    "Lesion:adherent_scar",
+    "Lesion:skeletal_muscle_atrophy",
+    "Lesion:dermal_atrophy",
+    "Lesion:nail_atrophy",
+    "Lesion:loss_of_eyelashes",
+    "Lesion:madarosis_of_eyebrows",
+    "Lesion:polycyclic_lesion",
+    "Lesion:satellitosis",
+    "Lesion:osteolysis",
+    "Lesion:papillomatosis",
+    "Lesion:embolus",
+    "Lesion:keratin_plug",
+    "Lesion:flat_lesion",
+    "Lesion:verrucous_lesion",
+    "Lesion:papilloma",
+    "Lesion:contact_dermatitis",
+    "Lesion:neuritis",
+    "Lesion:geographic_tongue",
+    "Lesion:gingivitis",
+    "Lesion:stomatitis",
+    "Lesion:gynecomastia",
+    "Lesion:splinter_hemorrhage",
+    "Lesion:concave_nasal_ridge",
+    "Lesion:spongiosis",
+    "Lesion:parakeratosis",
+    "Lesion:abscess",
+    "Lesion:hyperpigmented_patch",
+    "Lesion:burrow",
+    "Lesion:leukonychia",
+    "Lesion:abscess_cavity",
+    "Lesion:alopecia"
+  ],
+  "corrections": [
+    {
+      "id": "TestFinding:decreased_complement_c3_and_c4",
+      "legacy_ids": [
+        "Symptom:decreased_complement_c3_and_c4"
+      ]
+    },
+    {
+      "id": "ClinicalSign:dennie_morgan_fold",
+      "legacy_ids": [
+        "Symptom:dennie_morgan_fold"
+      ]
+    },
+    {
+      "id": "ClinicalSign:decreased_pain_temperature_and_tactile_sensation",
+      "legacy_ids": [
+        "Symptom:decreased_pain_temperature_and_tactile_sensation"
+      ]
+    },
+    {
+      "id": "TestFinding:reduced_capillary_density",
+      "legacy_ids": [
+        "Symptom:reduced_capillary_density"
+      ]
+    },
+    {
+      "id": "TestFinding:muscle_fiber_necrosis",
+      "legacy_ids": [
+        "Symptom:muscle_fiber_necrosis"
+      ]
+    },
+    {
+      "id": "TestFinding:decreased_red_blood_cell_count",
+      "legacy_ids": [
+        "Symptom:decreased_red_blood_cell_count"
+      ]
+    },
+    {
+      "id": "TestFinding:antinuclear_antibody_positivity",
+      "legacy_ids": [
+        "Symptom:antinuclear_antibody_positivity"
+      ]
+    },
+    {
+      "id": "TestFinding:myositis_specific_autoantibody_positivity",
+      "legacy_ids": [
+        "Symptom:myositis_specific_autoantibody_positivity"
+      ]
+    },
+    {
+      "id": "TestFinding:increased_circulating_ige_concentration",
+      "legacy_ids": [
+        "Symptom:increased_circulating_ige_concentration"
+      ]
+    },
+    {
+      "id": "TestFinding:elevated_circulating_creatine_kinase_activity",
+      "legacy_ids": [
+        "Symptom:elevated_circulating_creatine_kinase_activity"
+      ]
+    },
+    {
+      "id": "TestFinding:increased_muscle_signal_on_mri",
+      "legacy_ids": [
+        "Symptom:increased_muscle_signal_on_mri"
+      ]
+    },
+    {
+      "id": "TestFinding:elevated_erythrocyte_sedimentation_rate",
+      "legacy_ids": [
+        "Symptom:elevated_erythrocyte_sedimentation_rate"
+      ]
+    },
+    {
+      "id": "TestFinding:emg_abnormality",
+      "legacy_ids": [
+        "Symptom:emg_abnormality"
+      ]
+    }
+  ],
+  "needs_review": [
+    {
+      "id": "Lesion:macule",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:papule",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:plaque",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:nodule",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:weal",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:vesicle",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:bulla",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:pustule",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:crust",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:scale",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:erosion",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:excoriation",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:ulcer",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:acral",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:asymmetrical",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:dermatomal",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:disseminated",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:generalized",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:within_an_anatomical_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:exposed_skin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:exposed_to_the_environment",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:photodistributed",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:extensor_sites",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:flexural_sites",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:follicular_and_perifollicular",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:grouped",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:herpetiform",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:agminated",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:satellitosis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:interdigital",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:intertriginous",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:linear",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:koebner_phenomenon",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:sporotrichoid",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:along_blaschko_lines",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:localized",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:palmoplantar",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:periorificial",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:seborrhoeic_regions",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:segmental",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:block_like",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:symmetrical",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:unilateral",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:universal",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:circumscribed",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:well_circumscribed",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:poorly_circumscribed",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:digitate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:figurate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:annular",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:arciform",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:polycyclic",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:serpiginous",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:geometric",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:artefactual",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:block_like_shape",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:checkerboard",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:guttate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:oval",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:polygonal",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:polymorphic",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:reticulate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:round",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:acuminate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:depressed",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:domed",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:flat_topped",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:papillomatous",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:pedunculated",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:raised_edge",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:umbilicated",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:verruciform",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:atrophy",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:compressible",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:firm",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:fixed",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:fluctuant",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:induration",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:mobile",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:pulsatile",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:rock_hard",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:rope_like",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:rough",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:rubbery",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:smooth",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:soft",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:warm",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:alopecia",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:anaesthetic",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:artefact",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:callus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:clavus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:comedo",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:dysaesthesia",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:ecchymosis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:exanthem",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:fissure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:fistula",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:gangrene",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:gumma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:haematoma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:halo",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:horn",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:hyperkeratosis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:infarct",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:keratoderma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:keratosis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:kerion",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:lichenification",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:necrosis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:peeling",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:petechia",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:poikiloderma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:prurigo",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:purpura",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:sinus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:stria",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:swelling",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Lesion:telangiectasia",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:cocarde",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:herpetiform_resembling_herpes",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:erythema_multiforme_like",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:morbilliform",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:scarlatiniform",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:black",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:brown",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:golden",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:green_to_green_black",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:pink",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:red",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:salmon_pink",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:skin_coloured",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:slate_gray",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:tan",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:violet",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:white",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:yellow",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:blue_green_to_yellow_green_wood_s_light",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:coral_pink_wood_s_light",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:red_wood_s_light",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:white_wood_s_light",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Descriptor:yellow_to_yellow_green_wood_s_light",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:palm",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:lower_abdomen_structure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:direct_immunofluorescence",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_oral_mucous_membrane",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:popliteal_fossa_structure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:smarting_pain",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:white_blood_cell_count",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:histopathology",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:skin_biopsy",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:labium_majus_structure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_flexural_skin_crease",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:upper_trunk",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:exposed_skin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_vulva",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:burning_sensation",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:high_fever",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:bacterial_culture",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_dorsum_of_hand",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:eye",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:flexural_surface_of_limbs",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_inframammary_skin_crease",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_perianal_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:periungual_skin_structure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:skin_structure_of_shaft_of_penis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:beard_area",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:pressure_bearing_area",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_tip_of_finger",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:nikolsky_sign",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:prickling_sensation_of_skin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:renal_involvement",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:dizziness",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:peripheral_lymphadenopathy",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:electrolyte_loss",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:bacterial_infection",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:hepatotoxicity",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:hepatic_dysfunction",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:gastrointestinal_disturbance",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:internal_organ_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:acute_glomerulonephritis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:tzanck_smear",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:creatinine",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:liver_enzymes",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:indirect_immunofluorescence",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:dopa_reaction",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:ultrasound",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:erythrocyte_sedimentation_rate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:blood_glucose",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:lateral_third_of_eyebrow",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_upper_limb",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:skin_folds",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:neck_extensor_muscle",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:neck_flexor_muscle",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:superficial_cervical_nerve",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_median_nerve",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_radial_nerve",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_ulnar_nerve",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_inframammary_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:lateral_neck",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_pharynx",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_anogenital_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_interdigital_space_of_foot",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_interdigital_space_of_hand",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:hypochondrium",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_greater_trochanter_of_femur",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:skin_over_nose",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:extensor_surfaces_of_limbs",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:extensor_surface_of_arm",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:extensor_surface_of_finger",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:extensor_surface_of_proximal_phalanges_of_finger",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:outer_surface_of_prepuce",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:medial_aspect_of_limbs",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_medial_surface_of_thigh",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:skin_structure_of_anterior_surface_of_lower_leg",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:anterior_surface_of_wrist",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:distal_limb",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:gastrointestinal_mucosa",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:nasal_mucosa",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:genital_mucosa",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:male_genital_mucosa",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_cubital_fossa",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:lateral_upper_arm",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:proximal_limb",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_skin_of_forefoot",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:periorificial_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:periocular_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_skin_of_perioral_region_of_face",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:upper_eyelid",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_malleolar_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_periumbilical_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:perilumbar_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:spinal_groove",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_skin_of_nasolabial_fold",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:temporal_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:whole_body",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:presternal_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:palate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:site_of_trauma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:contact_area_of_skin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:sun_exposed_skin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:seborrhoeic_regions",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:genital_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:entire_diaper_area",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:vulvar_or_perivulvar_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:periauricular_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:pubic_region",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:acral",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "BodySite:structure_of_apex_of_toe",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:white_dermographism",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:brocq_s_sign",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:carpet_tack_sign",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:transverse_nail_ridge",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "ClinicalSign:permanent_hair_loss",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:allopurinol",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:androgen_testosterone",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:carbamazepine",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:corticosteroid",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:dapsone",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:isoniazid",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:lithium_cation",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:minocycline",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:phenobarbital",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:sulfonamide",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:halogen_containing_drug",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Drug:vancomycin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:butter",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:friction",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:trauma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:coffee",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:crust_removal",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:cosmetic_overuse",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:improper_squeezing",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:chocolate",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:cold_weather",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:ultraviolet_radiation",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:ionizing_radiation",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:oil_contact",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:ultraviolet_radiation_exposure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:sunlight_exposure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Exposure:dietary_sugar",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:herpes_simplex_virus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:histoplasma_capsulatum",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:human_papillomavirus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:mycobacterium_leprae",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:mycoplasma_pneumoniae",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:parapoxvirus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:trichophyton_rubrum",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Pathogen:pseudomonas_aeruginosa",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:obesity",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:urinary_and_fecal_retention",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:abnormality_of_blood_and_blood_forming_tissues",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "TestFinding:decreased_complement_c3_and_c4",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:calcinosis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:intellectual_disability",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "ClinicalSign:dennie_morgan_fold",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:hepatomegaly",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:keratoconus",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "ClinicalSign:decreased_pain_temperature_and_tactile_sensation",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "TestFinding:reduced_capillary_density",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:asthma",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:regional_lymphadenopathy",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:peripheral_lymphadenopathy",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:anal_sphincter_spasm",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:rectal_discomfort",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:osteoporosis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:foul_odor",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:chorea",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:athetosis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:pruritus_with_sweating",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:tachycardia",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:sweating_disorder",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:disorientated",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:piloerection_reflex_disturbance",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:perceptual_disturbance",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:vasomotor_disturbance",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:respiratory_failure",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:painful_swelling_of_joint",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:hemolytic_anemia",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:valvular_heart_lesion",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:bowel_perforation",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:overweight",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:cardiomegaly",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:urethral_discharge",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:vaginal_discharge",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:personal_or_family_history_of_atopy",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:psychiatric_symptom",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:pericardial_effusion",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:pleural_effusion",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:numbness",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "TestFinding:increased_muscle_signal_on_mri",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:hepatic_involvement",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:exacerbation_by_environmental_and_psychological_factors",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:myositis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:hepatitis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:pleuritis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:allergic_rhinitis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:pericarditis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:endocarditis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:atypical_pneumonia",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:lupus_pneumonitis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:liver_cirrhosis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt.",
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:coronary_artery_atherosclerosis",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:pain_on_movement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:lancinating_pain",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:throbbing_pain",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:genital_pain",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:lower_abdominal_cramping_pain",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:postherpetic_neuralgia",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:dull_pain",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Symptom:seizure",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "Symptom:posterior_subcapsular_cataract",
+      "reasons": [
+        "Cần phân loại lại; không dùng làm triệu chứng cơ năng trước khi duyệt."
+      ]
+    },
+    {
+      "id": "SystemicFinding:dennie_morgan_fold",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:polycystic_ovaries",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:addison_disease",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:cushing_disease",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:thyroid_disease",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:secondary_infection",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:secondary_fungal_or_bacterial_infection",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:regional_lymph_node_metastasis_present",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:brain_metastasis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:pulmonary_metastasis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:distant_metastasis_present",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:hypogammaglobulinemia",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:reduced_visual_acuity",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:secondary_glaucoma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:orbital_apex_syndrome",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:severe_dyspnea",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:irreversible_corneal_ulcer",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:cellular_dysplasia",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:finding_of_fluid_loss",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:dehydration",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:protein_loss",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:gritty_eyes",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:secondary_bacterial_skin_infection",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:fungal_infection",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:skin_infection",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:secondary_skin_infection",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:renal_toxicity",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:organ_dysfunction",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:renal_dysfunction",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:fluid_and_electrolyte_imbalance",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:neurological_disorder",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:visual_disturbance",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:cardiovascular_disorder",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:psychiatric_disorder",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:hepatic_failure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:general_health_deterioration",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:pelvic_lymphadenopathy",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:hepatic_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:visceral_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:pulmonary_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:disseminated_visceral_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:renal_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:pancreatic_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:bone_lesion",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:good_general_condition",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:tumor_related_symptom",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:parotid_salivary_and_lacrimal_gland_enlargement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:muscle_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:peripheral_and_cranial_nerve_involvement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:death_due_to_multiple_organ_failure",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:rectal_neoplasm",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:thyroid_neoplasm",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:carcinoma_in_situ",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:skin_cancer",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:invasive_squamous_cell_carcinoma",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:acute_myocarditis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:posterior_scleritis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:ulcerative_keratitis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:ulcerative_conjunctivitis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:chronic_iridocyclitis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:interstitial_pneumonitis",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "SystemicFinding:thrombocytopenic_purpura",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:antinuclear_antibody",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:antistreptolysin_o",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:eosinophil_count",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:neutrophil_count",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:serum_complement",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:serum_calcium",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:chlamydia_mycoplasma_test",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:urinary_coproporphyrin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:cellular_retinoic_acid_binding_protein",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:cellular_retinol_binding_protein",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:c_reactive_protein",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:computed_tomography",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:blood_culture",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:enzyme_linked_immunosorbent_assay",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:thyroid_hormone",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:adrenal_hormone",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:pituitary_hormone",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:hepatitis_a_b_c_virus_serology",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:immunohistochemistry_ck_ema_ki67",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:serum_ige",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:igg",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:insulin",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:mcv_antigen_by_immunofluorescence",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:specific_ige",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:anti_hsv_1_and_anti_hsv_2_antibody",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:serum_antibody_against_molluscum_contagiosum_virus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:serum_zinc",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:lymphocyte_count",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:atypical_lymphocytes",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:hair_zinc_level",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:creatine_kinase",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:immunoblotting",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:magnetic_resonance_imaging",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:gram_stain_of_lesion_exudate_or_pus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:culture",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:culture_of_intact_bulla",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:culture_of_exudate_or_pus",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:hsv_culture",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:viral_culture",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:polymerase_chain_reaction",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:hsv_pcr",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:mycoplasma_pneumoniae_pcr",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:hsv_1_and_hsv_2_pcr",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:positron_emission_tomography",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:tuberculin_skin_test",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:alkaline_phosphatase",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:retinol_binding_protein",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:serum_protein",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:skin_biopsy_for_histopathology",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:direct_fungal_microscopy",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:direct_fungal_microscopy_with_parker_ink",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:direct_microscopy",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:microscopic_examination_for_parasite",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:direct_microscopy_koh_mount",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:acetic_acid_test",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:patch_test",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:skin_prick_test",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:alkali_neutralization_test",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:platelet_count",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:slit_skin_smear_biopsy_with_ziehl_neelsen_stain_for_m_leprae",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:blood_urea",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:blood_vitamin_pp_niacin_level",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:x_ray",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:fungal_examination",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:cytology_with_giemsa_or_gram_stain",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:biologic_dose_measurement_minimal_erythema_dose",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "Test:wood_s_lamp_examination",
+      "reasons": [
+        "Thiếu định nghĩa dạng text; bổ sung từ nguồn hoặc duyệt thủ công trước khi LLM gán."
+      ]
+    },
+    {
+      "id": "disease:10150_4958_5096_6082_500_514",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:11438",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:11500",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:11934_23273",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:11959",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:11989_5446",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:12328",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:14873",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:15303",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:15340",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:15531_17025_18310_17036_17029",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:15537",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:15573",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:15665",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:16449",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:16619_16535_15884",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:17384",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18056_6572_16767_43923_16769_16770",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18182",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18227",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:1880",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18824",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18855_21036",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18856",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19180",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19212",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19322",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19338",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19340",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19509",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19558_4706",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19562",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19975",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:20804",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:2153",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:22096",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:24249",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:24304",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:26045",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:2610",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:2885",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:3079",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:3304",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:3448",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:3865",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:4525",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:4592",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:4609",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:4670_5282_19561",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:4677",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:4980",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5083",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5100",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5105_5012",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5348",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5480",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5492",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5609",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5672",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5834",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5855",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5915",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5982",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6525",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6541",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6545_44719",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6552",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6559",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6564",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6571",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6583",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6585",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6597",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6601",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6604",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6608_6609",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6616",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6717",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6778",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6787",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7035",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7039_7245_18975_21061_8075",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7082_12551_5340",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7184_5339_10410_12899",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7417",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7446",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7899",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7915",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8054_16367_1907",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8177",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8218",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8248",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8612_13199_19341_1734",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8661",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8713",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:9691_15821_45071",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:1461",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:15614_6565",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:1699",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18181",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:18229",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19082",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19167",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:19810",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:2026",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:21340",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:23297",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:41182",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:43233",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:43468",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5124",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5173",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5326",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5647",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:5984",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6014",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6500_3096_2323",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6554",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6592",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6594",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:6611",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:7547",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    },
+    {
+      "id": "disease:8251",
+      "reasons": [
+        "Cần định nghĩa để chọn theo nghĩa."
+      ]
+    }
+  ]
+}

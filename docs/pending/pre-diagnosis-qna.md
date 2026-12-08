@@ -1,5 +1,7 @@
 # [Pending] Hỏi đáp kiến thức trong luồng tiền chẩn đoán
 
+> **2026-12-05: luồng này đã bị gỡ khỏi `ai_service`.** Chat bệnh nhân giờ chỉ còn hỏi đáp, xem [chat-qa-flow.md](../notice/chat-qa-flow.md). Phần dưới chỉ giữ để tham khảo lịch sử; code nằm trong git.
+
 ## Đã làm (2026-12-05, hướng gộp chung vào `pre_diagnosis`)
 `extract_slots` tách `questions`, `gather` tra sách theo câu hỏi, `reflect`/`answer` trả lời câu hỏi trước. Xem `docs/notice/graph-patient-prediction.md`.
 

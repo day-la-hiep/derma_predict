@@ -195,56 +195,6 @@ def check_table(vocabulary: Vocabulary) -> list[str]:
     return errors
 
 
-# ---------- catalog: bộ tham khảo đã chuẩn hoá để đề xuất value mới (standard_graph suggest) ----------
-
-# HPO: cả nhánh Phenotypic abnormality vì triệu chứng toàn thân nằm rải khắp HPO; UBERON: vùng cơ thể + pheno_slim
-HPO_ROOT = "HP:0000118"
-UBERON_ROOT = "UBERON:0000475"
-CATALOG_KINDS = {"HPO": sorted(HP_ID_KINDS | {"Lesion"}), "UBERON": ["BodySite"], "DrugBank": ["Drug"]}
-
-
-def get_descendants(terms: dict[str, OboTerm], root: str) -> set[str]:
-    children: dict[str, list[str]] = defaultdict(list)
-    for term in terms.values():
-        for parent in term.parents:
-            children[parent].append(term.id)
-    seen, stack = set(), [root]
-    while stack:
-        node = stack.pop()
-        if node not in seen:
-            seen.add(node)
-            stack.extend(children[node])
-    return seen
-
-
-def build_catalog() -> list[dict]:
-    manifest = read_manifest()
-    hpo = Ontology(SOURCES / manifest["HPO"]["file"], "HP:")
-    uberon = Ontology(SOURCES / manifest["UBERON"]["file"], "UBERON:")
-    picked = [("HPO", hpo.terms[term_id]) for term_id in sorted(get_descendants(hpo.terms, HPO_ROOT) - {HPO_ROOT})]
-    site_ids = get_descendants(uberon.terms, UBERON_ROOT)
-    site_ids |= {term_id for term_id, term in uberon.terms.items() if "pheno_slim" in term.subsets}
-    picked += [("UBERON", uberon.terms[term_id]) for term_id in sorted(site_ids)]
-
-    rows: list[dict] = []
-    for source_name, term in picked:
-        synonyms = [synonym for synonym in dict.fromkeys(term.synonyms) if synonym != term.name]
-        rows.append({"id": term.id, "source": source_name, "kinds": CATALOG_KINDS[source_name], "name": term.name,
-                     "synonyms": synonyms, "parents": term.parents})
-    with (SOURCES / "drugbank-drugs.csv").open(encoding="utf-8", newline="") as source:
-        for drug in csv.DictReader(source):
-            rows.append({"id": f"DrugBank:{drug['id']}", "source": "DrugBank", "kinds": CATALOG_KINDS["DrugBank"],
-                         "name": drug["name"], "synonyms": [], "parents": []})
-    # Tên chuẩn hoá trùng nhiều mã: giữ cả, đánh dấu để bước đề xuất không tự chọn
-    owners: dict[str, set[str]] = defaultdict(set)
-    for row in rows:
-        for name in (row["name"], *row["synonyms"]):
-            owners[normalize_name(name)].add(row["id"])
-    for row in rows:
-        row["ambiguous"] = any(len(owners[normalize_name(name)]) > 1 for name in (row["name"], *row["synonyms"]))
-    return rows
-
-
 def read_icd10(mapping_dir: Path) -> tuple[set[str], dict[str, str]]:
     """Danh mục category ICD-10 WHO và ánh xạ ICD-11 → ICD-10, cùng lấy từ bộ mapping WHO."""
     def rows(name: str) -> list[list[str]]:
@@ -366,14 +316,7 @@ def main() -> None:
     make.add_argument("--vocabulary", type=Path, default=SEED / "vocabulary.json")
     make.add_argument("--scope", type=Path, default=SEED / "scope-mvp-v1.json")
     make.add_argument("--out", type=Path, default=SEED / "graph-values.json")
-    commands.add_parser("catalog", help="Chuẩn hoá HPO/UBERON/DrugBank thành sources/catalog.jsonl cho bước đề xuất value")
     args = parser.parse_args()
-    if args.command == "catalog":
-        rows = build_catalog()
-        (SOURCES / "catalog.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-        print(f"{SOURCES / 'catalog.jsonl'}: {len(rows)} term", dict(Counter(r["source"] for r in rows)),
-              f"tên mơ hồ {sum(r['ambiguous'] for r in rows)}")
-        return
     if args.command == "fetch":
         for key, entry in fetch(args.vocabulary, args.primekg_nodes, args.refresh).items():
             print(f"{key:40} {entry['version']:45} {entry['bytes']:>10} B")

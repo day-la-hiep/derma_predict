@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
         ];
     },
     allowedDevOrigins: ["*.day-la-hiep.site"],
+    // proxy rewrite mặc định cắt sau 30s; gợi ý chẩn đoán (viết cả bệnh án) có thể lâu hơn, khớp timeout 180s của axios
+    experimental: { proxyTimeout: 180000 },
 };
 
 export default nextConfig;

@@ -5,8 +5,7 @@ from typing import Any
 
 import httpx
 
-from app.clients import ClinicalClient
-from app.clients import ConsultationClient
+from app.clients import ConversationClient
 from app.clients import KnowledgeClient
 
 
@@ -23,7 +22,7 @@ class KnowledgeClientTest(unittest.TestCase):
             return httpx.Response(200, json={"data": [{"chunk_id": "c1"}]})
 
         client = KnowledgeClient(make_http(handler))
-        result = asyncio.run(client.search_semantic("vảy nến", 5, corpus="document"))
+        result = asyncio.run(client.search_semantic("vảy nến", 5))
         self.assertEqual(result, [{"chunk_id": "c1"}])
         self.assertEqual(seen[0].url.path, "/internal/search/semantic")
         self.assertEqual(seen[0].headers["X-Internal-Key"], "k")
@@ -35,9 +34,9 @@ class KnowledgeClientTest(unittest.TestCase):
             asyncio.run(client.search_bm25("x", 3))
 
 
-class ClinicalAndConsultationClientTest(unittest.TestCase):
+class ConversationClientTest(unittest.TestCase):
     def test_get_conversation_returns_none_when_missing(self) -> None:
-        client = ConsultationClient(make_http(lambda r: httpx.Response(404, json={"detail": "x"})))
+        client = ConversationClient(make_http(lambda r: httpx.Response(404, json={"detail": "x"})))
         self.assertIsNone(asyncio.run(client.get_conversation("c1")))
 
     def test_post_turn_result_targets_message(self) -> None:
@@ -47,7 +46,7 @@ class ClinicalAndConsultationClientTest(unittest.TestCase):
             seen.append(request)
             return httpx.Response(200, json={"data": None})
 
-        asyncio.run(ConsultationClient(make_http(handler)).post_turn_result("m1", {"status": "done"}))
+        asyncio.run(ConversationClient(make_http(handler)).post_turn_result("m1", {"status": "done"}))
         self.assertEqual(seen[0].url.path, "/internal/turns/m1/result")
 
 

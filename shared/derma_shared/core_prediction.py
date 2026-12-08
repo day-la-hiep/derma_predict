@@ -10,8 +10,7 @@ PresentationRole = Literal[
 ]
 # Đường đi từ node giá trị tới bệnh trong graph (`core_prediction_service._PATHS`)
 GraphPath = Literal[
-    "presentation", "site", "systemic_finding", "clinical_sign", "course", "pathogen", "mechanism", "context",
-    "related_disease", "trigger", "test", "criteria", "favors",
+    "presentation", "site", "systemic_finding", "clinical_sign", "pathogen", "related_disease", "trigger",
 ]
 
 

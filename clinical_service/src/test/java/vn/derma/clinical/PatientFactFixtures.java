@@ -1,42 +1,22 @@
 package vn.derma.clinical;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
-
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-import vn.derma.clinical.client.PatientFactClient;
-import vn.derma.clinical.client.PatientFactClient.GraphFact;
-import vn.derma.clinical.client.PatientFactClient.GraphFacts;
-import vn.derma.clinical.client.PatientFactClient.Lesion;
-
-/** Dữ liệu mẫu trả về từ graph theo dõi (knowledge) cho các test của clinical. */
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import java.util.*;
+import vn.derma.clinical.service.PatientFactService;
+import vn.derma.clinical.model.PatientFact;
 final class PatientFactFixtures {
-
-    private PatientFactFixtures() {
-    }
-
-    static GraphFact fact(String id, String factType, String lesionId, int category, String label, String detail, String sourceMessageId) {
-        return new GraphFact(id, factType, lesionId, category, "WITH_SYMPTOM", label, null, detail, null, true, "current", "", "", null, null,
-                "2026-01-01T00:00:00+00:00", "2026-01-02T00:00:00+00:00", false, sourceMessageId, "text");
-    }
-
-    static final GraphFact ITCH = fact("f-itch", "symptom", "l1", 1, "Ngứa", "về đêm", "m1");
-    static final GraphFact ALLERGY = fact("f-allergy", "allergy", null, 5, "Penicillin", "phát ban", null);
-
-    /** Mọi hồ sơ đều có tổn thương `l1` (ngứa về đêm ở khuỷu tay) và một dị ứng dài hạn. */
-    @SuppressWarnings("unchecked")
-    static void stub(PatientFactClient client) {
-        org.mockito.Mockito.reset(client); // stub lại sau khi đã cho ném lỗi: `when(...)` sẽ gọi chính stub cũ
-        when(client.getFacts(anyString())).thenReturn(new GraphFacts(List.of(new Lesion("l1", "khuỷu tay")), List.of(ITCH, ALLERGY)));
-        when(client.getLongTerm(any())).thenAnswer(i -> {
-            Map<String, List<GraphFact>> out = new HashMap<>();
-            ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, List.of(ALLERGY)));
-            return out;
-        });
-    }
+ static PatientFact fact(String id,String type,String label,String detail) {
+  PatientFact f=new PatientFact();f.id=id;f.factType=type;f.label=label;f.detail=detail;f.present=true;f.origin="text";
+  if(type.equals("symptom")){f.lesionId="l1";f.category=1;f.siteText="khuỷu tay";f.sourceMessageId="m1";}
+  return f;
+ }
+ static final PatientFact ITCH=fact("f-itch","symptom","Ngứa","về đêm");
+ static final PatientFact ALLERGY=fact("f-allergy","allergy","Penicillin","phát ban");
+ static void stub(PatientFactService service) {
+  reset(service);
+  when(service.current(anyString())).thenReturn(List.of(ITCH,ALLERGY));
+  when(service.lesionFacts(anyString())).thenReturn(List.of(ITCH));
+  when(service.longTermOf(any())).thenAnswer(i->{Map<String,List<PatientFact>> out=new HashMap<>();
+   for(String id:(Collection<String>)i.getArgument(0))out.put(id,List.of(ALLERGY));return out;});
+ }
 }

@@ -7,7 +7,7 @@ DOCUMENT_INGEST_QUEUE = "document_ingest_queue"  # Backend -> Ingest worker (ch�
 
 # ----- Redis Pub/Sub -----
 # "Room" của hội thoại: agent, bệnh nhân và bác sĩ cùng publish vào đây, mỗi bên giữ 1 SSE dài hạn tới channel này
-# Redis Stream của hội thoại (thay `CONVERSATION_ROOM_CHANNEL` của core): agent và consultation `XADD`, SSE `XREAD` có replay
+# Redis Stream của hội thoại (thay `CONVERSATION_ROOM_CHANNEL` của core): agent và conversation `XADD`, SSE `XREAD` có replay
 CONVERSATION_EVENTS_STREAM = "conversation:events:{conversation_id}"
 CONVERSATION_ROOM_CHANNEL = "conversation:room:{conversation_id}"
 USER_CALL_CHANNEL = "user:calls:{user_id}"  # Core -> SSE cuộc gọi của một tài khoản (không phụ thuộc đang xem hội thoại nào)

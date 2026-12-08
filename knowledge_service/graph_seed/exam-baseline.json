@@ -1,0 +1,280 @@
+{
+  "version": "exam-framework-2026-12",
+  "sources": {
+    "EXAM_FRAMEWORK": {
+      "title": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "sections": "1. Khám bệnh da liễu; 2. Cận lâm sàng; 3. Làm bệnh án da liễu"
+    }
+  },
+  "terms": [
+    {
+      "id": "ClinicalSign:dimple_sign",
+      "kind": "ClinicalSign",
+      "name_vi": "Dấu má lúm đồng tiền",
+      "name_en": "Dimple sign",
+      "synonyms": [
+        "dimple sign",
+        "dấu lúm đồng tiền"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Bóp hai bên thì thương tổn lõm xuống, gặp trong u xơ da.",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 28,
+            "section": "1.4.1 Các nghiệm pháp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ClinicalSign:dermographism",
+      "kind": "ClinicalSign",
+      "name_vi": "Dấu da vẽ nổi",
+      "name_en": "Dermographism",
+      "synonyms": [
+        "da vẽ nổi",
+        "dermatographism"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Miết vật đầu tù lên da, khoảng 3 phút sau da theo đường miết đỏ, phù lên kèm ngứa, biến mất trong vòng 30 phút.",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 28,
+            "section": "1.4.1 Các nghiệm pháp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Test:diascopy",
+      "kind": "Test",
+      "name_vi": "Ấn kính",
+      "name_en": "Diascopy",
+      "synonyms": [
+        "nghiệm pháp ấn kính",
+        "diascopy"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Ấn lam kính lên thương tổn đỏ da để phân biệt đỏ da do dãn mạch (mất màu) với xuất huyết (không mất màu).",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 29,
+            "section": "1.4.1 Các nghiệm pháp — Ấn kính"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TestFinding:diascopy_blanching",
+      "kind": "TestFinding",
+      "name_vi": "Mất màu khi ấn kính",
+      "name_en": "Blanching on diascopy",
+      "synonyms": [
+        "ấn kính mất màu",
+        "dấu ấn kính dương tính"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Ấn lam kính lên thương tổn đỏ da, đỏ da biến mất; đỏ da do dãn mạch.",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 29,
+            "section": "1.4.1 Các nghiệm pháp — Ấn kính"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TestFinding:diascopy_non_blanching",
+      "kind": "TestFinding",
+      "name_vi": "Không mất màu khi ấn kính",
+      "name_en": "Non-blanching on diascopy",
+      "synonyms": [
+        "ấn kính không mất màu"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Ấn lam kính lên thương tổn đỏ da, đỏ da không biến mất; đỏ da do xuất huyết.",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 29,
+            "section": "1.4.1 Các nghiệm pháp — Ấn kính"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TestFinding:multinucleated_giant_keratinocytes",
+      "kind": "TestFinding",
+      "name_vi": "Tế bào sừng đa nhân khổng lồ",
+      "name_en": "Multinucleated giant keratinocytes",
+      "synonyms": [
+        "tế bào đa nhân khổng lồ"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Hình ảnh test Tzanck trong bệnh mụn nước do virus (zona, herpes).",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 29,
+            "section": "2. Cận lâm sàng — Test Tzanck"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TestFinding:acantholytic_cells",
+      "kind": "TestFinding",
+      "name_vi": "Tế bào li gai",
+      "name_en": "Acantholytic cells",
+      "synonyms": [
+        "li gai",
+        "tế bào gai lệch hình đứng riêng rẽ"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Hình ảnh test Tzanck trong pemphigus thông thường: các tế bào gai lệch hình và đứng riêng rẽ.",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 30,
+            "section": "2. Cận lâm sàng — Test Tzanck"
+          }
+        }
+      ]
+    },
+    {
+      "id": "TestFinding:fungal_elements_on_koh",
+      "kind": "TestFinding",
+      "name_vi": "Có nấm khi soi tươi KOH",
+      "name_en": "Fungal elements on KOH mount",
+      "synonyms": [
+        "soi tươi có nấm",
+        "KOH dương tính"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Kết quả soi tươi với KOH 10% tìm thấy nấm gây bệnh.",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 30,
+            "section": "2. Cận lâm sàng — Soi tươi KOH"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Test:dermoscopy",
+      "kind": "Test",
+      "name_vi": "Kính soi da",
+      "name_en": "Dermoscopy",
+      "synonyms": [
+        "soi da",
+        "dermoscopy"
+      ],
+      "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Phương pháp không xâm lấn đánh giá màu sắc và cấu trúc vi mô của thượng bì, cầu nối, nhú bì mà mắt thường không thấy.",
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Khám bệnh da liễu (tr. 26–32)",
+          "ref": null,
+          "locator": {
+            "page": 27,
+            "section": "1.2 Trang thiết bị"
+          }
+        }
+      ]
+    }
+  ],
+  "diseases": []
+}

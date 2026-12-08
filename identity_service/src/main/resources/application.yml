@@ -30,5 +30,4 @@ derma:
     refresh-token-days: 30
   internal-api-key: ${INTERNAL_API_KEY:derma-internal-key-change-in-production}
   clinical-url: ${CLINICAL_URL:http://localhost:3053}
-  consultation-url: ${CONSULTATION_URL:http://localhost:3052}
-  knowledge-url: ${KNOWLEDGE_URL:http://localhost:3054}
+  conversation-url: ${CONVERSATION_URL:http://localhost:3052}

@@ -1,6 +1,6 @@
 def index_report_sync(
     self,
-    report: FinalizeReport,
+    report: FinalReport,
     profile: PatientProfile | None = None,
     images: list[tuple[Any, Any]] | None = None,
 ) -> None:

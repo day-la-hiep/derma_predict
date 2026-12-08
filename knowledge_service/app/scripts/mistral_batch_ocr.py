@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 from pypdf import PdfReader, PdfWriter
 
-from app.api.deps import get_document_service
+from app.controller.deps import get_document_service
 from app.config.settings import settings
 from app.infra.mistral_ocr_client import API, OCR_OPTIONS, build_page_blocks
 from app.services.document_service import get_local_pdf, read_profile

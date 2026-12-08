@@ -22,7 +22,6 @@ import type {
 
 export interface ApiConversation {
   id: string;
-  patient_profile_id?: string;
   title: string;
   model?: string;
   image_model?: string;
@@ -103,7 +102,6 @@ export interface ApiSendMessageBody {
 export function toConversation(a: ApiConversation): Conversation {
   return {
     id: a.id,
-    patientProfileId: a.patient_profile_id,
     title: a.title ?? "",
     imageModel: a.image_model,
     createdAt: a.created_at,

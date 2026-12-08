@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CallLayer } from "@/features/video-call";
 import { AUTH_STATE_EVENT, areaOfPath, getAccessToken, homePathOf, isLoginPath, loginPathOf } from "@/services/client";
 
 // `next` chỉ nhận đường dẫn nội bộ cùng khu, tránh bị lợi dụng để chuyển hướng ra ngoài
@@ -55,7 +54,6 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
-      <CallLayer />
     </>
   );
 }

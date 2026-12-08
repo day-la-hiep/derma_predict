@@ -6,7 +6,7 @@ Derma Hospital chia thành **7 module** (mã khớp [requirements.md](requiremen
 |---|---|---|---|---|
 | **M1. Tài khoản & hồ sơ bệnh nhân** | mọi người dùng | JWT, vai trò, nhiều hồ sơ / tài khoản | `auth_*`, `patient_profile_*`; FE `features/auth`, `patient-profile` | [requirements.md](requirements.md) |
 | **M2. Chatbot tư vấn AI** | bệnh nhân | chat, agent suy luận, tra sách / đồ thị / ca bệnh / ảnh, memory | `conversation_*`, `message_service`, `archive/core/agent/`; FE `features/chat` | [chat.md](../module/chat.md) |
-| **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | xin tư vấn, báo cáo tiền tư vấn, chat, video, báo cáo kết luận, đồ thị hành trình | `consultation_*`, `finalize_report_*`, `video_call_*`, `patient_graph_service`; FE `features/doctor`, `video-call` | [doctor-consultation.md](../module/doctor-consultation.md), [patient-journey-graph.md](../module/patient-journey-graph.md) |
+| **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | xin tư vấn, báo cáo tiền tư vấn, chat, video, báo cáo kết luận, đồ thị hành trình | `consultation_*`, `final_report_*`, `video_call_*`, `patient_graph_service`; FE `features/doctor`, `video-call` | [doctor-consultation.md](../module/doctor-consultation.md), [patient-journey-graph.md](../module/patient-journey-graph.md) |
 | **M4. Kho tri thức: số hoá tài liệu** | admin / bác sĩ | PDF → Mistral OCR → mục lục → chunk → Qdrant | knowledge service `pipeline/document_ingest`, `knowledge-worker`; FE `features/document-pipeline` | [book-ingest-pipeline.md](../module/book-ingest-pipeline.md) |
 | **M5. Đồ thị tri thức** | admin, chatbot | Bộ giá trị chuẩn (ICD-10, HPO, UBERON, ILDS) + mẫu biểu hiện trích từ sách | knowledge service `graph_seed/`, `standard_graph`, `core_prediction_service` | [knowledge-graph.md](../module/knowledge-graph.md) |
 | **M6. Ca bệnh & dữ liệu ảnh** | bác sĩ | lưu báo cáo và ảnh khám, đồng bộ dữ kiện vào đồ thị bệnh nhân | `clinical_service`, `patient_journey_service` | [doctor-consultation.md](../module/doctor-consultation.md) |
@@ -65,7 +65,7 @@ Derma Hospital chia thành **7 module** (mã khớp [requirements.md](requiremen
 | Người dùng | `users`, `patient_profiles`, `doctors`, `admins` |
 | Chat | `conversations`, `messages` (cột `metadata` JSONB: reasoning, choice, ...), `files`, `message_files` |
 | Tư vấn bác sĩ | `consultation_sessions`, `video_calls`, `pre_consultation_reports` |
-| Báo cáo / lâm sàng | `finalize_reports`, `patient_images`, `clinical_fact_templates`, `clinical_facts`, `clinical_provenances` |
+| Báo cáo / lâm sàng | `final_reports`, `patient_images`, `clinical_fact_templates`, `clinical_facts`, `clinical_provenances` |
 | Tài liệu | `documents` (+ cột `profile` JSON), `document_stages`, `document_overrides` |
 | Schema đồ thị (admin) | `graph_entity_types`, `graph_relations` |
 

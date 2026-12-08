@@ -2,7 +2,7 @@
 
 > **Phiên bản v2**, tra soát theo code ngày 2026-11-14. Phản ánh: graph tiền chẩn đoán `prepare_turn → text_flow ∥ image_flow`, graph fact bệnh nhân 5 nhóm (Neo4j `Pt*`), `hybrid_retrieval` 3 nhánh, và việc đã bỏ memory dài hạn của agent. Đổi một trong các phần này thì cập nhật tài liệu và tăng phiên bản.
 
-Kết quả của hệ thống là **gợi ý hỗ trợ, không phải chẩn đoán y khoa**. Mỗi thành phần dưới đây trình bày theo bốn mục: **Vấn đề** nó giải quyết, **Cơ chế**, **Dùng gì**, **Hạn chế**. Điểm dễ nhầm chi tiết hơn nằm ở `docs/notice/` (`patient-fact-graph.md`, `agent-graph-versions.md`, `finalize-report.md`).
+Kết quả của hệ thống là **gợi ý hỗ trợ, không phải chẩn đoán y khoa**. Mỗi thành phần dưới đây trình bày theo bốn mục: **Vấn đề** nó giải quyết, **Cơ chế**, **Dùng gì**, **Hạn chế**. Điểm dễ nhầm chi tiết hơn nằm ở `docs/notice/` (`patient-fact-graph.md`, `agent-graph-versions.md`, `final-report.md`).
 
 Mục lục: 1 Tổng quan · 2 Kho dữ liệu · 3 Điều phối lượt · 4 Nguyên tắc bằng chứng · 5 Các node làn chữ · 6 Công cụ tra cứu · 7 Làn ảnh · 8 Graph fact bệnh nhân · 9 Clinical và vòng kín · 10 Nạp tri thức (pipeline sách) · 11 Hạn chế chung · 12 Phạm vi tra soát
 
@@ -23,7 +23,7 @@ FE ─▶ consultation (ghi tin) ─▶ ai_service POST /internal/turns (202, ch
   finish_turn: (1) emit "message.done" + sentinel vào Redis Stream của hội thoại
                (2) save_turn_facts → knowledge (graph Pt*)
                (3) apply_turn → clinical (giả thuyết + kết quả ảnh)
-               (4) post_turn_result → consultation (câu trả lời + các bước lập luận)
+               (4) post_turn_result → conversation (câu trả lời + các bước lập luận)
 ```
 
 Trong lúc chạy, `ai_service` ghi sự kiện (`message.started`, `message.delta`, các bước tra cứu) vào **Redis Stream** `CONVERSATION_EVENTS_STREAM`; consultation đọc ra SSE cho FE. Token chỉ được stream từ node `answer`; câu trả lời của `triage` phát một lần.
@@ -34,7 +34,7 @@ Trong lúc chạy, `ai_service` ghi sự kiện (`message.started`, `message.del
 
 | Kho | Nội dung | Ghi | Đọc |
 |---|---|---|---|
-| Postgres `consultation` | hội thoại, tin nhắn, kết quả lượt | consultation | consultation, ai (API) |
+| Postgres `consultation` | hội thoại, tin nhắn, kết quả lượt | conversation | conversation, ai (API) |
 | Postgres `clinical` | đợt bệnh, giả thuyết, ảnh, lịch hẹn, lần khám, báo cáo kết luận + `snapshot` | clinical | clinical, FE bác sĩ |
 | Postgres `ai`, schema `langgraph` | checkpoint hội thoại của agent (`AsyncPostgresSaver`) | ai | ai |
 | Qdrant `derma_document_chunks_v4` | chunk sách (dense + sparse BM25) | knowledge (pipeline) | `hybrid_retrieval`, `semantic_search`, `keyword_search` |
@@ -55,7 +55,7 @@ Mô hình: `AGENT_MODEL` mặc định `gemma-4-26b` qua OpenRouter (chọn đư
 ### 3.1 `build_context`
 - **Vấn đề:** agent cần biết người bệnh là ai và đã ghi nhận gì mà không giữ dữ liệu riêng.
 - **Cơ chế:** lấy hội thoại từ consultation (hồ sơ `patient_profile_id`, model đã chọn), fact + tổn thương hiện hành từ knowledge, danh sách ảnh (`content_type` image). Tạo `AgentContext`.
-- **Dùng gì:** `ConsultationClient`, `KnowledgeClient` (`GET /internal/patient-facts/{id}`).
+- **Dùng gì:** `ConversationClient`, `KnowledgeClient` (`GET /internal/patient-facts/{id}`).
 - **Hạn chế:** knowledge lỗi thì chạy tiếp **không có fact** (chỉ log warning), nên lượt đó thiếu dị ứng / tiền sử trong prompt.
 
 ### 3.2 `triage`
@@ -233,9 +233,9 @@ Mở rộng từ fact của chính người bệnh (cơ chế ở mục 8.3). �
 - **Cơ chế:** `ClinicalRecordService.applyClinicalEpisodeByTurn`: gom giả thuyết theo `body_site`, mỗi vùng một **đợt bệnh** (mở nếu chưa có), lưu hạng, mã bệnh, độ tin cậy, bằng chứng; ảnh gắn đợt theo vùng/mã bệnh. Đợt không còn `open` thì khoá, bỏ cập nhật.
 - **Hạn chế:** giả thuyết không có vùng và hội thoại chưa có đợt nào thì **bị bỏ** (log warning). Đợt vẫn theo vùng (`clinical_episodes.body_site` NOT NULL): việc "một đợt mở mỗi hồ sơ" và đặt lịch theo hồ sơ **chưa làm** (`tmp/plan/todo/2026-11-12-chuan-hoa-state-hoi-thoai-va-dat-lich.md`).
 
-### 9.2 Chốt kết luận (`FinalizeReportService`)
+### 9.2 Chốt kết luận (`FinalReportService`)
 - **Vấn đề:** kết luận của bác sĩ phải bất biến, truy được, và dữ kiện lúc chốt không đổi dù graph đổi sau đó.
-- **Cơ chế:** bắt buộc `diagnosis`, `reasoning`, `description`, `diagnosis_code` (thiếu thì 422). Lấy fact hiện hành từ graph (bác sĩ chỉ giữ hoặc bỏ); gọi ai `/internal/extract-facts-from-description` (trước transaction) để chuyển mô tả thành fact mới (`doctor_observed`, hoặc `doctor_corrected` khi trùng khoá fact đã giữ); lưu **snapshot** trong `finalize_reports.snapshot`. Chốt **không ghi ngược graph**.
+- **Cơ chế:** bắt buộc `diagnosis`, `reasoning`, `description`, `diagnosis_code` (thiếu thì 422). Lấy fact hiện hành từ graph (bác sĩ chỉ giữ hoặc bỏ); gọi ai `/internal/extract-facts-from-description` (trước transaction) để chuyển mô tả thành fact mới (`doctor_observed`, hoặc `doctor_corrected` khi trùng khoá fact đã giữ); lưu **snapshot** trong `final_reports.snapshot`. Chốt **không ghi ngược graph**.
 - **Hạn chế:** ai hoặc graph lỗi thì **502 và không chốt gì** (cố ý: chốt thiếu fact tệ hơn phải thử lại). Fact bác sĩ nhập lúc chốt chỉ nằm trong snapshot, agent chat không biết. Fact bác sĩ đã bỏ vẫn còn trong graph ở lần khám sau. Chưa kiểm chứng chất lượng nhãn từ mô tả với LLM thật.
 
 ### 9.3 Đánh chỉ mục và journey
@@ -266,6 +266,6 @@ Mở rộng từ fact của chính người bệnh (cơ chế ở mục 8.3). �
 
 ## 12. Phạm vi tra soát
 
-Đã đọc code: `ai_service` (`turn.py`, `graph/`, `reasoning/`, `tools/`, `prompt/`, `config/`), `knowledge_service` (`retrieval_service`, `patient_fact_*`, `patient_graph_context_service`, `kg_intent_service`, `case_index_service`, `patient_journey_service`, `document_stage`), `clinical_service` (`ClinicalRecordService`, `FinalizeReportService`).
+Đã đọc code: `ai_service` (`turn.py`, `graph/`, `reasoning/`, `tools/`, `prompt/`, `config/`), `knowledge_service` (`retrieval_service`, `patient_fact_*`, `patient_graph_context_service`, `kg_intent_service`, `case_index_service`, `patient_journey_service`, `document_stage`), `clinical_service` (`ClinicalRecordService`, `FinalReportService`).
 
 Chưa đọc sâu, chỉ dựa vào docstring hoặc ghi chú trong repo: `semantic_search`/`keyword_search`, nội dung chi tiết `document_graph_service` (truy vấn triple), `EmbeddingClient` (model embedding), tầng consultation (SSE, ghi tin nhắn), FE. Số liệu đo (độ khớp nút, điểm trừ phủ định, số cạnh phủ định) lấy từ `docs/notice/patient-fact-graph.md`, không đo lại.

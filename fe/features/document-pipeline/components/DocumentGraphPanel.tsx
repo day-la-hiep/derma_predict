@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { errorMessage } from "../api";
 import { useDocumentGraph, usePage } from "../hooks";
 import type { QuoteSource } from "../quote-location";
-import type { GraphItem, GraphSuggestion, GraphTermChoice } from "../types";
-import { EmptyState, Pager } from "./bits";
+import type { GraphEdge, GraphItem, GraphSuggestion, GraphTermChoice } from "../types";
+import { EmptyState, Pager, selectCls } from "./bits";
 import { PageChip } from "./PagePreview";
 
 const actionNames = {
@@ -23,6 +23,36 @@ const actionNames = {
   reject: "Bỏ các mục liên quan",
   insufficient: "Chưa đủ căn cứ, để sau",
 } satisfies Record<GraphTermChoice["action"], string>;
+
+const decisionLabels = {
+  map: "Ánh xạ", synonym: "Đồng nghĩa", new: "Thêm mới", specialize: "Vị trí con",
+  compose: "Tách", reject: "Loại bỏ", insufficient: "Để sau",
+} satisfies Record<GraphTermChoice["action"], string>;
+
+const kindNames: Record<string, string> = {
+  Lesion: "Tổn thương", Descriptor: "Đặc điểm", BodySite: "Vị trí", Symptom: "Cơ năng", ClinicalSign: "Dấu hiệu khám",
+  SystemicFinding: "Toàn thân", Disease: "Bệnh", Presentation: "Nhóm biểu hiện", Test: "Xét nghiệm", TestFinding: "Kết quả xét nghiệm",
+  Exposure: "Tiếp xúc", Drug: "Thuốc", Allergen: "Dị nguyên", Pathogen: "Tác nhân", Context: "Ngữ cảnh",
+  TriggerPattern: "Mẫu khởi phát", TestInterpretation: "Diễn giải xét nghiệm",
+  Treatment: "Điều trị", CareAdvice: "Lời khuyên",
+};
+// Nút mẫu (điều trị, lời khuyên…) mang tên do LLM đặt, thường trùng tên thuốc/xét nghiệm bên trong: ghi kèm loại để không lẫn
+const patternKinds = new Set(["Presentation", "Treatment", "CareAdvice", "TestInterpretation", "TriggerPattern"]);
+const polarityNames: Record<string, string> = {
+  present: "có", absent: "không có", supports: "ủng hộ", rules_out: "loại trừ", indicated: "chỉ định", contraindicated: "chống chỉ định",
+};
+const relationNames: Record<string, string> = {
+  HAS_PRESENTATION: "Có biểu hiện", LESION: "Loại tổn thương", DESCRIPTOR: "Có đặc điểm", SITE: "Tại vị trí", WITH_SYMPTOM: "Kèm cơ năng",
+  HAS_SITE: "Có vị trí", HAS_CLINICAL_SIGN: "Có dấu hiệu khám", HAS_SYSTEMIC_FINDING: "Có biểu hiện toàn thân",
+  CAUSED_BY: "Do tác nhân",
+  PART_OF: "Thuộc", IS_A: "Là một loại", IN_CONTEXT: "Trong ngữ cảnh",
+  EXPOSURE: "Yếu tố tác động", RESULTS_IN: "Dẫn đến", CHARACTERIZES: "Đặc trưng cho",
+  OF_TEST: "Của xét nghiệm", INDICATES: "Gợi ý bệnh", PRECURSOR_OF: "Có thể tiến triển thành bệnh",
+  TREATS: "Điều trị bệnh", USES: "Dùng thuốc", ADVISED_FOR: "Khuyên cho bệnh", WORKUP: "Chỉ định xét nghiệm", DIFFERENTIAL_OF: "Phân biệt với",
+};
+const kindName = (kind: string) => kindNames[kind] ?? "Loại khác";
+const nodeName = (kind: string, name: string) => patternKinds.has(kind) && name !== kindName(kind) ? `${kindName(kind)} · ${name}` : name;
+const relationName = (relation: string) => relationNames[relation] ?? "Quan hệ khác";
 
 const jobNames = { extract: "Trích graph", suggest: "Tạo đề xuất", apply: "Áp dụng", publish: "Nạp graph" };
 const componentKinds = ["Lesion", "Descriptor", "BodySite", "Symptom"];
@@ -39,26 +69,61 @@ function duration(seconds: number) {
   return minutes ? `${minutes} phút ${total % 60} giây` : `${total} giây`;
 }
 
+type ShownEdge = GraphEdge & { indexes: number[] };
+const regimenFields = ["line", "route", "dose", "frequency", "duration", "note"];
+
+// Giống consolidate.collapse_treatments: phác đồ một thuốc hiện thành cạnh thuốc → bệnh như trên graph; `indexes` là cạnh gốc
+function collapseTreatments(edges: GraphEdge[], kinds: ReadonlyMap<string, string>,
+  properties: ReadonlyMap<string, Record<string, unknown>>): ShownEdge[] {
+  const shown = edges.map((edge, i) => ({ ...edge, indexes: [i] }));
+  const collapsed: ShownEdge[] = [];
+  const replaced = new Set<string>();
+  for (const [ref, kind] of kinds) {
+    if (kind !== "Treatment" || properties.get(ref)?.method) continue;
+    const outgoing = shown.filter((edge) => edge.source === ref);
+    const treats = outgoing.filter((edge) => edge.relation === "TREATS");
+    const uses = outgoing.filter((edge) => edge.relation === "USES");
+    if (outgoing.length !== 2 || treats.length !== 1 || uses.length !== 1) continue;
+    replaced.add(ref);
+    const regimen = regimenFields.map((field) => properties.get(ref)?.[field]).filter((value) => typeof value === "string" && value).join(" · ");
+    collapsed.push({
+      source: uses[0].target, relation: "TREATS", target: treats[0].target,
+      properties: { ...treats[0].properties, ...(regimen ? { phac_do: regimen } : {}) }, indexes: [...treats[0].indexes, ...uses[0].indexes],
+    });
+  }
+  return [...shown.filter((edge) => !replaced.has(edge.source)), ...collapsed];
+}
+
 function getSourceContent(item: GraphItem, diseaseNames: ReadonlyMap<string, string>) {
   const draft = item.draft && typeof item.draft === "object" ? item.draft : null;
   const names = new Map<string, string>();
+  const kinds = new Map<string, string>();
+  const properties = new Map<string, Record<string, unknown>>();
   const diseaseId = item.source.disease_id;
   let diseaseRef = diseaseId;
   if (Array.isArray(item.nodes)) {
-    for (const node of item.nodes) names.set(node.id, node.name_vi || node.label_vi || diseaseNames.get(node.id) || node.name_en || node.id);
+    for (const node of item.nodes) {
+      kinds.set(node.id, node.kind);
+      properties.set(node.id, node);
+      names.set(node.id, nodeName(node.kind, node.name_vi || node.label_vi || diseaseNames.get(node.id) || node.name_en || node.id));
+    }
   }
   if (Array.isArray(draft?.nodes)) {
     for (const node of draft.nodes) {
       if (typeof node?.ref === "string" && typeof node.kind === "string") {
-        const term = typeof node.term === "string" && node.term ? node.term : node.kind;
+        const term = typeof node.term === "string" && node.term ? node.term : kindName(node.kind);
         if (node.kind === "Disease" && term === diseaseId) diseaseRef = node.ref;
-        names.set(node.ref, diseaseNames.get(term) || term);
+        if (!item.nodes) {
+          kinds.set(node.ref, node.kind);
+          properties.set(node.ref, node.properties ?? {});
+        }
+        names.set(node.ref, nodeName(node.kind, diseaseNames.get(term) || term));
       }
     }
   }
-  const edges = (item.edges ?? (Array.isArray(draft?.edges) ? draft.edges : [])).filter(
+  const edges = collapseTreatments((item.edges ?? (Array.isArray(draft?.edges) ? draft.edges : [])).filter(
     (edge) => typeof edge?.relation === "string" && typeof edge.source === "string" && typeof edge.target === "string"
-  );
+  ), kinds, properties);
   const quote = item.quote ?? (typeof draft?.quote === "string" ? draft.quote : undefined);
   return { nameOf: (ref: string) => names.get(ref) ?? diseaseNames.get(ref) ?? ref, diseaseRef, edges, quote };
 }
@@ -70,9 +135,14 @@ function SourceDetails({ item, content, error, focus }: {
   return (
     <div className="min-w-0 space-y-2 text-xs">
       {quote && <blockquote className="border-l-2 border-border pl-3 leading-relaxed whitespace-pre-wrap text-foreground">{quote}</blockquote>}
+      {item.more_quotes?.map((row, i) => (
+        <blockquote key={i} className="border-l-2 border-dashed border-border pl-3 leading-relaxed whitespace-pre-wrap text-muted-foreground">
+          <span className="mr-1 text-[11px]">Trích thêm{row.original_page ? ` · tr.${row.original_page}` : ""}:</span>{row.quote}
+        </blockquote>
+      ))}
       {error && <p className="break-words whitespace-pre-wrap text-destructive">{error}</p>}
       {!!item.unresolved?.length && <p className="text-muted-foreground">
-        {item.unresolved.map((term) => `${term.kind} · ${term.text}`).join(" / ")}
+        {item.unresolved.map((term) => `${kindName(term.kind)} · ${term.text}`).join(" / ")}
       </p>}
       {item.decision === "rejected" && <p className="text-xs text-muted-foreground">Đã bỏ</p>}
       {edges.length > 0 && <div className="rounded-lg border border-border">
@@ -89,8 +159,16 @@ function SourceDetails({ item, content, error, focus }: {
               <TableRow key={i} className={cn((focus?.includes(edge.source) || focus?.includes(edge.target)) && "bg-brand/5 font-medium")}>
                 <TableCell className="py-2 wrap-anywhere">{nameOf(edge.source)}</TableCell>
                 <TableCell className="py-2 wrap-anywhere">
-                  <span className="font-mono">{edge.relation}</span>
-                  {typeof edge.properties?.polarity === "string" && <span className="ml-1 text-muted-foreground">({edge.properties.polarity})</span>}
+                  <span className="font-mono">{relationName(edge.relation)}</span>
+                  {typeof edge.properties?.polarity === "string" && <span className="ml-1 text-muted-foreground">({polarityNames[edge.properties.polarity] ?? edge.properties.polarity})</span>}
+                  {typeof edge.properties?.phac_do === "string" && <span className="block text-muted-foreground">{edge.properties.phac_do}</span>}
+                  {edge.properties?.feature != null && <span className="block text-muted-foreground">{[edge.properties.feature].flat().join(" · ")}</span>}
+                  {typeof edge.properties?.recommend === "string" && (
+                    <span className="block text-muted-foreground">
+                      {edge.properties.recommend === "avoid" ? "không khuyến cáo" : "nên làm"}
+                      {["when", "purpose"].map((field) => typeof edge.properties?.[field] === "string" && ` · ${edge.properties[field]}`)}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="py-2 wrap-anywhere">{nameOf(edge.target)}</TableCell>
               </TableRow>
@@ -140,7 +218,7 @@ function GraphResultRow({ item, diseaseNames, error, previewPage, onPreview, onL
   const sections = section ? section.split(" > ") : [];
   const message = error || item.error;
   const status = error ? "Lỗi nạp" : item.status === "invalid" ? "Lỗi trích"
-    : item.decision === "rejected" ? "Đã bỏ" : item.status === "unresolved" ? "Chưa khớp" : "Đủ điều kiện";
+    : item.publication_status === "conflict" ? "Xung đột" : item.decision === "rejected" ? "Đã bỏ" : item.publication_status === "full" ? "Đã nạp" : item.status === "unresolved" ? "Chưa khớp" : "Đủ điều kiện";
   const unresolved = item.unresolved?.map((term) => term.text).join(" / ");
   return (
     <>
@@ -165,7 +243,7 @@ function GraphResultRow({ item, diseaseNames, error, previewPage, onPreview, onL
           <p className="line-clamp-2 wrap-anywhere" title={subject}>{subject || "—"}</p>
         </TableCell>
         <TableCell className="max-w-0 text-xs">
-          <p className="wrap-anywhere font-mono">{mainEdge?.relation || "—"}</p>
+          <p className="wrap-anywhere font-mono">{mainEdge ? relationName(mainEdge.relation) : "—"}</p>
           {content.edges.length > 1 && <p className="text-[11px] text-muted-foreground">{content.edges.length} cạnh</p>}
         </TableCell>
         <TableCell className="max-w-0 text-xs">
@@ -227,7 +305,7 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
       <TableRow className="cursor-pointer" onClick={onToggle}>
         <TableCell className="px-2 py-2"><RowToggle open={open} onToggle={onToggle} /></TableCell>
         <TableCell className="max-w-0"><p className="truncate text-xs font-medium" title={suggestion.texts.join(" / ")}>{suggestion.texts.join(" / ")}</p></TableCell>
-        <TableCell className="text-xs text-muted-foreground">{suggestion.kind}</TableCell>
+        <TableCell className="text-xs text-muted-foreground">{kindName(suggestion.kind)}</TableCell>
         <TableCell className="text-right text-xs text-muted-foreground tabular-nums">{suggestion.count}</TableCell>
         <TableCell className="max-w-0 whitespace-normal">
           <p className={cn("line-clamp-2 text-xs", suggestion.error && "text-destructive")}>
@@ -307,7 +385,7 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
             {action === "compose" && <div className="space-y-2">
               {choice.compose.map((part, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
                 <select className={selectClass} aria-label={`Loại thành phần ${i + 1}`} value={part.kind} onChange={(e) => patchPart(i, { kind: e.target.value })}>
-                  {componentKinds.map((kind) => <option key={kind}>{kind}</option>)}
+                  {componentKinds.map((kind) => <option key={kind} value={kind}>{kindName(kind)}</option>)}
                 </select>
                 <Input aria-label={`Value thành phần ${i + 1}`} value={part.term} onChange={(e) => patchPart(i, { term: e.target.value })} placeholder="Tên hoặc ID" />
                 <Button type="button" size="icon-sm" variant="ghost" aria-label="Bỏ thành phần" disabled={choice.compose.length <= 2}
@@ -330,7 +408,9 @@ export function DocumentGraphPanel({ documentId, chunksReady, previewPage, onPre
 }) {
   const { graph, run, apply } = useDocumentGraph(documentId);
   const [view, setView] = useState<"all" | "review" | "invalid" | "published">("all");
-  const [page, setPage] = usePage(view);
+  const [kindFilter, setKindFilter] = useState("");
+  const [decisionFilter, setDecisionFilter] = useState("");
+  const [page, setPage] = usePage(`${view}:${kindFilter}:${decisionFilter}`);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   if (graph.isError && !graph.data) return <EmptyState title="Không tải được graph" hint={errorMessage(graph.error)}
     action={<Button variant="outline" onClick={() => graph.refetch()}>Thử lại</Button>} />;
@@ -348,19 +428,23 @@ export function DocumentGraphPanel({ documentId, chunksReady, previewPage, onPre
     }
   }
   const publishErrors = Object.keys(data.publication_errors).length;
-  const eligible = data.items.filter((item) => item.status === "candidate" && item.decision === "approved" && !(item.id in data.publication_errors));
+  const publishedItems = data.items.filter((item) => item.publication_status === "full");
   const rows = view === "all" ? data.items : view === "review"
     ? data.items.filter((item) => item.status === "unresolved")
     : view === "invalid"
-      ? data.items.filter((item) => item.status === "invalid" || item.id in data.publication_errors)
-      : eligible;
+      ? data.items.filter((item) => item.status === "invalid" || item.publication_status === "conflict" || item.id in data.publication_errors)
+      : publishedItems;
   const showSuggestions = view === "review" && !!data.suggestion_id && data.suggestions.length > 0;
-  const totalRows = showSuggestions ? data.suggestions.length : rows.length;
+  const kinds = [...new Set(data.suggestions.map((suggestion) => suggestion.kind))].sort();
+  const filteredSuggestions = data.suggestions.filter((suggestion) =>
+    (!kindFilter || suggestion.kind === kindFilter) && (!decisionFilter || suggestion.action === decisionFilter)
+  );
+  const totalRows = showSuggestions ? filteredSuggestions.length : rows.length;
   const lastPage = Math.max(1, Math.ceil(totalRows / pageSize));
   const current = Math.min(page, lastPage);
   const offset = (current - 1) * pageSize;
   const visibleRows = rows.slice(offset, offset + pageSize);
-  const visibleSuggestions = data.suggestions.slice(offset, offset + pageSize).map((suggestion) => ({
+  const visibleSuggestions = filteredSuggestions.slice(offset, offset + pageSize).map((suggestion) => ({
     key: `${data.suggestion_id}:${suggestion.key}`, suggestion,
   }));
   const rowKeys = showSuggestions ? visibleSuggestions.map(({ key }) => key) : visibleRows.map((item) => item.id);
@@ -408,9 +492,9 @@ export function DocumentGraphPanel({ documentId, chunksReady, previewPage, onPre
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="flex flex-wrap gap-1" aria-label="Kết quả trích graph">
           {([{ id: "all", label: "Tất cả", count: data.items.length },
-            { id: "review", label: "Duyệt thuật ngữ", count: data.counts.unresolved },
-            { id: "invalid", label: "Lỗi", count: data.counts.invalid + publishErrors },
-            { id: "published", label: "Đủ điều kiện", count: eligible.length }] as const).map((tab) =>
+            { id: "review", label: "Thuật ngữ còn thiếu", count: data.counts.unresolved },
+            { id: "invalid", label: "Lỗi", count: data.counts.invalid + publishErrors + data.items.filter((item) => item.publication_status === "conflict").length },
+            { id: "published", label: "Đã nạp", count: publishedItems.length }] as const).map((tab) =>
             <Button key={tab.id} size="sm" variant={view === tab.id ? "secondary" : "ghost"} aria-pressed={view === tab.id}
               onClick={() => setView(tab.id)}>{tab.label} <span className="tabular-nums text-muted-foreground">{tab.count}</span></Button>
           )}
@@ -419,11 +503,29 @@ export function DocumentGraphPanel({ documentId, chunksReady, previewPage, onPre
           title={allOpen ? "Thu gọn chi tiết các hàng trên trang này" : "Mở chi tiết các hàng trên trang này"}>
           {allOpen ? "Thu gọn tất cả" : "Mở tất cả"}
         </Button>}
-        {view === "published" && <p className="w-full text-xs text-muted-foreground">Đã nạp {data.counts.published}/{data.counts.candidate} mục vào Neo4j.</p>}
+        {view === "published" && <p className="w-full text-xs text-muted-foreground">Đã nạp {publishedItems.length} mục vào graph.</p>}
       </div>
+      {showSuggestions && <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2" aria-label="Lọc thuật ngữ">
+        <label className="flex items-center gap-2 text-xs">
+          Loại
+          <select className={selectCls} value={kindFilter} onChange={(event) => setKindFilter(event.target.value)} aria-label="Lọc theo loại">
+            <option value="">Tất cả loại</option>
+            {kinds.map((kind) => <option key={kind} value={kind}>{kindName(kind)}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-xs">
+          Quyết định
+          <select className={selectCls} value={decisionFilter} onChange={(event) => setDecisionFilter(event.target.value)} aria-label="Lọc theo quyết định">
+            <option value="">Tất cả quyết định</option>
+            {Object.entries(decisionLabels).map(([action, label]) => <option key={action} value={action}>{label}</option>)}
+          </select>
+        </label>
+        {(kindFilter || decisionFilter) && <Button size="sm" variant="ghost" onClick={() => { setKindFilter(""); setDecisionFilter(""); }}>Xoá lọc</Button>}
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground" role="status" aria-live="polite">{filteredSuggestions.length}/{data.suggestions.length} thuật ngữ</span>
+      </div>}
       <div className="min-h-0 flex-1 overflow-auto">
-        {totalRows === 0 ? (!working && <EmptyState title={{
-          all: "Chưa có kết quả trích graph", review: "Không có thuật ngữ cần duyệt", invalid: "Không có lỗi", published: "Chưa có mục đủ điều kiện",
+        {totalRows === 0 ? (!working && <EmptyState title={showSuggestions ? "Không có thuật ngữ phù hợp" : {
+          all: "Chưa có kết quả trích graph", review: "Không có thuật ngữ cần duyệt", invalid: "Không có lỗi", published: "Chưa có mục đã nạp",
         }[view]} />) : (
           <Table aria-label={showSuggestions ? "Đề xuất thuật ngữ" : "Các mục trích graph"}
             className={cn("table-fixed", showSuggestions ? "min-w-[30rem]" : "min-w-[54rem]")}>

@@ -1,0 +1,91 @@
+package vn.derma.conversation.controller;
+
+import lombok.AllArgsConstructor;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+import vn.derma.conversation.common.ApiResponse;
+import vn.derma.conversation.common.AuthenticatedUser;
+import vn.derma.conversation.common.CurrentUser;
+import vn.derma.conversation.dto.ConversationDtos.ConversationOutput;
+import vn.derma.conversation.dto.ConversationDtos.CreateConversationInput;
+import vn.derma.conversation.dto.ConversationDtos.ModelOption;
+import vn.derma.conversation.dto.ConversationDtos.UpdateConversationImageModelInput;
+import vn.derma.conversation.dto.ConversationDtos.UpdateConversationModelInput;
+import vn.derma.conversation.dto.MessageDtos.MessageOutput;
+import vn.derma.conversation.dto.MessageDtos.SendMessageInput;
+import vn.derma.conversation.dto.MessageDtos.SendMessageResult;
+import vn.derma.conversation.service.ConversationService;
+import vn.derma.conversation.service.MessageService;
+
+@RestController
+@RequestMapping("/api/v1")
+@AllArgsConstructor
+public class ConversationController {
+
+    private final ConversationService conversations;
+    private final MessageService messages;
+
+    @GetMapping("/models")
+    ApiResponse<List<ModelOption>> listModels() {
+        return new ApiResponse<>(conversations.listModels());
+    }
+
+    @GetMapping("/image-models")
+    ApiResponse<List<ModelOption>> listImageModels() {
+        return new ApiResponse<>(conversations.listImageModels());
+    }
+
+    @GetMapping("/conversations")
+    ApiResponse<List<ConversationOutput>> list(@CurrentUser AuthenticatedUser user) {
+        return new ApiResponse<>(conversations.list(user.id()));
+    }
+
+    @PostMapping("/conversations")
+    @ResponseStatus(HttpStatus.CREATED)
+    ApiResponse<ConversationOutput> create(@CurrentUser AuthenticatedUser user, @Valid @RequestBody CreateConversationInput body) {
+        return new ApiResponse<>(conversations.create(user.id(), body));
+    }
+
+    @PatchMapping("/conversations/{conversationId}/model")
+    ApiResponse<ConversationOutput> updateModel(@CurrentUser AuthenticatedUser user, @PathVariable String conversationId,
+            @Valid @RequestBody UpdateConversationModelInput body) {
+        return new ApiResponse<>(conversations.updateModel(conversationId, user.id(), body.model()));
+    }
+
+    @PatchMapping("/conversations/{conversationId}/image-model")
+    ApiResponse<ConversationOutput> updateImageModel(@CurrentUser AuthenticatedUser user, @PathVariable String conversationId,
+            @Valid @RequestBody UpdateConversationImageModelInput body) {
+        return new ApiResponse<>(conversations.updateImageModel(conversationId, user.id(), body.imageModel()));
+    }
+
+    @GetMapping("/conversations/{conversationId}/messages")
+    ApiResponse<List<MessageOutput>> listMessages(@CurrentUser AuthenticatedUser user, @PathVariable String conversationId) {
+        conversations.requireAccess(conversationId, user.id());
+        return new ApiResponse<>(messages.listForRoom(conversationId));
+    }
+
+    @PostMapping("/conversations/{conversationId}/messages")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    ApiResponse<SendMessageResult> sendMessage(@CurrentUser AuthenticatedUser user, @PathVariable String conversationId,
+            @Valid @RequestBody SendMessageInput body) {
+        return new ApiResponse<>(messages.send(conversationId, user, body));
+    }
+
+    @PostMapping("/conversations/{conversationId}/cancel")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    ApiResponse<Void> cancel(@CurrentUser AuthenticatedUser user, @PathVariable String conversationId) {
+        messages.cancel(conversationId, user.id());
+        return new ApiResponse<>(null);
+    }
+}
