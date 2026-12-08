@@ -185,8 +185,13 @@ function ExamWorkspace({ detail, draft }: { detail: DoctorAppointmentDetail; dra
     <Topbar>
       <Link href={doctorPaths.queue} aria-label="Quay lại danh sách khám" className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted"><ArrowLeft className="size-4" /></Link>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2"><h1 className="sr-only">Khám bệnh</h1><StatusBadge status={detail.status} /></div>
-
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate font-serif text-lg font-semibold text-foreground">{detail.patient.fullName}</h1>
+          <StatusBadge status={detail.status} />
+        </div>
+        <p className="truncate text-xs text-muted-foreground">
+          {[shortCode(detail.id), formatShift(detail.scheduledAt), detail.doctorName, detail.reason].filter(Boolean).join(" · ")}
+        </p>
       </div>
       {active && <div className="flex shrink-0 items-center gap-2">
         <span role="status" className="hidden max-w-40 text-right text-[11px] text-muted-foreground md:block">{saveDraft.isPending ? "Đang lưu…" : draftDirty ? "Có thay đổi chưa lưu" : draftSavedAt ? `Đã lưu ${formatDateTime(draftSavedAt)}` : "Chưa lưu nháp"}</span>
@@ -198,8 +203,8 @@ function ExamWorkspace({ detail, draft }: { detail: DoctorAppointmentDetail; dra
       <div className="shrink-0"><VisitActions detail={detail} /></div>
     </Topbar>
 
-
-    <Intake detail={detail} />
+    {/* đã chốt thì mục 1 của báo cáo đã có thông tin hành chính, không lặp khối tiếp nhận */}
+    {!(detail.status === "done" && currentReport) && <Intake detail={detail} />}
 
     {active ? <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(22rem,.95fr)]">
       <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="clinical-input-heading">

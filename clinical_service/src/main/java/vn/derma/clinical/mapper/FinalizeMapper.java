@@ -12,7 +12,6 @@ import vn.derma.clinical.client.ConversationClient.MessageInfo;
 import vn.derma.clinical.client.IdentityClient.ProfileDetail;
 import vn.derma.clinical.dto.AppointmentDtos.FileDto;
 import vn.derma.clinical.dto.FinalizeDtos.DraftFactOutput;
-import vn.derma.clinical.dto.FinalizeDtos.SnapshotFact;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotMessage;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProfile;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProvenance;
@@ -53,18 +52,6 @@ public interface FinalizeMapper {
     @Mapping(target = "allergies", source = "allergies")
     @Mapping(target = "medicalHistory", source = "medicalHistory")
     SnapshotProfile toSnapshotProfile(ProfileDetail profile, String allergies, String medicalHistory);
-
-    @Mapping(target = "factType", source = "fact.factType")
-    @Mapping(target = "label", source = "fact.label")
-    @Mapping(target = "detail", source = "fact.detail")
-    @Mapping(target = "origin", source = "origin")
-    @Mapping(target = "provenances", source = "provenances")
-    @Mapping(target = "siteText", source = "fact.siteText")
-    @Mapping(target = "onsetText", source = "fact.onsetText")
-    @Mapping(target = "onsetAt", source = "fact.onsetAt")
-    @Mapping(target = "graphId", source = "fact.graphId")
-    @Mapping(target = "present", source = "fact.present")
-    SnapshotFact toSnapshotFact(PatientFact fact, String origin, List<SnapshotProvenance> provenances);
 
     @Mapping(target = "sourceFactId", source = "fact.id")
     @Mapping(target = "factType", source = "fact.factType")

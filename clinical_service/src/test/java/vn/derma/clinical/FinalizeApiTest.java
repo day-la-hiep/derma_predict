@@ -78,9 +78,6 @@ class FinalizeApiTest {
     void setUp() {
         reset(conversation, identity, store, ai, patientFacts);
         PatientFactFixtures.stub(patientFacts);
-        // mô tả của bác sĩ → một tổn thương mới (kèm vị trí bác sĩ viết) và đổi chi tiết + khởi phát của triệu chứng "Ngứa" đã có
-        when(ai.extractFactsFromDescription(anyString(), any(), eq("doctor"))).thenReturn(List.of(new AiClient.DescribedFact("lesion", "Mảng đỏ", "bờ rõ", "khuỷu tay", null),
-                new AiClient.DescribedFact("symptom", "ngứa", "liên tục", null, "2 tuần")));
         when(conversation.getMessages(any())).thenAnswer(i -> {
             Map<String, ConversationClient.MessageInfo> out = new HashMap<>();
             ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, new ConversationClient.MessageInfo(id, "c", "patient", "Ngứa về đêm", "2026-01-01T00:00:00Z", List.of())));
@@ -140,7 +137,7 @@ class FinalizeApiTest {
         body.put("description", "Mảng đỏ bờ rõ ở khuỷu tay, bệnh nhân ngứa liên tục.");
         body.put("urgency", "monitor");
         body.put("instructions", List.of("Bôi kem dưỡng ẩm", " "));
-        // bác sĩ chỉ giữ nguyên dữ kiện AI ghi nhận (dữ kiện bỏ khỏi danh sách vào snapshot.removed_facts); dữ kiện mới đến từ mô tả
+        // bác sĩ giữ nguyên dữ kiện AI ghi nhận; dị ứng / tiền sử trong snapshot ghép từ các dữ kiện này
         List<Map<String, Object>> facts = new java.util.ArrayList<>();
         for (JsonNode f : draftFacts) {
             facts.add(Map.of("source_fact_id", f.get("source_fact_id").asText(), "fact_type", f.get("fact_type").asText(), "label", f.get("label").asText(),
@@ -183,23 +180,10 @@ class FinalizeApiTest {
         assertEquals(true, report.get("is_reference_case").asBoolean());
         // ảnh không thuộc bệnh nhân bị bỏ
         assertEquals(0, report.get("images").size());
-        JsonNode snapshotFacts = report.get("snapshot").get("clinical_facts");
-        assertEquals(3, snapshotFacts.size());
-        // origin: "Ngứa" bị mô tả đổi chi tiết → doctor_corrected; "Mảng đỏ" chỉ có trong mô tả → doctor_observed; Penicillin giữ nguyên → patient_reported
-        Map<String, String> origins = new HashMap<>();
-        snapshotFacts.forEach(f -> origins.put(f.get("label").asText(), f.get("origin").asText()));
-        assertEquals(Map.of("Ngứa", "doctor_corrected", "Mảng đỏ", "doctor_observed", "Penicillin", "patient_reported"), origins);
-        Map<String, JsonNode> byLabel = new HashMap<>();
-        snapshotFacts.forEach(f -> byLabel.put(f.get("label").asText(), f));
-        assertEquals("liên tục", byLabel.get("Ngứa").get("detail").asText());
-        // vị trí lấy từ tổn thương trong graph, khởi phát lấy từ mô tả của bác sĩ; fact chỉ có trong mô tả mang vị trí bác sĩ viết
-        assertEquals("khuỷu tay", byLabel.get("Ngứa").get("site_text").asText());
-        assertEquals("2 tuần", byLabel.get("Ngứa").get("onset_text").asText());
-        assertEquals("khuỷu tay", byLabel.get("Mảng đỏ").get("site_text").asText());
-        assertEquals(true, byLabel.get("Penicillin").get("present").asBoolean());
+        // snapshot không còn danh sách dữ kiện; báo cáo đọc theo 10 mục trong notes
+        assertEquals(false, report.get("snapshot").has("clinical_facts"));
         assertEquals("Mảng đỏ bờ rõ ở khuỷu tay, bệnh nhân ngứa liên tục.", report.get("snapshot").get("assessment").get("description").asText());
-        // ai nhận đúng mô tả và các dữ kiện đã giữ (không còn tên vùng của đợt)
-        verify(ai, times(1)).extractFactsFromDescription(eq("Mảng đỏ bờ rõ ở khuỷu tay, bệnh nhân ngứa liên tục."), argThat(k -> k.size() == 2), eq("doctor"));
+        verify(ai, never()).extractFactsFromDescription(anyString(), any(), eq("doctor"));
         assertEquals("Penicillin (phát ban)", report.get("snapshot").get("patient_profile").get("allergies").asText());
         assertEquals(1, report.get("snapshot").get("assessment").get("instructions").size());
 
@@ -235,27 +219,6 @@ class FinalizeApiTest {
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, noDiagnosis).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Nhận định là bắt buộc")));
         verify(ai, never()).extractFactsFromDescription(anyString(), any(), eq("doctor"));
-    }
-
-    @Test
-    void aiFailureDoesNotFinalizeAndCanBeRetried() throws Exception {
-        String user = "fin-ai";
-        String doctor = token("doc-ai", "doctor");
-        String[] started = startEncounter(user, doctor);
-        String encounter = started[1];
-        JsonNode draft = data(call(get("/api/v1/doctor/encounters/" + encounter + "/finalize-draft"), doctor, null).andExpect(status().isOk()));
-
-        when(ai.extractFactsFromDescription(anyString(), any(), eq("doctor"))).thenThrow(AppException.badGateway("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."));
-        call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.detail").value("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."));
-        // không tạo báo cáo, không nạp knowledge, lần khám và lịch vẫn đang khám
-        call(get("/api/v1/doctor/final-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
-        call(get("/api/v1/appointments"), token(user, "patient"), null).andExpect(jsonPath("$.data[0].status").value("in_progress"));
-
-        // ai phục hồi thì chốt lại được
-        // doReturn: `when(ai.…)` sẽ gọi lại mock đang ném lỗi
-        org.mockito.Mockito.doReturn(List.of()).when(ai).extractFactsFromDescription(anyString(), any(), eq("doctor"));
-        call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isCreated());
     }
 
     @Test

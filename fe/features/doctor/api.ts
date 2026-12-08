@@ -92,16 +92,6 @@ function adaptSnapshot(raw: any): FinalReportSnapshot | null {
       instructions: raw.assessment?.instructions ?? [],
       description: raw.assessment?.description ?? "",
     },
-    clinicalFacts: (raw.clinical_facts ?? []).map((f: any) => ({
-      factType: (f.fact_type ?? "other") as ClinicalFactType,
-      label: f.label ?? "",
-      detail: f.detail ?? "",
-      origin: (f.origin ?? "doctor_observed") as FactOrigin,
-      sources: adaptSources(f.provenances),
-      siteText: f.site_text ?? null,
-      onsetText: f.onset_text ?? null,
-      present: f.present ?? true,
-    })),
   };
 }
 

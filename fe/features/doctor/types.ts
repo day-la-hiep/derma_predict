@@ -34,23 +34,10 @@ export interface SnapshotMessage {
   files: SnapshotFile[];
 }
 
-export interface SnapshotFact {
-  factType: ClinicalFactType;
-  label: string;
-  detail: string;
-  origin: FactOrigin;
-  sources: SnapshotMessage[];
-  /** vị trí, khởi phát và có/không (graph theo dõi); snapshot cũ không có */
-  siteText?: string | null;
-  onsetText?: string | null;
-  present?: boolean;
-}
-
 /** Bản chụp bất biến của phiếu bác sĩ đã chốt (cột `final_reports.snapshot`) */
 export interface FinalReportSnapshot {
   patientProfile: Omit<PatientProfile, "id">;
   assessment: { reasoning: string; urgency: Urgency; instructions: string[]; /** mô tả của bác sĩ lúc khám; báo cáo cũ không có */ description?: string };
-  clinicalFacts: SnapshotFact[];
 }
 
 export interface FinalReportImage {
