@@ -12,6 +12,8 @@ export async function logout(): Promise<void> {
     }
   }
   clearAuthSession(area);
+  // ca chẩn đoán nhớ tạm chứa dữ liệu người bệnh: tài khoản sau trên cùng máy không được thấy
+  localStorage.removeItem("derma-diagnosis-last-case");
   // tải lại hẳn trang (không điều hướng mềm): store còn dữ liệu của tài khoản cũ, tài khoản sau không được thấy
   window.location.assign(loginPathOf(area));
 }

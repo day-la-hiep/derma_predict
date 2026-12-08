@@ -7,15 +7,24 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EMPTY_FINALIZE, FinalizeReportForm, SuggestionPanel, isFinalizeComplete } from "@/features/doctor";
+import { EMPTY_FINALIZE, FinalizeReportForm, isFinalizeComplete } from "@/features/doctor";
+import type { ExamReportDraft } from "@/features/diagnosis";
 import type { FinalizeInput } from "@/features/doctor";
 import { useDoctorAppointment, useEncounterDraft, useFinalizeEncounter } from "../hooks";
 import type { EncounterDraft } from "../types";
 
-function Form({ encounterId, draft, onDone, withReason }: { encounterId: string; draft: EncounterDraft; onDone: () => void; withReason: boolean }) {
-  const [value, setValue] = useState<FinalizeInput>({ ...EMPTY_FINALIZE, facts: draft.facts });
-  const [code, setCode] = useState("");
+function Form({ encounterId, draft, onDone, withReason, generated, reportStale = false }: { encounterId: string; draft: EncounterDraft; onDone: () => void; withReason: boolean; generated?: ExamReportDraft | null; reportStale?: boolean }) {
+  const [value, setValue] = useState<FinalizeInput>({ ...EMPTY_FINALIZE, facts: draft.facts, ...generated });
+  const [code, setCode] = useState(() => generated ? draft.diagnosisOptions.find((option) => option.label.toLocaleLowerCase("vi") === generated.diagnosis.toLocaleLowerCase("vi"))?.code ?? "OTHER" : "");
   const finalize = useFinalizeEncounter(encounterId);
+  const [appliedReport, setAppliedReport] = useState(generated);
+  if (generated && generated !== appliedReport) {
+    // Nhận bản nháp mới nhưng giữ dữ kiện nguồn và ảnh đã chọn trong form.
+    setAppliedReport(generated);
+    setValue((previous) => ({ ...previous, ...generated }));
+    const selected = draft.diagnosisOptions.find((option) => option.label.toLocaleLowerCase("vi") === generated.diagnosis.toLocaleLowerCase("vi"));
+    setCode(selected?.code ?? "OTHER");
+  }
   // mô tả bệnh nhân nhập lúc đặt lịch, để bác sĩ đối chiếu khi viết kết luận
   const { data: appointment } = useDoctorAppointment(draft.appointmentId);
 
@@ -24,11 +33,12 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
       ...p,
       images: p.images.some((i) => i.fileId === fileId)
         ? p.images.filter((i) => i.fileId !== fileId)
-        : [...p.images, { fileId, bodySite: draft.episode.bodySiteLabel, description: "", confirmedLabel: null }],
+        : [...p.images, { fileId, bodySite: "", description: "", confirmedLabel: null }],
     }));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (reportStale || finalize.isPending || !isFinalizeComplete(value) || !code) return;
     finalize.mutate(
       { body: value, diagnosisCode: code },
       {
@@ -49,7 +59,6 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
             <p className="whitespace-pre-line rounded-xl border border-border px-3 py-2.5 text-sm leading-relaxed text-muted-foreground">{appointment.reason}</p>
           </section>
         )}
-        <SuggestionPanel suggestions={draft.suggestions} onPick={setValue} />
         <section className="space-y-1.5">
           <div className="text-xs font-semibold">Mã chẩn đoán</div>
           <Select value={code} onValueChange={setCode}>
@@ -111,8 +120,9 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
           </section>
         )}
       </div>
+      {reportStale && <p role="alert" className="px-6 py-2 text-xs text-warning">Thông số hoặc bệnh đã chọn đã thay đổi. Hãy dự đoán và tạo lại báo cáo trước khi hoàn thành.</p>}
       <div className="flex justify-end border-t border-border px-6 py-3.5">
-        <Button type="submit" variant="brand" disabled={!isFinalizeComplete(value) || !code || finalize.isPending}>
+        <Button type="submit" variant="brand" disabled={reportStale || !isFinalizeComplete(value) || !code || finalize.isPending}>
           {finalize.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
           Hoàn thành buổi khám
         </Button>
@@ -122,11 +132,11 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
 }
 
 /** Form kết luận nhúng trong trang chi tiết ca khám (mô tả ban đầu đã hiện ở cột bên) */
-export function EncounterFinalizeInline({ encounterId, onDone }: { encounterId: string; onDone: () => void }) {
+export function EncounterFinalizeInline({ encounterId, onDone, generated, reportStale }: { encounterId: string; onDone: () => void; generated?: ExamReportDraft | null; reportStale?: boolean }) {
   const { data: draft, isLoading, isError } = useEncounterDraft(encounterId);
   if (isLoading) return <Skeleton className="m-6 h-40 rounded-xl" />;
   if (isError || !draft) return <p className="p-6 text-sm text-muted-foreground">Không tải được dữ liệu lần khám.</p>;
-  return <Form encounterId={encounterId} draft={draft} onDone={onDone} withReason={false} />;
+  return <Form encounterId={encounterId} draft={draft} onDone={onDone} withReason={false} generated={generated} reportStale={reportStale} />;
 }
 
 export function EncounterFinalizeDialog({ encounterId, onClose }: { encounterId: string; onClose: () => void }) {

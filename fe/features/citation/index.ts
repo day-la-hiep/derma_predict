@@ -1,1 +1,1 @@
-export { CitationButton } from "./components/CitationButton";
+export { CitationButton, type CitationRef } from "./components/CitationButton";

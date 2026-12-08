@@ -12,7 +12,6 @@ import { ReasonDialog } from "@/features/appointments/components/ReasonDialog";
 import { StatusBadge } from "@/features/appointments/components/StatusBadge";
 import { formatShift, PATIENT_CANCEL_REASONS } from "@/features/appointments/constants";
 import { useCancelMyAppointment, useMyAppointments } from "@/features/appointments/hooks";
-import { FollowupButton } from "@/features/followup";
 import type { Appointment, AppointmentStatus } from "@/features/appointments/types";
 import { EMPTY_PROFILE, FACT_TYPE_LABELS, GENDER_LABELS, HINTS, RELATIONSHIP_LABELS } from "../constants";
 import { useActiveProfile, useFinalizeReports, useProfileActions, useProfiles } from "../hooks";
@@ -206,7 +205,6 @@ function buildVisits(appointments: Appointment[], reports: FinalizeReport[]): Vi
 
 function visitTitle(v: Visit): string {
   if (v.report) return v.report.diagnosis;
-  if (v.appointment?.bodySiteLabel) return v.appointment.bodySiteLabel;
   return v.appointment?.reason.split("\n")[0] || "Lượt khám";
 }
 
@@ -287,7 +285,6 @@ function VisitDetail({ v, onBook }: { v: Visit; onBook: () => void }) {
         <div className="flex items-center justify-between gap-2">
           <VisitStatus v={v} />
           <div className="flex items-center gap-1">
-            {a?.encounterId && <FollowupButton encounterId={a.encounterId} role="patient" />}
             {cancellable && (
               <Button size="sm" variant="ghost" disabled={cancel.isPending} onClick={() => setCancelling(true)} className="text-muted-foreground">
                 Huỷ lịch

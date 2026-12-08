@@ -103,17 +103,10 @@ export interface FactDraft {
 }
 
 /** Gợi ý tổng hợp từ graph bệnh nhân và graph da liễu; chỉ tham khảo, không phải chẩn đoán */
-export interface GraphSuggestions {
-  previousConditions: string[];
-  previousAdvice: string[];
-  candidateDiseases: string[];
-  notes: string[];
-}
 
 export interface FinalizeDraft {
   patient: PatientProfile;
   facts: FactDraft[];
-  suggestions: GraphSuggestions;
 }
 
 export interface FinalizeInput {
@@ -171,29 +164,4 @@ export interface DoctorViewMessage {
   messageType: string;
   createdAt: string;
   attachments?: { id: string; name: string; url?: string; contentType?: string }[];
-}
-
-/* ────────── Patient Journey Graph ────────── */
-
-export interface PatientJourneyNode {
-  id: string;
-  label: string;
-  name: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  properties: Record<string, any>;
-}
-
-export interface PatientJourneyEdge {
-  id?: string;
-  source: string;
-  target: string;
-  type: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  properties: Record<string, any>;
-}
-
-export interface PatientJourneyGraph {
-  patientId: string;
-  nodes: PatientJourneyNode[];
-  edges: PatientJourneyEdge[];
 }

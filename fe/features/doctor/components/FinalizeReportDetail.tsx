@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardList, History, Printer, TriangleAlert, Network } from "lucide-react";
+import { ClipboardList, History, Printer, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import { cn } from "@/lib/utils";
@@ -11,9 +11,8 @@ import { useProfileFinalizeReports } from "../hooks";
 import type { FinalizeReportItem, PatientProfile } from "../types";
 import { FactSources } from "./FactSources";
 import { FinalizeReportCard, ReferenceBadge, formatDate } from "./FinalizeReportCard";
-import { PatientProfileDetails, patientSubtitle } from "./PatientProfileDetails";
+import { patientSubtitle } from "./PatientProfileDetails";
 import { OriginBadge, UrgencyBadge } from "./FinalizeReportBadges";
-import { PatientJourneyDialog } from "./PatientJourneyDialog";
 
 type Tab = "summary" | "facts";
 
@@ -180,17 +179,7 @@ export function FinalizeReportDetail({ report }: { report: FinalizeReportItem | 
                 <Printer className="size-3.5" /> Xuất PDF
               </Button>
             </Hint>
-            {report.patient?.id && (
-              <PatientJourneyDialog
-                patientId={report.patient.id}
-                patientName={patient.fullName}
-                trigger={
-                  <Button variant="outline" size="sm" className="gap-1.5 border-brand/30 text-brand hover:bg-brand/10">
-                    <Network className="size-3.5" /> Lịch sử khám
-                  </Button>
-                }
-              />
-            )}
+
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

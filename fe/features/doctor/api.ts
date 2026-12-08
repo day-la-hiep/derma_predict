@@ -15,9 +15,7 @@ import type {
   ProfileRelationship,
   SnapshotMessage,
   Urgency,
-  PatientJourneyGraph,
 } from "./types";
-import { getMockPatientJourneyGraph } from "./mockData";
 
 /** Trích xuất thông báo lỗi chuẩn từ FastAPI detail */
 export function errorMessage(e: unknown): string {
@@ -142,12 +140,6 @@ function adaptFinalizeReportItem(raw: any): FinalizeReportItem {
 export function adaptDraft(raw: any): FinalizeDraft {
   return {
     patient: adaptPatient(raw.patient),
-    suggestions: {
-      previousConditions: raw.suggestions?.previous_conditions ?? [],
-      previousAdvice: raw.suggestions?.previous_advice ?? [],
-      candidateDiseases: raw.suggestions?.candidate_diseases ?? [],
-      notes: raw.suggestions?.notes ?? [],
-    },
     facts: (raw.facts ?? []).map((f: any) => {
       const factType = (f.fact_type ?? "other") as ClinicalFactType;
       return {
@@ -252,31 +244,5 @@ export const doctorApi = {
   },
 
   /** Lấy đồ thị hành trình bệnh nhân (Personal Knowledge Graph qua các phiên) */
-  async getPatientJourneyGraph(patientId: string): Promise<PatientJourneyGraph> {
-    if (USE_MOCK) {
-      return getMockPatientJourneyGraph(patientId);
-    }
-    const raw = await unwrap<any>(
-      api.get(`/doctor/patient-profiles/${encodeURIComponent(patientId)}/journey-graph`)
-    );
-    return {
-      patientId: raw?.patient_id ?? patientId,
-      nodes: Array.isArray(raw?.nodes)
-        ? raw.nodes.map((n: any) => ({
-            id: String(n.id),
-            label: String(n.label),
-            name: String(n.name ?? ""),
-            properties: n.properties ?? {},
-          }))
-        : [],
-      edges: Array.isArray(raw?.edges)
-        ? raw.edges.map((e: any) => ({
-            source: String(e.source),
-            target: String(e.target),
-            type: String(e.type),
-            properties: e.properties ?? {},
-          }))
-        : [],
-    };
-  },
+
 };
