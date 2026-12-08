@@ -106,7 +106,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | Mã | Chức năng | Trạng thái | Hiện trạng / việc cần làm |
 |---|---|---|---|
 | M5.1 | Bộ giá trị chuẩn: 123 bệnh (85 có ICD-10), 382 giá trị (HPO, UBERON, ILDS, NCBI Taxonomy, DrugBank) | ✅ | `knowledge_service/graph_seed/` (`build_graph_values build`) |
-| M5.2 | Trích mẫu biểu hiện và quan hệ từ sách, nạp Neo4j kèm câu trích + trang | ✅ | tab Graph ở `/admin/documents/<id>` (worker, nạp tự động khi hợp lệ) hoặc CLI `standard_graph extract` / `rebuild` |
+| M5.2 | Trích mẫu biểu hiện và quan hệ từ sách, nạp Neo4j kèm câu trích + trang | ✅ | tab Graph ở `/admin/documents/<id>` (worker, nạp tự động khi hợp lệ) hoặc CLI `standard_graph run-book` / `rebuild` |
 | M5.3 | Người duyệt xử lý thuật ngữ chưa khớp và mục lỗi | ✅ | Duyệt thuật ngữ / tab Lỗi, xem [document-graph-review](../notice/document-graph-review.md) |
 | M5.4 | Đối chiếu biểu hiện người bệnh để gợi ý bệnh ứng viên | 🟡 | `/internal/graph/match-presentations`, `expand-diseases`; mới chốc, ghẻ, lang ben có `Presentation` |
 | M5.5 | Nhánh đồ thị trong tra đoạn sách | 🟡 | `/internal/search/graph`; hiện trả rỗng do còn lọc nhãn `graph*` cũ ([hybrid-graph-leg](../notice/hybrid-graph-leg.md)) |

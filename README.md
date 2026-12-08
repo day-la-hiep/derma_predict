@@ -6,11 +6,11 @@
 |---|---|---|---|
 | **M1. Tài khoản & hồ sơ bệnh nhân** | mọi người dùng | đăng ký / đăng nhập (JWT), vai trò bệnh nhân / bác sĩ / admin, một tài khoản nhiều hồ sơ bệnh nhân, dị ứng / tiền sử | `identity` |
 | **M2. Chatbot tư vấn AI** | bệnh nhân | chat với trợ lý AI (kèm ảnh da): agent LangGraph lọc intent, suy luận nhiều bước, tra sách / đồ thị tri thức / phân loại ảnh, hỏi lại khi thiếu thông tin | `consultation` + `ai` |
-| **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | xin tư vấn từ hội thoại AI; bác sĩ nhận ca, nhắn trực tiếp, gọi video (WebRTC), chốt báo cáo kết luận | `consultation` + `clinical` |
+| **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | bệnh nhân đặt lịch; lễ tân check-in; bác sĩ khám và chốt báo cáo kết luận | `consultation` + `clinical` |
 | **M4. Kho tri thức: số hoá tài liệu** | admin | upload PDF → đọc chữ → AI đọc mục lục (người duyệt) → cắt đoạn theo mục lục → nạp Qdrant | `knowledge` |
 | **M5. Đồ thị tri thức** | admin, chatbot | PrimeKG + DermO, cạnh quan hệ AI trích từ sách, schema loại thực thể / quan hệ do admin định nghĩa | `knowledge` |
 | **M6. Ca bệnh & dữ liệu ảnh** | bác sĩ | lưu báo cáo kết luận và ảnh khám, đồng bộ dữ kiện vào đồ thị bệnh nhân | `clinical` → `knowledge` |
-| **M7. Đặt lịch khám** | bệnh nhân, bác sĩ | bệnh nhân đặt lịch cho một đợt bệnh đã đủ thông tin; bác sĩ xác nhận, bắt đầu khám, chốt kết luận (đóng lần khám, lịch hẹn, đợt bệnh) | `clinical` |
+| **M7. Đặt lịch khám** | bệnh nhân, bác sĩ | bệnh nhân chọn bác sĩ, ca khám và nhập mô tả; lễ tân check-in; bác sĩ khám và chốt kết luận | `clinical` |
 
 > Kết quả AI chỉ là gợi ý hỗ trợ, **không phải chẩn đoán y khoa**. Guideline đang chờ bác sĩ duyệt.
 
@@ -24,7 +24,7 @@ Kiến trúc hiện tại là **microservice**. Monolith cũ (`archive/core/`) �
 │ FE (Next.js) │──────▶│  /auth, /patient-profiles           → identity     :3051 │
 │ :3010        │◀──SSE─│  /conversations, /doctor/consult…   → consultation :3052 │
 └──────────────┘       │  /appointments, /doctor/appoint…,                        │
-                       │  /…/finalize*, /…/episodes          → clinical     :3053 │
+                       │  /…/finalize*                       → clinical     :3053 │
                        │  /admin/**                          → knowledge    :3054 │
                        └──────────────────────────────────────────────────────────┘
 
@@ -41,12 +41,12 @@ Kiến trúc hiện tại là **microservice**. Monolith cũ (`archive/core/`) �
 |---|---|---|---|
 | `gateway_service` | Spring Cloud Gateway | 3040 | định tuyến theo đường dẫn, không verify JWT |
 | `identity_service` | Spring Boot | 3051 | tài khoản, bác sĩ, hồ sơ bệnh nhân, token |
-| `consultation_service` | Spring Boot | 3052 | hội thoại, tin nhắn, phiên tư vấn, cuộc gọi video, báo cáo tiền tư vấn |
-| `clinical_service` | Spring Boot | 3053 | đợt bệnh, fact, giả thuyết, lịch hẹn, lần khám, báo cáo kết luận |
+| `consultation_service` | Spring Boot | 3052 | hội thoại hỏi đáp AI, tin nhắn, SSE, tệp đính kèm |
+| `clinical_service` | Spring Boot | 3053 | lịch hẹn, lần khám, báo cáo kết luận, snapshot dữ kiện |
 | `knowledge_service` | Python / FastAPI | 3054 | pipeline sách, Qdrant, Neo4j, tìm kiếm cho agent |
 | `ai_service` | Python / LangGraph | 3055 | agent chat, phân loại ảnh da (CNN) |
 
-- **Giao tiếp**: REST `/internal/*` giữa các service (header `X-Internal-Key`, không đi qua gateway); Redis Stream cho event chat (SSE có replay 30 giây, FE gửi `Last-Event-ID` khi nối lại); Redis Pub/Sub cho danh sách ca của bác sĩ và cuộc gọi; RabbitMQ chỉ còn cho pipeline sách. Hợp đồng chi tiết: [contracts/README.md](contracts/README.md).
+- **Giao tiếp**: REST `/internal/*` giữa các service (header `X-Internal-Key`, không đi qua gateway); Redis Stream cho event chat (SSE có replay 30 giây, FE gửi `Last-Event-ID` khi nối lại); RabbitMQ chỉ còn cho pipeline sách. Hợp đồng chi tiết: [contracts/README.md](contracts/README.md).
 - **Xác thực**: chỉ `identity` phát JWT (HS256, khoá chung `JWT_SECRET_KEY`); mỗi service tự verify.
 - **Dữ liệu**: mỗi bảng thuộc đúng một service, tham chiếu chéo service chỉ bằng id (không FK). Chốt báo cáo không có transaction phân tán: lưu ở clinical trước, rồi mới gọi knowledge / consultation (xem mục 6).
 
@@ -56,8 +56,8 @@ Kiến trúc hiện tại là **microservice**. Monolith cũ (`archive/core/`) �
 fe/                    Next.js App Router (/chats, /doctor, /admin); chat dùng Zustand + SSE, admin dùng TanStack Query
 gateway_service/       Spring Cloud Gateway: route trong src/main/resources/application.yml
 identity_service/      Spring Boot: controller → service → repository, Flyway, JWT (Nimbus), bcrypt
-consultation_service/  Spring Boot: hội thoại, SSE, phiên tư vấn, video call, upload ảnh (MinIO)
-clinical_service/      Spring Boot: đợt bệnh, lịch hẹn, lần khám, báo cáo kết luận
+consultation_service/  Spring Boot: hội thoại hỏi đáp AI, SSE, upload ảnh (MinIO)
+clinical_service/      Spring Boot: lịch hẹn, lần khám, báo cáo kết luận
 knowledge_service/     Python: app/ (api → services → repositories), pipeline/document_ingest/, migrations/ (Alembic)
 ai_service/            Python: agent/ (graph, tools, prompt), app/ (REST nhận lượt chạy)
 shared/                thư viện Python dùng chung cho knowledge và ai (settings, log, JWT, Redis, MinIO, RabbitMQ)
@@ -116,7 +116,7 @@ Chạy cả 6 service bằng Docker với `make services-build && make services-
 
 **Dữ liệu tri thức khi khởi tạo từ đầu**: database `knowledge` mới còn trống. Sách đã số hoá ở monolith cũ cần copy bảng (`documents`, `document_stages`, `document_overrides`, `files`) từ `derma_hospital_db` sang `knowledge` (trong `psql`: `COPY (SELECT <cột> FROM …) TO STDOUT` rồi `COPY … FROM STDIN`, liệt kê cột tường minh vì thứ tự cột hai DB khác nhau); file nằm ở MinIO và vector ở Qdrant nên giữ nguyên. Đồ thị nền PrimeKG + DermO nạp bằng script trong `archive/core/graph_base/` (xem [README của nó](archive/core/graph_base/README.md); makefile không còn target này). Đồng bộ lại đồ thị bệnh nhân từ các báo cáo đã chốt: `make reindex-cases`.
 
-Một số tính năng cần thêm cấu hình: tool `classify_skin_image` cần checkpoint CNN ở `ml/model/model_output/` (`SKIN_CNN_CHECKPOINT_PATH`); mô tả ảnh bằng model vision cần `AGENT_VISION_MODEL` (mặc định trỏ model chạy local qua Ollama, không chạy thì bước này báo lỗi rồi bỏ qua, CNN vẫn chạy); gọi video giữa hai mạng khác nhau cần TURN (`TURN_URL`, `TURN_SECRET`; coturn có trong `deploy/docker-compose.yml`).
+Một số tính năng cần thêm cấu hình: tool `classify_skin_image` cần checkpoint CNN ở `ml/model/model_output/` (`SKIN_CNN_CHECKPOINT_PATH`); mô tả ảnh bằng model vision cần `AGENT_VISION_MODEL` (mặc định trỏ model chạy local qua Ollama, không chạy thì bước này báo lỗi rồi bỏ qua, CNN vẫn chạy).
 
 ### Chuyển dữ liệu sang máy khác
 
@@ -160,9 +160,8 @@ Service Spring đọc biến môi trường (có mặc định cho dev); service
 | `INTERNAL_API_KEY` | khoá cho các lời gọi `/internal/*` giữa service; **đổi khi deploy** |
 | `IDENTITY_URL`, `CONSULTATION_URL`, `CLINICAL_URL`, `KNOWLEDGE_URL`, `AI_URL` | địa chỉ các service (mặc định `localhost:305x`) |
 | `OPENROUTER_API_KEY` (hoặc key provider khác), `AGENT_MODEL`, `AGENT_TEMPERATURE` | model mặc định của agent; model người dùng chọn là `AGENT_MODEL_CHOICES` trong settings |
-| `AGENT_GRAPH_VERSION`, `AGENT_TRIAGE_ENABLED`, `AGENT_VISION_MODEL` | chọn graph tiền chẩn đoán, bước lọc intent, model mô tả ảnh (đổi phải restart `ai`) |
+| `AGENT_VISION_MODEL` | model mô tả ảnh đính kèm trong chat hỏi đáp; trống thì chỉ dùng CNN (đổi phải restart `ai`) |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `RERANKER_MODEL`, `QDRANT_DOCUMENT_COLLECTION` | embedding + rerank qua OpenRouter; đổi model / số chiều thì phải reindex |
-| `TURN_URL`, `TURN_SECRET`, `STUN_URLS` | video call khi hai bên khác mạng |
 | `NEXT_PUBLIC_USE_MOCK`, `NEXT_PUBLIC_API_URL`, `BACKEND_URL` | FE dùng mock hay backend thật, URL backend (`make frontend` đặt `BACKEND_URL` là gateway) |
 
 Giá trị mặc định đầy đủ: `<tên>_service/src/main/resources/application.yml` (Spring), `<tên>_service/app/config/settings.py` và `shared/derma_shared/settings.py` (Python). `.env` không được commit.
@@ -204,13 +203,13 @@ Chi tiết trong các skill ở `.claude/skills/`:
 ## 6. Hạn chế đã biết
 
 - Không có transaction phân tán và không có outbox: chốt báo cáo lưu ở clinical trước; nếu gọi knowledge lỗi thì dữ kiện lần khám có thể thiếu trong đồ thị bệnh nhân tới khi `make reindex-cases`; nếu đóng phiên ở consultation lỗi thì trả 502 và bác sĩ gửi lại (không tạo báo cáo thứ hai).
-- Ảnh chỉ gắn vào đợt bệnh khi xác định được duy nhất (giả thuyết trùng nhãn CNN top-1, hoặc hội thoại chỉ có một vùng); không thì bỏ ảnh và ghi cảnh báo ở clinical.
+- Đã bỏ đợt bệnh và giả thuyết AI từ chat; công cụ gợi ý bệnh của bác sĩ chạy độc lập ở `/doctor/diagnosis`.
 - Database `knowledge` cần copy dữ liệu sách thủ công từ DB cũ; chưa có script.
-- Chưa kiểm: `interrupt()` resume bằng câu hỏi chọn và cuộc gọi video qua service mới.
+- Chưa kiểm: `interrupt()` resume bằng câu hỏi chọn qua service mới.
 - Mỗi hội thoại một lượt một lúc; đang chờ trả lời câu hỏi thì không gửi được tin mới. Provider LLM đôi lúc trả 429; agent tự chuyển graph tiền chẩn đoán.
 - Upload PDF đi qua `knowledge`, DB và MinIO không cùng transaction thật; chưa có job dọn object mồ côi.
 - Đồ thị trích từ sách còn thưa và truy vấn khớp theo chuỗi, tên bệnh tiếng Việt thường không khớp.
-- Video call dùng WebRTC, không ghi hình; khác mạng cần TURN. Guideline và kết quả AI chưa được bác sĩ duyệt.
+- Kênh theo dõi sau khám và video call đã bỏ; dữ liệu lịch sử vẫn giữ trong DB. Guideline và kết quả AI chưa được bác sĩ duyệt.
 - Gateway dùng Spring Boot 4.0.6 (Spring Cloud 2025.1 chưa hỗ trợ 4.1), các service Spring còn lại dùng 4.1.2.
 
 ## 7. Tài liệu khác

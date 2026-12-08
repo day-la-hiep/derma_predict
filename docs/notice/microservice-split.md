@@ -7,8 +7,8 @@ Hợp đồng liên service: `contracts/README.md`. Quy ước làm việc: skil
 |---|---|---|---|
 | gateway | Spring Cloud Gateway | 3040 | chỉ định tuyến theo đường dẫn, không verify JWT |
 | identity | Spring Boot | 3051 | tài khoản, bác sĩ, hồ sơ bệnh nhân, token |
-| consultation | Spring Boot | 3052 | hội thoại, tin nhắn, phiên tư vấn, cuộc gọi video, báo cáo tiền tư vấn |
-| clinical | Spring Boot | 3053 | đợt bệnh, fact, giả thuyết, lịch hẹn, lần khám, báo cáo kết luận |
+| consultation | Spring Boot | 3052 | hội thoại hỏi đáp AI, tin nhắn, SSE, tệp đính kèm |
+| clinical | Spring Boot | 3053 | lịch hẹn, lần khám, báo cáo kết luận, snapshot dữ kiện |
 | knowledge | Python/FastAPI | 3054 | pipeline sách, Qdrant, Neo4j, tìm kiếm cho agent |
 | ai | Python/LangGraph | 3055 | agent, nhận lượt qua REST `/internal/turns` |
 
@@ -16,13 +16,11 @@ Hợp đồng liên service: `contracts/README.md`. Quy ước làm việc: skil
 
 - **Id mềm, không FK chéo service.** `patient_profile_id`, `doctor_id`, `message_id`... chỉ là chuỗi. Xoá/đổi ở service này
   không tự lan sang service kia; identity hỏi `has-data` của consultation và clinical trước khi cho xoá hồ sơ.
-- **Không có transaction phân tán, không outbox.** Chốt báo cáo kết luận lưu ở clinical trước, rồi mới gọi knowledge (`POST /internal/cases`)
-  và consultation (đặt hạn kênh theo dõi). Gọi knowledge hoặc consultation lỗi chỉ ghi log, không rollback báo cáo; ca thiếu trong Qdrant được bù bằng
-  `POST /internal/cases/reindex`.
-- **Route `/patient-profiles/{id}/episodes|finalize-reports` thuộc clinical**, phần còn lại của `/patient-profiles` thuộc identity; `/doctor/encounters/**` thuộc clinical còn `/doctor/followup-channels/**` thuộc consultation. Gateway xếp route clinical trước.
-- **Ảnh đính kèm báo cáo:** field `file_id` của form chốt nay là `storage_key` của ảnh. Clinical chỉ nhận ảnh nằm trong tin nguồn của fact hoặc
-  ảnh đã phân loại của đợt bệnh; khoá lạ bị bỏ (có `warning`).
-- **SSE chat** đi bằng Redis Stream `conversation:events:{id}` (replay 30 giây); FE gửi `Last-Event-ID` khi nối lại. Pub/Sub chỉ còn cho `user:calls:{id}`.
+- Báo cáo chỉ lưu tại clinical; đã bỏ đồng bộ case/graph bệnh nhân sang knowledge. Dữ kiện dài hạn lưu tại identity (xem `patient-fact-graph.md`).
+
+- **Route `/patient-profiles/{id}/finalize-reports` thuộc clinical**, phần còn lại của `/patient-profiles` thuộc identity; `/doctor/encounters/**` thuộc clinical. Gateway xếp route clinical trước.
+- **Ảnh đính kèm báo cáo:** field `file_id` của form chốt nay là `storage_key` của ảnh. Clinical chỉ nhận ảnh nằm trong tin nguồn của fact; khoá lạ bị bỏ (có `warning`).
+- **SSE chat** đi bằng Redis Stream `conversation:events:{id}` (replay 30 giây); FE gửi `Last-Event-ID` khi nối lại. Kênh theo dõi và video call đã bỏ từ 2026-12-07; xem `followup-channel.md`.
 - **Java gọi Python phải ép HTTP/1.1** (`Http11`), nếu không JDK nâng lên h2c và uvicorn mất body POST.
 - **Gateway dùng Spring Boot 4.0.6** (Spring Cloud 2025.1 chưa hỗ trợ 4.1); các service Spring còn lại dùng 4.1.2.
 - **DB:** một Postgres, năm database (`make services-db`); dữ liệu cũ trong `derma_hospital_db` không bị đụng, và chưa có script chuyển dữ liệu
