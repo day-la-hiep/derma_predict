@@ -1,6 +1,6 @@
 # [Lưu ý] Phạm vi API và logic đang dùng của AI service
 
-Controller HTTP nằm trong `app/controller.py` (nội bộ) và `app/diagnosis_controller.py` (chẩn đoán bác sĩ); `app/main.py` đăng ký router.
+Controller HTTP nằm trong `app/controller/internal_controller.py` (nội bộ) và `app/controller/diagnosis_controller.py` (chẩn đoán bác sĩ); `app/main.py` đăng ký router.
 
 Rà soát ngày 08/12/2026 từ router đã đăng ký trong `app/main.py`, DTO, hàm xử lý và consumer trong frontend, conversation, clinical, script. Không tính OpenAPI/docs là nghiệp vụ. AI hiện có 6 endpoint; cả 6 đều còn consumer.
 
@@ -26,3 +26,18 @@ Rà soát ngày 08/12/2026 từ router đã đăng ký trong `app/main.py`, DTO,
 - Bỏ `AGENT_DEFAULT_MODEL_ID` không có consumer và tham số model tuỳ chọn không ai truyền của hàm trích mô tả.
 
 Khi một nhánh retrieval hoặc bước trích thực thể lỗi, vẫn ghi log và dùng các nhánh còn lại. Khi rerank không dùng được, giữ thứ tự RRF. Không thay đổi dữ liệu, cơ chế checkpoint, citation hoặc miễn trừ y khoa.
+
+## Tổ chức các luồng AI
+
+Các luồng nằm chung trong `ai_service/app/flows/`:
+
+- `chat.py`: chat LangGraph, giữ streaming và checkpoint; hàm vào `build_chat_graph`, node `answer_question`.
+- `prediction.py`: dự đoán theo thông số khám; hàm vào `run_diagnosis`.
+- `report.py`: sinh báo cáo theo bệnh bác sĩ chọn; hàm vào `generate_diagnosis_report`.
+- `images.py`: phân loại ảnh khám; `description_facts.py`: trích dữ kiện từ mô tả.
+
+Trong ba file chính, import và hằng số ở đầu, hàm điều phối trước, hàm phụ trợ phía dưới. Format bằng Ruff với `line-length = 120` trong `ai_service/pyproject.toml`.
+
+Prompt ba luồng chính nằm trong `app/prompt/{chat,prediction,report}_prompt.py`. Schema LLM dự đoán/báo cáo nằm trong `app/dto/{normalized_facts,candidate_reviews,medical_record}.py`. `app/common/evidence.py` giữ việc lọc citation và đánh số nguồn dùng chung; prediction và report không import chat graph. Thư mục `graph/`, `reasoning/` cũ không còn được dùng.
+
+Chat vẫn là LangGraph có checkpoint; prediction/report là các lần gọi độc lập. Gom thư mục không đổi chúng thành graph, không thêm checkpoint cho dự đoán/báo cáo.

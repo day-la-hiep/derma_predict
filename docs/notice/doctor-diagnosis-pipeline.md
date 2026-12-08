@@ -2,7 +2,7 @@
 
 Màn `/doctor/diagnosis` gửi nguyên `DiagnosisInput` tới `POST /api/v1/doctor/diagnosis/predict` qua gateway → ai_service; bác sĩ chọn một bệnh rồi gọi `POST .../report` để sinh bệnh án (mục 3.6–3.10). Đã bỏ `/suggest` (gộp dự đoán + bệnh án bệnh đứng đầu): bệnh án chỉ sinh cho bệnh bác sĩ chọn. Ca lưu tạm trong trình duyệt chỉ giữ kết quả dự đoán, không giữ bệnh án đã tạo. API tự verify JWT và giới hạn doctor/admin. Đây là công cụ tra cứu theo lần nhập, chưa lưu phiên hoặc gắn encounter.
 
-Pipeline nằm tại `ai_service/app/reasoning/diagnosis_pipeline.py`: intake → graph_match → gather → label → reflect → answer. Khôi phục các bước chính của luồng lập luận cũ dưới dạng pipeline một lần chạy; không khôi phục agent chat v3, checkpoint hoặc vòng hỏi đáp. Chat bệnh nhân vẫn chỉ hỏi đáp.
+Pipeline nằm tại `ai_service/app/flows/prediction.py`: intake → graph_match → gather → label → reflect → answer. Khôi phục các bước chính của luồng lập luận cũ dưới dạng pipeline một lần chạy; không khôi phục agent chat v3, checkpoint hoặc vòng hỏi đáp. Chat bệnh nhân vẫn chỉ hỏi đáp.
 
 - ID Controlled Vocabulary được chuyển trực tiếp thành dữ kiện. Từng tổn thương giữ nhóm riêng; triệu chứng, tiền sử, thuốc là dữ kiện chung. `no` là âm tính; `unknown` bỏ qua.
 - Các trường bổ sung (người bệnh, kích thước, khám thần kinh, xét nghiệm…) được LLM chuẩn hoá và knowledge resolve lại từ vựng. Chỉ dữ kiện resolve được mới tham gia so khớp. Chuẩn hoá vẫn có thể sai về ngữ nghĩa; cần bác sĩ kiểm tra. Không diễn giải ô trống thành âm tính. Chuẩn hoá lỗi thì trả cảnh báo và dùng dữ kiện ID đã chọn.
@@ -16,6 +16,12 @@ Pipeline nằm tại `ai_service/app/reasoning/diagnosis_pipeline.py`: intake �
 Màn bác sĩ có Chụp ảnh bằng camera trình duyệt và Chọn ảnh có sẵn, xem trước và xoá (tối đa 3 ảnh JPEG/PNG/WebP, mỗi ảnh 10 MB). Camera cần HTTPS hoặc localhost; đóng camera hoặc rời trang sẽ dừng stream. Ảnh chỉ gửi khi bấm Gợi ý, endpoint `POST /api/v1/doctor/diagnosis/classify-images` kiểm JWT doctor/admin và kiểm dữ liệu ảnh thực tế trước inference.
 
 Theo yêu cầu người dùng, ảnh chỉ đi qua CNN: top 5 nhãn và softmax score của model mặc định. Không gọi model đọc ảnh/LLM, không trích hình thái hoặc dùng nhãn CNN làm dữ kiện graph. Chỉ có ảnh thì không gọi pipeline graph; nếu có dữ kiện nhập tay, FE gọi hai nhánh độc lập và giữ kết quả nhánh thành công khi nhánh kia lỗi. Ảnh không được lưu vào DB/MinIO trong công cụ này. Điểm CNN không phải xác suất mắc bệnh; mọi kết quả là gợi ý, không phải chẩn đoán y khoa.
+
+**Hiển thị điểm từng ứng viên (2026-12-09):** thẻ ứng viên hiện riêng điểm Graph và điểm CNN, không cộng gộp vì hai thang khác nhau.
+- Graph: `score_parts` liệt kê từng node giá trị khớp kèm trọng số IDF, mỗi node tính một lần. Tổng các phần bằng `score` (cùng công thức `build_candidate` của knowledge).
+- CNN: `/classify-images` trả thêm `disease_ids` cho mỗi nhãn (họ concept trong `disease_concepts.json`: nhóm, bệnh cha, bệnh con). FE ghép với `graph_ids` của ứng viên (mã bệnh + bệnh cha theo IS_A, đã quy về concept) và lấy softmax cao nhất qua các ảnh. Nhãn là nhóm nên một nhãn có thể khớp nhiều ứng viên; `Unknown_Normal` không ghép với bệnh nào. Không khớp thì ghi "Không có trong top 5".
+- Tiêu đề hiển thị: "Điểm tri thức" (graph) và "Điểm ảnh" (CNN). Bảng "Xếp hạng theo từng cách tính" có hai danh sách riêng: `graph_ranking` (tối đa 10 bệnh theo điểm tri thức, rộng hơn top 3 của danh sách cuối) và nhãn CNN gộp qua các ảnh (lấy softmax cao nhất). Danh sách cuối "Bệnh phù hợp" vẫn chỉ do graph quyết định.
+- Bác sĩ chọn mô hình CNN ngay trên trang (danh sách `IMAGE_MODEL_OPTIONS` dùng chung với chat); `/classify-images` nhận field form `model`, sai id trả 422. Đổi mô hình thì kết quả cũ bị xoá. Trang chẩn đoán và trang chi tiết lịch khám (`AppointmentDetailPage`) dùng chung ô chọn, ô điểm và bảng xếp hạng (`ScoreViews.tsx`).
 
 ## Mô tả tổn thương theo ILDS
 
@@ -63,4 +69,18 @@ Luồng: nhập thông số → Dự đoán (`POST /doctor/diagnosis/predict`, k
 
 Bản nháp có đủ 10 phần của mẫu bệnh án và nguồn tham khảo, được lưu bằng các field hiện có: nhận định, biện luận, mô tả, hướng dẫn và `notes` chứa toàn bộ báo cáo. Không thêm bảng hay tự chốt kết luận. Mô tả dùng trích fact chỉ chứa dữ kiện đã nhập, không chép xét nghiệm đề nghị/hướng điều trị vào phần dữ kiện đã có. Mã chẩn đoán khớp đúng tên trong danh mục thì điền mã đó; không khớp dùng `OTHER`, bác sĩ vẫn sửa được.
 
-Form tích hợp giữ tạm trong bộ nhớ theo ca đang mở, không đọc/ghi ca độc lập `derma-diagnosis-last-case`. Chuyển tab giữ dữ kiện; tải lại hoặc rời ca sẽ mất phần chưa chốt. Ảnh tiếp tục chỉ phục vụ CNN, không được đưa vào graph hoặc tự lưu vào báo cáo. Nút Tạo báo cáo ghi đè phần văn bản bản nháp trước đó; giữ dữ kiện nguồn và ảnh đã chọn trong phiếu. Kết quả AI luôn là gợi ý hỗ trợ, không phải chẩn đoán y khoa.
+Form tích hợp giữ tạm trong bộ nhớ theo ca đang mở, không đọc/ghi ca độc lập `derma-diagnosis-last-case`. Chuyển tab giữ dữ kiện; tải lại hoặc rời ca sẽ mất phần chưa bấm "Lưu nháp" (nháp lưu ở `final_reports`, xem `final-report.md`). Ảnh tiếp tục chỉ phục vụ CNN, không được đưa vào graph hoặc tự lưu vào báo cáo. Nút Tạo báo cáo ghi đè phần văn bản bản nháp trước đó; giữ dữ kiện nguồn và ảnh đã chọn trong phiếu. Kết quả AI luôn là gợi ý hỗ trợ, không phải chẩn đoán y khoa.
+
+### Gợi ý kết luận xét nghiệm
+
+- `GET /vocabulary/test-results?test_id=...` đọc `TestInterpretation.result` và `when` theo cạnh `OF_TEST` của đúng xét nghiệm trong Neo4j; yêu cầu quyền doctor/admin.
+- Hai màn khám bệnh và chẩn đoán giữ thông số, đơn vị, bệnh phẩm; kết luận chọn từ gợi ý hoặc nhập kết quả khác. Ghi chú lưu ở `description`, kết luận lưu ở `result`, đi cùng xét nghiệm vào dự đoán và báo cáo. Đổi xét nghiệm xóa kết luận và findings cũ.
+- `when` hiển thị để đối chiếu, chưa được máy xác minh. Gợi ý là chữ trích xuất, chưa phải danh mục kết quả đã chuẩn hóa; lựa chọn chỉ cộng/trừ điểm khi thỏa quy tắc ở mục tính điểm bên dưới. Không còn chọn TestFinding không gắn với xét nghiệm trong hai form này.
+
+### Tính điểm cận lâm sàng
+
+- AI gửi riêng từng `test_id`, `result`, `source_ref` sang knowledge; không đưa phần xét nghiệm qua LLM chuẩn hóa thành dữ kiện chung để tính điểm hai lần. Thông số và ghi chú vẫn giữ trong form để đối chiếu và tạo báo cáo.
+- Knowledge khớp chính xác kết quả (chuẩn hóa hoa/thường và khoảng trắng) theo `TestInterpretation -OF_TEST-> Test`, rồi đọc `INDICATES` tới bệnh. Chỉ xếp hạng lại các bệnh đã qua cổng dữ kiện lâm sàng, trước khi cắt top 3; chưa tìm bệnh chỉ từ xét nghiệm.
+- `supports` cộng IDF, `rules_out` trừ IDF. IDF theo cặp xét nghiệm/kết quả: `log((D+1)/(df+1))+1`, D là số bệnh có đường diễn giải xét nghiệm trong graph, df là số bệnh gắn cặp đó. Mỗi xét nghiệm/bệnh chỉ tính một lần dù nhiều mẫu giống nhau hay nhiều câu trích. Điểm có thể âm; đây không phải xác suất mắc bệnh.
+- Không suy ngược từ âm tính thành loại trừ. Có điều kiện `when` chưa được xác minh, kết quả chứa `%`, thiếu trích dẫn, polarity mâu thuẫn hoặc các mẫu xét nghiệm cho kết quả khác nhau thì không tính điểm; trả cảnh báo. Giá trị số chưa được so ngưỡng tự động. `WORKUP` không cộng điểm.
+- Giao diện hiển thị đóng góp có dấu cộng/trừ và câu trích/trang sách cho từng xét nghiệm. Gợi ý chưa được chuẩn hóa hoàn toàn nên bác sĩ vẫn phải kiểm tra; kết quả AI không phải chẩn đoán y khoa.
