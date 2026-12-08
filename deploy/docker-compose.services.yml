@@ -106,6 +106,7 @@ services:
       CONSULTATION_URL: http://consultation:3052
       CLINICAL_URL: http://clinical:3053
       KNOWLEDGE_URL: http://knowledge:3054
+      AI_URL: http://ai:3055
     ports: ["3040:3040"]
     depends_on:
       identity:

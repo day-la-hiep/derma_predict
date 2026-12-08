@@ -1,7 +1,7 @@
 .PHONY: infra infra-down services-db services-up services-down services-build test \
         identity consultation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
         identity-test consultation-test clinical-test gateway-test knowledge-test ai-test shared-test \
-        reindex-cases build-derma-ontology data-pack data-export data-restore reseed-users seed-booking
+        build-derma-ontology data-pack data-export data-restore reseed-users seed-booking
 
 # ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
 compose_env = $(if $(wildcard .env),--env-file .env)
@@ -66,9 +66,6 @@ ai:
 frontend:
 	cd fe && pnpm dev
 
-# đồng bộ lại đồ thị bệnh nhân từ báo cáo kết luận đã chốt ở clinical (knowledge phải đang chạy)
-reindex-cases:
-	curl -sS -X POST http://localhost:3054/internal/cases/reindex -H "X-Internal-Key: $${INTERNAL_API_KEY:-derma-internal-key-change-in-production}"
 
 # liên kết ICD-11 / DermO / DermLex với PrimeKG qua MONDO (dry-run: xuất crosswalk + tập bệnh da + báo cáo vào data_ingest/derma_ontology/output, chưa ghi Neo4j)
 build-derma-ontology:

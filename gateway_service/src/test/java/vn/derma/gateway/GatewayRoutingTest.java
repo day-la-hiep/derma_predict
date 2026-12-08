@@ -67,14 +67,10 @@ class GatewayRoutingTest {
         expect("/api/v1/auth/login", "identity");
         expect("/api/v1/patient-profiles", "identity");
         expect("/api/v1/patient-profiles/p1", "identity");
-        expect("/api/v1/patient-profiles/p1/episodes", "clinical");
         expect("/api/v1/patient-profiles/p1/finalize-reports", "clinical");
         expect("/api/v1/conversations/c1/messages", "consultation");
         expect("/api/v1/uploads", "consultation");
         expect("/api/v1/models", "consultation");
-        expect("/api/v1/video-calls/ice-config", "consultation");
-        expect("/api/v1/followup-channels/by-encounter/e1", "consultation");
-        expect("/api/v1/doctor/followup-channels", "consultation");
         expect("/api/v1/conversations/c1/video-calls", "consultation");
         expect("/api/v1/appointments/a1/cancel", "clinical");
         expect("/api/v1/doctor/appointments/a1/start", "clinical");
@@ -85,6 +81,13 @@ class GatewayRoutingTest {
         expect("/api/v1/admin/graph-schema/relations", "knowledge");
         expect("/api/v1/citations/documents/d1/source-url", "knowledge");
         expect("/api/v1/citations/documents/d1/passages", "knowledge");
+    }
+
+    @Test
+    void removedFollowupAndVideoPrefixesAreNotRouted() {
+        for (String path : List.of("/api/v1/followup-channels/by-encounter/e1", "/api/v1/doctor/followup-channels", "/api/v1/video-calls/ice-config", "/api/v1/reference/search")) {
+            client.get().uri(path).exchange().expectStatus().isNotFound();
+        }
     }
 
     @Test
