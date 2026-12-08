@@ -1,0 +1,5 @@
+Dataset,Total images,Number of classes,Majority class,Majority samples,Minority class,Minority samples,Mean samples/class,Imbalance ratio,Normalized entropy
+HAM10000,10015,7,NV,6705,DF,115,1430.71,58.3,0.5812
+SkinDiseaseDataset,15444,22,Unknown_Normal,1840,Candidiasis,275,702.0,6.69,0.9634
+PAD-UFES-20,2298,6,BCC,845,MEL,52,383.0,16.25,0.8353
+ISIC2019,25331,8,NV,12875,DF,239,3166.38,53.87,0.6973

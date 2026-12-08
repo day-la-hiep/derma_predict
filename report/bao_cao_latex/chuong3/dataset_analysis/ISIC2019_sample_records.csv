@@ -1,0 +1,6 @@
+image_id,label,lesion_id,age_approx,sex,anatom_site_general,split
+ISIC_0000360,NV,,30.0,female,posterior torso,train
+ISIC_0069981,BKL,BCN_0005093,70.0,female,head/neck,train
+ISIC_0061683,BCC,BCN_0004419,35.0,female,head/neck,train
+ISIC_0066921,MEL,BCN_0004110,45.0,male,palms/soles,train
+ISIC_0031457,DF,HAM_0007410,65.0,male,lower extremity,train

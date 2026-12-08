@@ -192,12 +192,12 @@ Chi tiết cấu trúc mô-đun AMKC, luồng dữ liệu song song của hai nh
     \node (p_split) at (0, -0.9) [point] {};
     
     % Nhanh trai: Conv 3x3 va Cong tanh(g3)
-    \node (conv3) at (-2.5, -2.1) [block] {Conv $3\times3$, BN};
+    \node (conv3) at (-2.5, -2.1) [block] {Conv $3\times3$};
     \node (gate3) at (-5.0, -3.9) [gate] {Cổng $\tanh(g_3)$};
     \node (mul3) at (-2.5, -3.9) [op] {$\times$};
     
     % Nhanh phai: Conv 5x5 va Cong tanh(g5)
-    \node (conv5) at (2.5, -2.1) [block] {Conv $5\times5$, BN};
+    \node (conv5) at (2.5, -2.1) [block] {Conv $5\times5$};
     \node (gate5) at (5.0, -3.9) [gate] {Cổng $\tanh(g_5)$};
     \node (mul5) at (2.5, -3.9) [op] {$\times$};
     
@@ -323,21 +323,9 @@ Phân bố lớp lệch mạnh (HAM10000: \textit{Melanocytic nevi} $66{,}95\%$,
 \section{Thiết lập môi trường thực nghiệm}
 % ===================================================================
 
-Để đánh giá thực tế và khách quan năng lực của kiến trúc AdaptiveCNN (ResNet-18 tích hợp khối AMKC và Global Average Pooling) so với các mô hình chuẩn mực trong thị giác máy tính, đề tài tiến hành thực nghiệm độc lập trên bốn bộ dữ liệu hình ảnh da liễu công khai. Phần này mô tả chi tiết đặc tính của từng bộ dữ liệu, các mô hình đối sánh và hệ thống tiêu chí đo lường.
+Đồ án đánh giá các mô hình trên bốn bộ ảnh da liễu công khai.
 
-\subsection{Các bộ dữ liệu thực nghiệm}
-
-Các thực nghiệm được triển khai độc lập trên bốn bài toán phân loại tương ứng với bốn bộ dữ liệu:
-
-\begin{enumerate}[label=\textbf{\arabic*.}]
-  \item \textbf{HAM10000}~\cite{tschandl2018ham10000}: $10.015$ ảnh soi da thu thập tại Đại học Y Vienna (Áo) và Phòng khám Cliff (Australia), gán nhãn 7 nhóm tổn thương sắc tố với phân bố lệch mạnh (\textit{Melanocytic nevi} chiếm $66{,}95\%$, \textit{Dermatofibroma} chỉ $1{,}15\%$). Dữ liệu chia theo \texttt{lesion\_id} thành $7.145$ / $1.429$ / $1.441$ ảnh huấn luyện, validation và kiểm thử để tránh rò rỉ giữa các tập.
-
-  \item \textbf{ISIC 2019}: $25.331$ ảnh soi da gộp từ HAM10000, BCN\_20000~\cite{combalia2019bcn20000} và ViDIR, mở rộng lên 8 lớp nhờ bổ sung \textit{Squamous Cell Carcinoma} (SCC); quy mô gấp 2,5 lần HAM10000.
-
-  \item \textbf{SkinDisease (Pacificrm)}: $15.444$ ảnh chụp lâm sàng từ camera quang học và thiết bị di động, gồm 22 bệnh da liễu thường gặp (Eczema, Psoriasis, Acne, nấm da,...), chia thành $11.118$ / $2.780$ / $1.546$ ảnh.
-
-  \item \textbf{PAD-UFES-20}~\cite{pacheco2020padufes20}: $2.298$ ảnh chụp bằng điện thoại của bệnh nhân tại Đại học Liên bang Espírito Santo (Brazil), 6 nhóm bệnh và mất cân bằng mạnh (MEL chỉ $52$ ảnh); chia theo bệnh nhân thành $1.632$ / $308$ / $358$ ảnh.
-\end{enumerate}
+\input{chuong3/dataset_layout}
 
 \subsection{Các mô hình đối sánh}
 
