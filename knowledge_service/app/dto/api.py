@@ -1,8 +1,8 @@
 """DTO của API: envelope, request và response. Entity nghiệp vụ nằm ở `app/dto/base/`."""
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any, Generic, TypeVar
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import BaseModel, Field
 
 from app.dto.base.shared import File
 
@@ -66,69 +66,16 @@ class TocUpdate(BaseModel):
 # -------------------- Request: ca bệnh clinical gửi sang
 
 
-class CaseImage(BaseModel):
-    file_id: str
-    storage_key: str
-    file_name: str = ""
-    body_site: str = ""
-    description: str = ""
-    confirmed_label: str | None = None
 
 
-class CasePatient(BaseModel):
-    gender: str = ""
-    dob: date | None = None
-    allergies: str = ""
-    medical_history: str = ""
 
 
-class CaseAssessment(BaseModel):
-    reasoning: str = ""
-    urgency: str = ""
-    instructions: list[str] = []
-    # mô tả của bác sĩ lúc chốt; báo cáo cũ không có
-    description: str | None = None
 
 
-class CaseFact(BaseModel):
-    fact_type: str = "symptom"
-    label: str = ""
-    detail: str = ""
-    site_text: str | None = None
-    onset_text: str | None = None
-    # id node giá trị graph; snapshot chốt trước 2026-11-24 ghi tên cũ `kg_node_id`
-    graph_id: str | None = Field(default=None, validation_alias=AliasChoices("graph_id", "kg_node_id"))
-    present: bool | None = None
-    provenances: list[dict[str, Any]] | None = None
 
 
-class CaseSnapshot(BaseModel):
-    """Chỉ phần knowledge dùng của `FinalizeReportSnapshot`; trường khác clinical gửi thêm sẽ bị bỏ qua."""
-
-    patient_profile: CasePatient
-    assessment: CaseAssessment
-    clinical_facts: list[CaseFact] = []
 
 
-class CaseInput(BaseModel):
-    """Báo cáo kết luận đã chốt do clinical gửi sang để đồng bộ đồ thị bệnh nhân."""
-
-    report_id: str
-    patient_profile_id: str
-    doctor_id: str | None = None
-    encounter_id: str | None = None
-    consultation_session_id: str | None = None
-    diagnosis: str
-    notes: str = ""
-    is_reference_case: bool = False
-    created_at: datetime
-    snapshot: CaseSnapshot
-    images: list[CaseImage] = []
-
-    @property
-    def visit_id(self) -> str:
-        """Tham chiếu nguồn của lần khám, hoặc phiên tư vấn của dữ liệu cũ."""
-        return self.encounter_id or self.consultation_session_id or self.report_id
 
 
 # -------------------- Response: pipeline tài liệu
@@ -278,24 +225,3 @@ class ChunkListOutput(BaseModel):
 
 
 # -------------------- Response: đồ thị hành trình bệnh nhân
-
-
-class GraphNodeOutput(BaseModel):
-    id: str = Field(..., description="ID định danh duy nhất của Node")
-    label: str = Field(..., description="Nhãn chính của Node (Patient, PtPresentation, Symptom, v.v.)")
-    name: str = Field(..., description="Tên hiển thị trực quan trên đồ thị")
-    properties: dict[str, Any] = Field(default_factory=dict, description="Các thuộc tính chi tiết của Node")
-
-
-class GraphEdgeOutput(BaseModel):
-    id: str = Field(..., description="ID định danh duy nhất của quan hệ")
-    source: str = Field(..., description="ID của Node nguồn")
-    target: str = Field(..., description="ID của Node đích")
-    type: str = Field(..., description="Loại quan hệ (HAS_PRESENTATION, DIAGNOSED_AS, v.v.)")
-    properties: dict[str, Any] = Field(default_factory=dict, description="Thuộc tính của cạnh (nếu có)")
-
-
-class PatientJourneyGraphOutput(BaseModel):
-    patient_id: str = Field(..., description="ID của hồ sơ bệnh nhân")
-    nodes: list[GraphNodeOutput] = Field(default_factory=list, description="Danh sách các Node trong đồ thị")
-    edges: list[GraphEdgeOutput] = Field(default_factory=list, description="Danh sách các Cạnh liên kết")

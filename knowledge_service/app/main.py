@@ -20,8 +20,7 @@ from app.api.document_graph_api import router as document_graph_router
 from app.api.exception_handler import register_exception_handlers
 from app.api.internal_api import router as internal_router
 from app.api.internal_graph_api import router as internal_graph_router
-from app.api.internal_case_api import router as internal_case_router
-from app.api.internal_patient_fact_api import router as internal_patient_fact_router
+from app.api.vocabulary_api import router as vocabulary_router
 from app.config.settings import log_startup_infra, settings
 
 
@@ -44,10 +43,9 @@ app.add_middleware(
 app.include_router(document_router, prefix=settings.API_V1_PREFIX)
 app.include_router(document_graph_router, prefix=settings.API_V1_PREFIX)
 app.include_router(citation_router, prefix=settings.API_V1_PREFIX)
+app.include_router(vocabulary_router, prefix=settings.API_V1_PREFIX)
 app.include_router(internal_router)
 app.include_router(internal_graph_router)
-app.include_router(internal_case_router)
-app.include_router(internal_patient_fact_router)
 
 if __name__ == "__main__":
     uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=False, loop="asyncio")

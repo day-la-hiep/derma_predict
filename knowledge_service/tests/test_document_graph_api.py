@@ -59,9 +59,36 @@ class DocumentGraphApiTest(Base):
         values["terms"] = [{"id": "Lesion:bulla", "kind": "Lesion", "name_vi": "bọng nước", "name_en": "Bulla", "source": "test"}]
         self.repo.files.write_json(VOCAB_FILE, values)
 
-    def test_first_vocabulary_has_only_diseases_and_saved_one_is_read_as_is(self) -> None:
+    def test_extract_splits_failed_batch_without_losing_source_chunks(self) -> None:
+        from unittest.mock import AsyncMock
+        from app.infra.llm_client import LLMError
+        self.seed_book()
+        chunk = json.loads(self.files.get_bytes("chunks.jsonl").decode().splitlines()[0])
+        self.files.write_jsonl("chunks.jsonl", [chunk, {**chunk, "chunk_id": "k2", "seq": 2}])
+        extract = AsyncMock(side_effect=[LLMError("truncated JSON"), [], []])
+        state = {}
+        with patch("app.services.document_graph_service.LLMClient", return_value=LLMClient("fake", fn=lambda *_: {})), \
+                patch("app.services.book_graph_extraction.extract_unit_async", extract):
+            self.graph.run_extract("tbook", state, lambda *_: None)
+        self.assertEqual(state["book"]["failed_units"], [])
+        self.assertEqual([[chunk.id for chunk in call.args[0]] for call in extract.call_args_list],
+                         [["k1", "k2"], ["k1"], ["k2"]])
+        self.assertEqual({call.kwargs["subject"] for call in extract.call_args_list}, {"disease:4592"})
+
+    def test_worker_restart_preserves_queued_graph_and_fails_running_graph(self) -> None:
+        self.files.write_json("graph/state-v2.json", {"job": {"id": "job-queued", "status": "queued", "action": "apply"}})
+        self.graph.fail_orphaned_jobs()
+        self.assertEqual(self.graph.read_state("tbook")[1]["job"]["status"], "queued")
+        self.files.write_json("graph/state-v2.json", {"job": {"id": "job-running", "status": "running", "action": "apply"}})
+        self.graph.fail_orphaned_jobs()
+        self.assertEqual(self.graph.read_state("tbook")[1]["job"]["status"], "failed")
+
+    def test_first_vocabulary_has_ilds_and_diseases_and_saved_one_is_read_as_is(self) -> None:
         current = self.graph.current_values()
-        self.assertEqual((current.version, current.terms), ("v0", []))  # v2 bỏ bộ value cũ: value có dần qua Reconciliation
+        self.assertEqual(current.version, "ilds-baseline-2016")
+        self.assertEqual(len(current.terms), 145)
+        self.assertTrue({"Lesion:cyst", "Lesion:scar", "Lesion:patch"} <= {term.id for term in current.terms})
+        self.assertIn("Lesion:papule", {term.id for term in current.terms})
         self.assertTrue(current.diseases)
         self.seed_vocabulary()
         self.assertEqual([t.id for t in self.graph.current_values().terms], ["Lesion:bulla"])

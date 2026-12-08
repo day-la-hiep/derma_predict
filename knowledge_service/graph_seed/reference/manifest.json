@@ -1,0 +1,39 @@
+{
+ "rows": 103968,
+ "by_source": {
+  "SNOMED_VN": 77393,
+  "HPO": 19251,
+  "UBERON": 2625,
+  "DrugBank": 4540,
+  "ILDS": 142,
+  "NCBI Taxonomy": 17
+ },
+ "snomed_by_hierarchy": {
+  "morphologic abnormality": 5155,
+  "body structure": 35889,
+  "finding": 36349
+ },
+ "files": {
+  "snomed_vn/qd_2493_morphologic_abnormality.pdf": "8e64a8034627413f040edab043167f38a4bd23b6ee7742ac4cdcc4a2c506f71a",
+  "snomed_vn/qd_2427_body_structure.pdf": "af911a65c518dfac12c20daa96f5b8ab4749cea3e83d332ad97e890ab1633786",
+  "snomed_vn/qd_2805_finding.pdf": "1db9b0e1e65eb6725876109a47b1c4f2050f358473c4ea2a944fd9bcdd4f86a9",
+  "snomed_vn/qd_2805_finding.xlsx": "3e8561f79f7fffcb527bba5306ddbdb0d273868a1273b8897310206796b92b38",
+  "snomed_vn/qd_2805_allergy.pdf": "818389e699e49273a6119076f687bf59ef77f2fd1d17720d519857606e5dc79f",
+  "snomed_vn/qd_2805_allergy.xlsx": "5c7da51451463b9882cc6515e93ed97b7ae778ad0fb68442a5fc3e6aafeadf61",
+  "hp.obo": "93dace952fcb3ec4728818857f6ba76bc2d5312f4d83266519b8694b8e798f22",
+  "uberon-basic.obo": "1f119822dc2dfd7acf973fa1534e692d971064caecae6b7701d3221f1810a397",
+  "ncbi-taxonomy.json": "2d4fa1f076e39db27d5cd4122c3434e7abce1b7420ddccdd8df59634d0feafcb",
+  "drugbank-drugs.csv": "fb2a882dba30b02bf062f5767220fd66b52248c03438fe3c72465aa8528ff6f0",
+  "ilds-2016-terms.json": "9953c2723720d16b6f1a754c999b486b4500b3a4aa5359de35812b8312b8a46b"
+ },
+ "versions": {
+  "HPO": "hp/releases/2026-09-01",
+  "UBERON": "uberon/releases/2026-11-05/uberon-basic.owl"
+ },
+ "snomed_check": {
+  "vn_core_codes": 76066,
+  "parsed_codes": 77393,
+  "missing_in_parsed": 136,
+  "label_vi_different": 1611
+ }
+}

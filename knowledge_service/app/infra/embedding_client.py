@@ -157,8 +157,6 @@ class EmbeddingClient:
         """Câu tả của người bệnh → vector để tìm thuật ngữ cùng nghĩa trong `QDRANT_KG_TERMS_COLLECTION`."""
         return self.embed_in_batches([build_query(_TERM_INSTRUCTION, t) for t in texts])
 
-    async def aembed_term_queries(self, texts: list[str]) -> list[list[float]]:
-        return await self.embed_in_batches_async([build_query(_TERM_INSTRUCTION, t) for t in texts])
 
 
 def parse_embeddings(response: dict) -> list[list[float]]:

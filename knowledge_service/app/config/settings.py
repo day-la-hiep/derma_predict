@@ -14,8 +14,6 @@ class Settings(SharedSettings):
 
     # Gọi `/internal/*`: service khác gửi kèm header `X-Internal-Key`
     INTERNAL_API_KEY: str = "derma-internal-key-change-in-production"
-    # Địa chỉ clinical để đồng bộ lại đồ thị bệnh nhân (`GET /internal/finalize-reports`)
-    CLINICAL_URL: str = "http://localhost:3053"
 
     # DB riêng của service (migration khởi tạo viết tay trong `migrations/`)
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/knowledge"

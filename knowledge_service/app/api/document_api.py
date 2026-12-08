@@ -190,15 +190,6 @@ async def update_toc(
     return ApiResponse(data=await asyncio.to_thread(svc.update_toc, document_id, body))
 
 
-@router.get(
-    "/documents/{document_id}/outline",
-    response_model=ApiResponse[OutlineOutput],
-    operation_id="getOutline",
-)
-async def get_outline(document_id: str, documents: Documents) -> ApiResponse[OutlineOutput]:
-    return ApiResponse(data=await asyncio.to_thread(documents.get_outline, document_id))
-
-
 @router.put(
     "/documents/{document_id}/outline",
     response_model=ApiResponse[OutlineOutput],

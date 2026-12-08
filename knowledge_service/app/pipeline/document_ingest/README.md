@@ -7,7 +7,7 @@ rồi chunk tự do trong khung đó. Mỗi chunk mang metadata của mục ch�
 PDF → ingest (chữ từng trang) → toc (outline upload, neo vào dòng tiêu đề) → chunks (mỗi mục một vùng) → index (Qdrant)
 ```
 
-Graph tri thức không phải bước của pipeline: dựng từ `chunks.jsonl` bằng `standard_graph extract` + `standard_graph rebuild` (`graph_seed/README.md`).
+Graph tri thức không phải bước của pipeline: dựng từ `chunks.jsonl` bằng `standard_graph run-book` + `standard_graph rebuild` (`graph_seed/README.md`).
 
 | Bước | Module | Ra (trong MinIO `document/<document>/`) | LLM |
 |---|---|---|---|

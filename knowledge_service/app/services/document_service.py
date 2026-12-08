@@ -270,11 +270,6 @@ class DocumentService:
             entries.append(entry)
         return TocOutput.model_validate({**toc, "entries": entries})
 
-    def get_outline(self, document_id: str) -> OutlineOutput:
-        text = self.repo.files_for(document_id).get_text(OUTLINE_FILE)
-        if text is None:
-            raise NotFoundError(OUTLINE_FILE)
-        return OutlineOutput(text=text, entries=len(parse_outline(text)))
 
     def save_outline(self, document_id: str, data: bytes) -> OutlineOutput:
         """Kiểm định dạng rồi lưu outline; caller chạy lại bước `toc` để neo."""

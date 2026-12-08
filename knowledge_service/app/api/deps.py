@@ -1,6 +1,5 @@
 from functools import cache
 
-import httpx
 import jwt
 from derma_shared.errors import AuthenticationError, ForbiddenError
 from derma_shared.minio_client import MinioClient
@@ -15,14 +14,11 @@ from app.infra.neo4j_client import Neo4jClient
 from app.infra.postgres_client import PostgresClient
 from app.infra.qdrant_client import QdrantVectorClient
 from app.repositories.document_repository import DocumentRepository
-from app.repositories.unmapped_term_repository import UnmappedTermRepository
 from app.services.document_chunk_index import DocumentChunkIndex
 from app.services.document_graph_service import DocumentGraphService
 from app.services.document_ingest_pipeline_service import DocumentIngestPipelineService
 from app.services.document_service import DocumentService
 from app.services.file_store_service import FileStoreService
-from app.services.patient_fact_graph_service import PatientFactGraphService
-from app.services.patient_journey_service import PatientJourneyService
 from app.services.retrieval_service import RetrievalService
 
 
@@ -66,19 +62,10 @@ def get_retrieval_service() -> RetrievalService:
     return RetrievalService(get_qdrant_client())
 
 
-@cache
-def get_patient_journey_service() -> PatientJourneyService:
-    return PatientJourneyService(get_patient_fact_graph_service())
 
 
-@cache
-def get_patient_fact_graph_service() -> PatientFactGraphService:
-    return PatientFactGraphService(get_core_neo4j_client(), UnmappedTermRepository(get_postgres_client()))
 
 
-@cache
-def get_clinical_http() -> httpx.AsyncClient:
-    return httpx.AsyncClient(base_url=settings.CLINICAL_URL, headers={"X-Internal-Key": settings.INTERNAL_API_KEY}, timeout=30)
 
 
 @cache

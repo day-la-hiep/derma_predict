@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from derma_shared.disease_concepts import exact_key, normalize_name
 
-from app.infra.llm_client import LLMClient, LLMError
+from app.infra.llm_client import LLMError
 from app.pipeline.standard_graph.extract import (
     PART_KINDS, TermIndex, describe_validation_error, get_vocab_kind, resolve_graph_candidate,
 )
@@ -66,14 +66,6 @@ def collect_unresolved(candidates: list[dict], *, merge_translations: bool = Tru
             cluster["examples"].append({"candidate_id": candidate["id"], "quote": candidate["quote"],
                                         "disease_id": candidate["source"]["disease_id"]})
     return sorted(clusters.values(), key=lambda cluster: (-cluster["count"], cluster["key"]))
-
-
-def fill_term_en(candidates: list[dict], llm: LLMClient, batch: int = 50) -> int:
-    """Điền tên tiếng Anh để hỗ trợ gom cụm và tra tên chuẩn."""
-    async def call(system: str, payload: str) -> Any:
-        return llm.complete_json(system, payload)
-
-    return asyncio.run(fill_term_en_async(candidates, call, batch=batch, concurrency=1))
 
 
 async def fill_term_en_async(
@@ -176,7 +168,9 @@ def check_suggestion(item: dict, index: TermIndex) -> str:
             if offered_code["id"] == item.get("code"):
                 code = offered_code
                 break
-        # LLM hay gắn mã của khái niệm gần nghĩa (Papule kèm mã Skin plaque); tên phải khớp mã thì build mới tra đúng
+        if code and code.get("ambiguous"):
+            return f"mã {code['id']} mơ hồ (cùng tên với mã khác trong {code['source']}), bỏ code hoặc chọn mã khác"
+        # LLM hay gắn mã của khái niệm gần nghĩa (Papule kèm mã Skin plaque); tên phải khớp mã để không gắn nhầm
         if code:
             code_names = {normalize_name(name) for name in (code["name"], *code.get("synonyms", []))}
             if normalize_name(item["name_en"]) not in code_names:
@@ -204,7 +198,7 @@ def slugify(text: str) -> str:
 
 
 def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermIndex,
-                      catalog: dict[str, dict], *, keep_accents: bool = True) -> tuple[dict[str, list[str]], list[str]]:
+                      *, keep_accents: bool = True) -> tuple[dict[str, list[str]], list[str]]:
     """Áp dụng các đề xuất đã được duyệt."""
     term_by_id = {term["id"]: term for term in terms if "id" in term}
     added_terms: dict[tuple[str, str], dict] = {}
@@ -230,27 +224,31 @@ def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermInd
         if item["action"] == "synonym":
             add_synonyms(term_by_id[item["target"]], names, name_key, owners)
         elif item["action"] in ("new", "specialize"):
-            code = catalog.get(item.get("code") or "")
             # Hai cụm cùng mã chuẩn hoặc cùng tên tiếng Anh là một value: gộp đồng nghĩa thay vì tạo trùng
             identity_keys = [(item["kind"], normalize_name(item["name_en"]))]
-            if code:
-                identity_keys.append((item["kind"], code["id"]))
+            if item.get("code"):
+                identity_keys.append((item["kind"], item["code"]))
             term = None
             for key in identity_keys:
                 if key in added_terms:
                     term = added_terms[key]
                     break
-            if term is None and item["action"] == "new":
-                # tên mới trùng tên một value cùng loại đã có: là đồng nghĩa của value đó, không tạo value thứ hai
+            if term is None:
+                # tên mới (kể cả mục con khi specialize) trùng tên một value cùng loại đã có: là đồng nghĩa của value đó, không tạo value thứ hai
                 for name in (item["name_vi"], item["name_en"]):
                     term = owners.get((item["kind"], name_key(name)))
                     if term is not None:
                         break
             if term is None:
-                term = build_new_term(item, code)
-                terms.append(term)
-                for name in (term["name_vi"], term["name_en"]):
-                    owners.setdefault((term["kind"], name_key(name)), term)
+                term = build_new_term(item)
+                if term["id"] in term_by_id:
+                    # ID sinh từ tên tiếng Anh đã thuộc value khác (khác hoa/thường, dấu câu): dùng lại value đó
+                    term = term_by_id[term["id"]]
+                else:
+                    terms.append(term)
+                    term_by_id[term["id"]] = term
+                    for name in (term["name_vi"], term["name_en"]):
+                        owners.setdefault((term["kind"], name_key(name)), term)
             for key in identity_keys:
                 added_terms[key] = term
             add_synonyms(term, names, name_key, owners)
@@ -276,14 +274,16 @@ def add_synonyms(term: dict, names: list[str], name_key: Callable[[str], str], o
         known.add(key)
 
 
-def build_new_term(item: dict, code: dict | None) -> dict:
-    term: dict = {"kind": item["kind"], "name_vi": item["name_vi"].strip(), "name_en": item["name_en"].strip(), "synonyms": []}
-    if code:
-        term["match"] = {code["source"]: code["name"]}
-    # triệu chứng khớp HPO thì build lấy mã HPO làm ID
-    uses_hpo_id = bool(code) and code["source"] == "HPO" and item["kind"] in ("Symptom", "ClinicalSign", "SystemicFinding")
-    if not uses_hpo_id:
-        term["id"] = f"{item['kind']}:{slugify(term['name_en'])}"
+def build_new_term(item: dict) -> dict:
+    term: dict = {"kind": item["kind"], "name_vi": item["name_vi"].strip(), "name_en": item["name_en"].strip(), "synonyms": [],
+                  "id": f"{item['kind']}:{slugify(item['name_en'].strip())}"}
+    reference = item.get("reference")
+    if reference:
+        term["standard_ids"] = [reference["id"]]
+        term["source"] = reference["source"]
+    term["evidence"] = build_evidence(term, reference)
+    if reference and reference.get("definition_en"):
+        term["definition_en"] = reference["definition_en"]
     if item["action"] == "specialize":
         term["parent"] = item["target"]
     if item["kind"] == "Descriptor":
@@ -291,6 +291,27 @@ def build_new_term(item: dict, code: dict | None) -> dict:
     if item["kind"] == "SystemicFinding":
         term["organ"] = item["organ"]
     return term
+
+
+def build_evidence(term: dict, reference: dict | None) -> list[dict]:
+    """Trường nào khớp nguồn chuẩn thì ghi nguồn đó; còn lại là người duyệt tự quyết (expert_review)."""
+    expert = {"source": "expert_review"}
+    if reference is None:
+        return [{"field": field, **expert} for field in ("label_vi", "label_en", "alignment")]
+    cited = {"source": reference["source"], "ref": reference["id"]}
+    vi_from_source = bool(reference.get("label_vi")) and normalize_name(reference["label_vi"]) == normalize_name(term["name_vi"])
+    evidence = [
+        {"field": "label_en", **cited},
+        {"field": "label_vi", **(cited if vi_from_source else expert)},
+        # tương đương Anh–Việt chỉ có căn cứ khi nguồn có cả hai tên (SNOMED VN) và tên Việt dùng đúng tên nguồn
+        {"field": "alignment", **(cited if vi_from_source and "alignment" in reference.get("supports", []) else expert)},
+    ]
+    if reference.get("definition_en"):
+        evidence.append({"field": "definition_en", **cited})
+    elif reference["source"] == "ILDS":
+        # định nghĩa ILDS không chép (bản quyền): chỉ trỏ bảng và trang
+        evidence.append({"field": "definition_en", **cited, "locator": reference.get("locator", {})})
+    return evidence
 
 
 def split_composed(draft: Draft, compose: dict[str, list[str]], index: TermIndex, *, keep_accents: bool = True) -> Draft:
@@ -366,7 +387,7 @@ def recheck_candidate(
                 node.term = bound_id
         draft = retype_parts(draft, index)
         draft = split_composed(draft, compose, index, keep_accents=keep_accents)
-        item = resolve_graph_candidate(draft, chunk, diseases, index)
+        item = resolve_graph_candidate(draft, chunk, diseases, index, [row["quote"] for row in cand.get("more_quotes", [])])
     except ValueError as exc:
         message = describe_validation_error(exc) if isinstance(exc, ValidationError) else str(exc)
         logger.warning("Candidate %s không còn hợp lệ khi đối chiếu lại: %s", cand["id"], message)

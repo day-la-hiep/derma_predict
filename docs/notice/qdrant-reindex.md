@@ -7,3 +7,11 @@
 - **Một mục lỗi không chặn mục khác**; kết thúc in tổng ok/bỏ qua/lỗi, exit code 1 nếu có lỗi. Tài liệu có stage `index` chưa chạy bị bỏ qua.
 - **Chưa làm:** không xoá điểm mồ côi (ca đã xoá khỏi DB nhưng còn trong Qdrant).
 - Dùng: `make reindex-qdrant [only=documents|finalize-reports] [document=<id>] [dry=1]`; nên chạy `dry=1` trước.
+
+## Andrews và Fitzpatrick đã chuyển khỏi collection tìm kiếm (2026-12-07)
+
+Người dùng chốt không dùng *Andrews Disease Of The Skin* (`1e28b586-…`) và *Fitzpatrick's Color Atlas 8th* (`ec4a7296-…`) làm nguồn. 5.019 chunk của hai sách được **chuyển** từ `derma_document_chunks_v4` sang `derma_document_chunks_v4_excluded` (giữ nguyên vector dense + `bm25` và payload); collection chính còn 1.220 chunk của 3 sách tiếng Việt. Không có bộ lọc trong code: search sạch là do dữ liệu.
+
+- Backup trước khi chuyển: snapshot `derma_document_chunks_v4-6971277937069570-2026-12-07-15-11-24.snapshot` (trong Qdrant và bản tải về `tmp/qdrant-backup/`, sha256 `00dc9d96…5648955`).
+- **Bấm "Chạy" bước `index` của hai sách ở `/admin/documents` sẽ nạp lại chunk vào collection chính.** Record `documents`, file MinIO và trạng thái stage vẫn còn nguyên.
+- Khôi phục: copy điểm từ `derma_document_chunks_v4_excluded` về lại (cùng point id), hoặc khôi phục snapshot (ghi đè toàn bộ collection).

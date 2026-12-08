@@ -1,0 +1,1505 @@
+{
+ "source": "ILDS",
+ "title": "The 2016 ILDS revised glossary for the description of cutaneous lesions",
+ "doi": "10.1111/bjd.14419",
+ "file": "ilds_2016.pdf",
+ "note": "Chỉ ghi tên thuật ngữ, bảng, trang PDF và nhóm cha theo glossary; không chép định nghĩa (bản quyền). kind/aspect là cách xếp vào schema graph v2, do người soạn chọn.",
+ "terms": [
+  {
+   "label_en": "Macule",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Papule",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Plaque",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Nodule",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Weal",
+   "synonyms_en": [
+    "Wheal"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Vesicle",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Bulla",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Pustule",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Crust",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Scale",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Erosion",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Excoriation",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Ulcer",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 1",
+   "section": "Basic descriptive terms",
+   "page": 3,
+   "parent": null
+  },
+  {
+   "label_en": "Acral",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Asymmetrical",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Dermatomal",
+   "synonyms_en": [
+    "Zosteriform"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Disseminated",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Generalized",
+   "synonyms_en": [
+    "Widespread"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Within an anatomical region",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Disseminated"
+  },
+  {
+   "label_en": "Exposed skin",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Exposed to the environment",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Exposed skin"
+  },
+  {
+   "label_en": "Photodistributed",
+   "synonyms_en": [
+    "Exposed to sunlight or other forms of radiation"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Exposed skin"
+  },
+  {
+   "label_en": "Extensor sites",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Flexural sites",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Follicular and perifollicular",
+   "synonyms_en": [
+    "Follicular",
+    "Perifollicular"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Grouped",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Herpetiform",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Grouped"
+  },
+  {
+   "label_en": "Agminated",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Grouped"
+  },
+  {
+   "label_en": "Satellitosis",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Grouped"
+  },
+  {
+   "label_en": "Interdigital",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Intertriginous",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Linear",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Koebner phenomenon",
+   "synonyms_en": [
+    "Köbner phenomenon"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Linear"
+  },
+  {
+   "label_en": "Sporotrichoid",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Linear"
+  },
+  {
+   "label_en": "Along Blaschko lines",
+   "synonyms_en": [
+    "Blaschkoid"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Linear"
+  },
+  {
+   "label_en": "Localized",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Palmoplantar",
+   "synonyms_en": [
+    "Palmar",
+    "Plantar"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Periorificial",
+   "synonyms_en": [
+    "Periocular",
+    "Periorbital",
+    "Perianal"
+   ],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Seborrhoeic regions",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Segmental",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Block-like",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": "Segmental"
+  },
+  {
+   "label_en": "Symmetrical",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Unilateral",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Universal",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 2",
+   "section": "Distribution of cutaneous lesions",
+   "page": 4,
+   "parent": null
+  },
+  {
+   "label_en": "Circumscribed",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bờ",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Well circumscribed",
+   "synonyms_en": [
+    "Well defined"
+   ],
+   "kind": "Descriptor",
+   "aspect": "bờ",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Circumscribed"
+  },
+  {
+   "label_en": "Poorly circumscribed",
+   "synonyms_en": [
+    "Ill defined"
+   ],
+   "kind": "Descriptor",
+   "aspect": "bờ",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Circumscribed"
+  },
+  {
+   "label_en": "Digitate",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Figurate",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Annular",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Figurate"
+  },
+  {
+   "label_en": "Arciform",
+   "synonyms_en": [
+    "Arcuate"
+   ],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Figurate"
+  },
+  {
+   "label_en": "Polycyclic",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Figurate"
+  },
+  {
+   "label_en": "Serpiginous",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Figurate"
+  },
+  {
+   "label_en": "Geometric",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Artefactual",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Geometric"
+  },
+  {
+   "label_en": "Block-like (shape)",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Geometric"
+  },
+  {
+   "label_en": "Checkerboard",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": "Geometric"
+  },
+  {
+   "label_en": "Guttate",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Oval",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Polygonal",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Polymorphic",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Reticulate",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Round",
+   "synonyms_en": [
+    "Discoid",
+    "Nummular"
+   ],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 2",
+   "section": "Shape and topography: form (top view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Acuminate",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Depressed",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Domed",
+   "synonyms_en": [
+    "Dome-shaped"
+   ],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Flat-topped",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Papillomatous",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Pedunculated",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Raised edge",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bờ",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Umbilicated",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Verruciform",
+   "synonyms_en": [
+    "Verrucous"
+   ],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Shape and topography: form (profile/side view)",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Atrophy",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Compressible",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Firm",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Fixed",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "khác",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Fluctuant",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Induration",
+   "synonyms_en": [
+    "Indurated"
+   ],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Mobile",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "khác",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 5,
+   "parent": null
+  },
+  {
+   "label_en": "Pulsatile",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "khác",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Rock hard",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Rope-like",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Rough",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Rubbery",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Smooth",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Soft",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "mật độ",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Warm",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "khác",
+   "table": "Table 2",
+   "section": "Palpation of cutaneous lesions",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Alopecia",
+   "synonyms_en": [],
+   "kind": "ClinicalSign",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Anaesthetic",
+   "synonyms_en": [
+    "Anesthetic"
+   ],
+   "kind": "ClinicalSign",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Artefact",
+   "synonyms_en": [
+    "Artifact"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Callus",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Clavus",
+   "synonyms_en": [
+    "Corn",
+    "Hard corn"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Comedo",
+   "synonyms_en": [
+    "Comedone",
+    "Open comedo",
+    "Closed comedo"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Dysaesthesia",
+   "synonyms_en": [
+    "Dysesthesia"
+   ],
+   "kind": "Symptom",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Ecchymosis",
+   "synonyms_en": [
+    "Bruise"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Exanthem",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Fissure",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Fistula",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Gangrene",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Gumma",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Haematoma",
+   "synonyms_en": [
+    "Hematoma"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Halo",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "khác",
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 6,
+   "parent": null
+  },
+  {
+   "label_en": "Horn",
+   "synonyms_en": [
+    "Cutaneous horn"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Hyperkeratosis",
+   "synonyms_en": [
+    "Keratotic"
+   ],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Infarct",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Keratoderma",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Keratosis",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Kerion",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Lichenification",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Necrosis",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Peeling",
+   "synonyms_en": [
+    "Exfoliation"
+   ],
+   "kind": "Descriptor",
+   "aspect": "bề mặt",
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Petechia",
+   "synonyms_en": [
+    "Petechiae"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Poikiloderma",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Prurigo",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Purpura",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Sinus",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Stria",
+   "synonyms_en": [
+    "Striae"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Swelling",
+   "synonyms_en": [],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Telangiectasia",
+   "synonyms_en": [
+    "Telangiectasis"
+   ],
+   "kind": "Lesion",
+   "aspect": null,
+   "table": "Table 3",
+   "section": "Additional descriptive terms",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Cocarde",
+   "synonyms_en": [
+    "Cockade",
+    "Cockarde",
+    "Target-like"
+   ],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 3",
+   "section": "Lesions that resemble classical diseases",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Herpetiform (resembling herpes)",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 3",
+   "section": "Lesions that resemble classical diseases",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Erythema multiforme-like",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "hình dạng",
+   "table": "Table 3",
+   "section": "Lesions that resemble classical diseases",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Morbilliform",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 3",
+   "section": "Lesions that resemble classical diseases",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Scarlatiniform",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "phân bố",
+   "table": "Table 3",
+   "section": "Lesions that resemble classical diseases",
+   "page": 7,
+   "parent": null
+  },
+  {
+   "label_en": "Black",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Brown",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Golden",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Green to green-black",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Pink",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Red",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Salmon pink",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Skin-coloured",
+   "synonyms_en": [
+    "Skin-colored"
+   ],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Slate gray",
+   "synonyms_en": [
+    "Slate grey"
+   ],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Tan",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Violet",
+   "synonyms_en": [
+    "Violaceous"
+   ],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "White",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Yellow",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under natural light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Blue-green to yellow-green (Wood's light)",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under Wood's light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Coral pink (Wood's light)",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under Wood's light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Red (Wood's light)",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under Wood's light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "White (Wood's light)",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under Wood's light",
+   "page": 8,
+   "parent": null
+  },
+  {
+   "label_en": "Yellow to yellow-green (Wood's light)",
+   "synonyms_en": [],
+   "kind": "Descriptor",
+   "aspect": "màu",
+   "table": "Table 4",
+   "section": "Colour under Wood's light",
+   "page": 8,
+   "parent": null
+  }
+ ]
+}

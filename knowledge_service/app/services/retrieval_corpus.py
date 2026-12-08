@@ -12,7 +12,6 @@ async def embed_query(query: str) -> list[float]:
 DOCUMENT_CORPUS = RetrievalCorpus(
     name="document",
     collections=lambda: [settings.QDRANT_DOCUMENT_COLLECTION],
-    id_key="chunk_id",
     embed_query=embed_query,
 )
 

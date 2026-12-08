@@ -3,7 +3,7 @@ import logging
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field
 
 from app.api.deps import (
     get_core_neo4j_client,
@@ -41,25 +41,6 @@ async def search_semantic(body: SearchInput, retrieval: Retrieval) -> ApiRespons
     vector = await corpus.embed_query(body.query)
     points = await retrieval.dense(corpus, vector=vector, limit=body.limit, filter=RetrievalFilter(eq=body.eq))
     return ApiResponse(data=[p.payload for p in points if p.payload])
-
-
-class FilteredSearchInput(BaseModel):
-    corpus: Literal["document"] = "document"
-    limit: int = Field(default=21, ge=1, le=100)
-    eq: dict[str, Any] = {}
-
-    @model_validator(mode="after")
-    def require_filter(self) -> "FilteredSearchInput":
-        # không lọc gì thì là quét cả kho: bắt buộc có filter để endpoint không bị dùng thay tìm kiếm
-        if not self.eq:
-            raise ValueError("search/filtered cần eq")
-        return self
-
-
-@router.post("/search/filtered", response_model=ApiResponse[list[dict[str, Any]]])
-async def search_filtered(body: FilteredSearchInput, retrieval: Retrieval) -> ApiResponse[list[dict[str, Any]]]:
-    corpus = CORPORA[body.corpus]
-    return ApiResponse(data=await retrieval.filtered(corpus, limit=body.limit, filter=RetrievalFilter(eq=body.eq)))
 
 
 @router.post("/search/bm25", response_model=ApiResponse[list[dict[str, Any]]])

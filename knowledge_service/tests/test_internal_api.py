@@ -32,13 +32,6 @@ class FakeRetrieval:
         self.calls.append(("sparse", {"corpus": corpus.name, "query": query, "limit": limit}))
         return [SimpleNamespace(payload={"chunk_id": "c2"})]
 
-    async def fetch(self, corpus: Any, ids: list[str]) -> list[dict[str, Any]]:
-        return [{"chunk_id": i} for i in ids]
-
-    async def filtered(self, corpus: Any, *, limit: int, filter: Any) -> list[dict[str, Any]]:
-        self.calls.append(("filtered", {"corpus": corpus.name, "limit": limit, "eq": filter.eq}))
-        return [{"chunk_id": "c3"}]
-
 
 class InternalApiTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -64,15 +57,6 @@ class InternalApiTest(unittest.TestCase):
         self.assertEqual(r.json()["data"], [{"chunk_id": "c1"}])
         self.assertEqual(self.retrieval.calls[0][1], {"corpus": "document", "vector": [0.1, 0.2], "limit": 5, "eq": {"document_id": "d1"}})
 
-    def test_filtered_returns_chunks_without_embedding(self) -> None:
-        body = {"limit": 21, "eq": {"document_id": "d1"}}
-        r = self.client.post("/internal/search/filtered", json=body, headers=HEADERS)
-        self.assertEqual(r.json()["data"], [{"chunk_id": "c3"}])
-        self.assertEqual(self.retrieval.calls, [("filtered", {"corpus": "document", "limit": 21, "eq": {"document_id": "d1"}})])
-
-    def test_filtered_requires_a_filter(self) -> None:
-        r = self.client.post("/internal/search/filtered", json={"limit": 5}, headers=HEADERS)
-        self.assertEqual(r.status_code, 422)
 
     def test_bm25_returns_payloads(self) -> None:
         r = self.client.post("/internal/search/bm25", json={"query": "vảy nến"}, headers=HEADERS)
