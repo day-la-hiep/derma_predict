@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from app import turn
-from app.context.agent_context import AgentContext
 from app.context.turn_context_builder import build_context
 from app.dto.turn_request import TurnAttachment, TurnRequest
 from app import api as turn_runner
@@ -33,50 +32,25 @@ class FakeRedis:
 
 class FinishTurnTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.redis, self.clinical, self.consultation, self.knowledge = FakeRedis(), AsyncMock(), AsyncMock(), AsyncMock()
-        self.knowledge.apply_patient_facts.return_value = {"applied": 1, "skipped": [], "lesions": []}
-        for target, value in (
-            ("get_redis_client", self.redis), ("get_clinical_client", self.clinical), ("get_consultation_client", self.consultation),
-        ):
+        self.redis, self.consultation = FakeRedis(), AsyncMock()
+        for target, value in (("get_redis_client", self.redis), ("get_consultation_client", self.consultation)):
             patcher = patch.object(turn, target, lambda v=value: v)
             patcher.start()
             self.addCleanup(patcher.stop)
-        patcher = patch("app.reasoning.patient_fact_store.get_knowledge_client", lambda: self.knowledge)
-        patcher.start()
-        self.addCleanup(patcher.stop)
         patcher = patch("app.middleware.tool_step_events.get_redis_client", lambda: self.redis)
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_done_turn_saves_clinical_and_reply_before_done_event(self) -> None:
-        context = AgentContext(user_id="u", conversation_id="c1", patient_profile_id="pp-1")
-        context.turn_hypotheses = [{"disease": "x"}]
+    def test_reply_is_saved_before_done_event(self) -> None:
         async def check_before_done(*_: Any) -> None:
             self.assertEqual(self.redis.events, [])
-            self.clinical.apply_turn.assert_awaited_once()
 
         self.consultation.post_turn_result.side_effect = check_before_done
-        asyncio.run(turn.finish_turn(make_request(), {"type": "message.done", "content": "ok"}, content="ok", context=context))
+        asyncio.run(turn.finish_turn(make_request(), {"type": "message.done", "content": "ok"}, content="ok"))
         self.assertEqual([e[0] for e in self.redis.events], ["conversation:events:c1"] * 2)
         self.assertEqual(self.redis.events[1][1], "[DONE]")
-        self.clinical.apply_turn.assert_awaited_once()
-        body = self.clinical.apply_turn.await_args.args[0]
-        self.assertEqual(body["patient_profile_id"], "pp-1")
-        self.assertNotIn("facts", body)
-        self.knowledge.apply_patient_facts.assert_not_awaited()
-        self.consultation.post_turn_result.assert_awaited_once()
         message_id, body = self.consultation.post_turn_result.await_args.args
         self.assertEqual((message_id, body["status"], body["content"]), ("m1", "done", "ok"))
-
-    def test_facts_go_to_knowledge_not_clinical(self) -> None:
-        context = AgentContext(user_id="u", conversation_id="c1", patient_profile_id="pp-1")
-        context.turn_facts = [{"role": "WITH_SYMPTOM", "label": "ngứa", "graph_id": "HP:0000989", "lesion_id": "L1", "source_message_id": "m0"}]
-        asyncio.run(turn.finish_turn(make_request(), {"type": "message.done"}, content="ok", context=context))
-        self.clinical.apply_turn.assert_not_awaited()
-        profile_id, facts = self.knowledge.apply_patient_facts.await_args.args
-        self.assertEqual(profile_id, "pp-1")
-        self.assertEqual((facts[0]["role"], facts[0]["lesion_id"], facts[0]["source_message_id"], facts[0]["graph_id"]), ("WITH_SYMPTOM", "L1", "m0", "HP:0000989"))
-        self.assertTrue(facts[0]["observed_at"])
 
     def test_callback_failure_still_finishes_stream(self) -> None:
         self.consultation.post_turn_result.side_effect = RuntimeError("consultation offline")
@@ -84,41 +58,6 @@ class FinishTurnTest(unittest.TestCase):
             asyncio.run(turn.finish_turn(make_request(), {"type": "message.done", "content": "ok"}, content="ok"))
         self.assertEqual(len(self.redis.events), 2)
         self.assertEqual(self.redis.events[-1][1], "[DONE]")
-
-    def test_knowledge_failure_or_skipped_facts_are_logged_and_answer_kept(self) -> None:
-        context = AgentContext(user_id="u", conversation_id="c1", patient_profile_id="pp-1")
-        context.turn_facts = [{"role": "WITH_SYMPTOM", "label": "ngứa", "scope": "body"}]
-        self.knowledge.apply_patient_facts.side_effect = RuntimeError("knowledge chết")
-        with self.assertLogs("app.reasoning.patient_fact_store", level="ERROR"):
-            asyncio.run(turn.finish_turn(make_request(), {"type": "message.done"}, content="ok", context=context))
-        self.consultation.post_turn_result.assert_awaited_once()
-        self.assertFalse(context.turn_facts_saved)  # lỗi thì chưa tính là đã ghi
-        self.knowledge.apply_patient_facts.side_effect = None
-        self.knowledge.apply_patient_facts.return_value = {"applied": 0, "skipped": [{"index": 0, "reason": "thiếu tổn thương"}], "lesions": []}
-        with self.assertLogs("app.reasoning.patient_fact_store", level="WARNING") as logs:
-            asyncio.run(turn.finish_turn(make_request(), {"type": "message.done"}, content="ok", context=context))
-        self.assertIn("thiếu tổn thương", logs.output[0])
-
-    def test_facts_already_saved_by_a_tool_are_not_written_again(self) -> None:
-        context = AgentContext(user_id="u", conversation_id="c1", patient_profile_id="pp-1")
-        context.turn_facts = [{"role": "WITH_SYMPTOM", "label": "ngứa", "scope": "body"}]
-        context.turn_facts_saved = True
-        asyncio.run(turn.finish_turn(make_request(), {"type": "message.done"}, content="ok", context=context))
-        self.knowledge.apply_patient_facts.assert_not_awaited()
-
-    def test_no_profile_means_no_fact_write(self) -> None:
-        context = AgentContext(user_id="u", conversation_id="c1")
-        context.turn_facts = [{"role": "WITH_SYMPTOM", "label": "ngứa", "scope": "body"}]
-        asyncio.run(turn.finish_turn(make_request(), {"type": "message.done"}, content="ok", context=context))
-        self.knowledge.apply_patient_facts.assert_not_awaited()
-
-    def test_clinical_failure_does_not_lose_the_answer(self) -> None:
-        self.clinical.apply_turn.side_effect = RuntimeError("clinical chết")
-        context = AgentContext(user_id="u", conversation_id="c1")
-        context.turn_hypotheses = [{"disease": "x"}]
-        with self.assertLogs("app.turn", level="ERROR"):
-            asyncio.run(turn.finish_turn(make_request(), {"type": "message.done"}, content="ok", context=context))
-        self.consultation.post_turn_result.assert_awaited_once()
 
 
 class BuildContextTest(unittest.TestCase):
@@ -130,7 +69,7 @@ class BuildContextTest(unittest.TestCase):
         with patch("app.context.turn_context_builder.get_consultation_client", lambda: consultation), \
                 patch.object(settings, "AGENT_MODEL_CHOICES", {"gemma4-26b": "openrouter:google/gemma-4-26b-a4b-it"}):
             context = asyncio.run(build_context(req))
-        self.assertEqual((context.user_id, context.patient_profile_id, context.image_keys), ("u1", "pp-1", ["k/a.jpg"]))
+        self.assertEqual(context.image_keys, ["k/a.jpg"])
         self.assertEqual(context.model, "openrouter:google/gemma-4-26b-a4b-it")
 
     def test_missing_conversation_degrades_to_empty_context(self) -> None:
@@ -138,7 +77,7 @@ class BuildContextTest(unittest.TestCase):
         consultation.get_conversation.return_value = None
         with patch("app.context.turn_context_builder.get_consultation_client", lambda: consultation):
             context = asyncio.run(build_context(make_request()))
-        self.assertEqual((context.user_id, context.patient_profile_id), ("", ""))
+        self.assertEqual(context.model, "")
 
 
 class TurnRunnerAndApiTest(unittest.TestCase):

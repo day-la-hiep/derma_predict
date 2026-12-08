@@ -1,7 +1,5 @@
 # Kiến trúc và tham số phải khớp `ml/notebook/adaptive-cnn-skindisease-models.ipynb` để `load_state_dict(strict=True)` không lỗi.
 
-import asyncio
-import difflib
 import logging
 import threading
 from io import BytesIO
@@ -11,13 +9,10 @@ from typing import Any, cast
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from langchain.tools import ToolRuntime, tool
 from PIL import Image
 from torchvision import models, transforms  # pyright: ignore[reportMissingTypeStubs]
 
-from app.context.agent_context import AgentContext
 from app.config.settings import settings
-from app.deps import get_attachment_store
 
 logger = logging.getLogger("ai.skin_cnn")
 
@@ -254,57 +249,3 @@ def get_predictor(model_id: str | None = None) -> SkinCNNPredictor:
             logger.info("loaded CNN model: %s (%d classes)", predictor.model_name, predictor.num_classes)
             _predictors[model_id] = predictor
         return predictor
-
-
-def format_predictions(predictions: list[dict[str, Any]]) -> str:
-    lines: list[str] = []
-    for prediction in predictions:
-        lines.append(f"{prediction['rank']}. {prediction['disease']} — {prediction['confidence'] * 100:.1f}%")
-    return "\n".join(lines)
-
-
-def match_object_key(object_key: str, turn_keys: list[str]) -> str:
-    """LLM hay chép sai 1-2 ký tự trong `object_key`."""
-    if not turn_keys or object_key in turn_keys:
-        return object_key
-    if len(turn_keys) == 1:
-        return turn_keys[0]
-    close = difflib.get_close_matches(object_key, turn_keys, n=1, cutoff=0.6)
-    return close[0] if close else object_key
-
-
-@tool
-async def classify_skin_image(
-    object_key: str, runtime: ToolRuntime[AgentContext, Any]
-) -> str:
-    """Phân loại ảnh tổn thương da bằng CNN đã huấn luyện (22 lớp bệnh da liễu phổ
-    biến: Acne, Eczema, Psoriasis, Tinea, SkinCancer...), trả về top-5 kèm % tin cậy.
-
-    CHỈ gọi khi tin nhắn người dùng có phần "[Ảnh đính kèm]" với `object_key` tương ứng
-    — copy ĐÚNG giá trị `object_key` đó, không tự bịa.
-
-    KẾT QUẢ TOOL NÀY LÀ GIẢ THUYẾT, KHÔNG PHẢI CHẨN ĐOÁN: đây là xác suất phân loại ảnh
-    thuần tuý, không biết tiền sử/triệu chứng khác của người dùng. BẮT BUỘC đối chiếu
-    tên bệnh top-1 (và top-2 nếu tin cậy gần nhau) qua `hybrid_retrieval`
-    để lấy CLINICAL_EVIDENCE trước khi trả lời — KHÔNG được nói
-    thẳng "bạn bị X" chỉ dựa vào % tin cậy của tool này.
-
-    Args:
-        object_key: Object key MinIO của ảnh, lấy nguyên văn từ phần "[Ảnh đính kèm]"
-            trong tin nhắn người dùng (field `object_key`).
-    """
-    ctx: AgentContext = runtime.context  # type: ignore[assignment]
-    object_key = match_object_key(object_key, ctx.image_keys)
-    image_bytes = await get_attachment_store().get_object_bytes(object_key)
-    if image_bytes is None:
-        return f"Không tìm thấy ảnh với object_key='{object_key}'."
-
-    predictor = get_predictor(ctx.image_model)
-    results = await asyncio.to_thread(predictor.predict, image_bytes, 5)
-
-    return (
-        f"Kết quả phân loại ảnh ({predictor.model_name}, KHÔNG phải chẩn đoán y khoa):\n"
-        + format_predictions(results)
-        + "\n\nCần đối chiếu tên bệnh top-1 qua hybrid_retrieval "
-        "trước khi kết luận."
-    )

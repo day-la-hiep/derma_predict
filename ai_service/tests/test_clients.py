@@ -5,7 +5,6 @@ from typing import Any
 
 import httpx
 
-from app.clients import ClinicalClient
 from app.clients import ConsultationClient
 from app.clients import KnowledgeClient
 
@@ -35,7 +34,7 @@ class KnowledgeClientTest(unittest.TestCase):
             asyncio.run(client.search_bm25("x", 3))
 
 
-class ClinicalAndConsultationClientTest(unittest.TestCase):
+class ConsultationClientTest(unittest.TestCase):
     def test_get_conversation_returns_none_when_missing(self) -> None:
         client = ConsultationClient(make_http(lambda r: httpx.Response(404, json={"detail": "x"})))
         self.assertIsNone(asyncio.run(client.get_conversation("c1")))

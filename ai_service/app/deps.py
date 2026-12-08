@@ -4,7 +4,7 @@ import httpx
 from derma_shared.minio_client import MinioClient
 from derma_shared.redis_client import RedisClient
 
-from app.clients import ClinicalClient, ConsultationClient, KnowledgeClient
+from app.clients import ConsultationClient, KnowledgeClient
 from app.config.settings import settings
 from app.infra.attachment_store import AttachmentStore
 
@@ -34,11 +34,6 @@ def get_knowledge_client() -> KnowledgeClient:
 
 
 @cache
-def get_clinical_client() -> ClinicalClient:
-    return ClinicalClient(build_http(settings.CLINICAL_URL))
-
-
-@cache
 def get_consultation_client() -> ConsultationClient:
     return ConsultationClient(build_http(settings.CONSULTATION_URL))
 
@@ -46,6 +41,6 @@ def get_consultation_client() -> ConsultationClient:
 async def close_clients() -> None:
     if get_redis_client.cache_info().currsize:
         await get_redis_client().close()
-    for get_client in (get_knowledge_client, get_clinical_client, get_consultation_client):
+    for get_client in (get_knowledge_client, get_consultation_client):
         if get_client.cache_info().currsize:
             await get_client()._http.aclose()

@@ -11,14 +11,9 @@ from app.graph.chat_graph import chat_graph
 from app.middleware.tool_step_events import emit
 from app.context.agent_context import AgentContext
 from app.context.turn_context_builder import build_context
-from app.deps import get_clinical_client, get_consultation_client, get_redis_client
-from app.reasoning.patient_fact_store import save_pending_link_facts, save_turn_facts
+from app.deps import get_consultation_client, get_redis_client
 
 logger = logging.getLogger(__name__)
-
-# Node của chat graph có thể tạo câu trả lời cuối của turn: bước lọc intent trả lời luôn (`triage`) hoặc graph tiền chẩn đoán
-# (`pre_diagnosis`; update của nó gồm mọi tin mới trong vòng lặp nên câu trả lời là AIMessage cuối cùng).
-_ANSWER_NODES = ("triage", "pre_diagnosis")
 
 _ERROR_TEXT = (
     "Xin lỗi, hệ thống gặp sự cố khi xử lý câu hỏi này (có thể do quá tải "
@@ -27,14 +22,12 @@ _ERROR_TEXT = (
 
 
 def build_human_message_content(req: TurnRequest) -> str:
-    """Nối thêm object key MinIO của ảnh đính kèm"""
+    """Ghi tên ảnh đính kèm vào tin để lượt sau model vẫn biết người dùng từng gửi ảnh."""
     content = req.content or ""
     image_lines: list[str] = []
     for attachment in req.attached_files or []:
-        if not attachment.content_type.startswith("image/"):
-            continue
-        # nhãn `object_key` giữ nguyên: là tên tham số của tool `classify_skin_image` mà prompt hướng dẫn LLM chép lại
-        image_lines.append(f'- name="{attachment.file_name}" object_key="{attachment.storage_key}"')
+        if attachment.content_type.startswith("image/"):
+            image_lines.append(f"- {attachment.file_name}")
     if not image_lines:
         return content
     return content + "\n\n[Ảnh đính kèm]\n" + "\n".join(image_lines)
@@ -49,7 +42,6 @@ async def stream_chat_graph(
 ) -> AIMessage | None:
     """Chạy chat graph, forward token; trả AIMessage cuối của lượt."""
     final_message: AIMessage | None = None
-    streamed = False
 
     async for mode, chunk in chat_graph.astream(  # pyright: ignore[reportUnknownMemberType]
         input_,
@@ -58,10 +50,9 @@ async def stream_chat_graph(
         stream_mode=["updates", "custom"],
     ):
         if mode == "custom":
-            # token model chính do node `pre_diagnosis` của chat graph chuyển tiếp (`agent/graph/chat_graph.py::_pre_diagnosis_node`)
+            # token câu trả lời do node `qa` phát qua stream writer (`graph/chat_graph.py::answer_question`)
             payload = cast("dict[str, Any]", chunk)
             if payload.get("type") == "token" and payload.get("text"):
-                streamed = True
                 streamed_text.append(payload["text"])
                 await emit(
                     req.conversation_id,
@@ -69,28 +60,17 @@ async def stream_chat_graph(
                 )
             continue
 
-        # mode == "updates": state diff sau mỗi node của chat graph — dùng để tóm `AIMessage` cuối cùng (LangGraph đã gộp sẵn, không cần tự cộng dồn từng chunk). Token không đi qua đây mà qua mode "custom" ở trên.
-        update = cast(dict[str, Any], chunk)
-        for node in _ANSWER_NODES:
-            node_update = update.get(node)
-            if node_update and node_update.get("messages"):
-                last = node_update["messages"][-1]
-                if isinstance(last, AIMessage):
-                    final_message = last
-
-    # Câu trả lời của triage không đi qua token streaming (nằm trong tham số tool của lần phân loại) — phát một lần để FE hiển thị
-    # như các câu trả lời khác.
-    if final_message is not None and not streamed and final_message.text:
-        await emit(
-            req.conversation_id,
-            {"type": "message.delta", "delta": final_message.text, **base},
-        )
+        # mode == "updates": câu trả lời hoàn chỉnh (đã thêm nguồn và câu miễn trừ) nằm trong update của node `qa`
+        node_update = cast(dict[str, Any], chunk).get("qa")
+        if node_update and node_update.get("messages"):
+            last = node_update["messages"][-1]
+            if isinstance(last, AIMessage):
+                final_message = last
 
     return final_message
 
 
 async def handle_turn(req: TurnRequest) -> None:
-    # id DB của tin người dùng: nguồn của fact trích từ tin này trỏ đúng bảng `messages`
     input_ = {"messages": [HumanMessage(content=build_human_message_content(req), id=req.user_message_id)]}
     context = await build_context(req)
     base: dict[str, Any] = {
@@ -121,7 +101,6 @@ async def handle_turn(req: TurnRequest) -> None:
         {"type": "message.done", "content": answer, **base},
         content=answer,
         reasoning=context.reasoning_steps,
-        context=context,
     )
 
 
@@ -131,14 +110,8 @@ async def finish_turn(
     *,
     content: str,
     reasoning: list[dict[str, Any]] | None = None,
-    context: AgentContext | None = None,
 ) -> None:
     """Lưu kết quả trước khi phát done để FE không mở lượt mới khi consultation vẫn giữ tin queued."""
-    if context is not None:
-        await save_turn_facts(context)
-        await save_pending_link_facts(context)
-        if context.turn_hypotheses or context.turn_images:
-            await save_clinical_result(req, context)
     result = {
         "conversation_id": req.conversation_id,
         "content": content,
@@ -155,18 +128,3 @@ async def finish_turn(
         CONVERSATION_EVENTS_STREAM.format(conversation_id=req.conversation_id), STREAM_DONE_SENTINEL
     )
 
-
-async def save_clinical_result(req: TurnRequest, context: AgentContext) -> None:
-    """Lỗi ghi hồ sơ lâm sàng không được làm mất câu trả lời đã có."""
-    try:
-        await get_clinical_client().apply_turn(
-            {
-                "conversation_id": req.conversation_id,
-                "message_id": req.message_id,
-                "patient_profile_id": context.patient_profile_id,
-                "hypotheses": context.turn_hypotheses,
-                "image_predictions": context.turn_images,
-            }
-        )
-    except Exception:  # noqa: BLE001
-        logger.error("Không ghi được kết quả lâm sàng của turn %s vào clinical", req.message_id, exc_info=True)
