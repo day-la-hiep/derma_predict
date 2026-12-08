@@ -76,3 +76,24 @@ export interface EncounterDraft extends FinalizeDraft {
   images: ImagePrediction[];
   diagnosisOptions: DiagnosisOption[];
 }
+
+// nháp các trường nhập ở form khám, lưu ở dòng nháp của bảng kết luận theo lần khám
+export interface ConclusionDraft {
+  value: import("@/features/doctor").FinalizeInput;
+  diagnosisCode: string;
+}
+
+export interface ExamReportOutput {
+  conclusion: ConclusionDraft | null;
+  generated: import("@/features/diagnosis").ExamReportDraft | null;
+  instructions: string;
+  stale: boolean;
+  selectedDisease: string | null;
+  prediction: import("@/features/diagnosis").DiagnosisResult | null;
+}
+
+export interface ExamDraft {
+  reportOutput: ExamReportOutput | null;
+  examInput: import("@/features/diagnosis").DiagnosisInput | null;
+  updatedAt: string | null;
+}

@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ChipMulti, ChipSingle, TriState, VocabPicker, VocabTags, useVocabulary, newLesion, newTest, newSign, newNerve, newMotorSensory, OPTIONS, VITALS, type DiagnosisInput } from "@/features/diagnosis";
+import { TestResultFields, ChipMulti, ChipSingle, TriState, VocabPicker, VocabTags, useVocabulary, newLesion, newTest, newSign, newNerve, newMotorSensory, OPTIONS, VITALS, type DiagnosisInput } from "@/features/diagnosis";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   const control = isValidElement(children) && (children.type === Input || children.type === Textarea)
@@ -104,10 +104,9 @@ export function ClinicalExamFields({ input, onChange, disabled }: { input: Diagn
     <Part number="04" title="Cận lâm sàng" hint="Chỉ nhập xét nghiệm đã thực hiện. Đề nghị xét nghiệm sẽ được ghi riêng ở phiếu kết luận.">
       {input.tests.map((row, index) => <div key={row.id} className="space-y-3 rounded-lg border border-border p-4">
         <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Xét nghiệm {index + 1}</h3><Button type="button" variant="ghost" size="icon-xs" aria-label={`Bỏ xét nghiệm ${index + 1}`} onClick={() => set("tests", input.tests.filter((item) => item.id !== row.id))}><Trash2 /></Button></div>
-        <Field label="Xét nghiệm"><VocabPicker value={row.name} onChange={(name) => test(row.id, { name })} options={vocab.options("tests")} placeholder="Chọn xét nghiệm" /></Field>
-        <div className="grid grid-cols-2 gap-3"><Field label="Bệnh phẩm"><Input value={row.specimen} onChange={(e) => test(row.id, { specimen: e.target.value })} /></Field><Field label="Vị trí lấy mẫu"><Input value={row.site} onChange={(e) => test(row.id, { site: e.target.value })} /></Field><Field label="Ngày thực hiện"><Input type="date" value={row.date} onChange={(e) => test(row.id, { date: e.target.value })} /></Field><Field label="Kết quả"><ChipSingle options={OPTIONS.testResults} value={row.result} onChange={(result) => test(row.id, { result })} /></Field><Field label="Giá trị"><Input value={row.value} onChange={(e) => test(row.id, { value: e.target.value })} /></Field><Field label="Đơn vị"><Input value={row.unit} onChange={(e) => test(row.id, { unit: e.target.value })} /></Field></div>
-        <Field label="Dấu hiệu xét nghiệm"><VocabTags options={vocab.options("testFindings")} value={row.findings} onChange={(findings) => test(row.id, { findings })} placeholder="Thêm dấu hiệu xét nghiệm" label={vocab.label} /></Field>
-        <Field label="Mô tả kết quả"><Textarea value={row.description} onChange={(e) => test(row.id, { description: e.target.value })} /></Field>
+        <Field label="Xét nghiệm"><VocabPicker value={row.name} onChange={(name) => test(row.id, { name, result: "", findings: [] })} options={vocab.options("tests")} placeholder="Chọn xét nghiệm" /></Field>
+        <div className="grid grid-cols-2 gap-3"><Field label="Bệnh phẩm"><Input value={row.specimen} onChange={(e) => test(row.id, { specimen: e.target.value })} /></Field><Field label="Vị trí lấy mẫu"><Input value={row.site} onChange={(e) => test(row.id, { site: e.target.value })} /></Field><Field label="Ngày thực hiện"><Input type="date" value={row.date} onChange={(e) => test(row.id, { date: e.target.value })} /></Field><Field label="Giá trị"><Input value={row.value} onChange={(e) => test(row.id, { value: e.target.value })} /></Field><Field label="Đơn vị"><Input value={row.unit} onChange={(e) => test(row.id, { unit: e.target.value })} /></Field></div>
+        <TestResultFields value={row} onChange={(patch) => test(row.id, patch)} />
       </div>)}
       <Button type="button" variant="outline" size="sm" onClick={() => set("tests", [...input.tests, newTest()])}><Plus /> Thêm xét nghiệm</Button>
     </Part>

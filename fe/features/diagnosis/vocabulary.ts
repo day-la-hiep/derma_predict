@@ -17,6 +17,7 @@ export interface VocabTerm {
 }
 
 export interface VocabOption {
+  badge?: string;
   value: string;
   label: string;
   hint?: string;

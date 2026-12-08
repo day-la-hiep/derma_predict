@@ -32,7 +32,7 @@ export function serializeReportSections(s: ReportSections, diagnosis: string, re
         s.differential && `Phân biệt:\n${s.differential}`]),
       section("8. Điều trị", [...treatments, s.followUp && `Theo dõi: ${s.followUp}`]),
       section("9. Tiên lượng", [s.prognosis]), section("10. Phòng bệnh", [s.prevention]),
-      section("Tài liệu tham khảo", [s.references]), s.disclaimer,
+      s.references && section("Tài liệu tham khảo", [s.references]), s.disclaimer,
     ].filter(Boolean).join("\n\n"),
     instructions: [...treatments, s.followUp && `Theo dõi: ${s.followUp}`, s.prevention && `Phòng bệnh: ${s.prevention}`].filter((line) => line.trim()),
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,21 @@ import { EMPTY_FINALIZE, FinalReportForm, isFinalizeComplete, newReportSections,
 import type { ExamReportDraft } from "@/features/diagnosis";
 import type { FinalizeInput, ReportSections } from "@/features/doctor";
 import { useDoctorAppointment, useEncounterDraft, useFinalizeEncounter } from "../hooks";
-import type { EncounterDraft } from "../types";
+import type { ConclusionDraft, EncounterDraft } from "../types";
 
-function Form({ encounterId, draft, onDone, generated, sourceSections, reportStale = false }: { encounterId: string; draft: EncounterDraft; onDone: () => void; generated?: ExamReportDraft | null; reportStale?: boolean; sourceSections?: Partial<ReportSections> }) {
-  const [storedValue, setValue] = useState<FinalizeInput>({ ...EMPTY_FINALIZE, facts: sourceSections ? draft.facts.filter((fact) => ["allergy", "history", "medication"].includes(fact.factType)) : draft.facts, ...generated });
-  const [code, setCode] = useState(() => generated ? draft.diagnosisOptions.find((option) => option.label.toLocaleLowerCase("vi") === generated.diagnosis.toLocaleLowerCase("vi"))?.code ?? "OTHER" : "");
+export interface ConclusionDraftHandle {
+  getDraft: () => ConclusionDraft;
+}
+
+interface DraftProps {
+  initialDraft?: ConclusionDraft | null;
+  draftRef?: Ref<ConclusionDraftHandle>;
+  onEdited?: () => void;
+}
+
+function Form({ encounterId, draft, onDone, generated, sourceSections, reportStale = false, initialDraft, draftRef, onEdited }: { encounterId: string; draft: EncounterDraft; onDone: () => void; generated?: ExamReportDraft | null; reportStale?: boolean; sourceSections?: Partial<ReportSections> } & DraftProps) {
+  const [storedValue, setValue] = useState<FinalizeInput>({ ...EMPTY_FINALIZE, facts: sourceSections ? draft.facts.filter((fact) => ["allergy", "history", "medication"].includes(fact.factType)) : draft.facts, ...generated, ...initialDraft?.value });
+  const [code, setCode] = useState(() => initialDraft?.diagnosisCode ?? (generated ? draft.diagnosisOptions.find((option) => option.label.toLocaleLowerCase("vi") === generated.diagnosis.toLocaleLowerCase("vi"))?.code ?? "OTHER" : ""));
   const finalize = useFinalizeEncounter(encounterId);
   const [appliedReport, setAppliedReport] = useState(generated);
   if (generated && generated !== appliedReport) {
@@ -32,13 +42,17 @@ function Form({ encounterId, draft, onDone, generated, sourceSections, reportSta
     ...serializeReportSections(sections, storedValue.diagnosis, storedValue.reasoning) } : storedValue;
 
 
-  const toggleImage = (fileId: string) =>
+  useImperativeHandle(draftRef, () => ({ getDraft: () => ({ value, diagnosisCode: code }) }));
+
+  const toggleImage = (fileId: string) => {
+    onEdited?.();
     setValue((p) => ({
       ...p,
       images: p.images.some((i) => i.fileId === fileId)
         ? p.images.filter((i) => i.fileId !== fileId)
         : [...p.images, { fileId, bodySite: "", description: "", confirmedLabel: null }],
     }));
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,11 +71,11 @@ function Form({ encounterId, draft, onDone, generated, sourceSections, reportSta
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-        <FinalReportForm value={value} onChange={setValue} patient={draft.patient} reason={appointment?.reason} readonlySource={!!sourceSections}
+        <FinalReportForm value={value} onChange={(next) => { setValue(next); onEdited?.(); }} patient={draft.patient} reason={appointment?.reason} readonlySource={!!sourceSections} aiSuggestions={appliedReport ?? undefined} sourceLinks={appliedReport?.sourceLinks}
           diagnosisCode={(
         <section className="space-y-1.5">
           <div className="text-xs font-semibold">Mã chẩn đoán</div>
-          <Select value={code} onValueChange={setCode}>
+          <Select value={code} onValueChange={(next) => { setCode(next); onEdited?.(); }}>
             <SelectTrigger className="w-72" aria-label="Mã chẩn đoán">
               <SelectValue placeholder="Chọn mã" />
             </SelectTrigger>
@@ -97,8 +111,8 @@ function Form({ encounterId, draft, onDone, generated, sourceSections, reportSta
                     {picked && (
                       <Select
                         value={picked.confirmedLabel ?? ""}
-                        onValueChange={(v) =>
-                          setValue((p) => ({ ...p, images: p.images.map((i) => (i.fileId === img.fileId ? { ...i, confirmedLabel: v } : i)) }))
+                        onValueChange={(v) => {
+                          onEdited?.(); setValue((p) => ({ ...p, images: p.images.map((i) => (i.fileId === img.fileId ? { ...i, confirmedLabel: v } : i)) })); }
                         }
                       >
                         <SelectTrigger size="sm" className="h-7 text-[11px]" aria-label="Nhãn xác nhận">
@@ -132,11 +146,11 @@ function Form({ encounterId, draft, onDone, generated, sourceSections, reportSta
 }
 
 /** Form kết luận nhúng trong trang chi tiết ca khám (mô tả ban đầu đã hiện ở cột bên) */
-export function EncounterFinalizeInline({ encounterId, onDone, generated, reportStale, sourceSections }: { encounterId: string; onDone: () => void; generated?: ExamReportDraft | null; reportStale?: boolean; sourceSections?: Partial<ReportSections> }) {
+export function EncounterFinalizeInline({ encounterId, onDone, generated, reportStale, sourceSections, initialDraft, draftRef, onEdited }: { encounterId: string; onDone: () => void; generated?: ExamReportDraft | null; reportStale?: boolean; sourceSections?: Partial<ReportSections> } & DraftProps) {
   const { data: draft, isLoading, isError } = useEncounterDraft(encounterId);
   if (isLoading) return <Skeleton className="m-6 h-40 rounded-xl" />;
   if (isError || !draft) return <p className="p-6 text-sm text-muted-foreground">Không tải được dữ liệu lần khám.</p>;
-  return <Form encounterId={encounterId} draft={draft} onDone={onDone} generated={generated} reportStale={reportStale} sourceSections={sourceSections} />;
+  return <Form encounterId={encounterId} draft={draft} onDone={onDone} generated={generated} reportStale={reportStale} sourceSections={sourceSections} initialDraft={initialDraft} draftRef={draftRef} onEdited={onEdited} />;
 }
 
 export function EncounterFinalizeDialog({ encounterId, onClose }: { encounterId: string; onClose: () => void }) {

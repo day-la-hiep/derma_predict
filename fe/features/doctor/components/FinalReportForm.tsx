@@ -1,7 +1,8 @@
 "use client";
 
+import { CitationButton } from "@/features/citation";
 import { useState } from "react";
-import { ChevronDown, RotateCcw, X } from "lucide-react";
+import { ChevronDown, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { FACT_TYPE_CONFIG, URGENCY_CONFIG, URGENCY_ORDER } from "../constants";
 import { describeFactContext, isAbsentFact } from "../factContext";
-import type { FactDraft, FinalizeInput, PatientProfile, ReportSections } from "../types";
+import type { FactDraft, FinalizeInput, PatientProfile, ReportSections, ReportSourceLinks } from "../types";
 import { FactSources } from "./FactSources";
 import { OriginBadge } from "./FinalReportBadges";
 import { newReportSections, serializeReportSections } from "../report";
@@ -99,8 +100,10 @@ function ReportSection({ number, title, children }: { number: number; title: str
 }
 
 /** Mỗi mục chỉ sửa một lần; notes và description được ghép từ chính các mục đang hiển thị. */
-export function FinalReportForm({ value, onChange, patient, reason = "", diagnosisCode, readonlySource = false }: {
+export function FinalReportForm({ value, onChange, patient, reason = "", diagnosisCode, readonlySource = false, sourceLinks, aiSuggestions }: {
   value: FinalizeInput; onChange: (v: FinalizeInput) => void; patient: PatientProfile; reason?: string; diagnosisCode?: React.ReactNode; readonlySource?: boolean;
+  sourceLinks?: ReportSourceLinks;
+  aiSuggestions?: Pick<FinalizeInput, "diagnosis" | "reasoning" | "reportSections">;
 }) {
   const initialSections = newReportSections(patient, reason);
   const longTerm = value.facts.filter((fact) => !fact.removed && ["history", "allergy", "medication"].includes(fact.factType));
@@ -113,15 +116,29 @@ export function FinalReportForm({ value, onChange, patient, reason = "", diagnos
     const reportSections = { ...sections, ...sectionPatch };
     onChange({ ...next, reportSections, ...serializeReportSections(reportSections, next.diagnosis, next.reasoning) });
   };
+  const aiBadge = (suggestion: string | undefined, current: string) => {
+    if (!suggestion?.trim()) return null;
+    const edited = suggestion !== current;
+    return <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand-tint px-1.5 py-0.5 text-[10px] font-medium text-brand-tint-foreground"
+      title={edited ? "Nội dung AI gợi ý đã được bác sĩ chỉnh sửa." : "Nội dung do AI gợi ý, bác sĩ cần kiểm tra trước khi lưu."}>
+      <Sparkles className="size-3" aria-hidden="true" />{edited ? "AI · đã sửa" : "AI"}
+    </span>;
+  };
+  const sources = (key: keyof ReportSourceLinks) => sourceLinks?.[key]?.length ? (
+    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground" aria-label="Nguồn tham khảo">
+      <span>Nguồn đối chiếu:</span>{sourceLinks[key]!.map((link) => <CitationButton key={link.label} label={link.label} citation={link.citation} />)}
+      <span>· không đưa vào nội dung báo cáo</span>
+    </div>
+  ) : null;
   const field = (key: keyof ReportSections, label: string, required = false) => readonlySource && ["course", "history", "examination", "performedTests"].includes(key) ? (
     <div className="space-y-1.5"><p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="whitespace-pre-line rounded-lg bg-muted/40 px-3 py-2.5 text-sm text-foreground">{sections[key] || "Chưa ghi nhận trong phần thăm khám."}</p></div>
   ) : (
-    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-      <span>{label}{required && <span className="ml-1 text-destructive">*</span>}</span>
+    <div className="space-y-1.5"><label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+      <span className="flex items-center">{label}{required && <span className="ml-1 text-destructive">*</span>}{aiBadge(["suggestedTests", "summary", "stage", "complications", "differential", "localTreatment", "systemicTreatment", "surgicalTreatment", "followUp", "prognosis", "prevention"].includes(key) ? aiSuggestions?.reportSections?.[key] : undefined, sections[key])}</span>
       <Textarea aria-label={label} aria-required={required} rows={key === "examination" ? 5 : 3}
-        value={sections[key]} onChange={(event) => update({}, { [key]: event.target.value })} className="text-sm text-foreground" />
-    </label>
+        value={sections[key]} onChange={(event) => update({}, { [key]: event.target.value })} className="min-h-24 px-4 py-3 text-sm leading-7 text-foreground" />
+    </label>{sources(key)}</div>
   );
   const kept = value.facts.filter((fact) => !fact.removed).length;
   return <div className="space-y-5">
@@ -143,13 +160,13 @@ export function FinalReportForm({ value, onChange, patient, reason = "", diagnos
     </ReportSection>
     <ReportSection number={7} title="Tóm tắt – biện luận – chẩn đoán">
       {field("summary", "Tóm tắt bệnh án")}
-      <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-        <span>Biện luận / cơ sở nhận định <span className="text-destructive">*</span></span>
+      <div className="space-y-1.5"><label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+        <span className="flex items-center">Biện luận / cơ sở nhận định <span className="ml-1 text-destructive">*</span>{aiBadge(aiSuggestions?.reasoning, value.reasoning)}</span>
         <Textarea aria-label="Biện luận / cơ sở nhận định" aria-required rows={4} value={value.reasoning}
-          onChange={(event) => update({ reasoning: event.target.value })} className="text-sm text-foreground" />
-      </label>
+          onChange={(event) => update({ reasoning: event.target.value })} className="min-h-40 px-4 py-3 text-sm leading-7 text-foreground" />
+      </label>{sources("reasoning")}</div>
       <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-        <span>Chẩn đoán <span className="text-destructive">*</span></span>
+        <span className="flex items-center">Chẩn đoán <span className="ml-1 text-destructive">*</span>{aiBadge(aiSuggestions?.diagnosis, value.diagnosis)}</span>
         <Input aria-label="Chẩn đoán" aria-required value={value.diagnosis} onChange={(event) => update({ diagnosis: event.target.value })} />
       </label>
       {diagnosisCode}

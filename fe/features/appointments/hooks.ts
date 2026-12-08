@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { FinalizeInput } from "@/features/doctor";
+import type { DiagnosisInput } from "@/features/diagnosis";
+import type { ExamReportOutput } from "./types";
 import { appointmentApi, errorMessage } from "./api";
 
 export const qk = {
@@ -13,6 +15,7 @@ export const qk = {
   doctorList: ["appointments", "doctor"] as const,
   detail: (id: string) => ["appointments", "detail", id] as const,
   draft: (encounterId: string) => ["appointments", "draft", encounterId] as const,
+  examDraft: (encounterId: string) => ["appointments", "exam-draft", encounterId] as const,
 };
 
 function useRefresh() {
@@ -104,6 +107,17 @@ export function useEncounterDraft(encounterId: string | null) {
     enabled: !!encounterId,
     staleTime: 0,
     gcTime: 0,
+  });
+}
+
+export function useExamDraft(encounterId: string | null) {
+  return useQuery({ queryKey: qk.examDraft(encounterId ?? ""), queryFn: () => appointmentApi.examDraft(encounterId!), enabled: !!encounterId, staleTime: 0, gcTime: 0 });
+}
+
+export function useSaveExamDraft(encounterId: string) {
+  return useMutation({
+    mutationFn: ({ input, output }: { input: DiagnosisInput; output: ExamReportOutput }) => appointmentApi.saveExamDraft(encounterId, input, output),
+    onError: (e) => toast.error(errorMessage(e)),
   });
 }
 

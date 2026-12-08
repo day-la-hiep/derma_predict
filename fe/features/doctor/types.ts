@@ -117,6 +117,11 @@ export interface ReportSections {
   references: string; disclaimer: string;
 }
 
+export type ReportSourceLinks = Partial<Record<keyof ReportSections | "reasoning" | "diagnosis", {
+  label: string;
+  citation: import("@/features/citation").CitationRef | null;
+}[]>>;
+
 export interface FinalizeInput {
   reportSections?: ReportSections;
   diagnosis: string;

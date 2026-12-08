@@ -11,3 +11,10 @@ export { toExamReport, deriveExamSections } from "./report";
 export { useVocabulary } from "./vocabulary";
 export { VocabTags, VocabPicker, ChipMulti, ChipSingle, TriState } from "./components/fields";
 export { CitedText } from "./components/CitedText";
+export { CnnModelSelect, MethodRankings, ScoreBreakdown } from "./components/ScoreViews";
+
+export { TestResultFields } from "./components/TestResultFields";
+
+export { ReportInstructions } from "./components/ReportInstructions";
+
+export { ReportComposer } from "./components/ReportComposer";
