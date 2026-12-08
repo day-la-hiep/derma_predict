@@ -53,7 +53,14 @@ class ResolvedValues(BaseModel):
     items: list[ResolvedValue]
 
 
+class PatientTestResult(BaseModel):
+    source_ref: str
+    test_id: str
+    result: str
+
+
 class CorePredictionInput(BaseModel):
+    tests: list[PatientTestResult] = Field(default_factory=list)
     presentations: list[PatientPresentation]
     # dữ kiện không thuộc nhóm tổn thương nào (triệu chứng chung, thuốc, bệnh đã mắc, thời gian): khớp mọi đường đi trừ việc ghép mẫu
     findings: list[PatientComponent] = Field(default_factory=lambda: list[PatientComponent]())
@@ -99,7 +106,18 @@ class GraphMatch(MatchedComponent):
     evidence: BookEvidence | None = None
 
 
+class TestScore(BaseModel):
+    test_id: str
+    source_ref: str
+    name: str
+    result: str
+    polarity: Literal["supports", "rules_out"]
+    weight: float
+    evidence: BookEvidence
+
+
 class DiseaseCandidate(BaseModel):
+    test_scores: list[TestScore] = Field(default_factory=list)
     disease_id: str
     name: str
     score: float
@@ -113,6 +131,7 @@ class DiseaseCandidate(BaseModel):
 
 
 class CorePrediction(BaseModel):
+    warnings: list[str] = Field(default_factory=list)
     candidates: list[DiseaseCandidate]
 
 
