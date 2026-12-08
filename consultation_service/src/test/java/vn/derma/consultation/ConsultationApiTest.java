@@ -51,7 +51,6 @@ import vn.derma.consultation.client.AiClient;
 import vn.derma.consultation.client.IdentityClient;
 import vn.derma.consultation.service.AttachmentStore;
 import vn.derma.consultation.service.ConversationEvents;
-import vn.derma.consultation.service.PubSubStreams;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -76,13 +75,11 @@ class ConsultationApiTest {
     IdentityClient identity;
     @MockitoBean
     AttachmentStore store;
-    @MockitoBean
-    PubSubStreams inbox;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUpFakes() {
-        reset(ai, events, identity, store, inbox);
+        reset(ai, events, identity, store);
         when(identity.getUser(anyString())).thenAnswer(i -> Optional.of(new IdentityClient.UserRef(i.getArgument(0), "BS. " + i.getArgument(0), "doctor")));
         when(identity.getProfiles(any())).thenAnswer(i -> {
             Map<String, IdentityClient.ProfileDetail> out = new java.util.HashMap<>();
@@ -91,8 +88,6 @@ class ConsultationApiTest {
             return out;
         });
         when(store.presignedUrl(anyString())).thenAnswer(i -> "http://minio/" + i.getArgument(0));
-        when(identity.resolveProfile(anyString(), any())).thenAnswer(i -> Optional.of(
-                new IdentityClient.ProfileRef(i.getArgument(1) == null ? "pp-" + i.getArgument(0) : i.getArgument(1), i.getArgument(0), "Bệnh nhân")));
     }
 
     String token(String userId) throws Exception {
@@ -161,16 +156,13 @@ class ConsultationApiTest {
         assertEquals(2, messages.size());
         assertEquals("patient", messages.get(0).get("sender").asText());
         assertEquals("queued", messages.get(1).get("status").asText());
-        call(get("/api/v1/conversations"), token("u-create"), null).andExpect(jsonPath("$.data[0].patient_profile_id").value("pp-u-create"))
+        call(get("/api/v1/conversations"), token("u-create"), null).andExpect(jsonPath("$.data[0].patient_profile_id").doesNotExist())
                 .andExpect(jsonPath("$.data[0].model").value("gemini-3.5-flash"));
     }
 
     @Test
-    void validatesModelAndProfile() throws Exception {
+    void validatesModel() throws Exception {
         call(post("/api/v1/conversations"), token("u-val"), Map.of("content", "x", "model", "khong-co")).andExpect(status().isUnprocessableEntity());
-        when(identity.resolveProfile(anyString(), any())).thenReturn(Optional.empty());
-        call(post("/api/v1/conversations"), token("u-val"), Map.of("content", "x")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Không tìm thấy hồ sơ bệnh nhân của tài khoản."));
         call(get("/api/v1/conversations"), null, null).andExpect(status().isUnauthorized());
         call(get("/api/v1/models"), null, null).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value("gemini-3.5-flash"));
     }
@@ -233,7 +225,7 @@ class ConsultationApiTest {
     @Test
     void conversationsAreOnlyVisibleToTheirOwner() throws Exception {
         String[] ids = createConversation("u-owner", "Xin chào");
-        call(get("/api/v1/conversations/" + ids[0] + "/messages"), token("u-other"), null).andExpect(status().isForbidden());
+        call(get("/api/v1/conversations/" + ids[0] + "/messages"), token("u-other"), null).andExpect(status().isNotFound());
         call(patch("/api/v1/conversations/" + ids[0] + "/model"), token("u-other"), Map.of("model", "gemma4-26b")).andExpect(status().isNotFound());
         call(get("/api/v1/conversations"), token("u-other"), null).andExpect(jsonPath("$.data.length()").value(0));
         call(patch("/api/v1/conversations/" + ids[0] + "/model"), token("u-owner"), Map.of("model", "deepseek-v4-pro")).andExpect(jsonPath("$.data.model").value("deepseek-v4-pro"));
@@ -243,13 +235,14 @@ class ConsultationApiTest {
     void internalEndpointsServeAiAndIdentity() throws Exception {
         String[] ids = createConversation("u-int", "Da tôi ngứa");
         finishTurn(ids[1]);
-        data(internal(get("/internal/conversations/" + ids[0]), null)).get("user_id").asText().equals("u-int");
-        assertEquals("pp-u-int", data(internal(get("/internal/conversations/" + ids[0]), null)).get("patient_profile_id").asText());
+        JsonNode info = data(internal(get("/internal/conversations/" + ids[0]), null));
+        // ai chỉ nhận cấu hình model, không có gì về người dùng / hồ sơ
+        assertEquals(List.of("image_model", "model"), sortedFieldNames(info));
         JsonNode history = data(internal(get("/internal/conversations/" + ids[0] + "/history"), null));
         assertEquals(List.of("patient", "Da tôi ngứa", "text"), List.of(history.get(0).get("sender").asText(), history.get(0).get("content").asText(), history.get(0).get("message_type").asText()));
         assertEquals("ai", history.get(1).get("sender").asText());
-        assertTrue(data(internal(get("/internal/patients/pp-u-int/has-data"), null)).get("has_data").asBoolean());
-        assertEquals(false, data(internal(get("/internal/patients/pp-khac/has-data"), null)).get("has_data").asBoolean());
+        // Chat AI không gắn hồ sơ nên không chặn xoá hồ sơ.
+        assertEquals(false, data(internal(get("/internal/patients/pp-u-int/has-data"), null)).get("has_data").asBoolean());
         internal(get("/internal/conversations/khong-co"), null).andExpect(status().isNotFound());
     }
 
@@ -298,127 +291,38 @@ class ConsultationApiTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Tệp đính kèm chưa được tải lên: chua-upload.png"));
     }
 
-    /** clinical mở kênh theo dõi của một lần khám; trả conversationId. Hồ sơ `pp-<user>` map về tài khoản `<user>` (xem setUpFakes). */
-    String openChannel(String encounterId, String patient, String doctor) throws Exception {
-        return data(internal(post("/internal/encounters/" + encounterId + "/followup-channel"), Map.of("patient_profile_id", "pp-" + patient, "doctor_id", doctor))
-                .andExpect(status().isOk())).get("conversation_id").asText();
+    List<String> sortedFieldNames(JsonNode node) {
+        List<String> names = new java.util.ArrayList<>(node.propertyNames());
+        java.util.Collections.sort(names);
+        return names;
     }
 
-    void setUntil(String encounterId, Instant until) throws Exception {
-        internal(put("/internal/encounters/" + encounterId + "/followup-channel/until"), Map.of("followup_until", until.toString())).andExpect(status().isOk());
-    }
+    @Autowired
+    vn.derma.consultation.repository.ConversationRepository conversations;
 
     @Test
-    void followupChannelIsCreatedIdempotentlyAndIsNotAnAiConversation() throws Exception {
-        String channel = openChannel("enc-1", "u-fu1", "d-1");
-        assertEquals(channel, openChannel("enc-1", "u-fu1", "d-1"));
-        internal(post("/internal/encounters/enc-x/followup-channel"), Map.of("patient_profile_id", "", "doctor_id", "d-1")).andExpect(status().isUnprocessableEntity());
-
-        call(get("/api/v1/conversations"), token("u-fu1"), null).andExpect(jsonPath("$.data.length()").value(0));
-        call(get("/api/v1/followup-channels/by-encounter/enc-1"), token("u-fu1"), null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.conversation_id").value(channel)).andExpect(jsonPath("$.data.status").value("open"))
-                .andExpect(jsonPath("$.data.doctor_name").value("BS. d-1")).andExpect(jsonPath("$.data.followup_until").doesNotExist());
-        call(get("/api/v1/followup-channels/by-encounter/enc-1"), token("d-1", "doctor"), null).andExpect(status().isOk());
-        call(get("/api/v1/followup-channels/by-encounter/enc-1"), token("u-ngoai"), null).andExpect(status().isForbidden());
-        call(get("/api/v1/followup-channels/by-encounter/enc-khong-co"), token("u-fu1"), null).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void patientAndDoctorChatInTheChannelWithoutAiAndStrangersAreRejected() throws Exception {
-        String channel = openChannel("enc-2", "u-fu2", "d-1");
-        String patient = token("u-fu2"), doctor = token("d-1", "doctor");
-        call(post("/api/v1/conversations/" + channel + "/messages"), patient, Map.of("client_message_id", "c1", "content", "Thuốc bôi bị rát")).andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.data.user_message.sender").value("patient")).andExpect(jsonPath("$.data.assistant_message").doesNotExist());
-        call(post("/api/v1/conversations/" + channel + "/messages"), doctor, Map.of("client_message_id", "c2", "content", "Ngưng thuốc 2 ngày")).andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.data.user_message.sender").value("doctor"));
+    void historicalFollowupCannotBeReadOrReusedAsAiChat() throws Exception {
+        var channel = new vn.derma.consultation.entity.Conversation();
+        channel.userId = "u-archived";
+        channel.patientProfileId = "pp-archived";
+        channel.doctorId = "d-archived";
+        channel.encounterId = "enc-archived";
+        channel.kind = "doctor_followup";
+        channel.model = "gemini-3.5-flash";
+        conversations.save(channel);
+        assertTrue(data(internal(get("/internal/patients/pp-archived/has-data"), null)).get("has_data").asBoolean());
+        String patient = token(channel.userId);
+        call(get("/api/v1/conversations"), patient, null).andExpect(jsonPath("$.data.length()").value(0));
+        for (String access : List.of(patient, token(channel.doctorId, "doctor"))) {
+            call(get("/api/v1/conversations/" + channel.id + "/messages"), access, null).andExpect(status().isNotFound());
+            call(get("/api/v1/conversations/" + channel.id + "/stream"), access, null).andExpect(status().isNotFound());
+            call(post("/api/v1/conversations/" + channel.id + "/messages"), access,
+                    Map.of("client_message_id", "archived", "content", "Không gửi vào kênh cũ"))
+                    .andExpect(status().isNotFound());
+        }
+        call(post("/api/v1/conversations/" + channel.id + "/cancel"), patient, null).andExpect(status().isNotFound());
+        call(patch("/api/v1/conversations/" + channel.id + "/model"), patient, Map.of("model", channel.model)).andExpect(status().isNotFound());
         verify(ai, never()).startTurn(any());
-
-        JsonNode messages = data(call(get("/api/v1/conversations/" + channel + "/messages"), doctor, null));
-        assertEquals(List.of("patient", "doctor"), List.of(messages.get(0).get("sender").asText(), messages.get(1).get("sender").asText()));
-        call(get("/api/v1/conversations/" + channel + "/messages"), token("d-2", "doctor"), null).andExpect(status().isForbidden());
-        call(get("/api/v1/conversations/" + channel + "/stream"), token("u-ngoai"), null).andExpect(status().isForbidden());
-        call(post("/api/v1/conversations/" + channel + "/messages"), token("d-2", "doctor"), Map.of("client_message_id", "c3", "content", "x")).andExpect(status().isNotFound());
-
-        // bác sĩ không xem được hội thoại AI của bệnh nhân
-        String[] ai = createConversation("u-fu2", "Xin chào");
-        call(get("/api/v1/conversations/" + ai[0] + "/messages"), doctor, null).andExpect(status().isForbidden());
-        call(post("/api/v1/conversations/" + ai[0] + "/messages"), doctor, Map.of("client_message_id", "c4", "content", "x")).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void channelBecomesReadOnlyAfterFollowupUntil() throws Exception {
-        String channel = openChannel("enc-3", "u-fu3", "d-1");
-        String patient = token("u-fu3"), doctor = token("d-1", "doctor");
-        setUntil("enc-3", Instant.now().minusSeconds(60));
-        call(get("/api/v1/followup-channels/by-encounter/enc-3"), patient, null).andExpect(jsonPath("$.data.status").value("read_only"));
-        call(post("/api/v1/conversations/" + channel + "/messages"), patient, Map.of("client_message_id", "c", "content", "x")).andExpect(status().isConflict());
-        call(post("/api/v1/conversations/" + channel + "/messages"), doctor, Map.of("client_message_id", "c", "content", "x")).andExpect(status().isConflict());
-        call(get("/api/v1/conversations/" + channel + "/messages"), patient, null).andExpect(status().isOk());
-        call(post("/api/v1/conversations/" + channel + "/video-calls"), doctor, null).andExpect(status().isConflict());
-    }
-
-    @Test
-    void doctorListsOnlyTheirOwnChannelsWithPatientAndLastMessage() throws Exception {
-        String mine = openChannel("enc-4", "u-fu4", "d-list");
-        openChannel("enc-5", "u-fu5", "d-khac");
-        call(post("/api/v1/conversations/" + mine + "/messages"), token("u-fu4"), Map.of("client_message_id", "c", "content", "Em đã đỡ ngứa")).andExpect(status().isAccepted());
-        call(get("/api/v1/doctor/followup-channels"), token("u-fu4"), null).andExpect(status().isForbidden());
-        call(get("/api/v1/doctor/followup-channels"), token("d-list", "doctor"), null).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
-                .andExpect(jsonPath("$.data[0].conversation_id").value(mine)).andExpect(jsonPath("$.data[0].patient_name").value("Bệnh nhân pp-u-fu4"))
-                .andExpect(jsonPath("$.data[0].preview").value("Em đã đỡ ngứa"));
-    }
-
-    @Test
-    void videoCallLifecycleNotifiesBothUsersAndPostsLinesInTheChat() throws Exception {
-        String channel = openChannel("enc-6", "u-call", "d-1");
-        String doctor = token("d-1", "doctor"), patient = token("u-call");
-        call(post("/api/v1/conversations/" + channel + "/video-calls"), patient, null).andExpect(status().isForbidden());
-        call(post("/api/v1/conversations/" + channel + "/video-calls"), token("d-2", "doctor"), null).andExpect(status().isForbidden());
-
-        String callId = data(call(post("/api/v1/conversations/" + channel + "/video-calls"), doctor, Map.of("mode", "video")).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.status").value("pending")).andExpect(jsonPath("$.data.doctor_id").value("d-1"))).get("id").asText();
-        verify(inbox).publish(eq("user:calls:d-1"), any());
-        verify(inbox).publish(eq("user:calls:u-call"), any());
-        call(post("/api/v1/conversations/" + channel + "/video-calls"), doctor, null).andExpect(status().isConflict());
-        call(post("/api/v1/video-calls/" + callId + "/signal"), doctor, Map.of("kind", "offer", "payload", Map.of("sdp", "x"))).andExpect(status().isConflict());
-        call(post("/api/v1/video-calls/" + callId + "/accept"), doctor, null).andExpect(status().isForbidden());
-        call(post("/api/v1/video-calls/" + callId + "/accept"), token("u-ngoai"), null).andExpect(status().isForbidden());
-
-        call(post("/api/v1/video-calls/" + callId + "/accept"), patient, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ongoing"));
-        call(post("/api/v1/video-calls/" + callId + "/accept"), patient, null).andExpect(status().isConflict());
-        reset(inbox);
-        call(post("/api/v1/video-calls/" + callId + "/signal"), doctor, Map.of("kind", "offer", "payload", Map.of("sdp", "x"))).andExpect(status().isNoContent());
-        verify(inbox).publish(eq("user:calls:u-call"), any());
-        verify(inbox, never()).publish(eq("user:calls:d-1"), any());
-        call(post("/api/v1/video-calls/" + callId + "/signal"), doctor, Map.of("kind", "khong-hop-le", "payload", Map.of())).andExpect(status().isUnprocessableEntity());
-
-        call(post("/api/v1/video-calls/" + callId + "/end"), patient, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ended"));
-        call(post("/api/v1/video-calls/" + callId + "/end"), doctor, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ended"));
-
-        JsonNode messages = data(call(get("/api/v1/conversations/" + channel + "/messages"), patient, null));
-        JsonNode first = messages.get(messages.size() - 2), last = messages.get(messages.size() - 1);
-        assertEquals(List.of("video_call", "doctor", "Cuộc gọi bắt đầu"), List.of(first.get("metadata").get("message_type").asText(), first.get("sender").asText(), first.get("content").asText()));
-        assertTrue(last.get("content").asText().startsWith("Cuộc gọi kết thúc · 00:0"));
-        assertEquals("ended", last.get("metadata").get("video_call").get("status").asText());
-        // cuộc gọi mới được khi cuộc trước đã kết thúc
-        call(post("/api/v1/conversations/" + channel + "/video-calls"), doctor, null).andExpect(status().isCreated());
-    }
-
-    @Test
-    void videoCallRejectedByPatientOrMissedAndAiConversationCannotBeCalled() throws Exception {
-        String[] aiChat = createConversation("u-nocall", "Xin chào");
-        call(post("/api/v1/conversations/" + aiChat[0] + "/video-calls"), token("d-1", "doctor"), null).andExpect(status().isNotFound());
-
-        String channel = openChannel("enc-7", "u-reject", "d-1");
-        String callId = data(call(post("/api/v1/conversations/" + channel + "/video-calls"), token("d-1", "doctor"), null).andExpect(status().isCreated())).get("id").asText();
-        call(post("/api/v1/video-calls/" + callId + "/end"), token("u-reject"), null).andExpect(status().isOk());
-        JsonNode messages = data(call(get("/api/v1/conversations/" + channel + "/messages"), token("u-reject"), null));
-        assertEquals("Bệnh nhân đã từ chối cuộc gọi", messages.get(messages.size() - 1).get("content").asText());
-
-        String missed = data(call(post("/api/v1/conversations/" + channel + "/video-calls"), token("d-1", "doctor"), null).andExpect(status().isCreated())).get("id").asText();
-        call(post("/api/v1/video-calls/" + missed + "/end"), token("d-1", "doctor"), Map.of("reason", "missed")).andExpect(status().isOk());
-        JsonNode after = data(call(get("/api/v1/conversations/" + channel + "/messages"), token("u-reject"), null));
-        assertEquals("Cuộc gọi nhỡ", after.get(after.size() - 1).get("content").asText());
     }
 
     @Autowired
@@ -436,10 +340,5 @@ class ConsultationApiTest {
         call(post("/api/v1/conversations/" + ids[0] + "/messages"), token("u-stale"), Map.of("client_message_id", "c", "content", "x")).andExpect(status().isAccepted());
     }
 
-    @Test
-    void iceConfigHasStunAndTurnOnlyWhenConfigured() throws Exception {
-        call(get("/api/v1/video-calls/ice-config"), token("u-ice"), null).andExpect(status().isOk()).andExpect(jsonPath("$.data.ice_servers.length()").value(1))
-                .andExpect(jsonPath("$.data.ice_servers[0].urls[0]").value("stun:stun.l.google.com:19302"));
-        call(get("/api/v1/video-calls/ice-config"), null, null).andExpect(status().isUnauthorized());
-    }
+
 }

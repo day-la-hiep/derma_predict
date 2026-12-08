@@ -30,12 +30,10 @@ import vn.derma.consultation.entity.Conversation;
 import vn.derma.consultation.entity.Message;
 import vn.derma.consultation.entity.MessageFile;
 import vn.derma.consultation.entity.StoredFile;
-import vn.derma.consultation.entity.VideoCall;
 import vn.derma.consultation.repository.ConversationRepository;
 import vn.derma.consultation.repository.MessageFileRepository;
 import vn.derma.consultation.repository.MessageRepository;
 import vn.derma.consultation.repository.StoredFileRepository;
-import vn.derma.consultation.repository.VideoCallRepository;
 
 @Service
 @Slf4j
@@ -53,7 +51,7 @@ public class MessageService {
 
     private final MessageRepository messages;
     private final ConversationRepository conversations;
-        private final AiClient ai;
+    private final AiClient ai;
     private final ConversationEvents events;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
@@ -61,24 +59,18 @@ public class MessageService {
     private final StoredFileRepository files;
     private final MessageFileRepository links;
     private final AttachmentStore store;
-    private final VideoCallRepository videoCalls;
     private final ConsultationMapper mapper;
 
-    /** Quyền xem đã kiểm ở `FollowupService.requireAccess`. */
+    /** Quyền xem đã kiểm ở controller. */
     public List<MessageOutput> listForRoom(String conversationId) {
         List<Message> all = messages.findByConversationIdOrderByCreatedAtAsc(conversationId);
         Map<String, List<StoredFile>> attached = attachedFilesOf(all);
-        Map<String, VideoCall> calls = new HashMap<>();
-        videoCalls.findAllById(all.stream().map(m -> m.videoCallId).filter(java.util.Objects::nonNull).distinct().toList()).forEach(c -> calls.put(c.id, c));
-        return all.stream().map(m -> toOutput(m, attached.get(m.id), m.videoCallId == null ? null : calls.get(m.videoCallId))).toList();
+        return all.stream().map(m -> toOutput(m, attached.get(m.id))).toList();
     }
 
     public SendMessageResult send(String conversationId, AuthenticatedUser user, SendMessageInput input) {
         Conversation conversation = conversations.findById(conversationId).orElseThrow(() -> AppException.notFound("hội thoại"));
-        if (FollowupService.FOLLOWUP.equals(conversation.kind)) {
-            return sendFollowup(conversation, user, input);
-        }
-        if (!conversation.userId.equals(user.id())) {
+        if (!"ai_chat".equals(conversation.kind) || !conversation.userId.equals(user.id())) {
             throw AppException.notFound("hội thoại");
         }
         List<StoredFile> attachments = resolveAttachments(input.attachedFiles());
@@ -98,21 +90,6 @@ public class MessageService {
         dispatch(new AiClient.TurnRequest("turn", conversationId, turn.assistant().id, turn.user().id, input.clientMessageId(), input.content(),
                 imagesForAi(attachments)));
         return new SendMessageResult(toOutput(turn.user(), attachments), toOutput(messages.findById(turn.assistant().id).orElse(turn.assistant())));
-    }
-
-    /** Kênh theo dõi: chỉ ghi DB và báo qua stream, AI không trả lời; quá hạn thì chỉ đọc. */
-    private SendMessageResult sendFollowup(Conversation channel, AuthenticatedUser user, SendMessageInput input) {
-        String sender = user.id().equals(channel.userId) ? "patient" : user.id().equals(channel.doctorId) ? "doctor" : null;
-        if (sender == null) {
-            throw AppException.notFound("hội thoại");
-        }
-        if (!FollowupService.isOpen(channel)) {
-            throw AppException.conflict("Kênh theo dõi đã hết hạn, chỉ còn đọc. Vui lòng đặt lịch tái khám.");
-        }
-        List<StoredFile> attachments = resolveAttachments(input.attachedFiles());
-        Message saved = saveUserMessage(channel.id, sender, input.content(), attachments).user();
-        announce(saved, attachments);
-        return new SendMessageResult(toOutput(saved, attachments), null);
     }
 
     /** Lượt đầu của hội thoại vừa tạo (có nội dung). */
@@ -178,28 +155,16 @@ public class MessageService {
     }
 
     public MessageOutput toOutput(Message m, List<StoredFile> attachedFiles) {
-        return toOutput(m, attachedFiles, null);
-    }
-
-    public MessageOutput toOutput(Message m, List<StoredFile> attachedFiles, VideoCall call) {
         Map<String, Object> metadata = new HashMap<>(readMetadata(m));
         metadata.put("message_type", m.messageType);
         if (attachedFiles != null && !attachedFiles.isEmpty()) {
             metadata.put("attached_files", attachedFiles.stream().map(this::toFileDto).toList());
         }
-        if (call != null) {
-            Map<String, Object> info = new HashMap<>();
-            info.put("room_id", call.roomId);
-            info.put("status", call.status);
-            info.put("started_at", call.startedAt == null ? null : call.startedAt.toString());
-            info.put("ended_at", call.endedAt == null ? null : call.endedAt.toString());
-            metadata.put("video_call", info);
-        }
         return mapper.toMessageOutput(m, metadata);
     }
 
     private Conversation getOwned(String conversationId, String userId) {
-        return conversations.findByIdAndUserId(conversationId, userId).orElseThrow(() -> AppException.notFound("hội thoại"));
+        return conversations.findByIdAndUserId(conversationId, userId).filter(c -> "ai_chat".equals(c.kind)).orElseThrow(() -> AppException.notFound("hội thoại"));
     }
 
     private Turn saveUserMessage(String conversationId, String sender, String content, List<StoredFile> attachments) {

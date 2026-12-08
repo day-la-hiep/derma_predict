@@ -40,6 +40,6 @@ public final class MessageDtos {
     public record MessageInfo(String id, String conversationId, String sender, String content, String createdAt, List<FileDto> files) {
     }
 
-    public record ConversationInfo(String userId, String patientProfileId, String model, String imageModel) {
+    public record ConversationInfo(String model, String imageModel) {
     }
 }

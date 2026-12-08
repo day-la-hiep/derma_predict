@@ -48,12 +48,3 @@ derma:
     secret-key: ${MINIO_SECRET_KEY:minio123}
     secure: ${MINIO_SECURE:false}
     bucket: ${MINIO_BUCKET:derma-attachments}
-  # WebRTC: STUN đủ cho NAT thường; mạng di động/firewall cần TURN (coturn trong docker-compose.yml). turn-url rỗng = chỉ STUN
-  webrtc:
-    stun-urls: ${STUN_URLS:stun:stun.l.google.com:19302}
-    turn-url: ${TURN_URL:}
-    turn-secret: ${TURN_SECRET:derma-turn-secret}
-    turn-credential-ttl-seconds: ${TURN_CREDENTIAL_TTL_SECONDS:3600}
-    metered-host: ${METERED_TURN_HOST:standard.relay.metered.ca}
-    metered-username: ${METERED_TURN_USERNAME:}
-    metered-credential: ${METERED_TURN_CREDENTIAL:}

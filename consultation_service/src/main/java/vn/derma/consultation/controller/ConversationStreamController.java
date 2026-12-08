@@ -24,7 +24,7 @@ import vn.derma.consultation.common.AuthenticatedUser;
 import vn.derma.consultation.common.CurrentUser;
 import vn.derma.consultation.config.DermaProperties;
 import tools.jackson.databind.ObjectMapper;
-import vn.derma.consultation.service.FollowupService;
+import vn.derma.consultation.service.ConversationService;
 import vn.derma.consultation.service.ConversationEvents;
 
 /** SSE dài hạn của hội thoại: đọc Redis Stream (có replay) thay cho Pub/Sub + mẹo hoãn publish của core. */
@@ -38,14 +38,14 @@ public class ConversationStreamController {
     private static final int HEARTBEAT_EVERY_IDLE_READS = 3;
 
     private final StringRedisTemplate redis;
-    private final FollowupService followups;
+    private final ConversationService conversations;
     private final DermaProperties properties;
     private final ObjectMapper json;
 
     @GetMapping("/conversations/{conversationId}/stream")
     SseEmitter stream(@CurrentUser AuthenticatedUser user, @PathVariable String conversationId,
             @RequestHeader(name = "Last-Event-ID", required = false) String lastEventId) {
-        followups.requireAccess(conversationId, user);
+        conversations.requireAccess(conversationId, user.id());
         // không có Last-Event-ID thì phát lại event trong vài chục giây gần nhất: bù đoạn từ lúc POST tin tới lúc SSE mở
         String startId = lastEventId != null && !lastEventId.isBlank()
                 ? lastEventId

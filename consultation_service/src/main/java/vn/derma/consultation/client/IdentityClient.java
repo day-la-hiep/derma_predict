@@ -19,15 +19,11 @@ import vn.derma.consultation.config.DermaProperties;
 @Slf4j
 public class IdentityClient {
 
-    public record ProfileRef(String id, String userId, String fullName) {
-    }
-
     public record UserRef(String id, String fullName, String role) {
     }
 
     public record ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone) {
     }
-
 
     private final RestClient http;
 
@@ -65,26 +61,6 @@ public class IdentityClient {
         } catch (RestClientException e) {
             log.warn("Không lấy được hồ sơ bệnh nhân {} từ identity", profileIds, e);
             return java.util.Map.of();
-        }
-    }
-
-    /** Hồ sơ `profileId` của `userId`, hoặc hồ sơ đầu tiên của tài khoản khi `profileId` null; rỗng nếu không có/không phải của tài khoản. */
-    public Optional<ProfileRef> resolveProfile(String userId, String profileId) {
-        try {
-            ApiResponse<ProfileRef> body = http.get()
-                    .uri(uriBuilder -> {
-                        var b = uriBuilder.path("/internal/patient-profiles/resolve").queryParam("user_id", userId);
-                        return (profileId == null ? b : b.queryParam("profile_id", profileId)).build();
-                    })
-                    .retrieve()
-                    .onStatus(status -> status.value() == 404, (req, res) -> {
-                    })
-                    .body(new ParameterizedTypeReference<ApiResponse<ProfileRef>>() {
-                    });
-            return body == null ? Optional.empty() : Optional.ofNullable(body.data());
-        } catch (RestClientException e) {
-            log.error("Không xác định được hồ sơ {} của tài khoản {} qua identity", profileId, userId, e);
-            throw AppException.badGateway("Không kiểm tra được hồ sơ bệnh nhân (dịch vụ tài khoản không phản hồi).");
         }
     }
 }

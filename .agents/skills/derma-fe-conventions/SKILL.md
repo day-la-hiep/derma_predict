@@ -47,8 +47,8 @@ needing a push channel. `useRefreshDocument` is the one place that invalidates �
 mutation's `onSuccess`, don't invalidate ad hoc in components.
 
 **Patient profile (`features/patient-profile/`)** — same TanStack pattern (`profileApi` + `hooks.ts` with `qk`), plus a tiny
-persisted Zustand store for the UI choice `activeProfileId`; `features/chat/store.ts` reads it via `getActiveProfileId()`
-when creating a conversation (`patient_profile_id` in the body).
+persisted Zustand store for the UI choice `activeProfileId` (profile/appointment screens only). Chat does **not** use
+profiles: conversations are not tied to a patient profile and the create body has no `patient_profile_id`.
 
 **Rule of thumb:** server pushes deltas you must splice into existing state in real time → a
 Zustand store like chat's. Everything else (CRUD + polling) → TanStack Query hooks like
@@ -176,9 +176,9 @@ Giao diện chỉ giữ **tên gọi ngắn**; hướng dẫn đầy đủ đặ
 
 ## Gotchas
 
-- Chat có route theo hội thoại (`features/chat/routes.ts`): `/chats/<id>` (hội thoại độc lập, hồ sơ lấy từ chính hội thoại),
-  `/chats/new/<profileId>` (hội thoại mới luôn kèm hồ sơ), `/profile` (màn hồ sơ, không nằm dưới `/chats`); `/chats` chỉ là cổng
-  vào, tự chuyển tới đoạn chat đã nhớ của hồ sơ đang chọn (`lastConversationByProfile` trong `features/patient-profile/store.ts`).
+- Chat có route theo hội thoại (`features/chat/routes.ts`): `/chats/<id>` (hội thoại độc lập), `/chats/new` (hội thoại mới;
+  link cũ `/chats/new/<profileId>` vẫn vào được, phần hồ sơ bị bỏ qua), `/profile` (màn hồ sơ, không nằm dưới `/chats`);
+  `/chats` chỉ là cổng vào, luôn chuyển tới `/chats/new`. Chat không gắn hồ sơ: sidebar liệt kê mọi hội thoại của tài khoản.
   `ChatPage` vẽ ở `app/(patient)/layout.tsx` (các page trả `null`) vì page dưới catch-all bị Next dựng lại mỗi lần đổi đường dẫn.
   URL là nguồn quyết định hội thoại đang mở; `store.init()` không tự chọn nữa.
 - Khu bệnh nhân: nút sidebar "Đặt lịch khám" mở `/appointments` = màn đặt lịch 3 bước (`BookingPanel`: bác sĩ → ngày & ca → mô tả),

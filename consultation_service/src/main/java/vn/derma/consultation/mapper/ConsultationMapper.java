@@ -10,29 +10,18 @@ import org.mapstruct.Mapping;
 import vn.derma.consultation.dto.MessageDtos.ConversationInfo;
 import vn.derma.consultation.dto.MessageDtos.HistoryItem;
 import vn.derma.consultation.dto.ConversationDtos.ConversationOutput;
-import vn.derma.consultation.dto.VideoCallDtos.VideoCallOutput;
 import vn.derma.consultation.entity.Conversation;
 import vn.derma.consultation.dto.MessageDtos.FileDto;
 import vn.derma.consultation.dto.MessageDtos.MessageInfo;
 import vn.derma.consultation.dto.MessageDtos.MessageOutput;
 import vn.derma.consultation.entity.Message;
 import vn.derma.consultation.entity.StoredFile;
-import vn.derma.consultation.entity.VideoCall;
 
 /** Entity → DTO. */
 @Mapper
 public interface ConsultationMapper {
 
     ConversationOutput toConversationOutput(Conversation conversation);
-
-    @Mapping(target = "id", source = "call.id")
-    @Mapping(target = "conversationId", source = "conversation.id")
-    @Mapping(target = "doctorId", source = "conversation.doctorId")
-    @Mapping(target = "roomId", source = "call.roomId")
-    @Mapping(target = "status", source = "call.status")
-    @Mapping(target = "startedAt", source = "call.startedAt")
-    @Mapping(target = "endedAt", source = "call.endedAt")
-    VideoCallOutput toVideoCallOutput(VideoCall call, Conversation conversation);
 
     @Mapping(target = "id", source = "message.id")
     @Mapping(target = "conversationId", source = "message.conversationId")
