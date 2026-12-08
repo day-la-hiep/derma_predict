@@ -50,7 +50,7 @@ def main() -> None:
         http.headers["Authorization"] = f"Bearer {login.json()['data']['access_token']}"
         passed = 0
         for case in cases:
-            response = http.post("/doctor/diagnosis/suggest", json=build_input(case))
+            response = http.post("/doctor/diagnosis/predict", json=build_input(case))
             if response.status_code != 200:
                 print(f"[LỖI] {case['id']}: HTTP {response.status_code} {response.text[:200]}")
                 continue
@@ -62,8 +62,7 @@ def main() -> None:
             print(f"    mong đợi top 1: {case['expect_top'] or '(xem thủ công)'}")
             for c in data["candidates"]:
                 print(f"    - {c['name']} {c['score']:.1f} ({c['confidence']}) khớp: {', '.join(c['matched'])} | lệch: {', '.join(c['contradicted'])}")
-            record_text = json.dumps(data.get("record") or {}, ensure_ascii=False)
-            print(f"    nguồn được trích: {[s['id'] for s in data.get('sources', [])]} | bệnh án có [E..]: {'[E' in record_text}")
+            print(f"    nguồn được trích: {[s['id'] for s in data.get('sources', [])]}")
             if data.get("warning"):
                 print(f"    cảnh báo: {data['warning']}")
         print(f"\n{passed}/{len(cases)} ca đạt (ca không có mong đợi top 1 tính là đạt, cần xem thủ công)")

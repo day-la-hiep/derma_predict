@@ -75,7 +75,7 @@ class DiagnosisPipelineTest(unittest.TestCase):
         self.assertIn("không phải chẩn đoán y khoa", result["disclaimer"])
 
     def test_review_keeps_only_known_citations(self):
-        from app.reasoning.diagnosis_pipeline import CandidateReview, MedicalRecord, Review
+        from app.reasoning.diagnosis_pipeline import CandidateReview, CandidateReviews
         candidate = {"disease_id": "Disease:a", "name": "Bệnh A", "score": 1.0, "matches": [],
                      "evidence": {"id": "x", "document_id": "d", "title": "Sách", "original_page": 1, "quote": "q"}}
         chunk = {"chunk_id": "c1", "document_title": "Sách", "text": "đoạn A"}
@@ -83,17 +83,14 @@ class DiagnosisPipelineTest(unittest.TestCase):
         async def post(path, body):
             return {"candidates": [candidate]} if path.endswith("match-presentations") else {}
 
-        empty = {name: [] if get_origin(f.annotation) is list else "" for name, f in MedicalRecord.model_fields.items()}
-        record = MedicalRecord.model_validate({**empty, "reasoning": "Phù hợp [E1, E9].", "differential_diagnosis": ["Bệnh B [E9]"]})
-        review = Review(candidates=[CandidateReview(disease_id="Disease:a", explanation="Khớp [E1] [E7]", additional_information=[])], record=record)
+        review = CandidateReviews(candidates=[CandidateReview(disease_id="Disease:a", explanation="Khớp [E1] [E7]", additional_information=[])])
         client = KnowledgeClient(httpx.AsyncClient())
         with patch.object(client, "_post", AsyncMock(side_effect=post)), patch.object(client, "search_semantic", AsyncMock(return_value=[chunk])), \
                 patch("app.reasoning.diagnosis_pipeline.normalize_extra_fields", AsyncMock(return_value={})), patch("app.reasoning.diagnosis_pipeline.get_model") as llm:
             llm.return_value.with_structured_output.return_value.ainvoke = AsyncMock(return_value=review)
             result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client))
         self.assertEqual(result["candidates"][0]["explanation"], "Khớp [E1]")
-        self.assertEqual(result["record"]["reasoning"], "Phù hợp [E1].")
-        self.assertEqual(result["record"]["differential_diagnosis"], ["Bệnh B"])
+        self.assertNotIn("record", result)
         self.assertEqual([s["id"] for s in result["sources"]], ["E1"])
 
     def test_scored_sign_and_row_id_are_not_extra_fields(self):
@@ -121,7 +118,7 @@ class DiagnosisPipelineTest(unittest.TestCase):
 
         async def request():
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
-                return await http.post("/api/v1/doctor/diagnosis/suggest", json=empty_form(DiagnosisInput))
+                return await http.post("/api/v1/doctor/diagnosis/predict", json=empty_form(DiagnosisInput))
 
         with patch("app.diagnosis_api.run_diagnosis", AsyncMock(return_value={"candidates": [], "steps": ["answer"]})) as run:
             response = asyncio.run(request())

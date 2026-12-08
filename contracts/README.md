@@ -104,19 +104,19 @@ Chốt kết luận lần khám `POST /api/v1/doctor/encounters/{id}/finalize` (
 
 ### Pipeline gợi ý bệnh bác sĩ
 
-`POST /api/v1/doctor/diagnosis/suggest` → gateway → ai_service (JWT doctor/admin).
+`POST /api/v1/doctor/diagnosis/predict` → gateway → ai_service (JWT doctor/admin). Đã bỏ `/suggest` (trước trả kèm `record`): bệnh án luôn sinh riêng qua `/report` theo bệnh bác sĩ chọn.
 Body theo `fe/features/diagnosis/types.ts::DiagnosisInput`, schema backend tại `ai_service/app/dto/diagnosis.py`;
 JSON giữ camelCase của form. Response `{ data: { candidates, steps, warning, disclaimer } }`.
 Mỗi candidate có name, score (IDF, không phải xác suất), confidence, matched, missing, contradicted,
 explanation, additionalInformation và evidence (title, original_page, quote, document_id…). Không lưu phiên.
 
-`POST /api/v1/doctor/diagnosis/classify-images` → ai_service qua gateway, multipart field `images` (1–3 ảnh, tối đa 10 MB/ảnh, JPEG/PNG/WebP), JWT doctor/admin. Response `{data: [{name, top: [{rank, disease, confidence}], warning}]}`. Chỉ inference CNN, không gọi LLM/graph và không lưu ảnh. Endpoint JSON `suggest` cho dữ kiện nhập tay giữ nguyên.
+`POST /api/v1/doctor/diagnosis/classify-images` → ai_service qua gateway, multipart field `images` (1–3 ảnh, tối đa 10 MB/ảnh, JPEG/PNG/WebP), JWT doctor/admin. Response `{data: [{name, top: [{rank, disease, confidence}], warning}]}`. Chỉ inference CNN, không gọi LLM/graph và không lưu ảnh. Endpoint JSON `predict` cho dữ kiện nhập tay giữ nguyên.
 
 Form dự đoán bác sĩ bổ sung các trường tuỳ chọn (mặc định rỗng cho input cũ): `lesions[].count`, `palpation: string[]`, `depth`; `history.chiefComplaint`, `courseDescription`, `surgery`, `habits`. Palpation lưu ID Descriptor; các trường text giữ lời nhập và chuẩn hoá qua luồng phần bổ sung. Số đo vẫn là length/width/diameter theo từng tổn thương, đơn vị cm. Các trường nerves/motorSensory cũ giữ trong wire nhưng không còn ô nhập riêng trên form mới.
 
 ## Thăm khám và sinh bản nháp theo bệnh bác sĩ chọn
 
-- `POST /api/v1/doctor/diagnosis/predict`: cùng `DiagnosisInput` như `/suggest`, trả ứng viên có `disease_id`, không tạo `record`.
+- `POST /api/v1/doctor/diagnosis/predict`: trả ứng viên có `disease_id`, không tạo `record`. Màn Chẩn đoán độc lập và màn Thăm khám dùng chung luồng predict → chọn bệnh → report.
 - `POST /api/v1/doctor/diagnosis/report`: `{form: DiagnosisInput, disease_id: string}` → `{data: {disease_id, diagnosis, record, sources, disclaimer}}`. Bệnh không có trong graph → 422; dịch vụ/model lỗi → 502.
 - Cả hai yêu cầu JWT doctor/admin, gateway đã chuyển tiếp prefix `/doctor/diagnosis/**` tới ai. Chỉ sinh bản nháp, không ghi clinical. Chốt vẫn dùng `/doctor/encounters/{id}/finalize` và kiểm quyền bác sĩ phụ trách tại clinical.
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { generateDiagnosisReport, suggestDiagnosis, type DiagnosisResult } from "../api";
+import { generateDiagnosisReport, predictDiagnosis, type DiagnosisResult } from "../api";
 import { DiagnosisImages } from "./DiagnosisImages";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, Sparkles, Trash2 } from "lucide-react";
@@ -170,10 +170,10 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
   const [cameraActive, setCameraActive] = useState(false);
   const [photoSession, setPhotoSession] = useState(0);
   const [photos, setPhotos] = useState<DiagnosisPhoto[]>([]);
-  const suggestion = useMutation({ mutationFn: suggestDiagnosis });
+  const prediction = useMutation({ mutationFn: predictDiagnosis });
   const [savedResult, setSavedResult] = useState<DiagnosisResult | null>(saved?.result ?? null);
   const [restoredAt, setRestoredAt] = useState<string | null>(saved?.savedAt ?? null);
-  const data = suggestion.data ?? savedResult;
+  const data = prediction.data ?? savedResult;
   const result = data?.candidates;
   const [selectedDisease, setSelectedDisease] = useState<string | null>(null);
   const reportGeneration = useMutation({
@@ -182,10 +182,10 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
       onReport?.(toExamReport(variables.form, generated, summarize(variables.form, vocab.label), vocab.label, patientName));
     },
   });
-  const busy = suggestion.isPending || reportGeneration.isPending;
+  const busy = prediction.isPending || reportGeneration.isPending;
 
   // kết quả cũ không còn đúng khi dữ kiện đổi
-  const clearResult = () => { onInvalidate?.(); suggestion.reset(); setSavedResult(null); setSelectedDisease(null); reportGeneration.reset(); };
+  const clearResult = () => { onInvalidate?.(); prediction.reset(); setSavedResult(null); setSelectedDisease(null); reportGeneration.reset(); };
   const set = <K extends keyof DiagnosisInput>(key: K) => (v: DiagnosisInput[K]) => { clearResult(); setInput((prev) => ({ ...prev, [key]: v })); };
   const vocab = useVocabulary();
   const summary = summarize(input, vocab.label);
@@ -299,13 +299,13 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
               </dl>
             )}
             <Hint content="Đối chiếu dữ kiện với graph tri thức từ sách và trả về tối đa 3 bệnh phù hợp. Có thể bấm lại sau khi nhập thêm.">
-              <Button type="button" variant="brand" disabled={(filled === 0 && photos.length === 0) || busy || cameraActive} onClick={() => { clearResult(); suggestion.mutate({ input, photos, includeClinical: filled > 0, predictOnly: !!onReport }); }}>
-                <Sparkles /> {suggestion.isPending ? "Đang chạy…" : onReport ? "Dự đoán" : "Gợi ý"}
+              <Button type="button" variant="brand" disabled={(filled === 0 && photos.length === 0) || busy || cameraActive} onClick={() => { clearResult(); prediction.mutate({ input, photos, includeClinical: filled > 0 }); }}>
+                <Sparkles /> {prediction.isPending ? "Đang chạy…" : "Dự đoán"}
               </Button>
             </Hint>
           </section>
 
-          {suggestion.isError && <p role="alert" className="text-xs text-destructive">Chưa chạy được pipeline, vui lòng thử lại.</p>}
+          {prediction.isError && <p role="alert" className="text-xs text-destructive">Chưa chạy được pipeline, vui lòng thử lại.</p>}
           {data?.warning && <p role="status" className="text-xs text-warning">{data.warning}</p>}
           {data?.imagePredictions?.map((prediction, i) => <section key={i} className="space-y-2 rounded-xl border border-border bg-card p-4">
             <h2 className="text-sm font-semibold">Ảnh {i + 1} · CNN</h2>
@@ -332,23 +332,22 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
                 {result.map((c, i) => (
                   <CandidateCard key={c.disease_id ?? c.name} c={c} rank={i + 1} sources={data?.sources ?? []}
                     selected={selectedDisease === c.disease_id}
-                    onSelect={onReport ? () => { onInvalidate?.(); setSelectedDisease(c.disease_id ?? null); reportGeneration.reset(); } : undefined} />
+                    onSelect={() => { onInvalidate?.(); setSelectedDisease(c.disease_id ?? null); reportGeneration.reset(); }} />
                 ))}
               </ol>
-              {onReport && <Button type="button" variant="brand" disabled={!selectedDisease || busy}
+              <Button type="button" variant="brand" disabled={!selectedDisease || busy}
                 onClick={() => selectedDisease && reportGeneration.mutate({ form: input, diseaseId: selectedDisease })}>
                 <Sparkles /> {reportGeneration.isPending ? "Đang tạo…" : "Tạo báo cáo"}
-              </Button>}
+              </Button>
               {reportGeneration.isError && <p role="alert" className="text-xs text-destructive">Chưa tạo được báo cáo. Dữ kiện vẫn được giữ, vui lòng thử lại.</p>}
-              {reportGeneration.isSuccess && <p role="status" className="text-xs text-success">Đã điền bản nháp vào phiếu kết luận. Bác sĩ kiểm tra và chỉnh sửa trước khi hoàn thành.</p>}
+              {onReport && reportGeneration.isSuccess && <p role="status" className="text-xs text-success">Đã điền bản nháp vào phiếu kết luận. Bác sĩ kiểm tra và chỉnh sửa trước khi hoàn thành.</p>}
               <p className="text-[11px] leading-relaxed text-muted-foreground">{DISCLAIMER}</p>
             </section>
           )}
         </aside>
       </fieldset>
 
-      {onReport ? reportGeneration.data && <MedicalRecord input={input} record={reportGeneration.data.record} sources={reportGeneration.data.sources} label={vocab.label} patientName={patientName} />
-        : data?.record && <MedicalRecord input={input} record={data.record} sources={data.sources ?? []} label={vocab.label} />}
+      {reportGeneration.data && <MedicalRecord input={input} record={reportGeneration.data.record} sources={reportGeneration.data.sources} label={vocab.label} patientName={patientName} />}
     </div>
   );
 }

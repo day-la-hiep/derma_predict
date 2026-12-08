@@ -1,6 +1,6 @@
 # [Pending] Màn chẩn đoán của bác sĩ: phần còn lại
 
-Màn `/doctor/diagnosis` đã gọi pipeline thật tại ai_service qua `POST /api/v1/doctor/diagnosis/suggest`.
+Màn `/doctor/diagnosis` đã gọi pipeline thật tại ai_service qua `POST /api/v1/doctor/diagnosis/predict` và `/report`.
 Chi tiết hiện trạng và giới hạn: [doctor-diagnosis-pipeline.md](../notice/doctor-diagnosis-pipeline.md).
 
 ## Chưa làm

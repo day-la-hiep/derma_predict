@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from app.clients import KnowledgeClient
 from app.diagnosis_api import require_doctor, router
 from app.dto.diagnosis import DiagnosisInput, DiagnosisReportInput
-from app.reasoning.diagnosis_pipeline import MedicalRecord
+from app.reasoning.diagnosis_report import MedicalRecord
 from app.reasoning.diagnosis_report import generate_diagnosis_report
 from tests.test_diagnosis_pipeline import empty_form
 
@@ -50,7 +50,7 @@ class DiagnosisReportTest(unittest.IsolatedAsyncioTestCase):
                     patch("app.diagnosis_api.generate_diagnosis_report", AsyncMock(return_value={"diagnosis": "Bệnh B"})) as report:
                 response = await http.post("/api/v1/doctor/diagnosis/predict", json=empty_form(DiagnosisInput))
                 self.assertEqual(response.status_code, 200)
-                self.assertFalse(prediction.call_args.kwargs["include_record"])
+                self.assertEqual(prediction.call_args.kwargs, {})
                 report.assert_not_called()
                 response = await http.post("/api/v1/doctor/diagnosis/report", json={"form": empty_form(DiagnosisInput), "disease_id": "Disease:b"})
                 self.assertEqual(response.json()["data"]["diagnosis"], "Bệnh B")

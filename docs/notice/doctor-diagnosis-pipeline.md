@@ -1,6 +1,6 @@
 # Pipeline gợi ý bệnh của bác sĩ
 
-Màn `/doctor/diagnosis` gửi nguyên `DiagnosisInput` tới `POST /api/v1/doctor/diagnosis/suggest` qua gateway → ai_service. API tự verify JWT và giới hạn doctor/admin. Đây là công cụ tra cứu theo lần nhập, chưa lưu phiên hoặc gắn encounter.
+Màn `/doctor/diagnosis` gửi nguyên `DiagnosisInput` tới `POST /api/v1/doctor/diagnosis/predict` qua gateway → ai_service; bác sĩ chọn một bệnh rồi gọi `POST .../report` để sinh bệnh án (mục 3.6–3.10). Đã bỏ `/suggest` (gộp dự đoán + bệnh án bệnh đứng đầu): bệnh án chỉ sinh cho bệnh bác sĩ chọn. Ca lưu tạm trong trình duyệt chỉ giữ kết quả dự đoán, không giữ bệnh án đã tạo. API tự verify JWT và giới hạn doctor/admin. Đây là công cụ tra cứu theo lần nhập, chưa lưu phiên hoặc gắn encounter.
 
 Pipeline nằm tại `ai_service/app/reasoning/diagnosis_pipeline.py`: intake → graph_match → gather → label → reflect → answer. Khôi phục các bước chính của luồng lập luận cũ dưới dạng pipeline một lần chạy; không khôi phục agent chat v3, checkpoint hoặc vòng hỏi đáp. Chat bệnh nhân vẫn chỉ hỏi đáp.
 

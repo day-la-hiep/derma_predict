@@ -35,18 +35,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/doctor/diagnosis", dependencies=[Depends(require_doctor)])
 
 
-@router.post("/suggest")
-async def suggest(body: DiagnosisInput) -> dict:
-    try:
-        return {"data": await run_diagnosis(body, get_knowledge_client())}
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="Chưa tra được dịch vụ tri thức, vui lòng thử lại.") from exc
-
-
 @router.post("/predict")
 async def predict(body: DiagnosisInput) -> dict:
     try:
-        return {"data": await run_diagnosis(body, get_knowledge_client(), include_record=False)}
+        return {"data": await run_diagnosis(body, get_knowledge_client())}
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail="Chưa tra được dịch vụ tri thức, vui lòng thử lại.") from exc
 

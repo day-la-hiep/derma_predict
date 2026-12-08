@@ -1,10 +1,9 @@
 import { isAxiosError } from "axios";
 import { api } from "@/services/client";
-import type { DiagnosisCandidate, DiagnosisInput, DiagnosisPhoto, DiagnosisSource, MedicalRecord, GeneratedDiagnosisReport } from "./types";
+import type { DiagnosisCandidate, DiagnosisInput, DiagnosisPhoto, DiagnosisSource, GeneratedDiagnosisReport } from "./types";
 
 export interface DiagnosisResult {
   candidates: DiagnosisCandidate[];
-  record?: MedicalRecord | null;
   sources?: DiagnosisSource[];
   imagePredictions?: { name: string; top: { disease: string; confidence: number }[]; warning: string | null }[];
   steps: string[];
@@ -12,11 +11,11 @@ export interface DiagnosisResult {
   disclaimer: string;
 }
 
-export async function suggestDiagnosis({ input, photos, includeClinical, predictOnly = false }: { input: DiagnosisInput; photos: DiagnosisPhoto[]; includeClinical: boolean; predictOnly?: boolean }): Promise<DiagnosisResult> {
+export async function predictDiagnosis({ input, photos, includeClinical }: { input: DiagnosisInput; photos: DiagnosisPhoto[]; includeClinical: boolean }): Promise<DiagnosisResult> {
   const form = new FormData();
   photos.forEach((photo) => form.append("images", photo.file));
   const [clinical, images] = await Promise.allSettled([
-    includeClinical ? api.post<{ data: DiagnosisResult }>(predictOnly ? "/doctor/diagnosis/predict" : "/doctor/diagnosis/suggest", input, { timeout: 180000 }) : Promise.resolve(null),
+    includeClinical ? api.post<{ data: DiagnosisResult }>("/doctor/diagnosis/predict", input, { timeout: 180000 }) : Promise.resolve(null),
     photos.length ? api.post<{ data: NonNullable<DiagnosisResult["imagePredictions"]> }>("/doctor/diagnosis/classify-images", form, { timeout: 120000, headers: { "Content-Type": undefined } }) : Promise.resolve(null),
   ]);
   const result: DiagnosisResult = clinical.status === "fulfilled" && clinical.value ? clinical.value.data.data

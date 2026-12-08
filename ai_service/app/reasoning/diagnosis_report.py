@@ -2,11 +2,40 @@ import asyncio
 import json
 
 from langchain_core.messages import HumanMessage, SystemMessage
+from pydantic import BaseModel
 
 from app.clients import KnowledgeClient
 from app.common.llm import get_model
 from app.dto.diagnosis import DiagnosisReportInput
-from app.reasoning.diagnosis_pipeline import DISCLAIMER, MedicalRecord, get_cited_ids, keep_record_cites, number_sources
+from app.graph.chat_graph import keep_known_cites
+from app.reasoning.diagnosis_pipeline import DISCLAIMER, get_cited_ids, number_sources
+
+
+# mục 3.6–3.10 của khung bệnh án da liễu (giáo trình); mục 3.1–3.5 FE lấy thẳng từ form
+class MedicalRecord(BaseModel):
+    summary: str
+    reasoning: str
+    definitive_diagnosis: str
+    stage_diagnosis: str
+    complication_diagnosis: str
+    differential_diagnosis: list[str]
+    suggested_tests: list[str]
+    local_treatment: str
+    systemic_treatment: str
+    surgical_treatment: str
+    follow_up: str
+    prognosis: str
+    prevention: str
+
+
+def keep_record_cites(record: MedicalRecord, ids: set[str]) -> MedicalRecord:
+    data = record.model_dump()
+    for key, value in data.items():
+        if isinstance(value, str):
+            data[key] = keep_known_cites(value, ids)
+        else:
+            data[key] = [keep_known_cites(item, ids) for item in value]
+    return MedicalRecord.model_validate(data)
 
 
 async def generate_diagnosis_report(body: DiagnosisReportInput, knowledge: KnowledgeClient) -> dict:
