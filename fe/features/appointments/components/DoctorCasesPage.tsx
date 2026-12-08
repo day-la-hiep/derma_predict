@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UrgencyBadge, useMyFinalizeReports, type FinalizeReportItem } from "@/features/doctor";
+import { UrgencyBadge, useMyFinalReports, type FinalReportItem } from "@/features/doctor";
 import { doctorPaths } from "@/features/doctor/routes";
 import { cn } from "@/lib/utils";
 import { compareQueue, DOCTOR_CANCEL_REASONS, formatShift, queueNumbers } from "../constants";
@@ -92,7 +92,7 @@ function RowActions({ a, onFinalize, onPreview, onOpenDetail }: { a: DoctorAppoi
   );
 }
 
-function Conclusion({ report }: { report: FinalizeReportItem | undefined }) {
+function Conclusion({ report }: { report: FinalReportItem | undefined }) {
   if (report) {
     const urgency = report.snapshot?.assessment.urgency;
     return (
@@ -107,7 +107,7 @@ function Conclusion({ report }: { report: FinalizeReportItem | undefined }) {
 
 export function DoctorCasesPage() {
   const { data: list = [], isLoading } = useDoctorAppointments();
-  const { data: reports = [] } = useMyFinalizeReports("");
+  const { data: reports = [] } = useMyFinalReports("");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const router = useRouter();

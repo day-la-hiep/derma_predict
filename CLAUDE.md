@@ -25,7 +25,7 @@ Cấu trúc thư mục:
 fe/                 Next.js App Router: /chats (chat), /doctor (bác sĩ), /admin (pipeline sách + đồ thị, chỉ admin)
 gateway_service/    Spring Cloud Gateway :3040, định tuyến theo đường dẫn tới các service
 identity_service/   Spring Boot :3051 — tài khoản, bác sĩ, hồ sơ bệnh nhân, token
-consultation_service/ Spring Boot :3052 — hội thoại, tin nhắn, phiên tư vấn, cuộc gọi video
+conversation_service/ Spring Boot :3052 — hội thoại AI, tin nhắn, tệp đính kèm, SSE (database vẫn tên `consultation`)
 clinical_service/   Spring Boot :3053 — đợt bệnh, fact, lịch hẹn, lần khám, báo cáo kết luận
 knowledge_service/  Python/FastAPI :3054 — pipeline sách, Qdrant, Neo4j, tìm kiếm cho agent
 ai_service/         Python/LangGraph :3055 — agent, nhận lượt qua REST `/internal/turns`
@@ -53,7 +53,7 @@ make services-db    # tạo 5 database identity/consultation/clinical/knowledge/
 make knowledge-migrate   # alembic cho database knowledge (các service Spring tự chạy Flyway khi khởi động)
 make gateway        # :3040  (mỗi lệnh dưới đây một terminal)
 make identity       # :3051
-make consultation   # :3052
+make conversation   # :3052
 make clinical       # :3053
 make knowledge      # :3054
 make knowledge-worker    # worker pipeline sách (không chạy thì nút "Chạy" ở /admin/documents không có tác dụng)

@@ -1,0 +1,12 @@
+-- Đổi tên "báo cáo kết luận" sang danh từ final_reports; chỉ RENAME để giữ dữ liệu đã có.
+ALTER TABLE finalize_reports RENAME TO final_reports;
+ALTER TABLE final_reports RENAME CONSTRAINT pk_finalize_reports TO pk_final_reports;
+ALTER TABLE final_reports RENAME CONSTRAINT uq_finalize_reports_consultation_session_id TO uq_final_reports_consultation_session_id;
+ALTER TABLE final_reports RENAME CONSTRAINT uq_finalize_reports_encounter_id TO uq_final_reports_encounter_id;
+ALTER TABLE final_reports RENAME CONSTRAINT fk_finalize_reports_encounter_id_encounters TO fk_final_reports_encounter_id_encounters;
+ALTER TABLE final_reports RENAME CONSTRAINT ck_finalize_reports_code_when_encounter TO ck_final_reports_code_when_encounter;
+ALTER INDEX ix_finalize_reports_patient_profile_id RENAME TO ix_final_reports_patient_profile_id;
+
+ALTER TABLE patient_images RENAME COLUMN finalize_report_id TO final_report_id;
+ALTER TABLE patient_images RENAME CONSTRAINT fk_patient_images_finalize_report_id_finalize_reports TO fk_patient_images_final_report_id_final_reports;
+ALTER INDEX ix_patient_images_finalize_report_id RENAME TO ix_patient_images_final_report_id;

@@ -76,17 +76,17 @@ public final class FinalizeDtos {
     public record PatientImageOutput(String id, FileDto file, String bodySite, String description, String confirmedLabel, String capturedAt) {
     }
 
-    public record FinalizeReportOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
+    public record FinalReportOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
             String consultationSessionId, String conversationId, String encounterId, String diagnosisCode, Snapshot snapshot, List<PatientImageOutput> images) {
     }
 
-    public record FinalizeReportItemOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
+    public record FinalReportItemOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
             String consultationSessionId, String conversationId, String encounterId, String diagnosisCode, Snapshot snapshot, List<PatientImageOutput> images,
             PatientProfileDto patient) {
     }
 
     /** Bệnh nhân không thấy cờ nội bộ `is_reference_case` và snapshot. */
-    public record PatientFinalizeReportOutput(String id, String diagnosis, String notes, String doctorName, String createdAt, String encounterId) {
+    public record PatientFinalReportOutput(String id, String diagnosis, String notes, String doctorName, String createdAt, String encounterId) {
     }
 
     public record DraftFactOutput(String sourceFactId, String factType, String label, String detail, String origin, List<SnapshotProvenance> provenances,

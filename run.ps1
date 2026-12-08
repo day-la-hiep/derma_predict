@@ -33,7 +33,7 @@ if ($InfraOnly) { return }
 # 4. Các service (mỗi cái một cửa sổ)
 Start-Svc "gateway"        "gateway_service"        ".\mvnw spring-boot:run"
 Start-Svc "identity"       "identity_service"       ".\mvnw spring-boot:run"
-Start-Svc "consultation"   "consultation_service"   ".\mvnw spring-boot:run"
+Start-Svc "conversation"   "conversation_service"   ".\mvnw spring-boot:run"
 Start-Svc "clinical"       "clinical_service"       ".\mvnw spring-boot:run"
 Start-Svc "knowledge"      "knowledge_service"      "uv run python -m app.main"
 Start-Svc "knowledge-worker" "knowledge_service"    "uv run python -u -m app.workers.document_ingest_worker"

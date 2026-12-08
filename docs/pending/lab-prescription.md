@@ -9,7 +9,7 @@ Hoãn ở Đợt 0 (2026-11-03) để luồng chính (chat → đợt bệnh →
 ## Luồng đề xuất
 1. `lab_orders` (gắn `encounter_id`): `test_type` (biopsy | koh | culture | patch_test | blood | other), `status` (ordered | resulted | cancelled), `result`, `result_file_id`, `resulted_at`. Kết quả nhập 1 lần, được nhập cả sau khi lần khám đã đóng (sinh thiết thường về sau vài ngày).
 2. `prescriptions` (gắn `encounter_id`): `items` JSONB `[{drug_name, dose, frequency, duration, note}]`. Mỗi thuốc ghi thêm fact `medication` dài hạn (nhật ký nguồn `doctor`). Thuốc trùng fact `allergy` → cảnh báo, không chặn.
-3. `finalize_reports.diagnosis_certainty` (clinical | lab_confirmed): `lab_confirmed` chỉ hợp lệ khi lần khám có ≥ 1 xét nghiệm đã có kết quả.
+3. `final_reports.diagnosis_certainty` (clinical | lab_confirmed): `lab_confirmed` chỉ hợp lệ khi lần khám có ≥ 1 xét nghiệm đã có kết quả.
 4. Kết quả xét nghiệm về sau làm đổi chẩn đoán → `diagnosis_revisions` (P6) → chỉ số tính theo mã mới nhất.
 
 ## Câu hỏi cần chốt

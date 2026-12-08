@@ -42,7 +42,7 @@ import com.nimbusds.jwt.SignedJWT;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import vn.derma.clinical.client.AiClient;
-import vn.derma.clinical.client.ConsultationClient;
+import vn.derma.clinical.client.ConversationClient;
 import vn.derma.clinical.client.IdentityClient;
 import vn.derma.clinical.service.PatientFactService;
 import vn.derma.clinical.service.AttachmentStore;
@@ -63,7 +63,7 @@ class AppointmentApiTest {
     @Autowired
     AppointmentService service;
     @MockitoBean
-    ConsultationClient consultation;
+    ConversationClient conversation;
     @MockitoBean
     IdentityClient identity;
     @MockitoBean
@@ -75,11 +75,11 @@ class AppointmentApiTest {
 
     @BeforeEach
     void setUp() {
-        reset(consultation, identity, store, patientFacts, ai);
+        reset(conversation, identity, store, patientFacts, ai);
         PatientFactFixtures.stub(patientFacts);
-        when(consultation.getMessages(any())).thenAnswer(i -> {
-            Map<String, ConsultationClient.MessageInfo> out = new HashMap<>();
-            ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, new ConsultationClient.MessageInfo(id, "c", "patient", "Ngứa về đêm", "2026-01-01T00:00:00Z", List.of())));
+        when(conversation.getMessages(any())).thenAnswer(i -> {
+            Map<String, ConversationClient.MessageInfo> out = new HashMap<>();
+            ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, new ConversationClient.MessageInfo(id, "c", "patient", "Ngứa về đêm", "2026-01-01T00:00:00Z", List.of())));
             return out;
         });
         when(store.presignedUrl(anyString())).thenAnswer(i -> "http://minio/" + i.getArgument(0));

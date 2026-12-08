@@ -32,8 +32,8 @@ class FakeRedis:
 
 class FinishTurnTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.redis, self.consultation = FakeRedis(), AsyncMock()
-        for target, value in (("get_redis_client", self.redis), ("get_consultation_client", self.consultation)):
+        self.redis, self.conversation = FakeRedis(), AsyncMock()
+        for target, value in (("get_redis_client", self.redis), ("get_conversation_client", self.conversation)):
             patcher = patch.object(turn, target, lambda v=value: v)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -45,15 +45,15 @@ class FinishTurnTest(unittest.TestCase):
         async def check_before_done(*_: Any) -> None:
             self.assertEqual(self.redis.events, [])
 
-        self.consultation.post_turn_result.side_effect = check_before_done
+        self.conversation.post_turn_result.side_effect = check_before_done
         asyncio.run(turn.finish_turn(make_request(), {"type": "message.done", "content": "ok"}, content="ok"))
         self.assertEqual([e[0] for e in self.redis.events], ["conversation:events:c1"] * 2)
         self.assertEqual(self.redis.events[1][1], "[DONE]")
-        message_id, body = self.consultation.post_turn_result.await_args.args
+        message_id, body = self.conversation.post_turn_result.await_args.args
         self.assertEqual((message_id, body["status"], body["content"]), ("m1", "done", "ok"))
 
     def test_callback_failure_still_finishes_stream(self) -> None:
-        self.consultation.post_turn_result.side_effect = RuntimeError("consultation offline")
+        self.conversation.post_turn_result.side_effect = RuntimeError("conversation offline")
         with self.assertLogs("app.turn", level="ERROR"):
             asyncio.run(turn.finish_turn(make_request(), {"type": "message.done", "content": "ok"}, content="ok"))
         self.assertEqual(len(self.redis.events), 2)
@@ -62,20 +62,20 @@ class FinishTurnTest(unittest.TestCase):
 
 class BuildContextTest(unittest.TestCase):
     def test_pulls_conversation_by_id(self) -> None:
-        consultation = AsyncMock()
-        consultation.get_conversation.return_value = {"user_id": "u1", "patient_profile_id": "pp-1", "model": "gemma4-26b"}
+        conversation = AsyncMock()
+        conversation.get_conversation.return_value = {"user_id": "u1", "patient_profile_id": "pp-1", "model": "gemma4-26b"}
         req = make_request(attached_files=[TurnAttachment(file_name="a.jpg", content_type="image/jpeg", storage_key="k/a.jpg")])
         # Tự đặt bảng ánh xạ để test không phụ thuộc .env
-        with patch("app.context.turn_context_builder.get_consultation_client", lambda: consultation), \
+        with patch("app.context.turn_context_builder.get_conversation_client", lambda: conversation), \
                 patch.object(settings, "AGENT_MODEL_CHOICES", {"gemma4-26b": "openrouter:google/gemma-4-26b-a4b-it"}):
             context = asyncio.run(build_context(req))
         self.assertEqual(context.image_keys, ["k/a.jpg"])
         self.assertEqual(context.model, "openrouter:google/gemma-4-26b-a4b-it")
 
     def test_missing_conversation_degrades_to_empty_context(self) -> None:
-        consultation = AsyncMock()
-        consultation.get_conversation.return_value = None
-        with patch("app.context.turn_context_builder.get_consultation_client", lambda: consultation):
+        conversation = AsyncMock()
+        conversation.get_conversation.return_value = None
+        with patch("app.context.turn_context_builder.get_conversation_client", lambda: conversation):
             context = asyncio.run(build_context(make_request()))
         self.assertEqual(context.model, "")
 

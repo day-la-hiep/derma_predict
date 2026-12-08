@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import vn.derma.identity.client.ClinicalClient;
 
-import vn.derma.identity.client.ConsultationClient;
+import vn.derma.identity.client.ConversationClient;
 import vn.derma.identity.common.AppException;
 import vn.derma.identity.dto.PatientProfileDtos.CreatePatientProfileInput;
 import vn.derma.identity.dto.PatientProfileDtos.PatientProfileOutput;
@@ -30,7 +30,7 @@ public class PatientProfileService {
     private final PatientProfileRepository profiles;
     private final ClinicalClient clinical;
     private final tools.jackson.databind.ObjectMapper json;
-    private final ConsultationClient consultation;
+    private final ConversationClient conversation;
     private final IdentityMapper mapper;
 
     public List<PatientProfileOutput> list(String userId) {
@@ -80,7 +80,7 @@ public class PatientProfileService {
         if (profiles.countByUserId(userId) <= 1) {
             throw AppException.conflict("Không thể xoá hồ sơ cuối cùng của tài khoản.");
         }
-        if (consultation.hasPatientData(profileId) || clinical.hasPatientData(profileId)) {
+        if (conversation.hasPatientData(profileId) || clinical.hasPatientData(profileId)) {
             throw AppException.conflict("Hồ sơ đã có hội thoại hoặc báo cáo kết luận nên không thể xoá.");
         }
         profiles.delete(profile);

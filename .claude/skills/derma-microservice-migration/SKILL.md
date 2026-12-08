@@ -1,6 +1,6 @@
 ---
 name: derma-microservice-migration
-description: Conventions for migrating the Derma `archive/core/` modular monolith into gateway + 5 services (identity, consultation, clinical, knowledge, ai) under gốc repo (`<tên>_service/`) — step order, aggregate boundaries, soft-id references instead of cross-service FKs, HTTP clients, per-service database, shared library, folder layout, Spring-vs-Python split, and the done-checklist per step. Use whenever the user mentions microservice, tách service, gateway, identity/consultation/clinical/knowledge service, gốc repo (`<tên>_service/`), tách database, cắt FK, hay todo/plan trong `tmp/plan`, or asks where a piece of code/table should live after the split — even if they don't say "convention".
+description: Conventions for migrating the Derma `archive/core/` modular monolith into gateway + 5 services (identity, conversation, clinical, knowledge, ai) under gốc repo (`<tên>_service/`) — step order, aggregate boundaries, soft-id references instead of cross-service FKs, HTTP clients, per-service database, shared library, folder layout, Spring-vs-Python split, and the done-checklist per step. Use whenever the user mentions microservice, tách service, gateway, identity/conversation/clinical/knowledge service, gốc repo (`<tên>_service/`), tách database, cắt FK, hay todo/plan trong `tmp/plan`, or asks where a piece of code/table should live after the split — even if they don't say "convention".
 ---
 
 # Chuyển `archive/core/` sang microservice
@@ -37,8 +37,8 @@ flow demo chạy được và dễ giải thích; không saga, service mesh, tra
 |---|---|---|
 | gateway (Spring) | 3050 | — (proxy theo prefix, CORS, JWT thô; SSE/WebSocket pass-through) |
 | identity (Spring) | 3051 | `User`(→Doctor, Admin), `PatientProfile` |
-| consultation (Spring) | 3052 | `Conversation`(→Message), `ConsultationSession`(→VideoCall, PreConsultationReport) |
-| clinical (Spring) | 3053 | `ClinicalEpisode`, `ClinicalFact`, `Appointment`(→Encounter), `FinalizeReport` |
+| conversation (Spring, tên cũ consultation) | 3052 | `Conversation`(→Message, MessageFile), `StoredFile`; phiên tư vấn, video call, báo cáo tiền tư vấn đã bỏ (V5) |
+| clinical (Spring) | 3053 | `ClinicalEpisode`, `ClinicalFact`, `Appointment`(→Encounter), `FinalReport` |
 | knowledge (Python) | 3054 | `Document`(→Stage, Override), `GraphSchema` |
 | ai (Python) | 3055 | không aggregate; DB riêng `ai` chỉ chứa schema `langgraph` (memory dài hạn + checkpoint hội thoại) |
 
@@ -51,14 +51,14 @@ flow demo chạy được và dễ giải thích; không saga, service mesh, tra
 
 ## Thứ tự (theo todo)
 
-0 chốt thiết kế → 1 nền tảng trong gốc repo (`<tên>_service/`) (shared + hợp đồng) → 2 knowledge → 3 identity → 4 ai → 5 consultation → 6 clinical → 7 gateway + hạ tầng → 8 tài liệu & dọn dẹp.
+0 chốt thiết kế → 1 nền tảng trong gốc repo (`<tên>_service/`) (shared + hợp đồng) → 2 knowledge → 3 identity → 4 ai → 5 conversation → 6 clinical → 7 gateway + hạ tầng → 8 tài liệu & dọn dẹp.
 Tách ít phụ thuộc trước (knowledge) để rút ra khuôn rồi áp cho phần khó.
 
 ## Cắt phụ thuộc
 
 **Bước 1 là nền tảng trong gốc repo (`<tên>_service/`), không đụng `archive/core/`:**
 - `shared/` (Python, cho `knowledge` và `ai`): sao chép từ `archive/core/` phần không mang nghiệp vụ (settings cơ sở, `log.py`, JWT verify, client Redis/RabbitMQ/MinIO, lỗi chuẩn). Nghiệp vụ dùng chung hai service thì thuộc về một service, service kia gọi qua client.
-- Gọi chéo service dùng **client HTTP cụ thể** (`httpx`, timeout, log lỗi), đặt ở service gọi: `KnowledgeClient`, `ClinicalClient`, `ConsultationClient`, `IdentityClient`. Không Protocol, không bản in-process (không còn monolith để gọi in-process); mỗi client là class mỏng một-lớp, không bọc thêm.
+- Gọi chéo service dùng **client HTTP cụ thể** (`httpx`, timeout, log lỗi), đặt ở service gọi: `KnowledgeClient`, `ClinicalClient`, `ConversationClient`, `IdentityClient`. Không Protocol, không bản in-process (không còn monolith để gọi in-process); mỗi client là class mỏng một-lớp, không bọc thêm.
 - `ai_service/` (tên cũ `agent`) sao chép từ `archive/core/agent` rồi bỏ mọi `import app.*`: thay `from app.api.deps import ...` bằng client; `context/builder.py` và `handler/consultation_report.py` không đọc Postgres (context nằm sẵn trong `agent_request`). Việc này làm ở bước 4, trong `services/agent/`.
 - `dto/base` mới theo `*_id` ở các chỗ cắt qua aggregate đặt trong từng service; **phải được người dùng duyệt trước**. `archive/core/app/dto/base/` giữ nguyên.
 
@@ -74,14 +74,14 @@ Mỗi service có migration khởi tạo **viết tay và đọc lại**; không
 | Realtime tới FE | Redis **Streams** `conversation:events:{id}` (SSE `XREAD`, có replay); Pub/Sub chỉ cho inbox/call tạm thời; không dùng để gọi nghiệp vụ |
 | Nội bộ knowledge | RabbitMQ `document_ingest_queue` (Python ⇄ Python) |
 
-- Mọi `/internal/*` kiểm header `X-Internal-Key` (không qua gateway); ai ghi thẳng vào chủ dữ liệu (lâm sàng → clinical, câu trả lời → consultation); agent kéo context bằng id; trạng thái lượt chạy nằm trong DB (tin `queued`/`question`), không khoá Redis.
+- Mọi `/internal/*` kiểm header `X-Internal-Key` (không qua gateway); ai ghi thẳng vào chủ dữ liệu (lâm sàng → clinical, câu trả lời → conversation); agent kéo context bằng id; trạng thái lượt chạy nằm trong DB (tin `queued`/`question`), không khoá Redis.
 - Tên stream/channel là hằng số, không hardcode; địa chỉ service lấy từ settings.
 - **Xác thực:** identity phát JWT; JWT khoá chung, **mỗi service tự verify** (gateway chỉ xác thực thô). Giữ nguyên route, JSON snake_case, envelope `ApiResponse` để FE không đổi (FE vẫn gọi cổng 3050).
 - SSE qua gateway không được buffer; test sớm.
 
 ## Dữ liệu và hạ tầng
 
-- Một Postgres, 5 database (`identity`, `consultation`, `clinical`, `knowledge`, `ai`), script init tạo; mỗi service Alembic riêng, tên bảng giữ nguyên.
+- Một Postgres, 5 database (`identity`, `consultation`, `clinical`, `knowledge`, `ai`), script init tạo (conversation_service dùng database `consultation`, giữ tên cũ); mỗi service Alembic riêng, tên bảng giữ nguyên.
 - Chỉ migrate dữ liệu **sách giáo khoa + Qdrant** (knowledge: `pg_dump` bảng document/graph, giữ key MinIO `document/<id>/` và payload Qdrant `document_id`, kiểm `make reindex-qdrant dry=1`, so số point). Còn lại seed tối thiểu (user-1, bác sĩ, admin).
 - Không `DROP`/`docker compose down -v`/xoá bucket khi chưa hỏi. Không đổi tên route/stage đã chốt (`/documents/{id}/toc`, stage `toc`).
 - Mỗi service: `pyproject.toml` (Spring: `pom.xml`), `deps.py`, Alembic (Spring: Flyway), `Dockerfile`, cổng riêng; thêm `make <service>`. CNN 44MB chỉ vào image `agent`.
@@ -90,7 +90,7 @@ Mỗi service có migration khởi tạo **viết tay và đọc lại**; không
 
 ```
 services/
-  shared/  gateway/  identity/  consultation/  clinical/  knowledge/  ai/
+  shared/  gateway/  identity/  conversation/  clinical/  knowledge/  ai/
 ```
 
 Khuôn một service Python (`<tên>_service/`; service Spring xem mục Ngôn ngữ):
@@ -114,15 +114,15 @@ main.py  migrations/  alembic.ini  Dockerfile  pyproject.toml  tests/
 | Service | Ngôn ngữ |
 |---|---|
 | gateway | Spring Boot (Spring Cloud Gateway) |
-| identity, consultation, clinical | Spring Boot |
+| identity, conversation, clinical | Spring Boot |
 | knowledge, ai | Python |
 
-- **Viết thẳng bằng Java**, lấy `archive/core/` làm đặc tả; không dựng bản Python trung gian. `archive/core/` nguyên vẹn và vẫn phục vụ cho tới khi gateway trỏ sang service mới (strangler); sau đó vẫn giữ lại làm bản tham chiếu. Làm `identity` trước, `consultation` (rủi ro cao nhất: SSE, AMQP, Redis, WebSocket) sau.
+- **Viết thẳng bằng Java**, lấy `archive/core/` làm đặc tả; không dựng bản Python trung gian. `archive/core/` nguyên vẹn và vẫn phục vụ cho tới khi gateway trỏ sang service mới (strangler); sau đó vẫn giữ lại làm bản tham chiếu. Làm `identity` trước, `conversation` (rủi ro cao nhất: SSE, AMQP, Redis, WebSocket) sau.
 - **Phần AI không viết bằng Java.** Qdrant ca tham khảo + Neo4j PJKG thuộc `knowledge`: `clinical` gọi `POST knowledge /internal/cases` sau khi chốt (có `/internal/cases/reindex` bù), `knowledge` phục vụ `/internal/similar-cases`. Service Spring không có client Qdrant/Neo4j.
 - **Hợp đồng giữa hai ngôn ngữ** (todo 1.5): `openapi.json` (route, JSON snake_case, envelope `ApiResponse`), endpoint `/internal` + schema event Redis Stream (xem `contracts/README.md`), JWT cùng khoá/thuật toán/claim (`sub`, `role`, `username`, `type`), bcrypt giữ nguyên (`BCryptPasswordEncoder`). Đổi một phía phải đổi phía kia cùng lúc.
 - **`shared/` chỉ cho Python.** Phía Spring tự có JWT verify và envelope; không dựng thư viện Java dùng chung khi chưa có ≥ 2 service cần y hệt.
 - **Migration:** Flyway `V1__init.sql` viết tay từ models và đọc lại (không migrate dữ liệu cũ, chỉ seed); `ddl-auto=validate`, Hibernate không tự tạo/sửa bảng. Alembic chỉ còn cho `knowledge`.
-- **Client giữa service:** Python (ai) gọi Spring bằng client HTTP trong `IdentityClient`/`ClinicalClient`/`ConsultationClient`; Spring gọi nhau và gọi `knowledge` bằng `RestClient`. Mỗi lời gọi có timeout và log lỗi.
+- **Client giữa service:** Python (ai) gọi Spring bằng client HTTP trong `IdentityClient`/`ClinicalClient`/`ConversationClient`; Spring gọi nhau và gọi `knowledge` bằng `RestClient`. Mỗi lời gọi có timeout và log lỗi.
 - **Khuôn Spring** map 1-1 với khuôn Python, cùng ba tầng:
 
 ```
@@ -139,7 +139,7 @@ main.py  migrations/  alembic.ini  Dockerfile  pyproject.toml  tests/
 - **Bẫy đã gặp (Spring Boot 4 / Jackson 3):** `RestClient.Builder` chỉ có bean khi thêm `spring-boot-starter-restclient` (test mock client sẽ che lỗi này: luôn có một test nạp context với client thật); record/`Optional` không phân biệt "không gửi" với "gửi null" (Jackson 3 gán `Optional.empty` cho trường vắng), PATCH cần xoá trường bằng null thì dùng class + setter ghi nhận có gửi; file `application.yml` trong `src/test/resources` che hẳn file chính, dùng `application.properties` cho test; sau khi xoá/đổi file resource phải `./mvnw clean`.
 - **Bẫy tích hợp đã gặp:** `HttpClient` của JDK mặc định thử nâng lên h2c và làm **mất body POST** khi gọi server Python (uvicorn) → ép HTTP/1.1 cho mọi `RestClient` gọi service khác (`common/Http11.java`); Jackson 3 coi trường `boolean` nguyên thuỷ trong record là bắt buộc (400 khi FE không gửi) → dùng `Boolean`; test mock client che lỗi khởi động/mạng → luôn chạy thử thật một lần giữa hai service.
 - **Java ít wrapper:** gọi Spring Data JPA thẳng, không bọc thêm lớp DAO; DTO dùng `record`; Lombok: `@AllArgsConstructor` thay constructor tiêm dependency (class chỉ có field `private final`), `@Slf4j` thay logger; entity giữ field public; MapStruct (`mapper/`, `defaultComponentModel=spring`) cho phần ghép entity → DTO, trường dẫn xuất tính ở service rồi truyền vào mapper; tên trùng giữa hai nguồn phải chỉ rõ `source`; không tầng ngoài `controller → service → repository`. Tên phương thức là động từ camelCase (`getPatientProfileByUserId`).
-- Dev: `make identity|consultation|clinical|gateway` (chạy Spring) cạnh `make knowledge|ai`.
+- Dev: `make identity|conversation|clinical|gateway` (chạy Spring) cạnh `make knowledge|ai`.
 
 ## Viết code dễ đọc, hạn chế wrapper
 

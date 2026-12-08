@@ -11,8 +11,8 @@ import jakarta.persistence.Table;
 @Table(name = "patient_images")
 public class PatientImage extends BaseEntity {
 
-    @Column(name = "finalize_report_id", nullable = false)
-    public String finalizeReportId;
+    @Column(name = "final_report_id", nullable = false)
+    public String finalReportId;
     @Column(name = "storage_key", nullable = false)
     public String storageKey;
     @Column(name = "file_name", nullable = false)

@@ -1,6 +1,6 @@
 .PHONY: infra infra-down services-db services-up services-down services-build test \
-        identity consultation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
-        identity-test consultation-test clinical-test gateway-test knowledge-test ai-test shared-test \
+        identity conversation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
+        identity-test conversation-test clinical-test gateway-test knowledge-test ai-test shared-test \
         build-derma-ontology data-pack data-export data-restore reseed-users seed-booking
 
 # ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
@@ -36,15 +36,15 @@ data-export:
 data-restore:
 	$(if $(VOL_PREFIX),VOL_PREFIX=$(VOL_PREFIX)) ./scripts/transfer-data.sh restore
 
-# ---- chạy từng service trực tiếp (mỗi lệnh một terminal): gateway :3040, identity :3051, consultation :3052, clinical :3053, knowledge :3054, ai :3055 ----
+# ---- chạy từng service trực tiếp (mỗi lệnh một terminal): gateway :3040, identity :3051, conversation :3052, clinical :3053, knowledge :3054, ai :3055 ----
 gateway:
 	cd gateway_service && ./mvnw -q spring-boot:run
 
 identity:
 	cd identity_service && ./mvnw -q spring-boot:run
 
-consultation:
-	cd consultation_service && ./mvnw -q spring-boot:run
+conversation:
+	cd conversation_service && ./mvnw -q spring-boot:run
 
 clinical:
 	cd clinical_service && ./mvnw -q spring-boot:run
@@ -88,8 +88,8 @@ services-down:
 identity-test:
 	cd identity_service && ./mvnw -q -B clean test
 
-consultation-test:
-	cd consultation_service && ./mvnw -q -B clean test
+conversation-test:
+	cd conversation_service && ./mvnw -q -B clean test
 
 clinical-test:
 	cd clinical_service && ./mvnw -q -B clean test
@@ -107,4 +107,4 @@ shared-test:
 	cd shared && uv run python -m unittest tests.test_shared
 
 # bốn service Spring + shared + ai (knowledge-test chạy riêng: còn 2 test graph_schema lỗi từ trước)
-test: identity-test consultation-test clinical-test gateway-test shared-test ai-test
+test: identity-test conversation-test clinical-test gateway-test shared-test ai-test

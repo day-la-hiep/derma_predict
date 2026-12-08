@@ -31,7 +31,7 @@ export type PatientProfileInput = Omit<PatientProfile, "id" | "created_at" | "lo
   long_term_facts: ProfileFactInput[];
 };
 
-export interface FinalizeReport {
+export interface FinalReport {
   id: string;
   diagnosis: string;
   notes: string;

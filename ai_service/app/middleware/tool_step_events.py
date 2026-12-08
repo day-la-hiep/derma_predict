@@ -7,7 +7,7 @@ from app.context.agent_context import AgentContext
 from app.deps import get_redis_client
 
 async def emit(conversation_id: str, payload: dict[str, Any]) -> None:
-    """Ghi event vào Redis Stream của hội thoại; consultation đọc ra SSE cho FE."""
+    """Ghi event vào Redis Stream của hội thoại; conversation đọc ra SSE cho FE."""
     await get_redis_client().add_stream_event(
         CONVERSATION_EVENTS_STREAM.format(conversation_id=conversation_id), json.dumps(payload, ensure_ascii=False, default=str)
     )

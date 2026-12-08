@@ -26,7 +26,7 @@ BEGIN
     RETURN (date_trunc('day', local_now) + make_interval(days => floor(n / 4.0)::int) + starts[(n % 4 + 4) % 4 + 1]) AT TIME ZONE 'Asia/Ho_Chi_Minh';
 END $$;
 
-DELETE FROM finalize_reports WHERE id LIKE 'seed2-%';
+DELETE FROM final_reports WHERE id LIKE 'seed2-%';
 DELETE FROM encounters WHERE id LIKE 'seed2-%';
 DELETE FROM appointments WHERE id LIKE 'seed2-%';
 
@@ -104,7 +104,7 @@ FROM (VALUES ('seed2-enc-bao', 'seed2-appt-bao-done', 'closed'), ('seed2-enc-lin
              ('seed2-enc-mai', 'seed2-appt-mai-exam', 'open'), ('seed2-enc-khoi', 'seed2-appt-khoi-done', 'closed')) AS e(id, appointment_id, status)
 JOIN appointments a ON a.id = e.appointment_id;
 
-INSERT INTO finalize_reports (id, patient_profile_id, doctor_id, doctor_name, diagnosis, notes, is_reference_case, encounter_id, diagnosis_code, snapshot, created_at)
+INSERT INTO final_reports (id, patient_profile_id, doctor_id, doctor_name, diagnosis, notes, is_reference_case, encounter_id, diagnosis_code, snapshot, created_at)
 SELECT r.id, a.patient_profile_id, a.doctor_id, a.doctor_name, r.diagnosis, r.notes, FALSE, r.encounter_id, r.code,
        -- snapshot chụp hồ sơ lúc chốt như clinical làm thật (knowledge bắt buộc có patient_profile khi đồng bộ đồ thị); hồ sơ khớp identity_booking.sql
        json_build_object('patient_profile', json_build_object('full_name', p.full_name, 'dob', p.dob, 'gender', p.gender, 'relationship', 'self', 'phone', p.phone,

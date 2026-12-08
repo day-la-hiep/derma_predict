@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EMPTY_FINALIZE, FinalizeReportForm, isFinalizeComplete } from "@/features/doctor";
+import { EMPTY_FINALIZE, FinalReportForm, isFinalizeComplete } from "@/features/doctor";
 import type { ExamReportDraft } from "@/features/diagnosis";
 import type { FinalizeInput } from "@/features/doctor";
 import { useDoctorAppointment, useEncounterDraft, useFinalizeEncounter } from "../hooks";
@@ -74,7 +74,7 @@ function Form({ encounterId, draft, onDone, withReason, generated, reportStale =
             </SelectContent>
           </Select>
         </section>
-        <FinalizeReportForm value={value} onChange={setValue} />
+        <FinalReportForm value={value} onChange={setValue} />
         {draft.images.length > 0 && (
           <section className="space-y-2">
             <div className="text-xs font-semibold">Ảnh bệnh (chọn để gắn vào kết luận)</div>

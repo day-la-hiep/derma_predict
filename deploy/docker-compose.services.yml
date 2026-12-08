@@ -12,7 +12,7 @@ x-java-env: &java-env
   INTERNAL_API_KEY: derma-internal-key-change-in-production
   MINIO_ENDPOINT: minio:9000
   IDENTITY_URL: http://identity:3051
-  CONSULTATION_URL: http://consultation:3052
+  CONVERSATION_URL: http://conversation:3052
   CLINICAL_URL: http://clinical:3053
   KNOWLEDGE_URL: http://knowledge:3054
 
@@ -22,7 +22,7 @@ x-python-env: &python-env
   REDIS_HOST: redis
   RABBITMQ_URL: amqp://derma:derma@rabbitmq:5672/
   MINIO_ENDPOINT: minio:9000
-  CONSULTATION_URL: http://consultation:3052
+  CONVERSATION_URL: http://conversation:3052
   CLINICAL_URL: http://clinical:3053
   KNOWLEDGE_URL: http://knowledge:3054
   QDRANT_URL: http://qdrant:6333
@@ -48,9 +48,9 @@ services:
     ports: ["3051:3051"]
     networks: [derma-net]
 
-  consultation:
-    build: { context: ../consultation_service, dockerfile: Dockerfile }
-    image: derma-consultation
+  conversation:
+    build: { context: ../conversation_service, dockerfile: Dockerfile }
+    image: derma-conversation
     environment:
       <<: *java-env
       DATABASE_URL: jdbc:postgresql://postgres:5432/consultation
@@ -103,7 +103,7 @@ services:
     image: derma-gateway
     environment:
       IDENTITY_URL: http://identity:3051
-      CONSULTATION_URL: http://consultation:3052
+      CONVERSATION_URL: http://conversation:3052
       CLINICAL_URL: http://clinical:3053
       KNOWLEDGE_URL: http://knowledge:3054
       AI_URL: http://ai:3055
@@ -112,7 +112,7 @@ services:
       identity:
         condition: service_started
         restart: true
-      consultation:
+      conversation:
         condition: service_started
         restart: true
       clinical:

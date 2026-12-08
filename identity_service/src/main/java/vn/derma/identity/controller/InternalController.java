@@ -40,7 +40,7 @@ public class InternalController {
     private final AuthService auth;
     private final IdentityMapper mapper;
 
-    /** Tên và vai trò của tài khoản (consultation lưu sẵn tên bác sĩ khi nhận ca). */
+    /** Tên và vai trò của tài khoản (conversation lưu sẵn tên bác sĩ khi nhận ca). */
     @GetMapping("/users/{userId}")
     ApiResponse<UserRef> getUser(@org.springframework.web.bind.annotation.PathVariable String userId) {
         return users.findById(userId)
@@ -63,7 +63,7 @@ public class InternalController {
                 .map(profiles::describe).toList());
     }
 
-    /** consultation xác định hồ sơ thuộc tài khoản nào khi tạo hội thoại; 404 nếu không có hoặc không phải của tài khoản. */
+    /** conversation xác định hồ sơ thuộc tài khoản nào khi tạo hội thoại; 404 nếu không có hoặc không phải của tài khoản. */
     @GetMapping("/patient-profiles/resolve")
     ApiResponse<ProfileRef> resolveProfile(@RequestParam("user_id") String userId, @RequestParam(name = "profile_id", required = false) String profileId) {
         return profiles.resolveOwned(userId, profileId)

@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 
-from app.clients import ConsultationClient
+from app.clients import ConversationClient
 from app.clients import KnowledgeClient
 
 
@@ -34,9 +34,9 @@ class KnowledgeClientTest(unittest.TestCase):
             asyncio.run(client.search_bm25("x", 3))
 
 
-class ConsultationClientTest(unittest.TestCase):
+class ConversationClientTest(unittest.TestCase):
     def test_get_conversation_returns_none_when_missing(self) -> None:
-        client = ConsultationClient(make_http(lambda r: httpx.Response(404, json={"detail": "x"})))
+        client = ConversationClient(make_http(lambda r: httpx.Response(404, json={"detail": "x"})))
         self.assertIsNone(asyncio.run(client.get_conversation("c1")))
 
     def test_post_turn_result_targets_message(self) -> None:
@@ -46,7 +46,7 @@ class ConsultationClientTest(unittest.TestCase):
             seen.append(request)
             return httpx.Response(200, json={"data": None})
 
-        asyncio.run(ConsultationClient(make_http(handler)).post_turn_result("m1", {"status": "done"}))
+        asyncio.run(ConversationClient(make_http(handler)).post_turn_result("m1", {"status": "done"}))
         self.assertEqual(seen[0].url.path, "/internal/turns/m1/result")
 
 

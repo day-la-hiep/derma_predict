@@ -10,7 +10,7 @@ import vn.derma.clinical.dto.AppointmentDtos.AppointmentOutput;
 import vn.derma.clinical.dto.AppointmentDtos.ClinicalFactOutput;
 import vn.derma.clinical.dto.AppointmentDtos.DoctorAppointmentDetailOutput;
 import vn.derma.clinical.dto.AppointmentDtos.DoctorAppointmentItemOutput;
-import vn.derma.clinical.client.ConsultationClient.MessageInfo;
+import vn.derma.clinical.client.ConversationClient.MessageInfo;
 import vn.derma.clinical.dto.AppointmentDtos.IntakeFactOutput;
 import vn.derma.clinical.dto.AppointmentDtos.PatientProfileDto;
 import vn.derma.clinical.dto.AppointmentDtos.SourceMessageOutput;

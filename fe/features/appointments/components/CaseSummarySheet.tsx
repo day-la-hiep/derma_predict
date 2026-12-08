@@ -3,7 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { UrgencyBadge, type FinalizeReportItem } from "@/features/doctor";
+import { UrgencyBadge, type FinalReportItem } from "@/features/doctor";
 import { formatShift } from "../constants";
 import type { DoctorAppointment } from "../types";
 import { StatusBadge } from "./StatusBadge";
@@ -25,7 +25,7 @@ export function CaseSummarySheet({
   onOpenDetail,
 }: {
   a: DoctorAppointment;
-  report: FinalizeReportItem | undefined;
+  report: FinalReportItem | undefined;
   onClose: () => void;
   onOpenDetail: () => void;
 }) {

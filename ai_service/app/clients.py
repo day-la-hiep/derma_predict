@@ -3,8 +3,8 @@ from typing import Any
 import httpx
 
 
-class ConsultationClient:
-    """Gọi consultation: thông tin hội thoại và trả câu trả lời cuối của lượt."""
+class ConversationClient:
+    """Gọi conversation: thông tin hội thoại và trả câu trả lời cuối của lượt."""
 
     def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http

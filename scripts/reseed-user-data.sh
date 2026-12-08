@@ -14,12 +14,12 @@
 # Giữ nguyên schema, flyway_schema_history, bảng tài liệu trong database knowledge, chunk sách trong Qdrant, đồ thị sách/DermO trong Neo4j, bucket sách (derma-documents, derma-books).
 # Cần `make infra` và các service đã chạy Flyway ít nhất một lần.
 # Dùng: ./scripts/reseed-user-data.sh [--yes]   (--yes bỏ bước hỏi xác nhận)
-# Biến môi trường (có mặc định): POSTGRES_CONTAINER, NEO4J_CONTAINER, QDRANT_URL, QDRANT_API_KEY (mặc định đọc từ knowledge_service/.env), QDRANT_FINALIZE_REPORT_COLLECTION, MINIO_ENDPOINT/MINIO_ACCESS_KEY/MINIO_SECRET_KEY/MINIO_BUCKET, KNOWLEDGE_URL, INTERNAL_API_KEY (mặc định đọc từ knowledge_service/.env).
+# Biến môi trường (có mặc định): POSTGRES_CONTAINER, NEO4J_CONTAINER, QDRANT_URL, QDRANT_API_KEY (mặc định đọc từ knowledge_service/.env), QDRANT_FINAL_REPORT_COLLECTION, MINIO_ENDPOINT/MINIO_ACCESS_KEY/MINIO_SECRET_KEY/MINIO_BUCKET, KNOWLEDGE_URL, INTERNAL_API_KEY (mặc định đọc từ knowledge_service/.env).
 set -e
 cd "$(dirname "$0")/.."
 CONTAINER="${POSTGRES_CONTAINER:-derma-postgres}"
 QDRANT_URL="${QDRANT_URL:-http://localhost:6333}"
-QDRANT_COLLECTION="${QDRANT_FINALIZE_REPORT_COLLECTION:-derma_finalize_reports}"
+QDRANT_COLLECTION="${QDRANT_FINAL_REPORT_COLLECTION:-derma_finalize_reports}"
 SEED=identity_service/src/main/resources/db/seed/V2__seed_demo.sql
 
 # key Qdrant nằm trong .env của knowledge (đã gitignore); không in ra màn hình

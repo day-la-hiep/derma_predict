@@ -13,7 +13,7 @@ class AgentContext:
     model: str = ""
     # id model CNN dùng để phân loại ảnh đính kèm (key trong `settings.SKIN_CNN_MODELS`); rỗng = default.
     image_model: str = ""
-    # Node append trực tiếp; `turn.py` giữ cùng reference nên đọc được sau `astream()` để consultation lưu lại
+    # Node append trực tiếp; `turn.py` giữ cùng reference nên đọc được sau `astream()` để conversation lưu lại
     # (SSE không replay được khi load lại hội thoại).
     reasoning_steps: list[dict[str, Any]] = field(default_factory=list)
     # Số lần đã gọi theo tên hiển thị của bước trong lượt → id bước không đè nhau.

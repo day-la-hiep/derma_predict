@@ -21,10 +21,10 @@ import vn.derma.clinical.common.CurrentUser;
 import vn.derma.clinical.client.IdentityClient;
 import vn.derma.clinical.dto.FinalizeDtos.EncounterDraftOutput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeInput;
-import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportItemOutput;
-import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportOutput;
-import vn.derma.clinical.dto.FinalizeDtos.PatientFinalizeReportOutput;
-import vn.derma.clinical.service.FinalizeReportService;
+import vn.derma.clinical.dto.FinalizeDtos.FinalReportItemOutput;
+import vn.derma.clinical.dto.FinalizeDtos.FinalReportOutput;
+import vn.derma.clinical.dto.FinalizeDtos.PatientFinalReportOutput;
+import vn.derma.clinical.service.FinalReportService;
 
 /** Báo cáo kết luận theo lần khám (encounter). */
 @RestController
@@ -32,16 +32,16 @@ import vn.derma.clinical.service.FinalizeReportService;
 @AllArgsConstructor
 public class FinalizeController {
 
-    private final FinalizeReportService service;
+    private final FinalReportService service;
     private final IdentityClient identity;
 
-    @GetMapping("/patient-profiles/{profileId}/finalize-reports")
-    ApiResponse<List<PatientFinalizeReportOutput>> listForPatient(@CurrentUser AuthenticatedUser user, @PathVariable String profileId) {
+    @GetMapping("/patient-profiles/{profileId}/final-reports")
+    ApiResponse<List<PatientFinalReportOutput>> listForPatient(@CurrentUser AuthenticatedUser user, @PathVariable String profileId) {
         return new ApiResponse<>(service.listForPatient(user.id(), profileId));
     }
 
-    @GetMapping("/doctor/finalize-reports")
-    ApiResponse<List<FinalizeReportItemOutput>> listMine(@CurrentUser AuthenticatedUser user, @RequestParam(defaultValue = "") String q) {
+    @GetMapping("/doctor/final-reports")
+    ApiResponse<List<FinalReportItemOutput>> listMine(@CurrentUser AuthenticatedUser user, @RequestParam(defaultValue = "") String q) {
         requireDoctor(user);
         if (q.length() > 100) {
             throw AppException.invalid("Từ khoá tối đa 100 ký tự.");
@@ -49,8 +49,8 @@ public class FinalizeController {
         return new ApiResponse<>(service.listMine(user.id(), q));
     }
 
-    @GetMapping("/doctor/patient-profiles/{profileId}/finalize-reports")
-    ApiResponse<List<FinalizeReportOutput>> listForProfile(@CurrentUser AuthenticatedUser user, @PathVariable String profileId) {
+    @GetMapping("/doctor/patient-profiles/{profileId}/final-reports")
+    ApiResponse<List<FinalReportOutput>> listForProfile(@CurrentUser AuthenticatedUser user, @PathVariable String profileId) {
         requireDoctor(user);
         return new ApiResponse<>(service.listForProfile(profileId));
     }
@@ -64,7 +64,7 @@ public class FinalizeController {
 
     @PostMapping("/doctor/encounters/{encounterId}/finalize")
     @ResponseStatus(HttpStatus.CREATED)
-    ApiResponse<FinalizeReportOutput> finalizeEncounter(@CurrentUser AuthenticatedUser user, @PathVariable String encounterId, @Valid @RequestBody FinalizeInput body) {
+    ApiResponse<FinalReportOutput> finalizeEncounter(@CurrentUser AuthenticatedUser user, @PathVariable String encounterId, @Valid @RequestBody FinalizeInput body) {
         requireDoctor(user);
         return new ApiResponse<>(service.finalizeEncounter(encounterId, user.id(), doctorName(user), body));
     }

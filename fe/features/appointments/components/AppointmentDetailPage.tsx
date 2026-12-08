@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, ClipboardList, Inbox, Loader2, PanelRightClose, Play, Undo2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FACT_TYPE_CONFIG, OriginBadge, describeFactContext, isAbsentFact, UrgencyBadge, useMyFinalizeReports, type ClinicalFact, type ClinicalFactType, type FinalizeReport } from "@/features/doctor";
-import { useProfileFinalizeReports } from "@/features/doctor/hooks";
+import { FACT_TYPE_CONFIG, OriginBadge, describeFactContext, isAbsentFact, UrgencyBadge, useMyFinalReports, type ClinicalFact, type ClinicalFactType, type FinalReport } from "@/features/doctor";
+import { useProfileFinalReports } from "@/features/doctor/hooks";
 import { FactSources } from "@/features/doctor/components/FactSources";
 import { doctorPaths } from "@/features/doctor/routes";
 import { cn, formatDate } from "@/lib/utils";
@@ -130,7 +130,7 @@ function IntakeInfo({ d }: { d: DoctorAppointmentDetail }) {
 }
 
 function RecentVisits({ patientId, currentEncounterId }: { patientId: string; currentEncounterId: string | null }) {
-  const { data: reports = [], isLoading } = useProfileFinalizeReports(patientId);
+  const { data: reports = [], isLoading } = useProfileFinalReports(patientId);
   const past = reports.filter((r) => r.encounterId !== currentEncounterId);
   return (
     <Section title="Lịch sử khám gần đây">
@@ -140,7 +140,7 @@ function RecentVisits({ patientId, currentEncounterId }: { patientId: string; cu
         <p className="text-sm text-muted-foreground">Chưa có lần khám nào trước đây.</p>
       ) : (
         <ul className="space-y-2">
-          {past.map((r: FinalizeReport) => (
+          {past.map((r: FinalReport) => (
             <li key={r.id} className="rounded-lg bg-muted/60 px-3 py-2">
               <div className="flex items-baseline justify-between gap-2 text-[11px] text-muted-foreground">
                 <span className="font-mono tabular-nums">{formatDate(r.createdAt)}</span>
@@ -157,7 +157,7 @@ function RecentVisits({ patientId, currentEncounterId }: { patientId: string; cu
 }
 
 // phần chính bên phải đổi theo trạng thái: tiếp nhận → form kết luận → kết luận đã chốt
-function ExamPanel({ d, report, generated, reportStale }: { d: DoctorAppointmentDetail; report: FinalizeReport | undefined; generated: ExamReportDraft | null; reportStale: boolean }) {
+function ExamPanel({ d, report, generated, reportStale }: { d: DoctorAppointmentDetail; report: FinalReport | undefined; generated: ExamReportDraft | null; reportStale: boolean }) {
   if (d.status === "in_progress" && d.encounterId) {
     return (
       <section className="overflow-hidden rounded-xl border border-border bg-card">
@@ -186,7 +186,7 @@ function ExamPanel({ d, report, generated, reportStale }: { d: DoctorAppointment
   );
 }
 
-function Conclusion({ d, report }: { d: DoctorAppointmentDetail; report: FinalizeReport | undefined }) {
+function Conclusion({ d, report }: { d: DoctorAppointmentDetail; report: FinalReport | undefined }) {
   if (!report) {
     return <p className="text-sm text-muted-foreground">{d.status === "in_progress" ? "Đang khám, chưa chốt kết luận." : "Chưa có kết luận của bác sĩ."}</p>;
   }
@@ -348,7 +348,7 @@ function AppointmentWorkspace({ appointmentId }: { appointmentId: string }) {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", stop);
   };
-  const { data: reports = [] } = useMyFinalizeReports("");
+  const { data: reports = [] } = useMyFinalReports("");
   const report = d?.encounterId ? reports.find((r) => r.encounterId === d.encounterId) : undefined;
 
   if (isLoading)

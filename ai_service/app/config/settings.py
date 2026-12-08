@@ -12,7 +12,7 @@ class Settings(SharedSettings):
 
     # `/internal/*` của ai và mọi lời gọi sang service khác dùng header `X-Internal-Key`
     INTERNAL_API_KEY: str = "derma-internal-key-change-in-production"
-    CONSULTATION_URL: str = "http://localhost:3052"
+    CONVERSATION_URL: str = "http://localhost:3052"
     KNOWLEDGE_URL: str = "http://localhost:3054"
 
     # DB riêng của ai: chỉ chứa schema `langgraph` (checkpoint hội thoại)
@@ -70,4 +70,4 @@ def log_startup_infra() -> None:
     logger.info("PostgreSQL -> %s (schema langgraph)", settings.DATABASE_URL.split("@")[-1])
     logger.info("Redis      -> %s:%s/db%s", settings.REDIS_HOST, settings.REDIS_PORT, settings.REDIS_DB)
     logger.info("MinIO      -> %s (bucket=%s)", settings.MINIO_ENDPOINT, settings.MINIO_BUCKET)
-    logger.info("Knowledge  -> %s | Consultation -> %s", settings.KNOWLEDGE_URL, settings.CONSULTATION_URL)
+    logger.info("Knowledge  -> %s | Conversation -> %s", settings.KNOWLEDGE_URL, settings.CONVERSATION_URL)

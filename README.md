@@ -6,7 +6,7 @@
 |---|---|---|---|
 | **M1. Tài khoản & hồ sơ bệnh nhân** | mọi người dùng | đăng ký / đăng nhập (JWT), vai trò bệnh nhân / bác sĩ / admin, một tài khoản nhiều hồ sơ bệnh nhân, dị ứng / tiền sử | `identity` |
 | **M2. Chatbot tư vấn AI** | bệnh nhân | chat với trợ lý AI (kèm ảnh da): agent LangGraph lọc intent, suy luận nhiều bước, tra sách / đồ thị tri thức / phân loại ảnh, hỏi lại khi thiếu thông tin | `consultation` + `ai` |
-| **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | bệnh nhân đặt lịch; lễ tân check-in; bác sĩ khám và chốt báo cáo kết luận | `consultation` + `clinical` |
+| **M3. Tư vấn với bác sĩ** | bệnh nhân, bác sĩ | bệnh nhân đặt lịch; lễ tân check-in; bác sĩ khám và chốt báo cáo kết luận | `conversation` + `clinical` |
 | **M4. Kho tri thức: số hoá tài liệu** | admin | upload PDF → đọc chữ → AI đọc mục lục (người duyệt) → cắt đoạn theo mục lục → nạp Qdrant | `knowledge` |
 | **M5. Đồ thị tri thức** | admin, chatbot | PrimeKG + DermO, cạnh quan hệ AI trích từ sách, schema loại thực thể / quan hệ do admin định nghĩa | `knowledge` |
 | **M6. Ca bệnh & dữ liệu ảnh** | bác sĩ | lưu báo cáo kết luận và ảnh khám, đồng bộ dữ kiện vào đồ thị bệnh nhân | `clinical` → `knowledge` |
@@ -22,16 +22,16 @@ Kiến trúc hiện tại là **microservice**. Monolith cũ (`archive/core/`) �
                        ┌──────────────────────────────────────────────────────────┐
 ┌──────────────┐ REST  │ Gateway :3040 (Spring Cloud Gateway, chỉ định tuyến)     │
 │ FE (Next.js) │──────▶│  /auth, /patient-profiles           → identity     :3051 │
-│ :3010        │◀──SSE─│  /conversations, /doctor/consult…   → consultation :3052 │
+│ :3010        │◀──SSE─│  /conversations, /doctor/consult…   → conversation :3052 │
 └──────────────┘       │  /appointments, /doctor/appoint…,                        │
                        │  /…/finalize*                       → clinical     :3053 │
                        │  /admin/**                          → knowledge    :3054 │
                        └──────────────────────────────────────────────────────────┘
 
- consultation ──REST /internal/turns──▶ ai :3055 (LangGraph)
- ai ──REST──▶ knowledge (tìm kiếm sách / đồ thị), consultation (lịch sử, kết quả lượt), clinical (fact, giả thuyết)
- ai ──Redis Stream conversation:events:{id}──▶ consultation ──SSE──▶ FE
- clinical ──REST──▶ knowledge (nạp ca đã chốt), consultation (đóng phiên), identity (hồ sơ)
+ conversation ──REST /internal/turns──▶ ai :3055 (LangGraph)
+ ai ──REST──▶ knowledge (tìm kiếm sách / đồ thị), conversation (lịch sử, kết quả lượt), clinical (fact, giả thuyết)
+ ai ──Redis Stream conversation:events:{id}──▶ conversation ──SSE──▶ FE
+ clinical ──REST──▶ knowledge (nạp ca đã chốt), conversation (đóng phiên), identity (hồ sơ)
  knowledge ──RabbitMQ document_ingest_queue──▶ Ingest Worker (pipeline sách)
 
  Mỗi service một database Postgres riêng (identity / consultation / clinical / knowledge / ai); Qdrant + Neo4j + MinIO do knowledge và ai dùng.
@@ -41,7 +41,7 @@ Kiến trúc hiện tại là **microservice**. Monolith cũ (`archive/core/`) �
 |---|---|---|---|
 | `gateway_service` | Spring Cloud Gateway | 3040 | định tuyến theo đường dẫn, không verify JWT |
 | `identity_service` | Spring Boot | 3051 | tài khoản, bác sĩ, hồ sơ bệnh nhân, token |
-| `consultation_service` | Spring Boot | 3052 | hội thoại hỏi đáp AI, tin nhắn, SSE, tệp đính kèm |
+| `conversation_service` | Spring Boot | 3052 | hội thoại hỏi đáp AI, tin nhắn, SSE, tệp đính kèm |
 | `clinical_service` | Spring Boot | 3053 | lịch hẹn, lần khám, báo cáo kết luận, snapshot dữ kiện |
 | `knowledge_service` | Python / FastAPI | 3054 | pipeline sách, Qdrant, Neo4j, tìm kiếm cho agent |
 | `ai_service` | Python / LangGraph | 3055 | agent chat, phân loại ảnh da (CNN) |
@@ -56,7 +56,7 @@ Kiến trúc hiện tại là **microservice**. Monolith cũ (`archive/core/`) �
 fe/                    Next.js App Router (/chats, /doctor, /admin); chat dùng Zustand + SSE, admin dùng TanStack Query
 gateway_service/       Spring Cloud Gateway: route trong src/main/resources/application.yml
 identity_service/      Spring Boot: controller → service → repository, Flyway, JWT (Nimbus), bcrypt
-consultation_service/  Spring Boot: hội thoại hỏi đáp AI, SSE, upload ảnh (MinIO)
+conversation_service/  Spring Boot: hội thoại hỏi đáp AI, SSE, upload ảnh (MinIO)
 clinical_service/      Spring Boot: lịch hẹn, lần khám, báo cáo kết luận
 knowledge_service/     Python: app/ (api → services → repositories), pipeline/document_ingest/, migrations/ (Alembic)
 ai_service/            Python: agent/ (graph, tools, prompt), app/ (REST nhận lượt chạy)
@@ -90,7 +90,7 @@ make knowledge-migrate    # alembic cho database knowledge (service Spring tự 
 # 3. service: mỗi lệnh một terminal
 make gateway              # :3040
 make identity             # :3051
-make consultation         # :3052
+make conversation         # :3052
 make clinical             # :3053
 make knowledge            # :3054
 make knowledge-worker     # worker pipeline sách; không chạy thì nút "Chạy" ở /admin/documents không có tác dụng
@@ -106,7 +106,7 @@ make frontend             # FE http://localhost:3010, gọi qua gateway :3040
 | `KnowledgeApplication` | `knowledge_service/app/main.py` (:3054) |
 | `KnowledgeWorker` | `python -m app.workers.document_ingest_worker` |
 | `KnowledgeMigrate` | `python -m alembic upgrade head` (chạy một lần) |
-| `DermaAll` | bật cùng lúc 4 service Spring (`GatewayApplication`, `IdentityApplication`, `ConsultationApplication`, `ClinicalApplication`) + 3 cấu hình Python ở trên |
+| `DermaAll` | bật cùng lúc 4 service Spring (`GatewayApplication`, `IdentityApplication`, `ConversationApplication`, `ClinicalApplication`) + 3 cấu hình Python ở trên |
 
 Các cấu hình Python dùng interpreter `<tên>_service/.venv` và thư mục làm việc là thư mục service (để đọc `.env`), nên cần chạy `uv sync` trong `ai_service` và `knowledge_service` một lần trước. Để chúng hiện trong cửa sổ **Services**: bấm `+` → *Run Configuration Type* → chọn *Python*. Hạ tầng (`make infra`, `make services-db`) vẫn chạy ngoài IDE.
 
@@ -158,7 +158,7 @@ Service Spring đọc biến môi trường (có mặc định cho dev); service
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`, `RABBITMQ_URL`, `QDRANT_URL`, `QDRANT_API_KEY`, `NEO4J_*`, `MINIO_*` | hạ tầng; mặc định khớp `deploy/docker-compose.yml` |
 | `JWT_SECRET_KEY` | khoá ký JWT dùng chung; **đổi khi deploy** |
 | `INTERNAL_API_KEY` | khoá cho các lời gọi `/internal/*` giữa service; **đổi khi deploy** |
-| `IDENTITY_URL`, `CONSULTATION_URL`, `CLINICAL_URL`, `KNOWLEDGE_URL`, `AI_URL` | địa chỉ các service (mặc định `localhost:305x`) |
+| `IDENTITY_URL`, `CONVERSATION_URL`, `CLINICAL_URL`, `KNOWLEDGE_URL`, `AI_URL` | địa chỉ các service (mặc định `localhost:305x`) |
 | `OPENROUTER_API_KEY` (hoặc key provider khác), `AGENT_MODEL`, `AGENT_TEMPERATURE` | model mặc định của agent; model người dùng chọn là `AGENT_MODEL_CHOICES` trong settings |
 | `AGENT_VISION_MODEL` | model mô tả ảnh đính kèm trong chat hỏi đáp; trống thì chỉ dùng CNN (đổi phải restart `ai`) |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `RERANKER_MODEL`, `QDRANT_DOCUMENT_COLLECTION` | embedding + rerank qua OpenRouter; đổi model / số chiều thì phải reindex |

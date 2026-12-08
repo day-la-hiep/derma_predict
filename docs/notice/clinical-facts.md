@@ -6,7 +6,7 @@
 >
 > Các mục dưới đây là lịch sử thiết kế, không mô tả code hiện hành.
 
-> **Đã thay thế (2026-11-12):** dữ kiện lâm sàng không còn nằm trong database clinical. Nguồn duy nhất là graph bệnh nhân (Neo4j `kb-business`, `Patient`/`PtPresentation`) do knowledge giữ, xem `docs/notice/patient-fact-graph.md`. Clinical chỉ chụp snapshot fact vào `finalize_reports.snapshot` lúc bác sĩ chốt. Bảng `clinical_facts` / `clinical_provenances` và các mục bên dưới chỉ mô tả dữ liệu cũ; entity, repository và đường ghi đã bỏ khỏi code, bảng vẫn còn trong DB (chưa drop).
+> **Đã thay thế (2026-11-12):** dữ kiện lâm sàng không còn nằm trong database clinical. Nguồn duy nhất là graph bệnh nhân (Neo4j `kb-business`, `Patient`/`PtPresentation`) do knowledge giữ, xem `docs/notice/patient-fact-graph.md`. Clinical chỉ chụp snapshot fact vào `final_reports.snapshot` lúc bác sĩ chốt. Bảng `clinical_facts` / `clinical_provenances` và các mục bên dưới chỉ mô tả dữ liệu cũ; entity, repository và đường ghi đã bỏ khỏi code, bảng vẫn còn trong DB (chưa drop).
 
 > **2026-12-05:** agent không còn gọi `apply-turn`: chat không ghi giả thuyết, CNN hay fact (xem [chat-qa-flow.md](chat-qa-flow.md)). Mục "Ghi theo lượt chat" bên dưới không còn chạy.
 

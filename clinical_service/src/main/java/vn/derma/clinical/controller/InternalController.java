@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import vn.derma.clinical.common.ApiResponse;
 import vn.derma.clinical.dto.ClinicalDtos.HasData;
-import vn.derma.clinical.repository.FinalizeReportRepository;
+import vn.derma.clinical.repository.FinalReportRepository;
 
 /** Chỉ cho service khác (interceptor kiểm `X-Internal-Key`), không qua gateway. Danh sách ở services/contracts/README.md mục 3. */
 @RestController
@@ -17,7 +17,7 @@ import vn.derma.clinical.repository.FinalizeReportRepository;
 @AllArgsConstructor
 public class InternalController {
 
-    private final FinalizeReportRepository reports;
+    private final FinalReportRepository reports;
 
 
 

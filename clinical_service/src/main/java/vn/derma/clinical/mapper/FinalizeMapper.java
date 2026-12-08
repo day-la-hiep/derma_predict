@@ -7,8 +7,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import vn.derma.clinical.dto.AppointmentDtos.PatientProfileDto;
-import vn.derma.clinical.client.ConsultationClient.FileInfo;
-import vn.derma.clinical.client.ConsultationClient.MessageInfo;
+import vn.derma.clinical.client.ConversationClient.FileInfo;
+import vn.derma.clinical.client.ConversationClient.MessageInfo;
 import vn.derma.clinical.client.IdentityClient.ProfileDetail;
 import vn.derma.clinical.dto.AppointmentDtos.FileDto;
 import vn.derma.clinical.dto.FinalizeDtos.DraftFactOutput;
@@ -17,12 +17,12 @@ import vn.derma.clinical.dto.FinalizeDtos.SnapshotMessage;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProfile;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProvenance;
 import vn.derma.clinical.model.PatientFact;
-import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportItemOutput;
-import vn.derma.clinical.dto.FinalizeDtos.FinalizeReportOutput;
-import vn.derma.clinical.dto.FinalizeDtos.PatientFinalizeReportOutput;
+import vn.derma.clinical.dto.FinalizeDtos.FinalReportItemOutput;
+import vn.derma.clinical.dto.FinalizeDtos.FinalReportOutput;
+import vn.derma.clinical.dto.FinalizeDtos.PatientFinalReportOutput;
 import vn.derma.clinical.dto.FinalizeDtos.PatientImageOutput;
 import vn.derma.clinical.dto.FinalizeDtos.Snapshot;
-import vn.derma.clinical.entity.FinalizeReport;
+import vn.derma.clinical.entity.FinalReport;
 import vn.derma.clinical.entity.PatientImage;
 
 /** Báo cáo kết luận → DTO; snapshot (JSON, URL ảnh) và ảnh đã ký link do service dựng rồi truyền vào. */
@@ -41,14 +41,14 @@ public interface FinalizeMapper {
     @Mapping(target = "diagnosisCode", source = "report.diagnosisCode")
     @Mapping(target = "snapshot", source = "snapshot")
     @Mapping(target = "images", source = "images")
-    FinalizeReportOutput toOutput(FinalizeReport report, Snapshot snapshot, List<PatientImageOutput> images);
+    FinalReportOutput toOutput(FinalReport report, Snapshot snapshot, List<PatientImageOutput> images);
 
     @Mapping(target = ".", source = "report")
     @Mapping(target = "id", source = "report.id")
     @Mapping(target = "patient", source = "patient")
-    FinalizeReportItemOutput toItem(FinalizeReportOutput report, PatientProfileDto patient);
+    FinalReportItemOutput toItem(FinalReportOutput report, PatientProfileDto patient);
 
-    PatientFinalizeReportOutput toPatientOutput(FinalizeReport report);
+    PatientFinalReportOutput toPatientOutput(FinalReport report);
 
     @Mapping(target = "allergies", source = "allergies")
     @Mapping(target = "medicalHistory", source = "medicalHistory")

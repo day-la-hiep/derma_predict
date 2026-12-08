@@ -26,7 +26,7 @@ File `.env` không có trong git. Tự tạo hoặc xin từ người trong nhó
 
 | File | Cần có | Ghi chú |
 |---|---|---|
-| `ai_service/.env` | `OPENROUTER_API_KEY`, `AGENT_MODEL`, `QDRANT_API_KEY` | **Không đặt `REDIS_DB` khác 0.** ai_service ghi event chat vào Redis, consultation đọc ở db0; lệch db thì chat không stream. |
+| `ai_service/.env` | `OPENROUTER_API_KEY`, `AGENT_MODEL`, `QDRANT_API_KEY` | **Không đặt `REDIS_DB` khác 0.** ai_service ghi event chat vào Redis, conversation đọc ở db0; lệch db thì chat không stream. |
 | `knowledge_service/.env` | `OPENROUTER_API_KEY`, `QDRANT_*`, `NEO4J_*`, `MINIO_*` | Giá trị mặc định khớp `deploy/docker-compose.yml`. |
 | `fe/.env.local` | `BACKEND_URL=http://localhost:3040`, `NEXT_PUBLIC_API_URL=/api/v1`, `NEXT_PUBLIC_USE_MOCK=false` | Mẫu: `fe/.env.local.example`. `BACKEND_URL` mặc định đã là `:3040`. |
 | `.env` (gốc) | `OPENROUTER_API_KEY` | Chỉ cần khi chạy toàn bộ bằng Docker (mục 7). |
@@ -72,7 +72,7 @@ cd knowledge_service && uv run alembic upgrade head && cd ..
 cd fe && pnpm install && cd ..
 ```
 
-**Bước 6. MinIO** (console http://localhost:9001, user `minio`, mật khẩu `minio123`): ảnh đính kèm cần bucket `derma-attachments`. Consultation không tự tạo bucket; nếu upload ảnh báo lỗi bucket thì tạo bucket này trên console.
+**Bước 6. MinIO** (console http://localhost:9001, user `minio`, mật khẩu `minio123`): ảnh đính kèm cần bucket `derma-attachments`. Conversation không tự tạo bucket; nếu upload ảnh báo lỗi bucket thì tạo bucket này trên console.
 
 Linux/macOS: nếu `./mvnw` báo `Permission denied` thì `chmod +x */mvnw`.
 
@@ -83,7 +83,7 @@ Thứ tự khuyến nghị, **mỗi lệnh một terminal**:
 | # | Service | Cổng | Lệnh |
 |---|---|---|---|
 | 1 | identity | 3051 | `cd identity_service` rồi `./mvnw spring-boot:run` |
-| 2 | consultation | 3052 | `cd consultation_service` rồi `./mvnw spring-boot:run` |
+| 2 | conversation | 3052 | `cd conversation_service` rồi `./mvnw spring-boot:run` |
 | 3 | clinical | 3053 | `cd clinical_service` rồi `./mvnw spring-boot:run` |
 | 4 | knowledge | 3054 | `cd knowledge_service` rồi `uv run python -m app.main` |
 | 5 | knowledge worker | - | `cd knowledge_service` rồi `uv run python -u -m app.workers.document_ingest_worker` |
@@ -113,7 +113,7 @@ Mở **thư mục gốc repo** trong IDE.
 |---|---|---|
 | gateway | 3040 | `GatewayApplication` (Spring) |
 | identity | 3051 | `IdentityApplication` |
-| consultation | 3052 | `ConsultationApplication` |
+| conversation | 3052 | `ConversationApplication` |
 | clinical | 3053 | `ClinicalApplication` |
 | knowledge | 3054 | `app/main.py` (+ worker) |
 | ai | 3055 | `app/main.py` |
@@ -121,7 +121,7 @@ Mở **thư mục gốc repo** trong IDE.
 
 ### IntelliJ IDEA
 
-1. `File > Open` thư mục gốc. IntelliJ nhận 4 module Maven (`gateway_service`, `identity_service`, `consultation_service`, `clinical_service`). Nếu chưa nhận: mở `pom.xml` của từng service, chuột phải, **Add as Maven Project**. Project SDK: JDK 21.
+1. `File > Open` thư mục gốc. IntelliJ nhận 4 module Maven (`gateway_service`, `identity_service`, `conversation_service`, `clinical_service`). Nếu chưa nhận: mở `pom.xml` của từng service, chuột phải, **Add as Maven Project**. Project SDK: JDK 21.
 2. Chạy từng Spring service: mở class `*Application`, bấm nút run cạnh `main`. Hoặc dùng cửa sổ **Services** để chạy cả 4.
 3. Python (knowledge, ai): cần plugin **Python** hoặc PyCharm. Tạo run configuration kiểu **Python**, script `app/main.py`, working directory là `knowledge_service/` hoặc `ai_service/`, interpreter là `.venv` của service (đã tạo ở mục 3 bước 3). Worker: chọn **Module name** `app.workers.document_ingest_worker`, working directory `knowledge_service/`.
 4. FE: tạo run configuration kiểu **npm**, package.json `fe/package.json`, command `run`, script `dev`. Working directory là `fe/` nên Next tự đọc `fe/.env.local`; **không đặt biến trong ô Environment** vì nó đè `.env.local`.
@@ -139,7 +139,7 @@ Các cấu hình hiện có trong `.vscode/` còn trỏ về `core/` cũ, nên t
   "configurations": [
     { "name": "gateway", "type": "java", "request": "launch", "mainClass": "vn.derma.gateway.GatewayApplication", "projectName": "gateway" },
     { "name": "identity", "type": "java", "request": "launch", "mainClass": "vn.derma.identity.IdentityApplication", "projectName": "identity" },
-    { "name": "consultation", "type": "java", "request": "launch", "mainClass": "vn.derma.consultation.ConsultationApplication", "projectName": "consultation" },
+    { "name": "conversation", "type": "java", "request": "launch", "mainClass": "vn.derma.conversation.ConversationApplication", "projectName": "conversation" },
     { "name": "clinical", "type": "java", "request": "launch", "mainClass": "vn.derma.clinical.ClinicalApplication", "projectName": "clinical" },
     {
       "name": "knowledge", "type": "debugpy", "request": "launch", "module": "app.main",
@@ -158,7 +158,7 @@ Các cấu hình hiện có trong `.vscode/` còn trỏ về `core/` cũ, nên t
     }
   ],
   "compounds": [
-    { "name": "Tất cả backend", "configurations": ["identity", "consultation", "clinical", "knowledge", "knowledge-worker", "ai", "gateway"] }
+    { "name": "Tất cả backend", "configurations": ["identity", "conversation", "clinical", "knowledge", "knowledge-worker", "ai", "gateway"] }
   ]
 }
 ```
@@ -208,7 +208,7 @@ docker compose -f deploy/docker-compose.services.yml --env-file .env down   # d�
 
 ```bash
 cd identity_service && ./mvnw -q -B clean test
-cd consultation_service && ./mvnw -q -B clean test
+cd conversation_service && ./mvnw -q -B clean test
 cd clinical_service && ./mvnw -q -B clean test
 cd gateway_service && ./mvnw -q -B clean test
 cd shared && uv run python -m unittest tests.test_shared
@@ -223,9 +223,9 @@ cd fe && pnpm lint
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| Chat gửi được nhưng không stream, tin AI kẹt `queued` | `REDIS_DB` của ai_service khác consultation (db0) | Đặt `REDIS_DB=0` trong `ai_service/.env`, restart ai |
+| Chat gửi được nhưng không stream, tin AI kẹt `queued` | `REDIS_DB` của ai_service khác conversation (db0) | Đặt `REDIS_DB=0` trong `ai_service/.env`, restart ai |
 | FE báo `ECONNREFUSED 127.0.0.1:3050` | `BACKEND_URL` còn trỏ core cũ | Đổi sang `http://localhost:3040` trong `fe/.env.local`, restart `pnpm dev` |
-| Ảnh trong timeline bệnh nhân 404 | Chưa chạy lại gateway/consultation sau khi thêm `/files/{id}/view` | Restart gateway và consultation |
+| Ảnh trong timeline bệnh nhân 404 | Chưa chạy lại gateway/conversation sau khi thêm `/files/{id}/view` | Restart gateway và conversation |
 | Spring không khởi động: `database "x" does not exist` | Chưa tạo database | Chạy lại mục 3 bước 2 |
 | Upload ảnh lỗi bucket | Chưa có bucket `derma-attachments` | Tạo trên MinIO console `:9001` |
 | Nút "Chạy" ở `/admin/documents` không có tác dụng | Chưa chạy worker | Chạy dòng 5 ở mục 4 |

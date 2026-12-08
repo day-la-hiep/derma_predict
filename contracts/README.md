@@ -34,21 +34,21 @@ Không qua gateway; mọi lời gọi kèm header `X-Internal-Key` (cấu hình 
 | ai | `POST /internal/turns` (202) | nhận `TurnRequest` (chỉ id + nội dung + file; **không** mang context), chạy nền |
 | ai | `POST /internal/turns/{message_id}/cancel` | dừng lượt: `{cancelled: bool}` |
 | ai | `POST /internal/extract-facts-from-description` | clinical gọi lúc bác sĩ chốt kết luận: body `{description, known_facts:[{fact_type,label,detail}]}` (`body_site` cũ bị bỏ qua) → `data: {facts:[{fact_type,label,detail,site_text,onset_text}]}` (`site_text`/`onset_text` chỉ có khi bác sĩ viết rõ, không thì rỗng; chỉ dữ kiện bác sĩ mô tả mà `known_facts` chưa có hoặc đổi giá trị); lỗi LLM → 502 `detail` tiếng Việt, clinical không chốt |
-| identity | `GET /internal/patient-profiles/resolve?user_id=&profile_id=` | consultation xác định hồ sơ của tài khoản (bỏ `profile_id` = hồ sơ đầu tiên): `data: {id, user_id, full_name}`; 404 nếu không có/không phải của tài khoản |
+| identity | `GET /internal/patient-profiles/resolve?user_id=&profile_id=` | conversation xác định hồ sơ của tài khoản (bỏ `profile_id` = hồ sơ đầu tiên): `data: {id, user_id, full_name}`; 404 nếu không có/không phải của tài khoản |
 | identity | `GET /internal/users/{id}` | tên và vai trò tài khoản: `data: {id, full_name, role}`; 404 nếu không có |
 | identity | `GET /internal/patient-profiles?ids=a,b` | thông tin nhiều hồ sơ cùng lúc: `data: [{id, user_id, full_name, dob, gender, relationship, phone}]` (id không tồn tại thì bỏ qua) |
-| consultation | `GET /internal/conversations/{id}` | agent lấy `{model, image_model}` của hội thoại (`model` là id ngắn như `gemma4-26b`; không có gì về người dùng / hồ sơ vì chat không cá nhân hoá); 404 khi không còn |
-| consultation | `POST /internal/turns/{message_id}/result` | agent trả kết quả cuối: `conversation_id`, `content`, `status` (`done`), `reasoning` |
-| consultation | `GET /internal/conversations/{id}/history` | agent kéo lịch sử tin: `data: [{sender, content, message_type}]`, cũ trước |
-| clinical, consultation | `GET /internal/patients/{id}/has-data` | identity hỏi hồ sơ đã có báo cáo / kênh theo dõi lịch sử chưa trước khi xoá (consultation chỉ tính `doctor_followup`, chat AI không gắn hồ sơ): `data: {has_data: bool}` |
+| conversation | `GET /internal/conversations/{id}` | agent lấy `{model, image_model}` của hội thoại (`model` là id ngắn như `gemma4-26b`; không có gì về người dùng / hồ sơ vì chat không cá nhân hoá); 404 khi không còn |
+| conversation | `POST /internal/turns/{message_id}/result` | agent trả kết quả cuối: `conversation_id`, `content`, `status` (`done`), `reasoning` |
+| conversation | `GET /internal/conversations/{id}/history` | agent kéo lịch sử tin: `data: [{sender, content, message_type}]`, cũ trước |
+| clinical, conversation | `GET /internal/patients/{id}/has-data` | identity hỏi hồ sơ đã có báo cáo / kênh theo dõi lịch sử chưa trước khi xoá (conversation chỉ tính `doctor_followup`, chat AI không gắn hồ sơ): `data: {has_data: bool}` |
 | knowledge | `POST /internal/graph/match-presentations` · `expand-diseases` · `resolve-values` | graph duy nhất (Neo4j `kb-business`, `NEO4J_URL`; không có release, chứng cứ trên cạnh): so khớp nhóm tổn thương `{presentations:[{presentation_id, components:[{fact_id, role, text, text_en, present, source_ref, source, graph_id?}]}]}` → ứng viên; mở rộng `{disease_ids}` → mọi mẫu biểu hiện đã duyệt; chuẩn hoá `{items:[{role, text, text_en}]}` → `{items:[{role, text, graph_id, name}]}` (khớp nguyên văn sau chuẩn hoá tên, nhiều concept thì `null`). |
 | knowledge | `POST /internal/search/semantic`, `/internal/search/bm25`, `/internal/search/graph` | Tra cứu tài liệu sách cho agent và sinh báo cáo; đã bỏ corpus ca tham khảo |
 
-- Ghi vào chủ dữ liệu: kết quả lâm sàng agent gọi **clinical** trước, rồi trả câu trả lời cho **consultation**; lỗi gọi clinical chỉ `logger.warning`, không làm mất câu trả lời.
-- Hợp đồng cũ `agent_request_queue` / `agent_response_queue` / `finalize_report_finalized` **bỏ**. `AgentResponseMessage` cũ tách làm hai: phần cho consultation (nội dung, trạng thái, choice, reasoning) và phần cho clinical (facts, hypotheses, image_predictions, báo cáo). `messages.schema.json` sinh từ `archive/core/` vẫn là bản cũ, dùng để đối chiếu; schema mới định nghĩa trong từng service.
+- Ghi vào chủ dữ liệu: kết quả lâm sàng agent gọi **clinical** trước, rồi trả câu trả lời cho **conversation**; lỗi gọi clinical chỉ `logger.warning`, không làm mất câu trả lời.
+- Hợp đồng cũ `agent_request_queue` / `agent_response_queue` / `finalize_report_finalized` **bỏ**. `AgentResponseMessage` cũ tách làm hai: phần cho conversation (nội dung, trạng thái, choice, reasoning) và phần cho clinical (facts, hypotheses, image_predictions, báo cáo). `messages.schema.json` sinh từ `archive/core/` vẫn là bản cũ, dùng để đối chiếu; schema mới định nghĩa trong từng service.
 - RabbitMQ chỉ còn `document_ingest_queue`, nội bộ `knowledge` (Python ⇄ Python).
-- "Hội thoại đang có lượt chạy" = tồn tại tin assistant `queued`/`streaming` trong DB (consultation trả 409 khi gửi thêm); không còn khoá Redis `active_turn`.
-- Tên hiển thị (`doctor_name`, `patient_name`) lưu sẵn lúc ghi `Appointment`, `FinalizeReport`; không gọi identity mỗi lần liệt kê.
+- "Hội thoại đang có lượt chạy" = tồn tại tin assistant `queued`/`streaming` trong DB (conversation trả 409 khi gửi thêm); không còn khoá Redis `active_turn`.
+- Tên hiển thị (`doctor_name`, `patient_name`) lưu sẵn lúc ghi `Appointment`, `FinalReport`; không gọi identity mỗi lần liệt kê.
 
 ## 4. Redis (đã duyệt, đề xuất B)
 | Loại | Tên | Ý nghĩa |
@@ -73,7 +73,7 @@ Agent `XADD` vào Stream (kèm `conversation_id`, `message_id`):
 | `message.tool_result` | `step_id`, `tool`, `input`, `content` |
 | `message.done` | `content` |
 
-Consultation (`XADD` Stream cho `message.*`; Pub/Sub cho loại call):
+Conversation (`XADD` Stream cho `message.*`; Pub/Sub cho loại call):
 
 | `type` | Kênh | Trường |
 |---|---|---|

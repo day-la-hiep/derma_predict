@@ -51,8 +51,8 @@ classDiagram
     Message o-- MessageFile
     File o-- MessageFile
 
-    %% Finalize Reports
-    class FinalizeReport {
+    %% Final Reports
+    class FinalReport {
         +diagnosis: text
         +notes: text
     }
@@ -60,10 +60,10 @@ classDiagram
         +body_site: varchar
         +description: text
     }
-    FinalizeReport o-- PatientImage
+    FinalReport o-- PatientImage
     File o-- PatientImage
-    PatientProfile o-- FinalizeReport
-    Doctor o-- FinalizeReport
+    PatientProfile o-- FinalReport
+    Doctor o-- FinalReport
 
     %% Document Pipeline
     class Document {
@@ -183,7 +183,7 @@ Bảng nối giữa tin nhắn và file. Một tin có thể đính kèm nhiều
 
 #### 2.2.3. Nhóm Bệnh Án
 
-##### `finalize_reports` — Báo cáo kết luận
+##### `final_reports` — Báo cáo kết luận
 Báo cáo kết luận do bác sĩ ghi cho một hồ sơ bệnh nhân; một hồ sơ có nhiều báo cáo kết luận. Báo cáo chốt từ buổi khám gắn với một lần khám (`encounter_id`, unique).
 
 | Field | Kiểu | Null | Ý nghĩa |
@@ -202,7 +202,7 @@ Báo cáo kết luận do bác sĩ ghi cho một hồ sơ bệnh nhân; một h�
 | Field | Kiểu | Null | Ý nghĩa |
 | :--- | :--- | :---: | :--- |
 | `id` | varchar(64) PK | Không | Mã ảnh. |
-| `finalize_report_id` | varchar(64) FK → finalize_reports.id | Không | Báo cáo kết luận chứa ảnh. `ON DELETE CASCADE`. Có index. |
+| `final_report_id` | varchar(64) FK → final_reports.id | Không | Báo cáo kết luận chứa ảnh. `ON DELETE CASCADE`. Có index. |
 | `file_id` | varchar(64) FK → files.id | Không | File ảnh trong MinIO. `ON DELETE CASCADE`. |
 | `body_site` | varchar(128) | Không, mặc định `''` | Vị trí trên cơ thể. |
 | `description` | text | Không, mặc định `''` | Mô tả tổn thương. |
@@ -280,9 +280,9 @@ Chỉnh sửa tay của người duyệt lên kết quả một bước, tách k
 | Quan hệ | Khi xoá bảng cha |
 | :--- | :--- |
 | `users` → `patient_profiles`, `doctors`, `admins` | **CASCADE** |
-| `patient_profiles` → `finalize_reports` | **CASCADE** |
+| `patient_profiles` → `final_reports` | **CASCADE** |
 | `messages` / `files` → `message_files` | **CASCADE** |
-| `finalize_reports` / `files` → `patient_images` | **CASCADE** |
+| `final_reports` / `files` → `patient_images` | **CASCADE** |
 | `documents` → `document_stages` → `document_overrides` | **CASCADE** |
-| `doctors` → `finalize_reports.doctor_id`, `documents.uploaded_by_id` | **SET NULL** *(dữ liệu vẫn giữ)* |
+| `doctors` → `final_reports.doctor_id`, `documents.uploaded_by_id` | **SET NULL** *(dữ liệu vẫn giữ)* |
 | `files` → `documents.source_file_id` / `ingested_file_id` | **SET NULL** |

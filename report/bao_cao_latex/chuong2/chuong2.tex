@@ -274,7 +274,7 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 \textbf{Use case} & Chốt báo cáo kết luận \\ \hline
 \textbf{Tác nhân} & Bác sĩ \\ \hline
 \textbf{Tiền điều kiện} & Bác sĩ đã thăm khám (\texttt{Encounter} đang mở). \\ \hline
-\textbf{Hậu điều kiện} & Báo cáo kết luận (\texttt{FinalizeReport}) được lưu và dữ kiện được đồng bộ vào đồ thị hành trình của bệnh nhân. \\ \hline
+\textbf{Hậu điều kiện} & Báo cáo kết luận (\texttt{FinalReport}) được lưu và dữ kiện được đồng bộ vào đồ thị hành trình của bệnh nhân. \\ \hline
 \textbf{Kịch bản chính} &
 \begin{enumerate}[nosep,leftmargin=*]
   \item Bác sĩ nhập nhận định: ``Viêm da cơ địa (Eczema) mức độ trung bình'', hướng điều trị, ghi chú.
@@ -379,7 +379,7 @@ Các lớp thực thể chính trong hệ thống được phân chia thành cá
 \begin{itemize}
   \item \textbf{Nhóm Người dùng và Hồ sơ (\texttt{User}, \texttt{PatientProfile}, \texttt{Doctor}, \texttt{Admin}):} Quản lý tài khoản đăng nhập, thông tin chuyên môn của bác sĩ, và cho phép một tài khoản quản lý nhiều hồ sơ bệnh nhân (bản thân và các thành viên trong gia đình).
   \item \textbf{Nhóm Hội thoại và Tương tác (\texttt{Conversation}, \texttt{Message}, \texttt{MessageFile}, \texttt{VideoCall}):} Lưu trữ các phiên trao đổi tin nhắn giữa bệnh nhân, trợ lý AI và bác sĩ; ghi nhận các tập tin đính kèm và thông tin phiên gọi video trực tuyến.
-  \item \textbf{Nhóm Lâm sàng và Bệnh án (\texttt{Episode}, \texttt{Appointment}, \texttt{Encounter}, \texttt{ClinicalFact}, \texttt{ClinicalProvenance}, \texttt{FinalizeReport}, \texttt{PatientImage}):} Quản lý đợt tiến triển bệnh (\textit{Episode}), lịch hẹn và lần khám, lưu vết nguồn gốc dữ kiện trích xuất từ tin nhắn (\textit{Provenance}), cùng báo cáo kết luận chẩn đoán và hình ảnh y khoa đã được bác sĩ xác nhận.
+  \item \textbf{Nhóm Lâm sàng và Bệnh án (\texttt{Episode}, \texttt{Appointment}, \texttt{Encounter}, \texttt{ClinicalFact}, \texttt{ClinicalProvenance}, \texttt{FinalReport}, \texttt{PatientImage}):} Quản lý đợt tiến triển bệnh (\textit{Episode}), lịch hẹn và lần khám, lưu vết nguồn gốc dữ kiện trích xuất từ tin nhắn (\textit{Provenance}), cùng báo cáo kết luận chẩn đoán và hình ảnh y khoa đã được bác sĩ xác nhận.
   \item \textbf{Nhóm Kho tri thức và Tài liệu (\texttt{Document}, \texttt{DocumentStage}, \texttt{DocumentOverride}, \texttt{File}):} Quản lý siêu dữ liệu tập tin lưu trữ trên MinIO, thông tin sách giáo trình y khoa, tiến trình thực thi qua từng bước của pipeline số hóa và các bản ghi can thiệp thủ công từ chuyên gia.
 \end{itemize}
 
@@ -393,7 +393,7 @@ Mối quan hệ giữa các lớp thực thể trong hệ thống phản ánh ch
   \item \textbf{Quan hệ \texttt{Episode} -- \texttt{ClinicalFact} (1--$n$):} Một đợt bệnh biểu diễn một giai đoạn tổn thương da cụ thể, chứa nhiều dữ kiện lâm sàng (\texttt{ClinicalFact}).
   \item \textbf{Quan hệ \texttt{ClinicalFact} -- \texttt{ClinicalProvenance} (1--$n$):} Mỗi dữ kiện lâm sàng có thể được ghi nhận từ nhiều nguồn khác nhau.
   \item \textbf{Quan hệ \texttt{Message} -- \texttt{ClinicalProvenance} ($n$--1):} Mỗi dòng lưu vết trỏ tới tối đa một tin nhắn nguồn ở dịch vụ tư vấn, lưu dưới dạng id mềm và không ràng buộc khoá ngoại.
-  \item \textbf{Quan hệ \texttt{Encounter} -- \texttt{FinalizeReport} (1--1):} Khi kết thúc lần khám, bác sĩ chốt báo cáo kết luận (\texttt{FinalizeReport}) gắn với \texttt{Encounter}.
+  \item \textbf{Quan hệ \texttt{Encounter} -- \texttt{FinalReport} (1--1):} Khi kết thúc lần khám, bác sĩ chốt báo cáo kết luận (\texttt{FinalReport}) gắn với \texttt{Encounter}.
   \item \textbf{Quan hệ \texttt{Document} -- \texttt{DocumentStage} (1--$n$):} Một tài liệu giáo trình (\texttt{Document}) sở hữu nhiều bước xử lý (\texttt{DocumentStage}). 
   \item \textbf{Quan hệ \texttt{DocumentStage} -- \texttt{DocumentOverride} (1--1):} Mỗi bước có tối đa một bản ghi \texttt{DocumentOverride} lưu các can thiệp chỉnh sửa tay của chuyên gia.
 \end{itemize}
@@ -725,7 +725,7 @@ Các dịch vụ nghiệp vụ trao đổi nội bộ thông qua hai cơ chế c
   \begin{minipage}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc4_finalize_report_service.png}\\[2pt]
-    {\small\ttfamily FinalizeReportService}
+    {\small\ttfamily FinalReportService}
   \end{minipage}
   \caption{Mã nguồn các lớp controller và service (chốt báo cáo kết luận)}
   \label{fig:code_finalize}

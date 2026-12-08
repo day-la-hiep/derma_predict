@@ -10,7 +10,7 @@ import io.minio.http.Method;
 import vn.derma.clinical.common.AppException;
 import vn.derma.clinical.config.DermaProperties;
 
-/** Chỉ tạo link tạm để xem ảnh đính kèm (bucket của consultation); chỉ đọc, không ghi, không tạo bucket. */
+/** Chỉ tạo link tạm để xem ảnh đính kèm (bucket của conversation); chỉ đọc, không ghi, không tạo bucket. */
 @Component
 public class AttachmentStore {
 

@@ -27,7 +27,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import vn.derma.clinical.client.AiClient;
-import vn.derma.clinical.client.ConsultationClient;
+import vn.derma.clinical.client.ConversationClient;
 import vn.derma.clinical.client.IdentityClient;
 import vn.derma.clinical.common.AppException;
 import vn.derma.clinical.dto.AppointmentDtos.AppointmentOutput;
@@ -70,7 +70,7 @@ public class AppointmentService {
     private final EncounterRepository encounters;
     private final PatientFactService patientFacts;
     private final IdentityClient identity;
-    private final ConsultationClient consultation;
+    private final ConversationClient conversation;
     private final AttachmentStore store;
     private final AiClient ai;
     private final ObjectMapper json;
@@ -262,15 +262,15 @@ public class AppointmentService {
         return new FileDto(name, storageKey, type, null, null, store.presignedUrl(storageKey));
     }
 
-    /** Fact kèm tin nguồn: nội dung tin lấy từ consultation theo `sourceMessageId` ghi trên cạnh graph; không lấy được tin thì không có nguồn. */
+    /** Fact kèm tin nguồn: nội dung tin lấy từ conversation theo `sourceMessageId` ghi trên cạnh graph; không lấy được tin thì không có nguồn. */
     public List<ClinicalFactOutput> factOutputs(List<PatientFact> list) {
         if (list.isEmpty()) {
             return List.of();
         }
-        Map<String, ConsultationClient.MessageInfo> messages = consultation.getMessages(list.stream().map(f -> f.sourceMessageId).filter(Objects::nonNull)
+        Map<String, ConversationClient.MessageInfo> messages = conversation.getMessages(list.stream().map(f -> f.sourceMessageId).filter(Objects::nonNull)
                 .collect(Collectors.toCollection(LinkedHashSet::new)));
         return list.stream().map(f -> {
-            ConsultationClient.MessageInfo m = f.sourceMessageId == null ? null : messages.get(f.sourceMessageId);
+            ConversationClient.MessageInfo m = f.sourceMessageId == null ? null : messages.get(f.sourceMessageId);
             return m == null ? mapper.toFact(f, List.of(), List.of()) : mapper.toFact(f, List.of(m.id()), List.of(mapper.toSourceMessage(m)));
         }).toList();
     }

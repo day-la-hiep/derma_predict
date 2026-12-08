@@ -24,7 +24,7 @@ INSERT INTO encounters (id, appointment_id, patient_profile_id, doctor_id, statu
 
 -- ---------------------------------------------------------------- báo cáo kết luận (snapshot bất biến, khoá JSON snake_case như API)
 -- mã chẩn đoán thuộc danh mục lớp CNN/DermO; urgency: emergency | few_days | monitor
-INSERT INTO finalize_reports (id, patient_profile_id, doctor_id, doctor_name, diagnosis, notes, is_reference_case, consultation_session_id, conversation_id, encounter_id, diagnosis_code, snapshot, created_at) VALUES
+INSERT INTO final_reports (id, patient_profile_id, doctor_id, doctor_name, diagnosis, notes, is_reference_case, consultation_session_id, conversation_id, encounter_id, diagnosis_code, snapshot, created_at) VALUES
     ('seed-fr-self-face', 'pp-user-1-self', 'doctor-1', 'BS. Trần Thị Bình', 'Trứng cá đỏ (rosacea) giai đoạn đỏ mặt', 'Theo dõi sau hai tuần, tránh yếu tố kích thích.', FALSE, NULL, NULL, 'seed-enc-self-face', 'Rosacea',
         format($j${"patient_profile":{"full_name":"Nguyễn Văn An","dob":"1995-05-20","gender":"male","relationship":"self","phone":null,"allergies":"Penicillin","medical_history":"Viêm da cơ địa mạn tính"},
         "assessment":{"reasoning":"Ban đỏ hai bên má, tăng khi gặp nắng và đồ cay, nóng rát nhẹ, không có mụn mủ: phù hợp trứng cá đỏ giai đoạn đỏ mặt.","urgency":"monitor","instructions":["Dùng kem chống nắng mỗi ngày.","Hạn chế đồ cay nóng và rượu bia.","Rửa mặt dịu nhẹ, tránh chà xát."],"description":"Ban đỏ lan hai bên má, nóng rát nhẹ khi gặp nắng và đồ cay, không thấy mụn mủ."},

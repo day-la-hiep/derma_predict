@@ -16,7 +16,7 @@ from app.config.settings import settings
 logger = logging.getLogger("turn_runner")
 
 # 1 Lock/conversation_id — `create_agent` KHÔNG hỗ trợ 2 lần `ainvoke()` đồng thời trên CÙNG `thread_id` (đụng checkpoint).
-# Consultation đã chặn tin mới khi turn đang chạy, lock này là lớp bảo vệ cuối.
+# Conversation đã chặn tin mới khi turn đang chạy, lock này là lớp bảo vệ cuối.
 _conversation_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 # message_id -> task đang chạy, để Dừng chỉ huỷ đúng task đó
 _running: dict[str, "asyncio.Task[None]"] = {}
@@ -25,7 +25,7 @@ _background: set["asyncio.Task[None]"] = set()
 
 
 def start_turn(req: TurnRequest) -> None:
-    """Chạy turn nền: `POST /internal/turns` trả 202 ngay, kết quả đi qua Redis Stream và lời gọi sang consultation."""
+    """Chạy turn nền: `POST /internal/turns` trả 202 ngay, kết quả đi qua Redis Stream và lời gọi sang conversation."""
     task = asyncio.create_task(run_turn(req))
     _background.add(task)
     task.add_done_callback(_background.discard)

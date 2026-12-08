@@ -1,11 +1,11 @@
 from app.context.agent_context import AgentContext
 from app.dto.turn_request import TurnRequest
 from app.config.settings import settings
-from app.deps import get_consultation_client
+from app.deps import get_conversation_client
 
 
 async def build_context(req: TurnRequest) -> AgentContext:
-    conversation = await get_consultation_client().get_conversation(req.conversation_id) or {}
+    conversation = await get_conversation_client().get_conversation(req.conversation_id) or {}
     return AgentContext(
         conversation_id=req.conversation_id,
         message_id=req.message_id,

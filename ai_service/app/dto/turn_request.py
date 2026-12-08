@@ -1,5 +1,5 @@
-"""Body của `POST /internal/turns` (consultation -> agent): mở turn mới. Kết quả không nằm ở đây: agent tự gọi
-consultation (`/internal/turns/{id}/result`), xem contracts/README.md."""
+"""Body của `POST /internal/turns` (conversation -> agent): mở turn mới. Kết quả không nằm ở đây: agent tự gọi
+conversation (`/internal/turns/{id}/result`), xem contracts/README.md."""
 from typing import Literal
 
 from pydantic import BaseModel

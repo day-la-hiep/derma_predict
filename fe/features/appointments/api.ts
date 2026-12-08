@@ -1,5 +1,5 @@
-import { adaptDraft, adaptFinalizeReport, adaptPatient, errorMessage, toFinalizeBody } from "@/features/doctor";
-import type { ClinicalFact, FinalizeInput, FinalizeReport } from "@/features/doctor";
+import { adaptDraft, adaptFinalReport, adaptPatient, errorMessage, toFinalizeBody } from "@/features/doctor";
+import type { ClinicalFact, FinalizeInput, FinalReport } from "@/features/doctor";
 import { api } from "@/services/client";
 import type {
   Appointment,
@@ -139,10 +139,10 @@ export const appointmentApi = {
       diagnosisOptions: r.diagnosis_options ?? [],
     };
   },
-  async finalizeEncounter(encounterId: string, body: FinalizeInput, diagnosisCode: string): Promise<FinalizeReport> {
+  async finalizeEncounter(encounterId: string, body: FinalizeInput, diagnosisCode: string): Promise<FinalReport> {
     const r = await unwrap<any>(
       api.post(`/doctor/encounters/${enc(encounterId)}/finalize`, { ...toFinalizeBody(body), diagnosis_code: diagnosisCode })
     );
-    return adaptFinalizeReport(r);
+    return adaptFinalReport(r);
   },
 };

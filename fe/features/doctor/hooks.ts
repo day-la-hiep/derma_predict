@@ -9,18 +9,18 @@ export const qk = {
   profileReports: (profileId: string) => ["doctor", "profile-reports", profileId] as const,
 };
 
-export function useMyFinalizeReports(q: string) {
+export function useMyFinalReports(q: string) {
   return useQuery({
     queryKey: qk.myReports(q),
-    queryFn: () => doctorApi.listMyFinalizeReports(q),
+    queryFn: () => doctorApi.listMyFinalReports(q),
     placeholderData: (prev) => prev,
   });
 }
 
-export function useProfileFinalizeReports(profileId: string | null) {
+export function useProfileFinalReports(profileId: string | null) {
   return useQuery({
     queryKey: qk.profileReports(profileId ?? ""),
-    queryFn: () => doctorApi.listProfileFinalizeReports(profileId!),
+    queryFn: () => doctorApi.listProfileFinalReports(profileId!),
     enabled: !!profileId,
   });
 }
