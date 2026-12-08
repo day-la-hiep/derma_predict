@@ -102,4 +102,11 @@ public final class FinalizeDtos {
             String appointmentId, List<ImagePredictionOutput> images, List<DiagnosisOptionOutput> diagnosisOptions) {
     }
 
+    /** Dữ kiện nhập ở form khám, giữ nguyên dạng JSON của FE; nháp chưa có thì examInput null. */
+    public record ExamDraftInput(@jakarta.validation.constraints.NotNull java.util.Map<String, Object> examInput, java.util.Map<String, Object> reportOutput) {
+    }
+
+    public record ExamDraftOutput(java.util.Map<String, Object> examInput, java.util.Map<String, Object> reportOutput, String updatedAt) {
+    }
+
 }

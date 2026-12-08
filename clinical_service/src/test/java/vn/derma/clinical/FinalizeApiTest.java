@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -288,5 +289,36 @@ class FinalizeApiTest {
         first.put("source_fact_id", "khong-con-trong-graph");
         facts.set(0, first);
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, body).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void examDraftIsKeptPerEncounterAndBecomesTheFinalReport() throws Exception {
+        String user = "fin-draft";
+        String doctor = token("doc-draft", "doctor");
+        String encounter = startEncounter(user, doctor)[1];
+        String url = "/api/v1/doctor/encounters/" + encounter + "/exam-draft";
+
+        call(get(url), doctor, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.exam_input").doesNotExist());
+        Map<String, Object> input = Map.of("lesions", List.of(Map.of("id", "l1", "types", List.of("Lesion:plaque"))), "impression", "nghĩ chàm");
+        call(put(url), token("doc-khac", "doctor"), Map.of("exam_input", input)).andExpect(status().isForbidden());
+        Map<String, Object> output = Map.of("conclusion", Map.of("diagnosisCode", "OTHER", "value", Map.of("reasoning", "đang biện luận", "diagnosis", "")),
+                "instructions", "tập trung chăm sóc", "generated", Map.of("reasoning", "gợi ý ban đầu"));
+        call(put(url), doctor, Map.of("exam_input", input, "report_output", output)).andExpect(status().isOk());
+        call(get(url), doctor, null).andExpect(jsonPath("$.data.report_output.conclusion.value.reasoning").value("đang biện luận"))
+                .andExpect(jsonPath("$.data.report_output.instructions").value("tập trung chăm sóc"));
+        // lưu lần hai ghi đè cùng dòng nháp; khoá trong exam_input giữ nguyên dạng FE gửi
+        call(put(url), doctor, Map.of("exam_input", Map.of("impression", "nghĩ vảy nến"))).andExpect(status().isOk());
+        call(get(url), doctor, null).andExpect(jsonPath("$.data.exam_input.impression").value("nghĩ vảy nến"))
+                .andExpect(jsonPath("$.data.updated_at").exists())
+                .andExpect(jsonPath("$.data.report_output.generated.reasoning").value("gợi ý ban đầu"));
+        // nháp không hiện trong danh sách báo cáo
+        call(get("/api/v1/doctor/final-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
+
+        JsonNode facts = data(call(get("/api/v1/doctor/encounters/" + encounter + "/finalize-draft"), doctor, null)).get("facts");
+        call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(facts, "Eczema")).andExpect(status().isCreated());
+        call(get("/api/v1/doctor/final-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(1));
+        // báo cáo chốt giữ dữ kiện nhập; lần khám đóng thì không lưu nháp nữa
+        call(get(url), doctor, null).andExpect(jsonPath("$.data.exam_input.impression").value("nghĩ vảy nến"));
+        call(put(url), doctor, Map.of("exam_input", input)).andExpect(status().isConflict());
     }
 }

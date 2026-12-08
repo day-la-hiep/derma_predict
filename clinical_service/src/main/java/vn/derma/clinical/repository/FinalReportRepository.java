@@ -12,12 +12,13 @@ public interface FinalReportRepository extends JpaRepository<FinalReport, String
 
     boolean existsByPatientProfileId(String patientProfileId);
 
-    boolean existsByEncounterId(String encounterId);
+    boolean existsByEncounterIdAndStatus(String encounterId, String status);
 
+    Optional<FinalReport> findByEncounterId(String encounterId);
 
-    List<FinalReport> findByDoctorIdOrderByCreatedAtDesc(String doctorId);
+    List<FinalReport> findByDoctorIdAndStatusOrderByCreatedAtDesc(String doctorId, String status);
 
-    List<FinalReport> findByPatientProfileIdOrderByCreatedAtDesc(String patientProfileId);
+    List<FinalReport> findByPatientProfileIdAndStatusOrderByCreatedAtDesc(String patientProfileId, String status);
 
     /** Cũ trước để knowledge reindex theo trang ổn định. */
     List<FinalReport> findAllByOrderByCreatedAtAsc(Pageable pageable);

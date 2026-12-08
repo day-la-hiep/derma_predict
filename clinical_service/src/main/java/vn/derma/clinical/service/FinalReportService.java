@@ -30,6 +30,7 @@ import vn.derma.clinical.dto.FinalizeDtos.Assessment;
 import vn.derma.clinical.dto.FinalizeDtos.DiagnosisOptionOutput;
 import vn.derma.clinical.dto.FinalizeDtos.DraftFactOutput;
 import vn.derma.clinical.dto.FinalizeDtos.EncounterDraftOutput;
+import vn.derma.clinical.dto.FinalizeDtos.ExamDraftOutput;
 import vn.derma.clinical.dto.FinalizeDtos.FactInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalReportItemOutput;
@@ -73,10 +74,12 @@ public class FinalReportService {
     private final ObjectMapper json;
     private final FinalizeMapper mapper;
 
+    private static final int EXAM_DRAFT_MAX_CHARS = 200_000;
+
     // ---------------------------------------------------------------- đọc
 
     public List<FinalReportItemOutput> listMine(String doctorId, String q) {
-        List<FinalReport> mine = reports.findByDoctorIdOrderByCreatedAtDesc(doctorId);
+        List<FinalReport> mine = reports.findByDoctorIdAndStatusOrderByCreatedAtDesc(doctorId, "final");
         Map<String, IdentityClient.ProfileDetail> profiles = identity.getProfiles(mine.stream().map(r -> r.patientProfileId).collect(Collectors.toSet()));
         Map<String, List<PatientFact>> longTerm = appointmentService.longTermOf(profiles.keySet());
         Map<String, List<PatientImage>> imagesByReport = imagesOf(mine);
@@ -100,7 +103,7 @@ public class FinalReportService {
 
     public List<PatientFinalReportOutput> listForPatient(String userId, String profileId) {
         identity.resolveProfile(userId, profileId).orElseThrow(() -> AppException.notFound("hồ sơ bệnh nhân"));
-        return reports.findByPatientProfileIdOrderByCreatedAtDesc(profileId).stream()
+        return reports.findByPatientProfileIdAndStatusOrderByCreatedAtDesc(profileId, "final").stream()
                 .map(mapper::toPatientOutput).toList();
     }
 
@@ -123,6 +126,42 @@ public class FinalReportService {
         return new EncounterDraftOutput(detail.patient(), facts, encounterId, appointment.id,
                 allowedImageKeys(provenancesOf(rows)).stream().sorted()
                         .map(key -> new ImagePredictionOutput(key, appointmentService.fileDto(key), List.of())).toList(), options);
+    }
+
+    public ExamDraftOutput examDraft(String encounterId, String doctorId) {
+        ownedEncounter(encounterId, doctorId);
+        return reports.findByEncounterId(encounterId).filter(r -> r.examInput != null)
+                .map(r -> new ExamDraftOutput(json.readValue(r.examInput, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}),
+                        r.reportOutput == null ? null : json.readValue(r.reportOutput, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}),
+                        r.updatedAt == null ? null : r.updatedAt.toString()))
+                .orElse(new ExamDraftOutput(null, null, null));
+    }
+
+    public ExamDraftOutput saveExamDraft(String encounterId, String doctorId, Map<String, Object> examInput, Map<String, Object> reportOutput) {
+        Encounter encounter = ownedEncounter(encounterId, doctorId);
+        if (!"open".equals(encounter.status)) {
+            throw AppException.conflict("Lần khám đã chốt, không lưu nháp được nữa.");
+        }
+        String value = json.writeValueAsString(examInput);
+        String output = reportOutput == null ? null : json.writeValueAsString(reportOutput);
+        if (value.length() + (output == null ? 0 : output.length()) > EXAM_DRAFT_MAX_CHARS) {
+            throw AppException.invalid("Nháp quá lớn, hãy rút gọn nội dung nhập.");
+        }
+        FinalReport report = reports.findByEncounterId(encounterId).orElseGet(() -> {
+            FinalReport draft = new FinalReport();
+            draft.status = "draft";
+            draft.patientProfileId = encounter.patientProfileId;
+            draft.doctorId = doctorId;
+            draft.encounterId = encounterId;
+            draft.diagnosis = "";
+            draft.createdAt = Instant.now();
+            return draft;
+        });
+        report.examInput = value;
+        if (output != null) report.reportOutput = output;
+        report.updatedAt = Instant.now();
+        reports.save(report);
+        return new ExamDraftOutput(examInput, report.reportOutput == null ? null : json.readValue(report.reportOutput, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}), report.updatedAt.toString());
     }
 
     // ---------------------------------------------------------------- chốt
@@ -198,7 +237,7 @@ public class FinalReportService {
         if (!"open".equals(encounter.status) || !"in_progress".equals(appointment.status)) {
             throw AppException.conflict("Lần khám này đã được chốt.");
         }
-        if (reports.existsByEncounterId(encounterId)) {
+        if (reports.existsByEncounterIdAndStatus(encounterId, "final")) {
             throw AppException.conflict("Lần khám này đã có kết luận.");
         }
         Map<String, PatientFact> byId = rows.stream().collect(Collectors.toMap(f -> f.id, Function.identity()));
@@ -236,7 +275,10 @@ public class FinalReportService {
 
     private FinalReport store(String profileId, String doctorId, String doctorName, FinalizeInput body, Snapshot snapshot,
             String encounterId, String diagnosisCode, Set<String> allowedImages) {
-        FinalReport report = new FinalReport();
+        // chốt dùng lại dòng nháp của lần khám (giữ exam_input), chưa lưu nháp thì tạo dòng mới
+        FinalReport report = reports.findByEncounterId(encounterId).orElseGet(FinalReport::new);
+        report.status = "final";
+        report.updatedAt = Instant.now();
         report.patientProfileId = profileId;
         report.doctorId = doctorId;
         report.doctorName = doctorName;
@@ -382,7 +424,7 @@ public class FinalReportService {
     }
 
     private List<FinalReportOutput> history(String profileId) {
-        List<FinalReport> found = reports.findByPatientProfileIdOrderByCreatedAtDesc(profileId);
+        List<FinalReport> found = reports.findByPatientProfileIdAndStatusOrderByCreatedAtDesc(profileId, "final");
         Map<String, List<PatientImage>> imagesByReport = imagesOf(found);
         return found.stream().map(r -> output(r, imagesByReport.getOrDefault(r.id, List.of()))).toList();
     }
