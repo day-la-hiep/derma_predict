@@ -37,3 +37,5 @@ Có test OpenAPI kiểm các route đã bỏ không còn công bố, `PUT /outli
 ## Bỏ graph bệnh nhân
 
 Đã bỏ router `internal_case_api`, `internal_patient_fact_api`, diseases-by-names, service journey/fact, chuẩn hoá fact và onset, repository unmapped cùng DTO case/fact. Clinical/identity không còn client knowledge. Xem [lưu trữ dữ kiện bệnh nhân](patient-fact-graph.md) về dữ liệu chuyển sang hồ sơ và báo cáo.
+
+Controller HTTP nằm trong `knowledge_service/app/controller/`, module dùng hậu tố `_controller.py`; dependency và exception handler nằm cùng package. URL endpoint giữ nguyên.

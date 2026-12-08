@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.deps import get_document_graph_service, require_admin
+from app.controller.deps import get_document_graph_service, require_admin
 from app.dto.api import ApiResponse
 from app.services.document_graph_service import DocumentGraphService
 

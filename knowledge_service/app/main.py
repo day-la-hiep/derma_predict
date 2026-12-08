@@ -13,14 +13,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401  # pyright: ignore[reportUnusedImport]
-from app.api.deps import close_clients, get_rabbitmq_client
-from app.api.citation_api import router as citation_router
-from app.api.document_api import router as document_router
-from app.api.document_graph_api import router as document_graph_router
-from app.api.exception_handler import register_exception_handlers
-from app.api.internal_api import router as internal_router
-from app.api.internal_graph_api import router as internal_graph_router
-from app.api.vocabulary_api import router as vocabulary_router
+from app.controller.deps import close_clients, get_rabbitmq_client
+from app.controller.citation_controller import router as citation_router
+from app.controller.document_controller import router as document_router
+from app.controller.document_graph_controller import router as document_graph_router
+from app.controller.exception_handler import register_exception_handlers
+from app.controller.internal_controller import router as internal_router
+from app.controller.internal_graph_controller import router as internal_graph_router
+from app.controller.vocabulary_controller import router as vocabulary_router
 from app.config.settings import log_startup_infra, settings
 
 

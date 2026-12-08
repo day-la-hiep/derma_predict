@@ -42,8 +42,8 @@ nằm ở `app/`:
 | Chạy từng bước: đọc/ghi MinIO, kiểm tra LLM/Mistral/embedding, gọi hàm thuần (bước async: OCR và embedding chạy song song) (`DocumentStageRunner`, `StageRunState`) | `app/services/document_stage_runner.py` |
 | Điều khiển pipeline (`DocumentIngestPipelineService`: kiểm tra, ghi `running` + publish queue, chạy bước, dừng, duyệt, áp lại override; bảng dispatch `_runners`/`_reappliers`) | `app/services/document_ingest_pipeline_service.py` |
 | Tiến trình chạy bước (consume `document_ingest_queue`) | `app/workers/document_ingest_worker.py` |
-| API / DTO | `app/api/document_api.py`, `app/dto/api.py` |
-| **Tạo/giữ/đóng mọi instance** ở trên (`get_document_service()`, `get_document_ingest_pipeline_service()`...) | `app/api/deps.py` |
+| API / DTO | `app/controller/document_controller.py`, `app/dto/api.py` |
+| **Tạo/giữ/đóng mọi instance** ở trên (`get_document_service()`, `get_document_ingest_pipeline_service()`...) | `app/controller/deps.py` |
 | Schema cấu hình sách (`Profile`, Pydantic) | `app/models/document_profile.py` |
 | MinIO giả cho test | `tests/memory_infra.py` |
 
@@ -71,4 +71,4 @@ Tiền xử lý cho tìm từ khoá (`app/infra/bm25/`): làm sạch chữ OCR (
 Test dùng `MemoryMinio` + SQLite + Qdrant in-memory + embedding giả (không cần dịch vụ nào chạy).
 
 Giao diện: `/admin/documents` (API `/api/v1/admin/documents/*`).
-Test: `python -m unittest tests.pipeline.document_ingest.test_document_pipeline tests.pipeline.document_ingest.test_api tests.pipeline.document_ingest.test_storage_index tests.pipeline.document_ingest.test_text_preprocess tests.pipeline.document_ingest.test_pure_stages` và `tests/test_reindex_qdrant.py`.
+Test: `python -m unittest tests.pipeline.document_ingest.test_document_pipeline tests.pipeline.document_ingest.test_controller tests.pipeline.document_ingest.test_storage_index tests.pipeline.document_ingest.test_text_preprocess tests.pipeline.document_ingest.test_pure_stages` và `tests/test_reindex_qdrant.py`.

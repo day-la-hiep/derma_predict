@@ -7,9 +7,9 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api import internal_api
-from app.api.deps import get_retrieval_service
-from app.api.exception_handler import register_exception_handlers
+from app.controller import internal_controller
+from app.controller.deps import get_retrieval_service
+from app.controller.exception_handler import register_exception_handlers
 from app.config.settings import settings
 from app.services.retrieval_corpus import DOCUMENT_CORPUS
 
@@ -37,12 +37,12 @@ class InternalApiTest(unittest.TestCase):
     def setUp(self) -> None:
         app = FastAPI()
         register_exception_handlers(app)
-        app.include_router(internal_api.router)
+        app.include_router(internal_controller.router)
         self.retrieval = FakeRetrieval()
         app.dependency_overrides[get_retrieval_service] = lambda: self.retrieval
         self.client = TestClient(app)
         corpus = dataclasses.replace(DOCUMENT_CORPUS, embed_query=fake_embed)
-        patcher = patch.dict(internal_api.CORPORA, {"document": corpus})
+        patcher = patch.dict(internal_controller.CORPORA, {"document": corpus})
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -69,8 +69,8 @@ class InternalApiTest(unittest.TestCase):
         async def sparse(corpus: Any, *, query: str, limit: int, filter: Any = None) -> list[Any]:
             return [SimpleNamespace(payload={"chunk_id": "c9", "text": f"Khởi phát là {query}."})]
 
-        with patch.object(internal_api.settings, "NEO4J_URL", "bolt://graph"), patch.object(internal_api, "get_quotes_for_names", quotes), \
-                patch.object(internal_api, "get_core_neo4j_client", lambda: None), patch.object(self.retrieval, "sparse", sparse):
+        with patch.object(internal_controller.settings, "NEO4J_URL", "bolt://graph"), patch.object(internal_controller, "get_quotes_for_names", quotes), \
+                patch.object(internal_controller, "get_core_neo4j_client", lambda: None), patch.object(self.retrieval, "sparse", sparse):
             r = self.client.post("/internal/search/graph", json={"names": ["chốc"], "limit": 3}, headers=HEADERS)
             self.assertEqual(r.json()["data"], [{"chunk_id": "c9", "text": "Khởi phát là dát đỏ xung huyết."}])
             r = self.client.post("/internal/search/graph", json={"names": ["không có"], "limit": 3}, headers=HEADERS)

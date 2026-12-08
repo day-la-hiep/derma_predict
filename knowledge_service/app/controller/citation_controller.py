@@ -4,7 +4,7 @@ from typing import Annotated, Any
 from derma_shared.errors import NotFoundError
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import get_document_repository, require_doctor_or_admin
+from app.controller.deps import get_document_repository, require_doctor_or_admin
 from app.dto.api import ApiResponse
 from app.repositories.document_repository import DocumentRepository
 

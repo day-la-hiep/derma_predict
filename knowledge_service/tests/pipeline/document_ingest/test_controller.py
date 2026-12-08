@@ -1,7 +1,7 @@
 """Test lớp API/service của luồng mục lục (không cần DB/RabbitMQ: chỉ mount router này).
 
 Bước được chạy trong backend ở thread nền (không còn CLI/subprocess); logic từng bước đã có test_document_pipeline.
-    python -m unittest tests.pipeline.document_ingest.test_api -v"""
+    python -m unittest tests.pipeline.document_ingest.test_controller -v"""
 
 import asyncio
 import io
@@ -12,11 +12,11 @@ import unittest
 from unittest.mock import patch
 
 from fastapi import FastAPI
-from app.api.exception_handler import register_exception_handlers
+from app.controller.exception_handler import register_exception_handlers
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
-from app.api.document_api import router
-from app.api.deps import get_document_service, get_document_ingest_pipeline_service, require_admin
+from app.controller.document_controller import router
+from app.controller.deps import get_document_service, get_document_ingest_pipeline_service, require_admin
 
 from tests.pipeline.document_ingest.test_document_pipeline import Base
 

@@ -4,7 +4,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.deps import require_doctor_or_admin
+from app.controller.deps import require_doctor_or_admin
 from app.pipeline.standard_graph.reference import build_reference_index, search_reference
 from app.services.book_graph_reconciliation import find_reference_candidates
 
@@ -54,8 +54,8 @@ class CheckIdsTest(unittest.TestCase):
 
 class VocabularyApiTest(unittest.TestCase):
     def test_lists_controlled_terms_by_kind_and_aspect(self) -> None:
-        from app.api.deps import get_document_graph_service
-        from app.api.vocabulary_api import router as vocabulary_router
+        from app.controller.deps import get_document_graph_service
+        from app.controller.vocabulary_controller import router as vocabulary_router
         from app.pipeline.standard_graph.schema import Vocabulary
 
         values = Vocabulary.model_validate({"version": "t", "terms": [

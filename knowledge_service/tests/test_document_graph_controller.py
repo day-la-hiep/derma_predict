@@ -5,9 +5,9 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_document_graph_service, require_admin
-from app.api.document_graph_api import router
-from app.api.exception_handler import register_exception_handlers
+from app.controller.deps import get_document_graph_service, require_admin
+from app.controller.document_graph_controller import router
+from app.controller.exception_handler import register_exception_handlers
 from app.config.settings import settings
 from app.infra.llm_client import LLMClient
 from app.infra.qdrant_client import QdrantVectorClient, get_point_id
@@ -107,7 +107,7 @@ class DocumentGraphApiTest(Base):
         with patch.object(QdrantVectorClient, "from_settings", return_value=self.qdrant), \
                 patch("app.infra.embedding_client.EmbeddingClient", FakeEmbedding), \
                 patch.object(settings, "EMBEDDING_DIM", FakeEmbedding.dim), \
-                patch("app.api.deps.get_document_graph_service", return_value=self.graph), \
+                patch("app.controller.deps.get_document_graph_service", return_value=self.graph), \
                 patch("sys.argv", ["standard_graph", "init-values", "--file", str(path)]):
             for _ in range(2):
                 graph_cli()
@@ -125,7 +125,7 @@ class DocumentGraphApiTest(Base):
         path = Path(self.tmp.name) / "duplicates.json"
         path.write_text(json.dumps(payload), encoding="utf-8")
         with patch("app.services.document_graph_service.index_terms") as index, \
-                patch("app.api.deps.get_document_graph_service", return_value=self.graph), \
+                patch("app.controller.deps.get_document_graph_service", return_value=self.graph), \
                 patch("sys.argv", ["standard_graph", "init-values", "--file", str(path)]):
             with self.assertRaisesRegex(SystemExit, "Tệp có ID thuật ngữ trùng"):
                 graph_cli()

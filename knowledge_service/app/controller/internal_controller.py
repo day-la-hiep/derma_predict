@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import (
+from app.controller.deps import (
     get_core_neo4j_client,
     get_retrieval_service,
     require_internal_key,

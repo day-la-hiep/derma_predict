@@ -18,7 +18,7 @@ PATTERN_LABELS = sorted(PATTERNS)
 
 async def rebuild(neo: Neo4jClient) -> None:
     """Dựng lại graph tri thức sách từ các assertion đã nạp qua API."""
-    from app.api.deps import get_document_graph_service
+    from app.controller.deps import get_document_graph_service
 
     graph = get_document_graph_service()
     assertions = graph.published_assertions()
@@ -36,7 +36,7 @@ async def rebuild(neo: Neo4jClient) -> None:
 
 def run_book(args: argparse.Namespace) -> None:
     """Chạy cả luồng cho một sách giống worker: trích → LLM tự chọn thuật ngữ → nạp graph."""
-    from app.api.deps import get_document_graph_service
+    from app.controller.deps import get_document_graph_service
     from app.services.document_graph_service import ACTIVE, STATE_FILE
 
     graph = get_document_graph_service()
@@ -72,7 +72,7 @@ def find_unknown_ids(data: object, known: set[str], prefixes: set[str]) -> list[
 
 
 def check_ids(path: Path) -> None:
-    from app.api.deps import get_document_graph_service
+    from app.controller.deps import get_document_graph_service
 
     values = get_document_graph_service().current_values()
     known = {term.id for term in values.terms} | {disease.id for disease in values.diseases}
@@ -103,7 +103,7 @@ def main() -> None:
         check_ids(args.file)
         return
     if args.command == "init-values":
-        from app.api.deps import get_document_graph_service
+        from app.controller.deps import get_document_graph_service
 
         try:
             result = get_document_graph_service().import_values(args.file.read_bytes())

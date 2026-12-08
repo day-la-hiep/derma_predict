@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import Response
 
-from app.api.deps import (
+from app.controller.deps import (
     get_document_ingest_pipeline_service,
     get_document_service,
     require_admin,

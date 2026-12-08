@@ -5,7 +5,7 @@ from derma_shared.core_prediction import (
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.deps import get_core_neo4j_client, require_internal_key
+from app.controller.deps import get_core_neo4j_client, require_internal_key
 from app.config.settings import settings
 from app.dto.api import ApiResponse
 from app.services.core_prediction_service import expand_diseases, match_presentations, resolve_values

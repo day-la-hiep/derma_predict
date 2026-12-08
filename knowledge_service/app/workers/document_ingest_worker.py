@@ -6,7 +6,7 @@ import threading
 
 from aio_pika.abc import AbstractIncomingMessage
 
-from app.api.deps import (
+from app.controller.deps import (
     close_clients,
     get_document_graph_service,
     get_document_repository,

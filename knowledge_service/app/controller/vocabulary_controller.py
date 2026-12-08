@@ -3,7 +3,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import get_document_graph_service, require_doctor_or_admin
+from app.controller.deps import get_document_graph_service, require_doctor_or_admin
 from app.dto.api import ApiResponse
 from app.services.document_graph_service import DocumentGraphService
 

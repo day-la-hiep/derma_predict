@@ -7,9 +7,9 @@ from derma_shared.settings import settings
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.citation_api import router
-from app.api.deps import get_document_repository
-from app.api.exception_handler import register_exception_handlers
+from app.controller.citation_controller import router
+from app.controller.deps import get_document_repository
+from app.controller.exception_handler import register_exception_handlers
 from app.services.file_store_service import FileStoreService
 from tests.pipeline.document_ingest.memory_infra import MemoryMinio
 
