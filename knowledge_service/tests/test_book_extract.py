@@ -1,12 +1,19 @@
+import asyncio
 from collections import Counter
 import json
 import unittest
 
 from app.pipeline.standard_graph.extract import (
-    OTHER_DISEASE, TermIndex, build_disease_name_index, normalize_llm_item, drop_duplicate_candidates, extract_unit, find_subject, validate_scope,
+    OTHER_DISEASE, TermIndex, build_disease_name_index, normalize_llm_item, drop_duplicate_candidates, extract_unit_async, find_subject, validate_scope,
 )
 from app.pipeline.standard_graph.prompt import RELATION_HINTS, build_system_prompt, build_vocabulary
 from app.pipeline.standard_graph.schema import LLM_RELATIONS, Chunk, Scope, Vocabulary
+
+
+def extract_unit(chunks, diseases, index, llm, *, subject=None):
+    async def call(system: str, payload: str) -> object:
+        return llm(system, payload)
+    return asyncio.run(extract_unit_async(chunks, diseases, index, call, subject=subject))
 
 
 class FakeLLM:
@@ -134,6 +141,20 @@ class BookExtractTest(unittest.TestCase):
         self.assertIn("bọng nước vỡ nhanh, đóng vảy tiết vàng mật ong", quotes)
         self.assertEqual(bad["chunk_id"], "c2")
 
+    def test_repair_reads_previous_chunk_and_cites_it_in_more_quotes(self) -> None:
+        # thuật ngữ nằm ở chunk trước: lượt sửa phải thấy chunk đó và được dẫn nó bằng more_quotes
+        bad = presentation("disease:4592", "c2", "thành chùm dọc dây thần kinh", ("LESION", "bọng nước"))
+        fixed = {**bad, "more_quotes": [{"chunk_id": "c1", "quote": "bọng nước vỡ nhanh"}]}
+        extra_c1 = presentation("disease:4592", "c1", "bọng nước vỡ nhanh", ("LESION", "bọng nước"))
+        llm = FakeLLM({"items": [bad]}, {"items": [fixed, extra_c1]})
+        rows = extract_unit(self.chunks, self.diseases, self.index, llm, subject="disease:4592")
+        repair = llm.calls[1]
+        self.assertIn("more_quotes", repair["invalid"][0]["error"])  # thông báo lỗi gợi ý cách sửa
+        self.assertEqual([c["chunk_id"] for s in repair["sections"] for c in s["chunks"]], ["c1", "c2"])
+        accepted = [r for r in rows if "error" not in r]
+        self.assertEqual([(r["chunk_id"], r["quote"]) for r in accepted], [("c2", "thành chùm dọc dây thần kinh")])  # mục của chunk chỉ để đọc bị bỏ
+        self.assertEqual(accepted[0]["more_quotes"], [{"chunk_id": "c1", "quote": "bọng nước vỡ nhanh", "before": True}])
+
     def test_candidate_inside_a_richer_one_of_the_same_chunk_is_dropped(self) -> None:
         def row(ident: str, quote: str, *targets: str) -> dict:
             edges = [{"source": "disease:1", "relation": "HAS_PRESENTATION", "target": f"pattern:{ident}", "properties": {}}]
@@ -147,19 +168,6 @@ class BookExtractTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in kept], ["a", "d"])
         self.assertEqual({(d["id"], d["duplicate_of"]) for d in dropped}, {("b", "a"), ("c", "a")})
 
-    def test_stages_become_presentations_chained_by_evolves_to(self) -> None:
-        chunk = Chunk(id="c4", section_id="t1", title="BỆNH CHỐC", disease_id="", page=9, original_page=9,
-                      text="Bọng nước vàng mật ong, sau 1-2 ngày vỡ ra đóng vảy tiết.")
-        llm = FakeLLM({"items": [{"disease_id": "disease:4592", "chunk_id": "c4", "quote": "Bọng nước vàng mật ong, sau 1-2 ngày vỡ ra đóng vảy tiết",
-                                   "stages": [{"parts": [{"relation": "LESION", "term": "bọng nước"}, {"relation": "DESCRIPTOR", "term": "vàng mật ong"}]},
-                                              {"parts": [{"relation": "LESION", "term": "bọng nước"}], "interval": "sau 1-2 ngày"}]}]})
-        [row] = extract_unit([chunk], self.diseases, self.index, llm, subject="disease:4592")
-        evolves = [e for e in row["edges"] if e["relation"] == "EVOLVES_TO"]
-        self.assertEqual(len(evolves), 1)
-        self.assertEqual(evolves[0]["properties"], {"interval": "sau 1-2 ngày"})
-        self.assertEqual(sum(1 for e in row["edges"] if e["relation"] == "HAS_PRESENTATION"), 2)
-        self.assertNotEqual(evolves[0]["source"], evolves[0]["target"])
-
     def test_change_caused_by_an_action_is_a_trigger_pattern_not_evolves_to(self) -> None:
         index = TermIndex(Vocabulary.model_validate({"version": "t", "terms": [
             {"id": "Lesion:crust", "kind": "Lesion", "name_vi": "vảy tiết", "name_en": "Crust", "source": "t"},
@@ -170,22 +178,28 @@ class BookExtractTest(unittest.TestCase):
                       text="Nếu cạy vảy sẽ thấy ở dưới là vết trợt nông.")
         item = {"disease_id": "disease:4592", "chunk_id": "c6", "quote": "Nếu cạy vảy sẽ thấy ở dưới là vết trợt nông",
                 "exposure": {"kind": "Exposure", "term": "cạy vảy"}, "effect": "triggers",
-                "acts_on": {"parts": [{"relation": "LESION", "term": "vảy tiết"}]},
                 "result": {"parts": [{"relation": "LESION", "term": "vết trợt"}]}}
         [row] = extract_unit([chunk], self.diseases, index, FakeLLM({"items": [item]}), subject="disease:4592")
         relations = Counter(edge["relation"] for edge in row["edges"])
         self.assertEqual(relations["EXPOSURE"], 1)
-        self.assertEqual(relations["ACTS_ON"], 1)
         self.assertEqual(relations["RESULTS_IN"], 1)
         self.assertEqual(relations["CHARACTERIZES"], 1)
-        self.assertEqual(relations["EVOLVES_TO"], 0)
 
-    def test_stage_without_lesion_or_symptom_is_rejected(self) -> None:
-        llm = FakeLLM({"items": [{"disease_id": "disease:4592", "chunk_id": "c1", "quote": "bọng nước vỡ nhanh, đóng vảy tiết",
-                                   "stages": [{"parts": [{"relation": "LESION", "term": "bọng nước"}]}, {"parts": [{"relation": "DESCRIPTOR", "term": "vàng mật ong"}]}]}]},
-                      {"items": []})
-        rows = extract_unit(self.chunks[:1], self.diseases, self.index, llm, subject="disease:4592")
-        self.assertIn("LESION", rows[0]["error"])
+    def test_sentence_with_two_lesions_is_one_presentation(self) -> None:
+        index = TermIndex(Vocabulary.model_validate({"version": "t", "terms": [
+            {"id": "Lesion:bulla", "kind": "Lesion", "name_vi": "bọng nước", "name_en": "Bulla", "source": "t"},
+            {"id": "Lesion:crust", "kind": "Lesion", "name_vi": "vảy tiết", "name_en": "Crust", "source": "t"},
+            {"id": "Descriptor:yellow-brown", "kind": "Descriptor", "name_vi": "vàng nâu", "name_en": "Yellow-brown", "synonyms": ["vàng mật ong"], "source": "t", "aspect": "màu"},
+        ]}))
+        item = {"disease_id": "disease:4592", "chunk_id": "c1", "quote": "bọng nước vỡ nhanh, đóng vảy tiết vàng mật ong",
+                "parts": [{"relation": "LESION", "term": "bọng nước"}, {"relation": "LESION", "term": "vảy tiết"},
+                          {"relation": "DESCRIPTOR", "term": "vàng mật ong", "lesion": "vảy tiết"}]}
+        [row] = extract_unit(self.chunks[:1], self.diseases, index, FakeLLM({"items": [item]}), subject="disease:4592")
+        [presentation] = [node["id"] for node in row["nodes"] if node["kind"] == "Presentation"]
+        lesions = sorted(e["target"] for e in row["edges"] if e["relation"] == "LESION" and e["source"] == presentation)
+        self.assertEqual(lesions, ["Lesion:bulla", "Lesion:crust"])
+        descriptor = next(e for e in row["edges"] if e["relation"] == "DESCRIPTOR")
+        self.assertEqual(descriptor["properties"], {"lesion": "vảy tiết"})  # màu chỉ thuộc vảy tiết
 
     def test_disease_turning_into_another_uses_precursor_of(self) -> None:
         chunk = Chunk(id="c5", section_id="t1", title="BỆNH CHỐC", disease_id="", page=9, original_page=9,
@@ -195,6 +209,49 @@ class BookExtractTest(unittest.TestCase):
                 "edges": [{"source": "d", "relation": "PRECURSOR_OF", "target": "z"}]}
         [row] = extract_unit([chunk], self.diseases, self.index, FakeLLM({"items": [item]}), subject="disease:4592")
         self.assertEqual([(e["source"], e["relation"], e["target"]) for e in row["edges"]], [("disease:4592", "PRECURSOR_OF", "disease:5609")])
+
+    def test_differential_diagnosis_links_other_disease_with_feature(self) -> None:
+        chunk = Chunk(id="c8", section_id="t1", title="BỆNH CHỐC", disease_id="", page=9, original_page=9,
+                      text="Cần phân biệt với zona: mụn nước thành chùm dọc dây thần kinh.")
+        item = {"disease_id": "disease:4592", "chunk_id": "c8", "quote": "Cần phân biệt với zona: mụn nước thành chùm dọc dây thần kinh",
+                "nodes": [{"ref": "d", "kind": "Disease", "term": "disease:4592"}, {"ref": "z", "kind": "Disease", "term": "disease:5609"}],
+                "edges": [{"source": "d", "relation": "DIFFERENTIAL_OF", "target": "z",
+                           "properties": {"feature": "mụn nước thành chùm dọc dây thần kinh"}}]}
+        [row] = extract_unit([chunk], self.diseases, self.index, FakeLLM({"items": [item]}), subject="disease:4592")
+        [edge] = row["edges"]
+        self.assertEqual((edge["source"], edge["relation"], edge["target"]), ("disease:4592", "DIFFERENTIAL_OF", "disease:5609"))
+
+    def test_test_indication_is_workup_edge_without_result(self) -> None:
+        chunk = Chunk(id="c7", section_id="t1", title="BỆNH CHỐC", disease_id="", page=9, original_page=9,
+                      text="Nuôi cấy mủ để xác định chủng gây bệnh.")
+        disease = {"ref": "d", "kind": "Disease", "term": "disease:4592"}
+        item = {"disease_id": "disease:4592", "chunk_id": "c7", "quote": "Nuôi cấy mủ để xác định chủng gây bệnh",
+                "nodes": [disease, {"ref": "t", "kind": "Test", "term": "nuôi cấy mủ", "term_en": "Pus culture"}],
+                "edges": [{"source": "d", "relation": "WORKUP", "target": "t",
+                           "properties": {"recommend": "do", "purpose": "xác định chủng gây bệnh"}}]}
+        bad = {**item, "edges": [{**item["edges"][0], "properties": {"recommend": "nên"}}]}
+        rows = extract_unit([chunk], self.diseases, self.index, FakeLLM({"items": [item, bad]}, {"items": []}), subject="disease:4592")
+        [row] = [row for row in rows if "error" not in row]
+        # "nuôi cấy mủ" chưa có trong vocabulary: cạnh nằm trong draft, chờ đối chiếu thuật ngữ
+        [edge] = row["draft"]["edges"]
+        self.assertEqual((edge["relation"], edge["properties"]["recommend"]), ("WORKUP", "do"))
+        self.assertTrue(any("recommend" in row.get("error", "") for row in rows))
+
+    def test_treatment_and_care_advice_become_patterns_linked_to_disease(self) -> None:
+        chunk = Chunk(id="c6", section_id="t1", title="BỆNH CHỐC", disease_id="", page=9, original_page=9,
+                      text="Điều trị: chiếu đèn tại chỗ hằng ngày. Không gãi, giữ vệ sinh da.")
+        disease = {"ref": "d", "kind": "Disease", "term": "disease:4592"}
+        treatment = {"disease_id": "disease:4592", "chunk_id": "c6", "quote": "chiếu đèn tại chỗ hằng ngày",
+                     "nodes": [disease, {"ref": "tr", "kind": "Treatment", "properties": {"method": "chiếu đèn", "frequency": "hằng ngày"}}],
+                     "edges": [{"source": "tr", "relation": "TREATS", "target": "d", "properties": {"polarity": "indicated"}}]}
+        advice = {"disease_id": "disease:4592", "chunk_id": "c6", "quote": "Không gãi, giữ vệ sinh da",
+                  "nodes": [disease, {"ref": "ca", "kind": "CareAdvice", "properties": {"text": "không gãi", "action": "avoid", "topic": "sinh hoạt"}}],
+                  "edges": [{"source": "ca", "relation": "ADVISED_FOR", "target": "d"}]}
+        bad = {**advice, "nodes": [disease, {"ref": "ca", "kind": "CareAdvice", "properties": {"text": "không gãi", "action": "nên"}}]}
+        rows = extract_unit([chunk], self.diseases, self.index, FakeLLM({"items": [treatment, advice, bad]}, {"items": []}), subject="disease:4592")
+        labels = sorted(node.get("label_vi") for row in rows if "error" not in row for node in row["nodes"] if node["kind"] in ("Treatment", "CareAdvice"))
+        self.assertEqual(labels, ["chiếu đèn", "không gãi"])
+        self.assertTrue(any("action" in row.get("error", "") for row in rows))
 
     def test_common_key_slips_of_the_model_are_normalized(self) -> None:
         body = normalize_llm_item({"quote": "q", "has_presentation": [{"relation": "LESION", "term": "sẩn"}]})

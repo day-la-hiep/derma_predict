@@ -1,5 +1,7 @@
 # [Pending] Mở rộng tiền chẩn đoán v3
 
+> **2026-12-05: luồng này đã bị gỡ khỏi `ai_service`.** Chat bệnh nhân giờ chỉ còn hỏi đáp, xem [chat-qa-flow.md](../notice/chat-qa-flow.md). Phần dưới chỉ giữ để tham khảo lịch sử; code nằm trong git.
+
 ## Cập nhật trạng thái 2026-11-15
 
 Flow hiện đã có reflect trước ask/finalize, retrieve_more tối đa một vòng, finalize riêng và safety urgent sớm. Vì vậy các đề xuất cũ về “đưa reasoning vào điều kiện dừng” đã được triển khai ở mức code; còn thiếu validation chất lượng, đánh giá claim theo entailment và smoke test qua HTTP/SSE/FE sau đổi flow. Xem bảng trạng thái ở `tmp/plan/tien-chan-doan-v3/05-han-che-va-giai-phap-tam.md`.

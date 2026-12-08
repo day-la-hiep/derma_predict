@@ -1,0 +1,84 @@
+package vn.derma.conversation.service;
+
+import lombok.AllArgsConstructor;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import vn.derma.conversation.common.AppException;
+import vn.derma.conversation.config.DermaProperties;
+import vn.derma.conversation.dto.ConversationDtos.ConversationOutput;
+import vn.derma.conversation.dto.ConversationDtos.CreateConversationInput;
+import vn.derma.conversation.dto.ConversationDtos.ModelOption;
+import vn.derma.conversation.mapper.ConversationMapper;
+import vn.derma.conversation.entity.Conversation;
+import vn.derma.conversation.repository.ConversationRepository;
+
+@Service
+@AllArgsConstructor
+public class ConversationService {
+
+    private final ConversationRepository conversations;
+    private final MessageService messages;
+    private final DermaProperties properties;
+    private final ConversationMapper mapper;
+
+    public List<ModelOption> listModels() {
+        return properties.models().stream().map(ModelOption::new).toList();
+    }
+
+    public List<ModelOption> listImageModels() {
+        return properties.imageModels().stream().map(ModelOption::new).toList();
+    }
+
+    public List<ConversationOutput> list(String userId) {
+        return conversations.findByUserIdAndKindOrderByCreatedAtDesc(userId, "ai_chat").stream().map(mapper::toConversationOutput).toList();
+    }
+
+    public ConversationOutput create(String userId, CreateConversationInput input) {
+        String model = input.model() == null ? properties.defaultModel() : checkModel(input.model());
+        String imageModel = input.imageModel() == null ? properties.defaultImageModel() : checkImageModel(input.imageModel());
+        Conversation conversation = new Conversation();
+        conversation.userId = userId;
+        conversation.title = input.title() == null ? "" : input.title();
+        conversation.model = model;
+        conversation.imageModel = imageModel;
+        conversations.save(conversation);
+        if (!input.content().isBlank()) {
+            messages.startFirstTurn(conversation, input.content());
+        }
+        return mapper.toConversationOutput(conversation);
+    }
+
+    public ConversationOutput updateModel(String conversationId, String userId, String model) {
+        Conversation conversation = requireAccess(conversationId, userId);
+        conversation.model = checkModel(model);
+        return mapper.toConversationOutput(conversations.save(conversation));
+    }
+
+    public ConversationOutput updateImageModel(String conversationId, String userId, String imageModel) {
+        Conversation conversation = requireAccess(conversationId, userId);
+        conversation.imageModel = checkImageModel(imageModel);
+        return mapper.toConversationOutput(conversations.save(conversation));
+    }
+
+    public Conversation requireAccess(String conversationId, String userId) {
+        return conversations.findByIdAndUserId(conversationId, userId)
+                .filter(c -> "ai_chat".equals(c.kind))
+                .orElseThrow(() -> AppException.notFound("hội thoại"));
+    }
+
+    private String checkModel(String model) {
+        if (!properties.models().contains(model)) {
+            throw AppException.invalid("model=\"" + model + "\" không hợp lệ — chỉ nhận: " + String.join(", ", properties.models()) + ".");
+        }
+        return model;
+    }
+
+    private String checkImageModel(String imageModel) {
+        if (!properties.imageModels().contains(imageModel)) {
+            throw AppException.invalid("image_model=\"" + imageModel + "\" không hợp lệ — chỉ nhận: " + String.join(", ", properties.imageModels()) + ".");
+        }
+        return imageModel;
+    }
+}

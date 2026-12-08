@@ -45,11 +45,10 @@ import com.nimbusds.jwt.SignedJWT;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import vn.derma.clinical.client.AiClient;
-import vn.derma.clinical.client.ConsultationClient;
+import vn.derma.clinical.client.ConversationClient;
 import vn.derma.clinical.common.AppException;
 import vn.derma.clinical.client.IdentityClient;
-import vn.derma.clinical.client.KnowledgeClient;
-import vn.derma.clinical.client.PatientFactClient;
+import vn.derma.clinical.service.PatientFactService;
 import vn.derma.clinical.service.AttachmentStore;
 
 @SpringBootTest
@@ -64,30 +63,26 @@ class FinalizeApiTest {
     @Autowired
     ObjectMapper json;
     @MockitoBean
-    ConsultationClient consultation;
+    ConversationClient conversation;
     @MockitoBean
     IdentityClient identity;
     @MockitoBean
     AttachmentStore store;
     @MockitoBean
-    KnowledgeClient knowledge;
-    @MockitoBean
     AiClient ai;
     @MockitoBean
-    PatientFactClient patientFacts;
+    PatientFactService patientFacts;
 
     @BeforeEach
     void setUp() {
-        reset(consultation, identity, store, knowledge, ai, patientFacts);
+        reset(conversation, identity, store, ai, patientFacts);
         PatientFactFixtures.stub(patientFacts);
         // mô tả của bác sĩ → một tổn thương mới (kèm vị trí bác sĩ viết) và đổi chi tiết + khởi phát của triệu chứng "Ngứa" đã có
         when(ai.extractFactsFromDescription(anyString(), any(), eq("doctor"))).thenReturn(List.of(new AiClient.DescribedFact("lesion", "Mảng đỏ", "bờ rõ", "khuỷu tay", null),
                 new AiClient.DescribedFact("symptom", "ngứa", "liên tục", null, "2 tuần")));
-        when(knowledge.getHistoryHints(anyString())).thenReturn(new KnowledgeClient.HistoryHints(List.of("Viêm da cơ địa"), List.of("Tránh xà phòng")));
-        when(knowledge.findDiseasesByNames(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(List.of(new KnowledgeClient.DiseaseHint("disease:4980", "Chàm", List.of("ngứa"))));
-        when(consultation.getMessages(any())).thenAnswer(i -> {
-            Map<String, ConsultationClient.MessageInfo> out = new HashMap<>();
-            ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, new ConsultationClient.MessageInfo(id, "c", "patient", "Ngứa về đêm", "2026-01-01T00:00:00Z", List.of())));
+        when(conversation.getMessages(any())).thenAnswer(i -> {
+            Map<String, ConversationClient.MessageInfo> out = new HashMap<>();
+            ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, new ConversationClient.MessageInfo(id, "c", "patient", "Ngứa về đêm", "2026-01-01T00:00:00Z", List.of())));
             return out;
         });
         when(store.presignedUrl(anyString())).thenAnswer(i -> "http://minio/" + i.getArgument(0));
@@ -130,26 +125,9 @@ class FinalizeApiTest {
         return json.readTree(result.andReturn().getResponse().getContentAsString()).get("data");
     }
 
-    /** Tạo đợt bệnh có giả thuyết cho hồ sơ của user qua apply-turn, trả về id đợt. */
-    String seedEpisode(String user, boolean withHypothesis) throws Exception {
-        Map<String, Object> body = new HashMap<>();
-        body.put("conversation_id", "conv-" + user);
-        body.put("message_id", "m1");
-        body.put("patient_profile_id", "pp-" + user);
-        body.put("facts", List.of());
-        // đợt không giả thuyết chỉ còn tạo được khi giả thuyết bị loại (mã sai): fact không còn mở đợt
-        body.put("hypotheses", !withHypothesis ? List.of(Map.of("disease", "Sai mã", "code", "KhongCoMa", "body_site", "tay", "confidence", "cao")) : List.of(Map.of("disease", "Chàm", "code", "Eczema", "body_site", "tay", "confidence", "cao",
-                "evidence", List.of(Map.of("source", "chat", "text", "ngứa đêm")), "missing", List.of("tiền sử"))));
-        body.put("image_predictions", List.of());
-        mvc.perform(post("/internal/episodes/apply-turn").header("X-Internal-Key", KEY).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
-                .andExpect(status().isOk());
-        JsonNode episodes = data(call(get("/api/v1/patient-profiles/pp-" + user + "/episodes"), token(user, "patient"), null).andExpect(status().isOk()));
-        return episodes.get(0).get("id").asText();
-    }
-
-    Map<String, Object> book(String user, String episodeId, long secondsFromNow, String doctorId) {
+    Map<String, Object> book(String user, long secondsFromNow, String doctorId) {
         // ca riêng cho từng lịch (cùng bộ đếm với AppointmentApiTest vì hai lớp dùng chung DB H2 của Spring context)
-        return Map.of("patient_profile_id", "pp-" + user, "episode_id", episodeId, "doctor_id", doctorId, "scheduled_at", AppointmentApiTest.freshSlot().toString(), "reason", "khám");
+        return Map.of("patient_profile_id", "pp-" + user, "doctor_id", doctorId, "scheduled_at", AppointmentApiTest.freshSlot().toString(), "reason", "khám");
     }
 
     Map<String, Object> form(JsonNode draftFacts, String code) {
@@ -177,16 +155,15 @@ class FinalizeApiTest {
 
     /** Đặt lịch → lễ tân check-in → bắt đầu khám; trả {mã lịch, mã lần khám}. */
     String[] startEncounter(String user, String doctor) throws Exception {
-        String episode = seedEpisode(user, true);
         String doctorId = com.nimbusds.jwt.SignedJWT.parse(doctor).getJWTClaimsSet().getSubject();
-        String appointment = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, episode, 3600, doctorId))).get("id").asText();
+        String appointment = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, 3600, doctorId))).get("id").asText();
         call(post("/api/v1/reception/appointments/" + appointment + "/check-in"), token("rec-1", "receptionist"), null).andExpect(status().isOk());
         String encounter = data(call(post("/api/v1/doctor/appointments/" + appointment + "/start"), doctor, null)).get("encounter_id").asText();
         return new String[] { appointment, encounter };
     }
 
     @Test
-    void encounterFinalizeSnapshotsFactsFromGraphWithoutWritingBackAndPublishesCase() throws Exception {
+    void encounterFinalizePreservesProfileFactsInReportSnapshot() throws Exception {
         String user = "fin-enc";
         String patient = token(user, "patient"), doctor = token("doc-f", "doctor");
         String[] started = startEncounter(user, doctor);
@@ -194,7 +171,6 @@ class FinalizeApiTest {
 
         JsonNode draft = data(call(get("/api/v1/doctor/encounters/" + encounter + "/finalize-draft"), doctor, null).andExpect(status().isOk()));
         assertEquals(2, draft.get("facts").size());
-        assertEquals("Chàm", draft.get("suggestions").get("candidate_diseases").get(0).asText().contains("Chàm") ? "Chàm" : "?");
         assertEquals(true, draft.get("diagnosis_options").size() > 5);
         assertEquals("Ngứa về đêm", draft.get("facts").get(0).get("provenances").size() > 0 ? "Ngứa về đêm" : "");
 
@@ -229,18 +205,14 @@ class FinalizeApiTest {
         // lịch hẹn thành done, đợt đóng nên không còn trong danh sách đợt có thể đặt
         call(get("/api/v1/appointments"), patient, null).andExpect(jsonPath("$.data[0].status").value("done"));
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isConflict());
-        verify(knowledge, times(1)).postCase(any(), anyString());
-        // chốt xong thì đặt hạn kênh theo dõi = chốt + 30 ngày (followup-days)
-        verify(consultation).openFollowupUntil(eq(encounter), eq("pp-" + user), eq("doc-f"), argThat(t -> t.isAfter(java.time.Instant.now().plus(java.time.Duration.ofDays(29)))));
 
         // lịch sử: bác sĩ, bệnh nhân (không lộ cờ nội bộ) và danh sách cho knowledge
-        call(get("/api/v1/doctor/finalize-reports").param("q", "chàm"), doctor, null).andExpect(jsonPath("$.data[0].patient.full_name").value("Nguyễn Văn A"));
-        call(get("/api/v1/doctor/finalize-reports").param("q", "khong-co-gi"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
-        call(get("/api/v1/patient-profiles/pp-" + user + "/finalize-reports"), patient, null).andExpect(jsonPath("$.data[0].is_reference_case").doesNotExist())
+        call(get("/api/v1/doctor/final-reports").param("q", "chàm"), doctor, null).andExpect(jsonPath("$.data[0].patient.full_name").value("Nguyễn Văn A"));
+        call(get("/api/v1/doctor/final-reports").param("q", "khong-co-gi"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
+        call(get("/api/v1/patient-profiles/pp-" + user + "/final-reports"), patient, null).andExpect(jsonPath("$.data[0].is_reference_case").doesNotExist())
                 .andExpect(jsonPath("$.data[0].diagnosis").value("Chàm thể tạng"));
-        call(get("/api/v1/doctor/patient-profiles/pp-" + user + "/finalize-reports"), doctor, null).andExpect(jsonPath("$.data[0].encounter_id").value(encounter));
-        mvc.perform(get("/internal/finalize-reports").param("page", "1").param("page_size", "50").header("X-Internal-Key", KEY)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[?(@.report_id=='" + report.get("id").asText() + "')].snapshot.clinical_facts.length()").value(3));
+        call(get("/api/v1/doctor/patient-profiles/pp-" + user + "/final-reports"), doctor, null).andExpect(jsonPath("$.data[0].encounter_id").value(encounter));
+        mvc.perform(get("/internal/final-reports").header("X-Internal-Key", KEY)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -276,8 +248,7 @@ class FinalizeApiTest {
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.detail").value("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."));
         // không tạo báo cáo, không nạp knowledge, lần khám và lịch vẫn đang khám
-        verify(knowledge, never()).postCase(any(), anyString());
-        call(get("/api/v1/doctor/finalize-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
+        call(get("/api/v1/doctor/final-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
         call(get("/api/v1/appointments"), token(user, "patient"), null).andExpect(jsonPath("$.data[0].status").value("in_progress"));
 
         // ai phục hồi thì chốt lại được
@@ -293,11 +264,10 @@ class FinalizeApiTest {
         String encounter = startEncounter(user, doctor)[1];
         JsonNode draft = data(call(get("/api/v1/doctor/encounters/" + encounter + "/finalize-draft"), doctor, null).andExpect(status().isOk()));
 
-        when(patientFacts.getFacts(anyString())).thenThrow(AppException.badGateway("Chưa kết nối được hệ thống tri thức"));
+        when(patientFacts.current(anyString())).thenThrow(AppException.badGateway("Chưa kết nối được dịch vụ hồ sơ"));
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, form(draft.get("facts"), "Eczema")).andExpect(status().isBadGateway());
         verify(ai, never()).extractFactsFromDescription(anyString(), any(), eq("doctor"));
-        verify(knowledge, never()).postCase(any(), anyString());
-        call(get("/api/v1/doctor/finalize-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
+        call(get("/api/v1/doctor/final-reports"), doctor, null).andExpect(jsonPath("$.data.length()").value(0));
         call(get("/api/v1/appointments"), token(user, "patient"), null).andExpect(jsonPath("$.data[0].status").value("in_progress"));
 
         // graph phục hồi thì chốt lại được
@@ -318,6 +288,5 @@ class FinalizeApiTest {
         first.put("source_fact_id", "khong-con-trong-graph");
         facts.set(0, first);
         call(post("/api/v1/doctor/encounters/" + encounter + "/finalize"), doctor, body).andExpect(status().isUnprocessableEntity());
-        verify(knowledge, never()).postCase(any(), anyString());
     }
 }

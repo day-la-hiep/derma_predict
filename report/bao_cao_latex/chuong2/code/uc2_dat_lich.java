@@ -110,7 +110,7 @@ class AppointmentService {
     public void startEncounter(String doctorId, String id) {
         // Nhận id bác sĩ và id lịch hẹn đã xác nhận.
         // Tạo Encounter(status = open) gắn với lịch, đổi lịch sang "in_progress".
-        // Gọi consultation_service mở kênh follow-up cho bệnh nhân.
+        // Gọi conversation_service mở kênh follow-up cho bệnh nhân.
         // Không trả dữ liệu; encounterId được trả kèm ở tầng controller.
     }
 

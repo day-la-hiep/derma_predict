@@ -5,20 +5,18 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 SCHEMA_VERSION = "derma-graph-2"
 PATTERNS = {
-    "Presentation", "Context", "CriteriaSet", "Contrast", "TriggerPattern", "TestInterpretation",
+    "Presentation", "Context", "TriggerPattern", "TestInterpretation",
+    "Treatment", "CareAdvice",
 }
 ATOM_TYPES = {
     "Disease", "AgeGroup", "Sex", "SkinType", "PhysiologicState", "Symptom", "Course",
     "Exposure", "Allergen", "Drug", "Lesion", "Descriptor",
     "BodySite", "ClinicalSign", "SystemicFinding", "Test", "TestFinding", "Pathogen",
-    "Mechanism", "BodySystem", "CareLevel", "Advice", "Source",
 }
-CRITERIA_TARGETS = ATOM_TYPES | {"Presentation", "TriggerPattern", "TestInterpretation"}
-CONTEXT_TERMS = {"AgeGroup", "Sex", "SkinType", "PhysiologicState"}
 HIERARCHY_TYPES = {"Disease", "Lesion", "Symptom", "ClinicalSign", "SystemicFinding", "Presentation"}
 RELATIONS = {
     "IS_A": (HIERARCHY_TYPES, HIERARCHY_TYPES),
-    "PART_OF": ({"BodySite", "CriteriaSet"}, {"BodySite", "CriteriaSet"}),
+    "PART_OF": ({"BodySite"}, {"BodySite"}),
     "HAS_PRESENTATION": ({"Disease"}, {"Presentation"}),
     "LESION": ({"Presentation"}, {"Lesion"}),
     # v2: màu, hình dạng, phân bố, bề mặt, bờ… gộp vào DESCRIPTOR; loại đặc điểm là `aspect` trên value
@@ -30,64 +28,52 @@ RELATIONS = {
     "HAS_CLINICAL_SIGN": ({"Disease"}, {"ClinicalSign"}),
     "HAS_SYSTEMIC_FINDING": ({"Disease"}, {"SystemicFinding"}),
     "CAUSED_BY": ({"Disease"}, {"Pathogen"}),
-    "SECONDARY_TO": ({"Lesion"}, {"Symptom"}),
-    "EVOLVES_TO": ({"Presentation"}, {"Presentation"}),
-    "PRODUCES": ({"Pathogen"}, {"Presentation"}),
     "IN_CONTEXT": (PATTERNS - {"Context"}, {"Context"}),
-    "REQUIRES": ({"CriteriaSet"}, CRITERIA_TARGETS),
-    "COUNTS_TOWARD": ({"CriteriaSet"}, CRITERIA_TARGETS),
-    "APPLIES_TO": ({"CriteriaSet"}, {"Disease"}),
-    "IMPLIES": ({"CriteriaSet"}, {"CareLevel", "Advice"}),
-    "BETWEEN": ({"Contrast"}, {"Disease"}),
-    "ON_FEATURE": ({"Contrast"}, {"Presentation", "ClinicalSign", "SystemicFinding", "TestInterpretation", "TriggerPattern"}),
     "EXPOSURE": ({"TriggerPattern"}, {"Drug", "Exposure", "Allergen"}),
     "RESULTS_IN": ({"TriggerPattern"}, {"Presentation", "SystemicFinding"}),
-    "ACTS_ON": ({"TriggerPattern"}, {"Presentation"}),
     "CHARACTERIZES": ({"TriggerPattern"}, {"Disease"}),
     "OF_TEST": ({"TestInterpretation"}, {"Test"}),
-    "FINDING": ({"TestInterpretation"}, {"TestFinding"}),
-    "INDICATES": ({"TestInterpretation"}, {"Disease", "Pathogen", "Allergen"}),
-    "HAS_COURSE": ({"Disease"}, {"Course"}),
-    "HAS_MECHANISM": ({"Disease"}, {"Mechanism"}),
-    "MORE_COMMON_IN": ({"Disease"}, CONTEXT_TERMS),
-    "COMPLICATION_OF": ({"Disease"}, {"Disease"}),
-    "ASSOCIATED_WITH": ({"Disease"}, {"Disease"}),
+    "INDICATES": ({"TestInterpretation"}, {"Disease"}),
+    # câu chỉ định xét nghiệm ("nên làm", "không khuyến cáo"): không có kết quả nên không qua TestInterpretation
+    "WORKUP": ({"Disease"}, {"Test"}),
     "PRECURSOR_OF": ({"Disease"}, {"Disease"}),
-    "DEFINED_BY": ({"Context"}, CONTEXT_TERMS),
-    "FAVORS": ({"Exposure", "PhysiologicState"}, {"Pathogen"}),
-    "ELICITED_ON": ({"ClinicalSign"}, {"Lesion"}),
-    "EXAMINES": ({"TestInterpretation"}, {"Presentation"}),
-    "CONFIRMED_BY": ({"TriggerPattern"}, {"TestInterpretation"}),
-    "ALTERNATIVE_TO": ({"CriteriaSet"}, {"CriteriaSet"}),
-    "FROM": (ATOM_TYPES | PATTERNS, {"Source"}),
+    # bệnh chủ thể → bệnh sách bảo cần chẩn đoán phân biệt; chỉ để tra cứu, so khớp không cộng điểm
+    "DIFFERENTIAL_OF": ({"Disease"}, {"Disease"}),
+    # hướng dẫn điều trị và chăm sóc trong sách: chỉ để tra cứu / giải thích, không dùng khi so khớp chẩn đoán
+    "TREATS": ({"Treatment"}, {"Disease"}),
+    "USES": ({"Treatment"}, {"Drug"}),
+    "ADVISED_FOR": ({"CareAdvice"}, {"Disease"}),
 }
 SAME_TYPE_RELATIONS = {"IS_A", "PART_OF"}
-ACYCLIC_RELATIONS = SAME_TYPE_RELATIONS | {"EVOLVES_TO"}
+ACYCLIC_RELATIONS = SAME_TYPE_RELATIONS
 CORE_ATOM_TYPES = {
     "Disease", "Symptom", "Drug", "Exposure", "Allergen", "Lesion", "Descriptor",
-    "BodySite", "ClinicalSign", "SystemicFinding", "Test", "Pathogen", "CareLevel",
+    "BodySite", "ClinicalSign", "SystemicFinding", "Test", "Pathogen",
 }
 CORE_TYPES = CORE_ATOM_TYPES | PATTERNS
 CORE_RELATION_NAMES = {
-    "IS_A", "PART_OF", "HAS_CLINICAL_SIGN", "HAS_SYSTEMIC_FINDING", "CAUSED_BY", "SECONDARY_TO",
+    "IS_A", "PART_OF", "HAS_CLINICAL_SIGN", "HAS_SYSTEMIC_FINDING", "CAUSED_BY",
     "HAS_PRESENTATION", "LESION", "DESCRIPTOR", "SITE", "WITH_SYMPTOM", "HAS_SITE",
-    "EVOLVES_TO", "PRODUCES", "IN_CONTEXT", "REQUIRES", "COUNTS_TOWARD", "APPLIES_TO", "IMPLIES",
-    "BETWEEN", "ON_FEATURE", "EXPOSURE", "RESULTS_IN", "ACTS_ON", "CHARACTERIZES", "OF_TEST", "INDICATES",
-    "PRECURSOR_OF", "COMPLICATION_OF",
+    "IN_CONTEXT",
+    "EXPOSURE", "RESULTS_IN", "CHARACTERIZES", "OF_TEST", "INDICATES", "WORKUP",
+    "PRECURSOR_OF", "DIFFERENTIAL_OF", "TREATS", "USES", "ADVISED_FOR",
 }
 CORE_RELATIONS = {
     rel: (RELATIONS[rel][0] & CORE_TYPES, RELATIONS[rel][1] & CORE_TYPES) for rel in CORE_RELATION_NAMES
 }
-CORE_RELATIONS["PART_OF"] = ({"BodySite"}, {"BodySite"})
 # Phân cấp bệnh chỉ lấy từ bảng bệnh chuẩn: LLM đọc "liên quan / phối hợp với" thành IS_A (viêm da cơ địa → vảy nến)
 LLM_RELATIONS = {rel: ends for rel, ends in CORE_RELATIONS.items() if rel != "IS_A"}
+# LLM vẫn trả Treatment + USES; lúc dựng graph phác đồ một thuốc gộp thành cạnh thuốc → bệnh (consolidate.collapse_treatments)
+CORE_RELATIONS["TREATS"] = ({"Treatment", "Drug"}, {"Disease"})
 NODE_FIELDS = {
     "Presentation": {"severity", "size", "number"},
     "Context": {"stage", "variant", "age_group", "skin_type", "state"},
-    "Contrast": {"note_vi", "askable"},
     "TriggerPattern": {"effect", "latency_min", "latency_max", "unit"},
     "TestInterpretation": {"when", "result"},
-    "CriteriaSet": {"kind", "rule", "name"},
+    # line: đầu tay / thay thế / phối hợp; method: điều trị không dùng thuốc (chiếu đèn, phẫu thuật, đốt điện…)
+    "Treatment": {"line", "route", "dose", "frequency", "duration", "method", "note"},
+    # action: do (nên làm) / avoid (tránh); topic: vệ sinh, dinh dưỡng, tránh nắng, sinh hoạt, theo dõi, tái khám, phòng lây
+    "CareAdvice": {"text", "action", "topic"},
 }
 EDGE_FIELDS = {
     "IS_A": {"relation"},
@@ -99,12 +85,13 @@ EDGE_FIELDS = {
     "LESION": {"polarity"}, "WITH_SYMPTOM": {"polarity"},
     # `lesion`: đặc điểm thuộc LESION nào khi biểu hiện có nhiều LESION ("màng đỏ" + "vảy tiết vàng")
     "DESCRIPTOR": {"polarity", "lesion"},
-    "BETWEEN": {"value", "detail_vi"},
     "INDICATES": {"polarity", "strength"},
-    "EVOLVES_TO": {"interval", "freq"},
-    "COUNTS_TOWARD": {"role", "weight"},
-    "APPLIES_TO": {"strength"},
-    "MORE_COMMON_IN": {"aspect"},
+    # recommend: do (nên làm) / avoid (không khuyến cáo); when: hoàn cảnh làm; purpose: mục đích
+    "WORKUP": {"recommend", "when", "purpose"},
+    # feature: điểm phân biệt hai bệnh theo chữ sách
+    "DIFFERENTIAL_OF": {"feature"},
+    # indicated: sách chỉ định; contraindicated: sách nói không dùng / chống chỉ định cho bệnh này
+    "TREATS": {"polarity"},
 }
 Scalar = str | int | float | bool
 
@@ -125,6 +112,23 @@ class Scope(StrictModel):
     disease_ids: list[str] = Field(min_length=1)
 
 
+class Evidence(StrictModel):
+    # căn cứ cho một trường của value: nguồn chuẩn trong Reference, hoặc expert_review khi người duyệt tự quyết (không có nguồn chuẩn)
+    field: Literal["label_vi", "label_en", "definition_vi", "definition_en", "alignment"]
+    source: str = Field(min_length=1)  # SNOMED_VN, HPO, UBERON, ILDS, DrugBank, expert_review
+    ref: str | None = None  # id dòng Reference, vd SNOMEDCT:25694009
+    locator: dict[str, str | int] = Field(default_factory=dict)  # trang / bảng để mở bản gốc (ILDS không chép định nghĩa)
+
+
+class ValueDefinition(StrictModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: Literal["vi", "en"] = "vi"
+    document_id: str = Field(min_length=1)
+    chunk_id: str = Field(min_length=1)
+    page: int = Field(ge=1)
+    quote: str = Field(min_length=8, max_length=8000)
+
+
 class Term(StrictModel):
     id: str = Field(min_length=1)
     kind: str
@@ -138,6 +142,10 @@ class Term(StrictModel):
     parent: str | None = None
     aspect: str | None = None  # chỉ Descriptor: màu, hình dạng, phân bố, bề mặt, bờ…
     organ: str | None = None  # chỉ SystemicFinding: thận, tim mạch, phổi… để gom biểu hiện nội tạng theo cơ quan
+    definition_en: str | None = None
+    definition_vi: str | None = None
+    definitions: list[ValueDefinition] = Field(default_factory=list)
+    evidence: list[Evidence] = Field(default_factory=list)
 
 
 class DiseaseValue(StrictModel):

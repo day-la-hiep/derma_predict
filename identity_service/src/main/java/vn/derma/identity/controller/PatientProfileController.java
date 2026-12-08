@@ -23,7 +23,7 @@ import vn.derma.identity.dto.PatientProfileDtos.PatientProfileOutput;
 import vn.derma.identity.dto.PatientProfileDtos.UpdatePatientProfileInput;
 import vn.derma.identity.service.PatientProfileService;
 
-/** `/patient-profiles/{id}/finalize-reports` và `/episodes` thuộc clinical (gateway route theo đường dẫn dài hơn trước). */
+/** `/patient-profiles/{id}/final-reports` và `/episodes` thuộc clinical (gateway route theo đường dẫn dài hơn trước). */
 @RestController
 @RequestMapping("/api/v1/patient-profiles")
 @AllArgsConstructor

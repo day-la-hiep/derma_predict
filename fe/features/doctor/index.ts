@@ -1,14 +1,11 @@
-export { FinalizeReportDetail } from "./components/FinalizeReportDetail";
-export { OriginBadge, UrgencyBadge } from "./components/FinalizeReportBadges";
-export { useMyFinalizeReports } from "./hooks";
-export { PatientJourneyDialog } from "./components/PatientJourneyDialog";
-export { PatientJourneyView } from "./components/PatientJourneyView";
-export { PatientJourneyCanvas } from "./components/PatientJourneyCanvas";
-export { PatientJourneyTimeline } from "./components/PatientJourneyTimeline";
-export { adaptDraft, adaptFinalizeReport, adaptPatient, doctorApi, errorMessage, toFinalizeBody } from "./api";
-export { SuggestionPanel } from "./components/SuggestionPanel";
-export { EMPTY_FINALIZE, FinalizeReportForm, isFinalizeComplete } from "./components/FinalizeReportForm";
+export { FinalReportDetail } from "./components/FinalReportDetail";
+export { OriginBadge, UrgencyBadge } from "./components/FinalReportBadges";
+export { useMyFinalReports } from "./hooks";
+export { adaptDraft, adaptFinalReport, adaptPatient, doctorApi, errorMessage, toFinalizeBody } from "./api";
+export { EMPTY_FINALIZE, FinalReportForm, isFinalizeComplete } from "./components/FinalReportForm";
 export { patientSubtitle } from "./components/PatientProfileDetails";
 export * from "./constants";
 export { describeFactContext, isAbsentFact } from "./factContext";
 export type * from "./types";
+
+export { newReportSections, serializeReportSections } from "./report";

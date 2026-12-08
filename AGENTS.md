@@ -46,7 +46,7 @@ make services-db    # tạo 5 database identity/consultation/clinical/knowledge/
 make knowledge-migrate   # alembic cho database knowledge (các service Spring tự chạy Flyway khi khởi động)
 make gateway        # :3040  (mỗi lệnh dưới đây một terminal)
 make identity       # :3051
-make consultation   # :3052
+make conversation   # :3052
 make clinical       # :3053
 make knowledge      # :3054
 make knowledge-worker    # worker pipeline sách (không chạy thì nút "Chạy" ở /admin/documents không có tác dụng)

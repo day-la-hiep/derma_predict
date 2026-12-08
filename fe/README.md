@@ -15,7 +15,7 @@ pnpm exec tsc --noEmit && pnpm lint
 
 | Route | Việc | Dữ liệu |
 |---|---|---|
-| `/chats` | chat với trợ lý AI, hồ sơ bệnh nhân, xin tư vấn bác sĩ, gọi video | Zustand store + SSE (`features/chat/`, `features/video-call/`) |
+| `/chats` | chat hỏi đáp với trợ lý AI | Zustand store + SSE (`features/chat/`) |
 | `/doctor` | bác sĩ: hàng đợi ca tư vấn, chat, báo cáo AI, chốt báo cáo kết luận | `features/doctor/` |
 | `/doctor/records` | lịch sử khám (báo cáo kết luận) | `features/doctor/` |
 | `/doctor/documents`, `/doctor/documents/[documentId]` | admin: pipeline số hoá sách (cần Ingest Worker) | TanStack Query, poll (`features/document-pipeline/`) |

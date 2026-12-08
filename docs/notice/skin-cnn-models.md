@@ -6,8 +6,8 @@
 | Nơi khai báo | Nội dung |
 |---|---|
 | `ai_service/app/config/settings.py` | `SKIN_CNN_MODELS` (id → tên tệp `.pth`), `SKIN_CNN_DEFAULT_MODEL = "efficientnet-b0"`, `SKIN_CNN_MODEL_DIR = ml/model/model_output` |
-| `consultation_service/src/main/resources/application.yml` | `image-models: resnet18-baseline,resnet18-amkc,resnet50,efficientnet-b0,densenet121`; `default-image-model: efficientnet-b0` |
-| `consultation_service/.../db/migration/V3__image_model.sql` | `conversations.image_model VARCHAR(64) NOT NULL DEFAULT 'efficientnet-b0'` |
+| `conversation_service/src/main/resources/application.yml` | `image-models: resnet18-baseline,resnet18-amkc,resnet50,efficientnet-b0,densenet121`; `default-image-model: efficientnet-b0` |
+| `conversation_service/.../db/migration/V3__image_model.sql` | `conversations.image_model VARCHAR(64) NOT NULL DEFAULT 'efficientnet-b0'` |
 | `fe/features/chat/constants.ts` | `IMAGE_MODEL_OPTIONS` (nhãn hiển thị trong dropdown) |
 
 - **Chọn theo hội thoại, không theo tiến trình**: cột `conversations.image_model` đổi qua

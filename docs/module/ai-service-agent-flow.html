@@ -80,7 +80,7 @@ svg .muted{fill:var(--muted);font-size:11.5px}
 <h2 id="overview">1. Tổng quan</h2>
 <p><code>ai_service</code> nhận một lượt chat từ consultation, chạy agent, đẩy từng bước ra Redis Stream để FE hiển thị realtime, rồi trả kết quả cuối về consultation và kết quả lâm sàng về clinical. Nó không ghi bảng của service khác trực tiếp; chỉ gọi HTTP nội bộ (header <code>X-Internal-Key</code>).</p>
 <svg viewBox="0 0 900 170" role="img" aria-label="Sơ đồ ai_service với các service xung quanh">
-  <rect class="box" x="10" y="60" width="140" height="50" rx="8"/><text x="80" y="90" text-anchor="middle">consultation :3052</text>
+  <rect class="box" x="10" y="60" width="140" height="50" rx="8"/><text x="80" y="90" text-anchor="middle">conversation :3052</text>
   <rect class="hot" x="290" y="45" width="190" height="80" rx="8"/><text x="385" y="80" text-anchor="middle">ai_service :3055</text><text x="385" y="100" text-anchor="middle" class="muted">POST /internal/turns</text>
   <rect class="box" x="640" y="5" width="130" height="44" rx="8"/><text x="705" y="32" text-anchor="middle">clinical :3053</text>
   <rect class="box" x="640" y="62" width="130" height="44" rx="8"/><text x="705" y="89" text-anchor="middle">knowledge :3054</text>
@@ -120,7 +120,7 @@ svg .muted{fill:var(--muted);font-size:11.5px}
   <rect class="box" x="650" y="90" width="240" height="52" rx="8"/><text x="770" y="112" text-anchor="middle">type = consultation_report</text><text x="770" y="130" text-anchor="middle" class="muted">handle_consultation_report</text>
   <rect class="hot" x="330" y="170" width="270" height="52" rx="8"/><text x="465" y="192" text-anchor="middle">turn._drive (type = turn)</text><text x="465" y="210" text-anchor="middle" class="muted">build_context, phát message.started</text>
   <rect class="box" x="330" y="250" width="270" height="52" rx="8"/><text x="465" y="272" text-anchor="middle">chat_graph.astream</text><text x="465" y="290" text-anchor="middle" class="muted">token → message.delta, bước → tool_*</text>
-  <rect class="box" x="10" y="250" width="270" height="94" rx="8"/><text x="145" y="272" text-anchor="middle">finish_turn</text><text x="145" y="291" text-anchor="middle" class="muted">1. message.done + sentinel (Redis)</text><text x="145" y="308" text-anchor="middle" class="muted">2. apply_turn → clinical (nếu có dữ liệu)</text><text x="145" y="325" text-anchor="middle" class="muted">3. post_turn_result → consultation</text>
+  <rect class="box" x="10" y="250" width="270" height="94" rx="8"/><text x="145" y="272" text-anchor="middle">finish_turn</text><text x="145" y="291" text-anchor="middle" class="muted">1. message.done + sentinel (Redis)</text><text x="145" y="308" text-anchor="middle" class="muted">2. apply_turn → clinical (nếu có dữ liệu)</text><text x="145" y="325" text-anchor="middle" class="muted">3. post_turn_result → conversation</text>
   <rect class="box" x="650" y="250" width="240" height="52" rx="8"/><text x="770" y="272" text-anchor="middle">_schedule_memory_update</text><text x="770" y="290" text-anchor="middle" class="muted">nền, sau khi đã trả lời</text>
   <path class="edge" d="M280 36 L330 36"/><path class="edge" d="M465 62 L465 90"/><path class="edge" d="M465 142 L465 170"/><path class="edge" d="M465 222 L465 250"/>
   <path class="edge" d="M600 116 L650 116"/><path class="edge" d="M330 276 L280 290"/><path class="edge" d="M600 276 L650 276"/>

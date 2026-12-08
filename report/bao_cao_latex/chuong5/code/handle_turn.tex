@@ -27,7 +27,7 @@
     \PY{n}{reasoning}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{]} \PY{o}{|} \PY{k+kc}{None} \PY{o}{=} \PY{k+kc}{None}\PY{p}{,}
     \PY{n}{context}\PY{p}{:} \PY{n}{AgentContext} \PY{o}{|} \PY{k+kc}{None} \PY{o}{=} \PY{k+kc}{None}\PY{p}{,}
 \PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{k+kc}{None}\PY{p}{:}
-\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Lưu kết quả trước khi phát done để FE không mở lượt mới khi consultation vẫn giữ tin queued.\PYZdq{}\PYZdq{}\PYZdq{}}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Lưu kết quả trước khi phát done để FE không mở lượt mới khi conversation vẫn giữ tin queued.\PYZdq{}\PYZdq{}\PYZdq{}}
     \PY{k}{if} \PY{n}{context} \PY{o+ow}{is} \PY{o+ow}{not} \PY{k+kc}{None}\PY{p}{:}
         \PY{k}{await} \PY{n}{save\PYZus{}turn\PYZus{}facts}\PY{p}{(}\PY{n}{context}\PY{p}{)}
         \PY{k}{await} \PY{n}{save\PYZus{}pending\PYZus{}link\PYZus{}facts}\PY{p}{(}\PY{n}{context}\PY{p}{)}
@@ -40,10 +40,10 @@
         \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{reasoning}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{reasoning} \PY{o+ow}{or} \PY{k+kc}{None}\PY{p}{,}
     \PY{p}{\PYZcb{}}
     \PY{k}{try}\PY{p}{:}
-        \PY{k}{await} \PY{n}{get\PYZus{}consultation\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{post\PYZus{}turn\PYZus{}result}\PY{p}{(}\PY{n}{req}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{result}\PY{p}{)}
+        \PY{k}{await} \PY{n}{get\PYZus{}conversation\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{post\PYZus{}turn\PYZus{}result}\PY{p}{(}\PY{n}{req}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{result}\PY{p}{)}
     \PY{k}{except} \PY{n+ne}{Exception}\PY{p}{:}  \PY{c+c1}{\PYZsh{} noqa: BLE001}
-        \PY{c+c1}{\PYZsh{} tin assistant ở consultation vẫn `queued` tới khi quá hạn; FE đã nhận câu trả lời qua stream}
-        \PY{n}{logger}\PY{o}{.}\PY{n}{error}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Không gửi được kết quả turn }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{ về consultation}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{req}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{exc\PYZus{}info}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}
+        \PY{c+c1}{\PYZsh{} tin assistant ở conversation vẫn `queued` tới khi quá hạn; FE đã nhận câu trả lời qua stream}
+        \PY{n}{logger}\PY{o}{.}\PY{n}{error}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Không gửi được kết quả turn }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{ về conversation}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{req}\PY{o}{.}\PY{n}{message\PYZus{}id}\PY{p}{,} \PY{n}{exc\PYZus{}info}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}
     \PY{k}{await} \PY{n}{emit}\PY{p}{(}\PY{n}{req}\PY{o}{.}\PY{n}{conversation\PYZus{}id}\PY{p}{,} \PY{n}{event}\PY{p}{)}
     \PY{k}{await} \PY{n}{get\PYZus{}redis\PYZus{}client}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{add\PYZus{}stream\PYZus{}event}\PY{p}{(}
         \PY{n}{CONVERSATION\PYZus{}EVENTS\PYZus{}STREAM}\PY{o}{.}\PY{n}{format}\PY{p}{(}\PY{n}{conversation\PYZus{}id}\PY{o}{=}\PY{n}{req}\PY{o}{.}\PY{n}{conversation\PYZus{}id}\PY{p}{)}\PY{p}{,} \PY{n}{STREAM\PYZus{}DONE\PYZus{}SENTINEL}

@@ -1,0 +1,4491 @@
+{
+  "version": "ilds-baseline-2016",
+  "sources": {
+    "ILDS": {
+      "version": "2016",
+      "doi": "10.1111/bjd.14419",
+      "file": "ilds_2016.pdf"
+    }
+  },
+  "terms": [
+    {
+      "id": "Lesion:macule",
+      "kind": "Lesion",
+      "name_en": "Macule",
+      "name_vi": "Dát",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:macule",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:macule",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:papule",
+      "kind": "Lesion",
+      "name_en": "Papule",
+      "name_vi": "Sẩn",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:papule",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:papule",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:plaque",
+      "kind": "Lesion",
+      "name_en": "Plaque",
+      "name_vi": "Mảng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:plaque",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:plaque",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:nodule",
+      "kind": "Lesion",
+      "name_en": "Nodule",
+      "name_vi": "Cục",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:nodule",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:nodule",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:weal",
+      "kind": "Lesion",
+      "name_en": "Weal",
+      "name_vi": "Sẩn phù",
+      "synonyms": [
+        "Wheal"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:weal",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:weal",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:vesicle",
+      "kind": "Lesion",
+      "name_en": "Vesicle",
+      "name_vi": "Mụn nước",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:vesicle",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:vesicle",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:bulla",
+      "kind": "Lesion",
+      "name_en": "Bulla",
+      "name_vi": "Bọng nước",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:bulla",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:bulla",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:pustule",
+      "kind": "Lesion",
+      "name_en": "Pustule",
+      "name_vi": "Mụn mủ",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:pustule",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:pustule",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:crust",
+      "kind": "Lesion",
+      "name_en": "Crust",
+      "name_vi": "Vảy tiết",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:crust",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:crust",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:scale",
+      "kind": "Lesion",
+      "name_en": "Scale",
+      "name_vi": "Vảy da",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:scale",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:scale",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:erosion",
+      "kind": "Lesion",
+      "name_en": "Erosion",
+      "name_vi": "Vết trợt",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:erosion",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:erosion",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:excoriation",
+      "kind": "Lesion",
+      "name_en": "Excoriation",
+      "name_vi": "Vết xước",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:excoriation",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:excoriation",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:ulcer",
+      "kind": "Lesion",
+      "name_en": "Ulcer",
+      "name_vi": "Loét",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:ulcer",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 1",
+            "section": "Basic descriptive terms",
+            "page": 3
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:ulcer",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:acral",
+      "kind": "Descriptor",
+      "name_en": "Acral",
+      "name_vi": "Ở đầu chi",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:acral",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:acral",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:asymmetrical",
+      "kind": "Descriptor",
+      "name_en": "Asymmetrical",
+      "name_vi": "Không đối xứng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:asymmetrical",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:asymmetrical",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:dermatomal",
+      "kind": "Descriptor",
+      "name_en": "Dermatomal",
+      "name_vi": "Theo khoanh da thần kinh",
+      "synonyms": [
+        "Zosteriform"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:dermatomal",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:dermatomal",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:disseminated",
+      "kind": "Descriptor",
+      "name_en": "Disseminated",
+      "name_vi": "Rải rác",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:disseminated",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:disseminated",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:generalized",
+      "kind": "Descriptor",
+      "name_en": "Generalized",
+      "name_vi": "Lan toả",
+      "synonyms": [
+        "Widespread"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:generalized",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:generalized",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:within_an_anatomical_region",
+      "kind": "Descriptor",
+      "name_en": "Within an anatomical region",
+      "name_vi": "Trong một vùng giải phẫu",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:within_an_anatomical_region",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:within_an_anatomical_region",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:exposed_skin",
+      "kind": "Descriptor",
+      "name_en": "Exposed skin",
+      "name_vi": "Vùng da hở",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:exposed_skin",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:exposed_skin",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:exposed_to_the_environment",
+      "kind": "Descriptor",
+      "name_en": "Exposed to the environment",
+      "name_vi": "Vùng tiếp xúc môi trường",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:exposed_to_the_environment",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:exposed_to_the_environment",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:photodistributed",
+      "kind": "Descriptor",
+      "name_en": "Photodistributed",
+      "name_vi": "Phân bố vùng phơi sáng",
+      "synonyms": [
+        "Exposed to sunlight or other forms of radiation"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:photodistributed",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:photodistributed",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:extensor_sites",
+      "kind": "Descriptor",
+      "name_en": "Extensor sites",
+      "name_vi": "Mặt duỗi",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:extensor_sites",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:extensor_sites",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:flexural_sites",
+      "kind": "Descriptor",
+      "name_en": "Flexural sites",
+      "name_vi": "Mặt gấp",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:flexural_sites",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:flexural_sites",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:follicular_and_perifollicular",
+      "kind": "Descriptor",
+      "name_en": "Follicular and perifollicular",
+      "name_vi": "Tại và quanh nang lông",
+      "synonyms": [
+        "Follicular",
+        "Perifollicular"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:follicular_and_perifollicular",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:follicular_and_perifollicular",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:grouped",
+      "kind": "Descriptor",
+      "name_en": "Grouped",
+      "name_vi": "Thành nhóm",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:grouped",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:grouped",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:herpetiform",
+      "kind": "Descriptor",
+      "name_en": "Herpetiform",
+      "name_vi": "Dạng herpes",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:herpetiform",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:herpetiform",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:agminated",
+      "kind": "Descriptor",
+      "name_en": "Agminated",
+      "name_vi": "Tụ thành cụm",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:agminated",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:agminated",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:satellitosis",
+      "kind": "Descriptor",
+      "name_en": "Satellitosis",
+      "name_vi": "Tổn thương vệ tinh",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:satellitosis",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:satellitosis",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:interdigital",
+      "kind": "Descriptor",
+      "name_en": "Interdigital",
+      "name_vi": "Kẽ ngón",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:interdigital",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:interdigital",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:intertriginous",
+      "kind": "Descriptor",
+      "name_en": "Intertriginous",
+      "name_vi": "Vùng nếp gấp",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:intertriginous",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:intertriginous",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:linear",
+      "kind": "Descriptor",
+      "name_en": "Linear",
+      "name_vi": "Thành đường",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:linear",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:linear",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:koebner_phenomenon",
+      "kind": "Descriptor",
+      "name_en": "Koebner phenomenon",
+      "name_vi": "Hiện tượng Koebner",
+      "synonyms": [
+        "Köbner phenomenon"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:koebner_phenomenon",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:koebner_phenomenon",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:sporotrichoid",
+      "kind": "Descriptor",
+      "name_en": "Sporotrichoid",
+      "name_vi": "Dọc đường bạch huyết",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:sporotrichoid",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:sporotrichoid",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:along_blaschko_lines",
+      "kind": "Descriptor",
+      "name_en": "Along Blaschko lines",
+      "name_vi": "Theo đường Blaschko",
+      "synonyms": [
+        "Blaschkoid"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:along_blaschko_lines",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:along_blaschko_lines",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:localized",
+      "kind": "Descriptor",
+      "name_en": "Localized",
+      "name_vi": "Khu trú",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:localized",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:localized",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:palmoplantar",
+      "kind": "Descriptor",
+      "name_en": "Palmoplantar",
+      "name_vi": "Lòng bàn tay, bàn chân",
+      "synonyms": [
+        "Palmar",
+        "Plantar"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:palmoplantar",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:palmoplantar",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:periorificial",
+      "kind": "Descriptor",
+      "name_en": "Periorificial",
+      "name_vi": "Quanh lỗ tự nhiên",
+      "synonyms": [
+        "Periocular",
+        "Periorbital",
+        "Perianal"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:periorificial",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:periorificial",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:seborrhoeic_regions",
+      "kind": "Descriptor",
+      "name_en": "Seborrhoeic regions",
+      "name_vi": "Vùng tiết bã",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:seborrhoeic_regions",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:seborrhoeic_regions",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:segmental",
+      "kind": "Descriptor",
+      "name_en": "Segmental",
+      "name_vi": "Theo vùng phân đoạn",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:segmental",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:segmental",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:block_like",
+      "kind": "Descriptor",
+      "name_en": "Block-like",
+      "name_vi": "Dạng khối",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:block_like",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:block_like",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:symmetrical",
+      "kind": "Descriptor",
+      "name_en": "Symmetrical",
+      "name_vi": "Đối xứng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:symmetrical",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:symmetrical",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:unilateral",
+      "kind": "Descriptor",
+      "name_en": "Unilateral",
+      "name_vi": "Một bên",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:unilateral",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:unilateral",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:universal",
+      "kind": "Descriptor",
+      "name_en": "Universal",
+      "name_vi": "Toàn bộ cơ thể",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:universal",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Distribution of cutaneous lesions",
+            "page": 4
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:universal",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:circumscribed",
+      "kind": "Descriptor",
+      "name_en": "Circumscribed",
+      "name_vi": "Có giới hạn",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bờ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:circumscribed",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:circumscribed",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:well_circumscribed",
+      "kind": "Descriptor",
+      "name_en": "Well circumscribed",
+      "name_vi": "Giới hạn rõ",
+      "synonyms": [
+        "Well defined"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bờ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:well_circumscribed",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:well_circumscribed",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:poorly_circumscribed",
+      "kind": "Descriptor",
+      "name_en": "Poorly circumscribed",
+      "name_vi": "Giới hạn không rõ",
+      "synonyms": [
+        "Ill defined"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bờ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:poorly_circumscribed",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:poorly_circumscribed",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:digitate",
+      "kind": "Descriptor",
+      "name_en": "Digitate",
+      "name_vi": "Dạng ngón tay",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:digitate",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:digitate",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:figurate",
+      "kind": "Descriptor",
+      "name_en": "Figurate",
+      "name_vi": "Dạng hình",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:figurate",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:figurate",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:annular",
+      "kind": "Descriptor",
+      "name_en": "Annular",
+      "name_vi": "Hình vòng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:annular",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:annular",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:arciform",
+      "kind": "Descriptor",
+      "name_en": "Arciform",
+      "name_vi": "Hình cung",
+      "synonyms": [
+        "Arcuate"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:arciform",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:arciform",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:polycyclic",
+      "kind": "Descriptor",
+      "name_en": "Polycyclic",
+      "name_vi": "Đa cung",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:polycyclic",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:polycyclic",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:serpiginous",
+      "kind": "Descriptor",
+      "name_en": "Serpiginous",
+      "name_vi": "Ngoằn ngoèo",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:serpiginous",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:serpiginous",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:geometric",
+      "kind": "Descriptor",
+      "name_en": "Geometric",
+      "name_vi": "Hình học",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:geometric",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:geometric",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:artefactual",
+      "kind": "Descriptor",
+      "name_en": "Artefactual",
+      "name_vi": "Do tác động nhân tạo",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:artefactual",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:artefactual",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:block_like_shape",
+      "kind": "Descriptor",
+      "name_en": "Block-like (shape)",
+      "name_vi": "Hình khối",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:block_like_shape",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:block_like_shape",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:checkerboard",
+      "kind": "Descriptor",
+      "name_en": "Checkerboard",
+      "name_vi": "Hình bàn cờ",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:checkerboard",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:checkerboard",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:guttate",
+      "kind": "Descriptor",
+      "name_en": "Guttate",
+      "name_vi": "Hình giọt",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:guttate",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:guttate",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:oval",
+      "kind": "Descriptor",
+      "name_en": "Oval",
+      "name_vi": "Hình bầu dục",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:oval",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:oval",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:polygonal",
+      "kind": "Descriptor",
+      "name_en": "Polygonal",
+      "name_vi": "Đa giác",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:polygonal",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:polygonal",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:polymorphic",
+      "kind": "Descriptor",
+      "name_en": "Polymorphic",
+      "name_vi": "Đa hình thái",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:polymorphic",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:polymorphic",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:reticulate",
+      "kind": "Descriptor",
+      "name_en": "Reticulate",
+      "name_vi": "Hình lưới",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:reticulate",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:reticulate",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:round",
+      "kind": "Descriptor",
+      "name_en": "Round",
+      "name_vi": "Hình tròn",
+      "synonyms": [
+        "Discoid",
+        "Nummular"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:round",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (top view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:round",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:acuminate",
+      "kind": "Descriptor",
+      "name_en": "Acuminate",
+      "name_vi": "Nhọn đầu",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:acuminate",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:acuminate",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:depressed",
+      "kind": "Descriptor",
+      "name_en": "Depressed",
+      "name_vi": "Lõm",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:depressed",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:depressed",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:domed",
+      "kind": "Descriptor",
+      "name_en": "Domed",
+      "name_vi": "Hình vòm",
+      "synonyms": [
+        "Dome-shaped"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:domed",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:domed",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:flat_topped",
+      "kind": "Descriptor",
+      "name_en": "Flat-topped",
+      "name_vi": "Đỉnh phẳng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:flat_topped",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:flat_topped",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:papillomatous",
+      "kind": "Descriptor",
+      "name_en": "Papillomatous",
+      "name_vi": "Dạng nhú",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:papillomatous",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:papillomatous",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:pedunculated",
+      "kind": "Descriptor",
+      "name_en": "Pedunculated",
+      "name_vi": "Có cuống",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:pedunculated",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:pedunculated",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:raised_edge",
+      "kind": "Descriptor",
+      "name_en": "Raised edge",
+      "name_vi": "Bờ gồ cao",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bờ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:raised_edge",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:raised_edge",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:umbilicated",
+      "kind": "Descriptor",
+      "name_en": "Umbilicated",
+      "name_vi": "Lõm giữa",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:umbilicated",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:umbilicated",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:verruciform",
+      "kind": "Descriptor",
+      "name_en": "Verruciform",
+      "name_vi": "Dạng sùi",
+      "synonyms": [
+        "Verrucous"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:verruciform",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Shape and topography: form (profile/side view)",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:verruciform",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:atrophy",
+      "kind": "Descriptor",
+      "name_en": "Atrophy",
+      "name_vi": "Teo da",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:atrophy",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:atrophy",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:compressible",
+      "kind": "Descriptor",
+      "name_en": "Compressible",
+      "name_vi": "Ép xẹp được",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:compressible",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:compressible",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:firm",
+      "kind": "Descriptor",
+      "name_en": "Firm",
+      "name_vi": "Chắc",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:firm",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:firm",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:fixed",
+      "kind": "Descriptor",
+      "name_en": "Fixed",
+      "name_vi": "Cố định",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "khác",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:fixed",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:fixed",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:fluctuant",
+      "kind": "Descriptor",
+      "name_en": "Fluctuant",
+      "name_vi": "Có dấu bập bềnh",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:fluctuant",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:fluctuant",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:induration",
+      "kind": "Descriptor",
+      "name_en": "Induration",
+      "name_vi": "Thâm nhiễm cứng",
+      "synonyms": [
+        "Indurated"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:induration",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:induration",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:mobile",
+      "kind": "Descriptor",
+      "name_en": "Mobile",
+      "name_vi": "Di động",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "khác",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:mobile",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 5
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:mobile",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:pulsatile",
+      "kind": "Descriptor",
+      "name_en": "Pulsatile",
+      "name_vi": "Đập theo mạch",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "khác",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:pulsatile",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:pulsatile",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:rock_hard",
+      "kind": "Descriptor",
+      "name_en": "Rock hard",
+      "name_vi": "Cứng như đá",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:rock_hard",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:rock_hard",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:rope_like",
+      "kind": "Descriptor",
+      "name_en": "Rope-like",
+      "name_vi": "Dạng dây thừng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:rope_like",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:rope_like",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:rough",
+      "kind": "Descriptor",
+      "name_en": "Rough",
+      "name_vi": "Thô ráp",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:rough",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:rough",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:rubbery",
+      "kind": "Descriptor",
+      "name_en": "Rubbery",
+      "name_vi": "Dai như cao su",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:rubbery",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:rubbery",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:smooth",
+      "kind": "Descriptor",
+      "name_en": "Smooth",
+      "name_vi": "Nhẵn",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:smooth",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:smooth",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:soft",
+      "kind": "Descriptor",
+      "name_en": "Soft",
+      "name_vi": "Mềm",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "mật độ",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:soft",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:soft",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:warm",
+      "kind": "Descriptor",
+      "name_en": "Warm",
+      "name_vi": "Ấm",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "khác",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:warm",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 2",
+            "section": "Palpation of cutaneous lesions",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:warm",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ClinicalSign:alopecia",
+      "kind": "ClinicalSign",
+      "name_en": "Alopecia",
+      "name_vi": "Rụng tóc",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:alopecia",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "ClinicalSign:alopecia",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ClinicalSign:anaesthetic",
+      "kind": "ClinicalSign",
+      "name_en": "Anaesthetic",
+      "name_vi": "Mất cảm giác",
+      "synonyms": [
+        "Anesthetic"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:anaesthetic",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "ClinicalSign:anaesthetic",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:artefact",
+      "kind": "Lesion",
+      "name_en": "Artefact",
+      "name_vi": "Tổn thương do tác động nhân tạo",
+      "synonyms": [
+        "Artifact"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:artefact",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:artefact",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:callus",
+      "kind": "Lesion",
+      "name_en": "Callus",
+      "name_vi": "Chai da",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:callus",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:callus",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:clavus",
+      "kind": "Lesion",
+      "name_en": "Clavus",
+      "name_vi": "Mắt cá",
+      "synonyms": [
+        "Corn",
+        "Hard corn"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:clavus",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:clavus",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:comedo",
+      "kind": "Lesion",
+      "name_en": "Comedo",
+      "name_vi": "Nhân mụn",
+      "synonyms": [
+        "Comedone",
+        "Open comedo",
+        "Closed comedo"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:comedo",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:comedo",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Symptom:dysaesthesia",
+      "kind": "Symptom",
+      "name_en": "Dysaesthesia",
+      "name_vi": "Rối loạn cảm giác",
+      "synonyms": [
+        "Dysesthesia"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:dysaesthesia",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Symptom:dysaesthesia",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:ecchymosis",
+      "kind": "Lesion",
+      "name_en": "Ecchymosis",
+      "name_vi": "Mảng bầm máu",
+      "synonyms": [
+        "Bruise"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:ecchymosis",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:ecchymosis",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:exanthem",
+      "kind": "Lesion",
+      "name_en": "Exanthem",
+      "name_vi": "Phát ban",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:exanthem",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:exanthem",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:fissure",
+      "kind": "Lesion",
+      "name_en": "Fissure",
+      "name_vi": "Vết nứt",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:fissure",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:fissure",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:fistula",
+      "kind": "Lesion",
+      "name_en": "Fistula",
+      "name_vi": "Đường rò thông hai bề mặt",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:fistula",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:fistula",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:gangrene",
+      "kind": "Lesion",
+      "name_en": "Gangrene",
+      "name_vi": "Hoại thư",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:gangrene",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:gangrene",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:gumma",
+      "kind": "Lesion",
+      "name_en": "Gumma",
+      "name_vi": "Gôm",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:gumma",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:gumma",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:haematoma",
+      "kind": "Lesion",
+      "name_en": "Haematoma",
+      "name_vi": "Tụ máu",
+      "synonyms": [
+        "Hematoma"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:haematoma",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:haematoma",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:halo",
+      "kind": "Descriptor",
+      "name_en": "Halo",
+      "name_vi": "Quầng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "khác",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:halo",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 6
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:halo",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:horn",
+      "kind": "Lesion",
+      "name_en": "Horn",
+      "name_vi": "Sừng da",
+      "synonyms": [
+        "Cutaneous horn"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:horn",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:horn",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:hyperkeratosis",
+      "kind": "Descriptor",
+      "name_en": "Hyperkeratosis",
+      "name_vi": "Tăng sừng",
+      "synonyms": [
+        "Keratotic"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:hyperkeratosis",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:hyperkeratosis",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:infarct",
+      "kind": "Lesion",
+      "name_en": "Infarct",
+      "name_vi": "Nhồi máu",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:infarct",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:infarct",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:keratoderma",
+      "kind": "Lesion",
+      "name_en": "Keratoderma",
+      "name_vi": "Dày sừng da",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:keratoderma",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:keratoderma",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:keratosis",
+      "kind": "Lesion",
+      "name_en": "Keratosis",
+      "name_vi": "Sừng hoá",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:keratosis",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:keratosis",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:kerion",
+      "kind": "Lesion",
+      "name_en": "Kerion",
+      "name_vi": "Nấm tóc viêm mủ",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:kerion",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:kerion",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:lichenification",
+      "kind": "Lesion",
+      "name_en": "Lichenification",
+      "name_vi": "Lichen hoá",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:lichenification",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:lichenification",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:necrosis",
+      "kind": "Lesion",
+      "name_en": "Necrosis",
+      "name_vi": "Hoại tử",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:necrosis",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:necrosis",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:peeling",
+      "kind": "Descriptor",
+      "name_en": "Peeling",
+      "name_vi": "Bong da",
+      "synonyms": [
+        "Exfoliation"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "bề mặt",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:peeling",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:peeling",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:petechia",
+      "kind": "Lesion",
+      "name_en": "Petechia",
+      "name_vi": "Chấm xuất huyết",
+      "synonyms": [
+        "Petechiae"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:petechia",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:petechia",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:poikiloderma",
+      "kind": "Lesion",
+      "name_en": "Poikiloderma",
+      "name_vi": "Da loang lổ kèm teo và giãn mạch",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:poikiloderma",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:poikiloderma",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:prurigo",
+      "kind": "Lesion",
+      "name_en": "Prurigo",
+      "name_vi": "Sẩn ngứa",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:prurigo",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:prurigo",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:purpura",
+      "kind": "Lesion",
+      "name_en": "Purpura",
+      "name_vi": "Ban xuất huyết",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:purpura",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:purpura",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:sinus",
+      "kind": "Lesion",
+      "name_en": "Sinus",
+      "name_vi": "Đường rò một đầu",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:sinus",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:sinus",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:stria",
+      "kind": "Lesion",
+      "name_en": "Stria",
+      "name_vi": "Rạn da",
+      "synonyms": [
+        "Striae"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:stria",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:stria",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:swelling",
+      "kind": "Lesion",
+      "name_en": "Swelling",
+      "name_vi": "Sưng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:swelling",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:swelling",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:telangiectasia",
+      "kind": "Lesion",
+      "name_en": "Telangiectasia",
+      "name_vi": "Giãn mao mạch",
+      "synonyms": [
+        "Telangiectasis"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": null,
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:telangiectasia",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Additional descriptive terms",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Lesion:telangiectasia",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:cocarde",
+      "kind": "Descriptor",
+      "name_en": "Cocarde",
+      "name_vi": "Hình bia bắn",
+      "synonyms": [
+        "Cockade",
+        "Cockarde",
+        "Target-like"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:cocarde",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Lesions that resemble classical diseases",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:cocarde",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:herpetiform_resembling_herpes",
+      "kind": "Descriptor",
+      "name_en": "Herpetiform (resembling herpes)",
+      "name_vi": "Sắp xếp dạng herpes",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:herpetiform_resembling_herpes",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Lesions that resemble classical diseases",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:herpetiform_resembling_herpes",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:erythema_multiforme_like",
+      "kind": "Descriptor",
+      "name_en": "Erythema multiforme-like",
+      "name_vi": "Dạng hồng ban đa dạng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "hình dạng",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:erythema_multiforme_like",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Lesions that resemble classical diseases",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:erythema_multiforme_like",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:morbilliform",
+      "kind": "Descriptor",
+      "name_en": "Morbilliform",
+      "name_vi": "Dạng ban sởi",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:morbilliform",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Lesions that resemble classical diseases",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:morbilliform",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:scarlatiniform",
+      "kind": "Descriptor",
+      "name_en": "Scarlatiniform",
+      "name_vi": "Dạng ban tinh hồng nhiệt",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "phân bố",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:scarlatiniform",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 3",
+            "section": "Lesions that resemble classical diseases",
+            "page": 7
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:scarlatiniform",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:black",
+      "kind": "Descriptor",
+      "name_en": "Black",
+      "name_vi": "Đen",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:black",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:black",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:brown",
+      "kind": "Descriptor",
+      "name_en": "Brown",
+      "name_vi": "Nâu",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:brown",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:brown",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:golden",
+      "kind": "Descriptor",
+      "name_en": "Golden",
+      "name_vi": "Vàng óng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:golden",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:golden",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:green_to_green_black",
+      "kind": "Descriptor",
+      "name_en": "Green to green-black",
+      "name_vi": "Xanh lục đến xanh đen",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:green_to_green_black",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:green_to_green_black",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:pink",
+      "kind": "Descriptor",
+      "name_en": "Pink",
+      "name_vi": "Hồng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:pink",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:pink",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:red",
+      "kind": "Descriptor",
+      "name_en": "Red",
+      "name_vi": "Đỏ",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:red",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:red",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:salmon_pink",
+      "kind": "Descriptor",
+      "name_en": "Salmon pink",
+      "name_vi": "Hồng cá hồi",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:salmon_pink",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:salmon_pink",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:skin_coloured",
+      "kind": "Descriptor",
+      "name_en": "Skin-coloured",
+      "name_vi": "Màu da",
+      "synonyms": [
+        "Skin-colored"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:skin_coloured",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:skin_coloured",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:slate_gray",
+      "kind": "Descriptor",
+      "name_en": "Slate gray",
+      "name_vi": "Xám đá",
+      "synonyms": [
+        "Slate grey"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:slate_gray",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:slate_gray",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:tan",
+      "kind": "Descriptor",
+      "name_en": "Tan",
+      "name_vi": "Nâu nhạt",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:tan",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:tan",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:violet",
+      "kind": "Descriptor",
+      "name_en": "Violet",
+      "name_vi": "Tím",
+      "synonyms": [
+        "Violaceous"
+      ],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:violet",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:violet",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:white",
+      "kind": "Descriptor",
+      "name_en": "White",
+      "name_vi": "Trắng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:white",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:white",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:yellow",
+      "kind": "Descriptor",
+      "name_en": "Yellow",
+      "name_vi": "Vàng",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:yellow",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under natural light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:yellow",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:blue_green_to_yellow_green_wood_s_light",
+      "kind": "Descriptor",
+      "name_en": "Blue-green to yellow-green (Wood's light)",
+      "name_vi": "Xanh lam lục đến vàng lục dưới đèn Wood",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:blue_green_to_yellow_green_wood_s_light",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under Wood's light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:blue_green_to_yellow_green_wood_s_light",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:coral_pink_wood_s_light",
+      "kind": "Descriptor",
+      "name_en": "Coral pink (Wood's light)",
+      "name_vi": "Hồng san hô dưới đèn Wood",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:coral_pink_wood_s_light",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under Wood's light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:coral_pink_wood_s_light",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:red_wood_s_light",
+      "kind": "Descriptor",
+      "name_en": "Red (Wood's light)",
+      "name_vi": "Đỏ dưới đèn Wood",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:red_wood_s_light",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under Wood's light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:red_wood_s_light",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:white_wood_s_light",
+      "kind": "Descriptor",
+      "name_en": "White (Wood's light)",
+      "name_vi": "Trắng dưới đèn Wood",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:white_wood_s_light",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under Wood's light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:white_wood_s_light",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Descriptor:yellow_to_yellow_green_wood_s_light",
+      "kind": "Descriptor",
+      "name_en": "Yellow to yellow-green (Wood's light)",
+      "name_vi": "Vàng đến vàng lục dưới đèn Wood",
+      "synonyms": [],
+      "source": "ILDS 2016 (doi:10.1111/bjd.14419)",
+      "standard_ids": [],
+      "aspect": "màu",
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "ILDS",
+          "ref": "ILDS:yellow_to_yellow_green_wood_s_light",
+          "locator": {
+            "file": "ilds_2016.pdf",
+            "table": "Table 4",
+            "section": "Colour under Wood's light",
+            "page": 8
+          }
+        },
+        {
+          "field": "label_vi",
+          "source": "vi_translation",
+          "ref": "Descriptor:yellow_to_yellow_green_wood_s_light",
+          "locator": {
+            "file": "graph_seed/translations/ilds-vi.json"
+          }
+        }
+      ]
+    }
+  ],
+  "diseases": []
+}

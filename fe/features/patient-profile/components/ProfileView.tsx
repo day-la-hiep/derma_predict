@@ -12,12 +12,11 @@ import { ReasonDialog } from "@/features/appointments/components/ReasonDialog";
 import { StatusBadge } from "@/features/appointments/components/StatusBadge";
 import { formatShift, PATIENT_CANCEL_REASONS } from "@/features/appointments/constants";
 import { useCancelMyAppointment, useMyAppointments } from "@/features/appointments/hooks";
-import { FollowupButton } from "@/features/followup";
 import type { Appointment, AppointmentStatus } from "@/features/appointments/types";
 import { EMPTY_PROFILE, FACT_TYPE_LABELS, GENDER_LABELS, HINTS, RELATIONSHIP_LABELS } from "../constants";
-import { useActiveProfile, useFinalizeReports, useProfileActions, useProfiles } from "../hooks";
+import { useActiveProfile, useFinalReports, useProfileActions, useProfiles } from "../hooks";
 import type {
-  FinalizeReport,
+  FinalReport,
   Gender,
   LongTermFactType,
   PatientProfile,
@@ -179,7 +178,7 @@ function ProfileForm({ profile, onDone }: { profile: PatientProfile | null; onDo
   );
 }
 
-type Visit = { key: string; at: string; appointment: Appointment | null; report: FinalizeReport | null };
+type Visit = { key: string; at: string; appointment: Appointment | null; report: FinalReport | null };
 type VisitFilter = "all" | "upcoming" | "done";
 const UPCOMING: AppointmentStatus[] = ["requested", "confirmed", "checked_in", "in_progress"];
 const VISIT_FILTERS: { id: VisitFilter; label: string }[] = [
@@ -189,7 +188,7 @@ const VISIT_FILTERS: { id: VisitFilter; label: string }[] = [
 ];
 
 // Gộp lịch hẹn với báo cáo kết luận theo lần khám; báo cáo cũ từ phiên tư vấn chat không có lịch thì đứng riêng
-function buildVisits(appointments: Appointment[], reports: FinalizeReport[]): Visit[] {
+function buildVisits(appointments: Appointment[], reports: FinalReport[]): Visit[] {
   const byEncounter = new Map(reports.filter((r) => r.encounter_id).map((r) => [r.encounter_id, r]));
   const visits: Visit[] = appointments.map((a) => ({
     key: a.id,
@@ -206,7 +205,6 @@ function buildVisits(appointments: Appointment[], reports: FinalizeReport[]): Vi
 
 function visitTitle(v: Visit): string {
   if (v.report) return v.report.diagnosis;
-  if (v.appointment?.bodySiteLabel) return v.appointment.bodySiteLabel;
   return v.appointment?.reason.split("\n")[0] || "Lượt khám";
 }
 
@@ -287,7 +285,6 @@ function VisitDetail({ v, onBook }: { v: Visit; onBook: () => void }) {
         <div className="flex items-center justify-between gap-2">
           <VisitStatus v={v} />
           <div className="flex items-center gap-1">
-            {a?.encounterId && <FollowupButton encounterId={a.encounterId} role="patient" />}
             {cancellable && (
               <Button size="sm" variant="ghost" disabled={cancel.isPending} onClick={() => setCancelling(true)} className="text-muted-foreground">
                 Huỷ lịch
@@ -346,7 +343,7 @@ function VisitDetail({ v, onBook }: { v: Visit; onBook: () => void }) {
 
 function Visits({ profileId, onBook }: { profileId: string; onBook: () => void }) {
   const { data: appointments = [], isLoading: loadingAppointments } = useMyAppointments();
-  const { data: reports = [], isLoading: loadingReports, error } = useFinalizeReports(profileId);
+  const { data: reports = [], isLoading: loadingReports, error } = useFinalReports(profileId);
   const [filter, setFilter] = useState<VisitFilter>("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 

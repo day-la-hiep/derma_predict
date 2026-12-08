@@ -14,7 +14,7 @@ import com.nimbusds.jwt.SignedJWT;
 import vn.derma.clinical.common.AppException;
 import vn.derma.clinical.config.DermaProperties;
 
-/** Chỉ verify JWT HS256 do identity phát (cùng khoá, claim `sub`/`role`/`type`); consultation không phát token. */
+/** Chỉ verify JWT HS256 do identity phát (cùng khoá, claim `sub`/`role`/`type`); conversation không phát token. */
 @Service
 public class TokenService {
 

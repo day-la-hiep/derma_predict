@@ -1,6 +1,6 @@
 def build_report_text(
     self,
-    report: FinalizeReport,
+    report: FinalReport,
     profile: PatientProfile | None = None,
     images: list[tuple[Any, Any]] | None = None,
 ) -> tuple[str, dict[str, Any]]:

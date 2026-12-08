@@ -7,7 +7,6 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import vn.derma.clinical.dto.AppointmentDtos.DoctorEpisodeOutput;
 import vn.derma.clinical.dto.AppointmentDtos.FileDto;
 import vn.derma.clinical.dto.AppointmentDtos.ImagePredictionOutput;
 import vn.derma.clinical.dto.AppointmentDtos.PatientProfileDto;
@@ -77,17 +76,17 @@ public final class FinalizeDtos {
     public record PatientImageOutput(String id, FileDto file, String bodySite, String description, String confirmedLabel, String capturedAt) {
     }
 
-    public record FinalizeReportOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
+    public record FinalReportOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
             String consultationSessionId, String conversationId, String encounterId, String diagnosisCode, Snapshot snapshot, List<PatientImageOutput> images) {
     }
 
-    public record FinalizeReportItemOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
+    public record FinalReportItemOutput(String id, String diagnosis, String notes, boolean isReferenceCase, String doctorName, String createdAt,
             String consultationSessionId, String conversationId, String encounterId, String diagnosisCode, Snapshot snapshot, List<PatientImageOutput> images,
             PatientProfileDto patient) {
     }
 
     /** Bệnh nhân không thấy cờ nội bộ `is_reference_case` và snapshot. */
-    public record PatientFinalizeReportOutput(String id, String diagnosis, String notes, String doctorName, String createdAt, String encounterId) {
+    public record PatientFinalReportOutput(String id, String diagnosis, String notes, String doctorName, String createdAt, String encounterId) {
     }
 
     public record DraftFactOutput(String sourceFactId, String factType, String label, String detail, String origin, List<SnapshotProvenance> provenances,
@@ -95,22 +94,12 @@ public final class FinalizeDtos {
     }
 
     /** Gợi ý từ graph bệnh nhân và graph, chỉ để bác sĩ tham khảo, không phải chẩn đoán. */
-    public record GraphSuggestionOutput(List<String> previousConditions, List<String> previousAdvice, List<String> candidateDiseases, List<String> notes) {
-    }
 
     public record DiagnosisOptionOutput(String code, String label) {
     }
 
-    public record EncounterDraftOutput(PatientProfileDto patient, List<DraftFactOutput> facts, GraphSuggestionOutput suggestions, String encounterId,
-            String appointmentId, DoctorEpisodeOutput episode, List<ImagePredictionOutput> images, List<DiagnosisOptionOutput> diagnosisOptions) {
+    public record EncounterDraftOutput(PatientProfileDto patient, List<DraftFactOutput> facts, String encounterId,
+            String appointmentId, List<ImagePredictionOutput> images, List<DiagnosisOptionOutput> diagnosisOptions) {
     }
 
-    // ---- gửi knowledge (`POST /internal/cases`)
-
-    public record CaseImage(String fileId, String storageKey, String fileName, String bodySite, String description, String confirmedLabel) {
-    }
-
-    public record CaseInput(String reportId, String patientProfileId, String doctorId, String encounterId, String consultationSessionId, String diagnosis,
-            String notes, boolean isReferenceCase, String createdAt, Snapshot snapshot, List<CaseImage> images) {
-    }
 }

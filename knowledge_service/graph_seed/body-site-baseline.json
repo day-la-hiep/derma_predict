@@ -1,0 +1,1096 @@
+{
+  "version": "body-site-icd11-l3-2026-12",
+  "sources": {
+    "ICD11": {
+      "title": "ICD-11 MMS 2025-01, Surface topography (chương X)",
+      "basis": "Kenneweg và cs., JAAD 2019, doi:10.1016/j.jaad.2018.08.035"
+    },
+    "ISIC": {
+      "title": "ISIC Archive metadata, anatom_site_special"
+    }
+  },
+  "terms": [
+    {
+      "id": "BodySite:head_and_neck",
+      "kind": "BodySite",
+      "name_vi": "Đầu và cổ",
+      "name_en": "Head and neck",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA1RS6"
+      ],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA1RS6",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:head",
+      "kind": "BodySite",
+      "name_vi": "Đầu",
+      "name_en": "Head",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA20Q1"
+      ],
+      "parent": "BodySite:head_and_neck",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA20Q1",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:scalp",
+      "kind": "BodySite",
+      "name_vi": "Da đầu",
+      "name_en": "Scalp",
+      "synonyms": [
+        "da đầu có tóc"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA6CW5"
+      ],
+      "parent": "BodySite:head",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA6CW5",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:face",
+      "kind": "BodySite",
+      "name_vi": "Mặt",
+      "name_en": "Face",
+      "synonyms": [
+        "vùng mặt"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA86S4"
+      ],
+      "parent": "BodySite:head",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA86S4",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:oral_mucosa",
+      "kind": "BodySite",
+      "name_vi": "Niêm mạc miệng",
+      "name_en": "Oral mucosa",
+      "synonyms": [
+        "niêm mạc má",
+        "lợi",
+        "lưỡi",
+        "vòm miệng"
+      ],
+      "source": "ISIC Archive — anatom_site_special",
+      "match": {},
+      "standard_ids": [],
+      "parent": "BodySite:face",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ISIC",
+          "ref": null,
+          "locator": {
+            "field": "anatom_site_special"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BodySite:neck",
+      "kind": "BodySite",
+      "name_vi": "Cổ",
+      "name_en": "Neck",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA7AA6"
+      ],
+      "parent": "BodySite:head_and_neck",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA7AA6",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:front_of_neck",
+      "kind": "BodySite",
+      "name_vi": "Trước cổ",
+      "name_en": "Front of neck",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA4QS6"
+      ],
+      "parent": "BodySite:neck",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA4QS6",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:side_of_neck",
+      "kind": "BodySite",
+      "name_vi": "Hai bên cổ",
+      "name_en": "Side of neck",
+      "synonyms": [
+        "bên cổ"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA2ZF0"
+      ],
+      "parent": "BodySite:neck",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA2ZF0",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:nape_of_neck",
+      "kind": "BodySite",
+      "name_vi": "Gáy",
+      "name_en": "Nape of neck",
+      "synonyms": [
+        "sau gáy"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA1M78"
+      ],
+      "parent": "BodySite:neck",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA1M78",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:trunk",
+      "kind": "BodySite",
+      "name_vi": "Thân mình",
+      "name_en": "Trunk",
+      "synonyms": [
+        "thân"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA3FR3"
+      ],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA3FR3",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:upper_trunk",
+      "kind": "BodySite",
+      "name_vi": "Thân trên",
+      "name_en": "Upper trunk",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA4QH7"
+      ],
+      "parent": "BodySite:trunk",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA4QH7",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:chest",
+      "kind": "BodySite",
+      "name_vi": "Ngực",
+      "name_en": "Thorax",
+      "synonyms": [
+        "lồng ngực",
+        "vùng ngực"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA5D93"
+      ],
+      "parent": "BodySite:upper_trunk",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA5D93",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:upper_back",
+      "kind": "BodySite",
+      "name_vi": "Lưng trên",
+      "name_en": "Upper back",
+      "synonyms": [
+        "vùng lưng trên"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA10L7"
+      ],
+      "parent": "BodySite:upper_trunk",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA10L7",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:lower_trunk",
+      "kind": "BodySite",
+      "name_vi": "Thân dưới",
+      "name_en": "Lower trunk",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA6CY1"
+      ],
+      "parent": "BodySite:trunk",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA6CY1",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:abdomen",
+      "kind": "BodySite",
+      "name_vi": "Bụng",
+      "name_en": "Abdomen",
+      "synonyms": [
+        "vùng bụng"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA6GV0"
+      ],
+      "parent": "BodySite:lower_trunk",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA6GV0",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:lower_back",
+      "kind": "BodySite",
+      "name_vi": "Thắt lưng",
+      "name_en": "Lower back",
+      "synonyms": [
+        "lưng dưới"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA9ET2"
+      ],
+      "parent": "BodySite:lower_trunk",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA9ET2",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:anogenital_region",
+      "kind": "BodySite",
+      "name_vi": "Vùng hậu môn – sinh dục",
+      "name_en": "Anogenital region",
+      "synonyms": [
+        "vùng sinh dục",
+        "vùng hậu môn sinh dục"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA8HA7"
+      ],
+      "parent": "BodySite:trunk",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA8HA7",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:perianal_region",
+      "kind": "BodySite",
+      "name_vi": "Quanh hậu môn",
+      "name_en": "Perianal region",
+      "synonyms": [
+        "hậu môn"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA4B34"
+      ],
+      "parent": "BodySite:anogenital_region",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA4B34",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:external_genitalia",
+      "kind": "BodySite",
+      "name_vi": "Sinh dục ngoài",
+      "name_en": "External genitalia",
+      "synonyms": [
+        "bộ phận sinh dục"
+      ],
+      "source": "internal: chưa đối chiếu được mã trong bộ con ICD-11 đang có",
+      "match": {},
+      "standard_ids": [],
+      "parent": "BodySite:anogenital_region",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": []
+    },
+    {
+      "id": "BodySite:genital_mucosa",
+      "kind": "BodySite",
+      "name_vi": "Niêm mạc sinh dục",
+      "name_en": "Genital mucosa",
+      "synonyms": [
+        "niêm mạc âm đạo",
+        "quy đầu"
+      ],
+      "source": "ISIC Archive — anatom_site_special",
+      "match": {},
+      "standard_ids": [],
+      "parent": "BodySite:anogenital_region",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ISIC",
+          "ref": null,
+          "locator": {
+            "field": "anatom_site_special"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BodySite:extremities",
+      "kind": "BodySite",
+      "name_vi": "Các chi",
+      "name_en": "Extremities",
+      "synonyms": [
+        "tứ chi"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA6AS2"
+      ],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA6AS2",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:upper_extremity",
+      "kind": "BodySite",
+      "name_vi": "Chi trên",
+      "name_en": "Upper extremity",
+      "synonyms": [
+        "tay"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA4BA8"
+      ],
+      "parent": "BodySite:extremities",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA4BA8",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:shoulder",
+      "kind": "BodySite",
+      "name_vi": "Vai",
+      "name_en": "Shoulder",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA2ND5"
+      ],
+      "parent": "BodySite:upper_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA2ND5",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:axilla",
+      "kind": "BodySite",
+      "name_vi": "Nách",
+      "name_en": "Axilla",
+      "synonyms": [
+        "hố nách"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA17J1"
+      ],
+      "parent": "BodySite:upper_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA17J1",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:upper_arm",
+      "kind": "BodySite",
+      "name_vi": "Cánh tay",
+      "name_en": "Upper arm",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA6809"
+      ],
+      "parent": "BodySite:upper_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA6809",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:elbow",
+      "kind": "BodySite",
+      "name_vi": "Khuỷu tay",
+      "name_en": "Elbow",
+      "synonyms": [
+        "khuỷu"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA9FF8"
+      ],
+      "parent": "BodySite:upper_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA9FF8",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:forearm",
+      "kind": "BodySite",
+      "name_vi": "Cẳng tay",
+      "name_en": "Forearm",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA7WB0"
+      ],
+      "parent": "BodySite:upper_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA7WB0",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:wrist",
+      "kind": "BodySite",
+      "name_vi": "Cổ tay",
+      "name_en": "Wrist",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA2J63"
+      ],
+      "parent": "BodySite:upper_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA2J63",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:hand",
+      "kind": "BodySite",
+      "name_vi": "Bàn tay",
+      "name_en": "Hand",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA5R12"
+      ],
+      "parent": "BodySite:upper_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA5R12",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:fingers",
+      "kind": "BodySite",
+      "name_vi": "Ngón tay",
+      "name_en": "Fingers and thumb",
+      "synonyms": [
+        "ngón cái"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA2593"
+      ],
+      "parent": "BodySite:hand",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA2593",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:fingernail",
+      "kind": "BodySite",
+      "name_vi": "Móng tay",
+      "name_en": "Fingernail",
+      "synonyms": [],
+      "source": "ISIC Archive — anatom_site_special",
+      "match": {},
+      "standard_ids": [],
+      "parent": "BodySite:fingers",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ISIC",
+          "ref": null,
+          "locator": {
+            "field": "anatom_site_special"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BodySite:lower_extremity",
+      "kind": "BodySite",
+      "name_vi": "Chi dưới",
+      "name_en": "Lower extremity",
+      "synonyms": [
+        "chân"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA45A6"
+      ],
+      "parent": "BodySite:extremities",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA45A6",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:buttock",
+      "kind": "BodySite",
+      "name_vi": "Mông",
+      "name_en": "Buttock",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA3VA7"
+      ],
+      "parent": "BodySite:lower_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA3VA7",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:thigh",
+      "kind": "BodySite",
+      "name_vi": "Đùi",
+      "name_en": "Thigh",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA5S78"
+      ],
+      "parent": "BodySite:lower_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA5S78",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:knee",
+      "kind": "BodySite",
+      "name_vi": "Đầu gối",
+      "name_en": "Knee",
+      "synonyms": [
+        "gối"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA8KL5"
+      ],
+      "parent": "BodySite:lower_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA8KL5",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:lower_leg",
+      "kind": "BodySite",
+      "name_vi": "Cẳng chân",
+      "name_en": "Lower leg",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA3YG1"
+      ],
+      "parent": "BodySite:lower_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA3YG1",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:ankle",
+      "kind": "BodySite",
+      "name_vi": "Cổ chân",
+      "name_en": "Ankle",
+      "synonyms": [
+        "mắt cá"
+      ],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA67V4"
+      ],
+      "parent": "BodySite:lower_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA67V4",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:foot",
+      "kind": "BodySite",
+      "name_vi": "Bàn chân",
+      "name_en": "Foot",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA47V8"
+      ],
+      "parent": "BodySite:lower_extremity",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA47V8",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:toes",
+      "kind": "BodySite",
+      "name_vi": "Ngón chân",
+      "name_en": "Toes",
+      "synonyms": [],
+      "source": "ICD-11 MMS — Surface topography (chương X)",
+      "match": {},
+      "standard_ids": [
+        "ICD11:XA4LC9"
+      ],
+      "parent": "BodySite:foot",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ICD-11",
+          "ref": "ICD11:XA4LC9",
+          "locator": {}
+        }
+      ]
+    },
+    {
+      "id": "BodySite:toenail",
+      "kind": "BodySite",
+      "name_vi": "Móng chân",
+      "name_en": "Toenail",
+      "synonyms": [],
+      "source": "ISIC Archive — anatom_site_special",
+      "match": {},
+      "standard_ids": [],
+      "parent": "BodySite:toes",
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": null,
+      "definitions": [],
+      "evidence": [
+        {
+          "field": "alignment",
+          "source": "ISIC",
+          "ref": null,
+          "locator": {
+            "field": "anatom_site_special"
+          }
+        }
+      ]
+    }
+  ],
+  "diseases": []
+}

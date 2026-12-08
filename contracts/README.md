@@ -33,42 +33,27 @@ Không qua gateway; mọi lời gọi kèm header `X-Internal-Key` (cấu hình 
 |---|---|---|
 | ai | `POST /internal/turns` (202) | nhận `TurnRequest` (chỉ id + nội dung + file; **không** mang context), chạy nền |
 | ai | `POST /internal/turns/{message_id}/cancel` | dừng lượt: `{cancelled: bool}` |
-| ai | `POST /internal/extract-facts-from-description` | clinical gọi lúc bác sĩ chốt kết luận: body `{description, known_facts:[{fact_type,label,detail}]}` (`body_site` cũ bị bỏ qua) → `data: {facts:[{fact_type,label,detail,site_text,onset_text}]}` (`site_text`/`onset_text` chỉ có khi bác sĩ viết rõ, không thì rỗng; chỉ dữ kiện bác sĩ mô tả mà `known_facts` chưa có hoặc đổi giá trị); lỗi LLM → 502 `detail` tiếng Việt, clinical không chốt |
-| identity | `GET /internal/patient-profiles/resolve?user_id=&profile_id=` | consultation xác định hồ sơ của tài khoản (bỏ `profile_id` = hồ sơ đầu tiên): `data: {id, user_id, full_name}`; 404 nếu không có/không phải của tài khoản |
-| identity | `GET /internal/users/{id}` | tên và vai trò tài khoản: `data: {id, full_name, role}`; 404 nếu không có (consultation lấy tên bác sĩ cho kênh theo dõi) |
+| ai | `POST /internal/extract-facts-from-description` | clinical gọi lúc đặt lịch hoặc bác sĩ chốt kết luận: body `{description, known_facts:[{fact_type,label,detail}], speaker: patient|doctor}` (mặc định `doctor`) (`body_site` cũ bị bỏ qua) → `data: {facts:[{fact_type,label,detail,site_text,onset_text}]}` (`site_text`/`onset_text` chỉ có khi bác sĩ viết rõ, không thì rỗng; chỉ dữ kiện trong mô tả mà `known_facts` chưa có hoặc đổi giá trị); lỗi LLM → 502 `detail` tiếng Việt, clinical không chốt |
+| identity | `GET /internal/patient-profiles/resolve?user_id=&profile_id=` | conversation xác định hồ sơ của tài khoản (bỏ `profile_id` = hồ sơ đầu tiên): `data: {id, user_id, full_name}`; 404 nếu không có/không phải của tài khoản |
+| identity | `GET /internal/users/{id}` | tên và vai trò tài khoản: `data: {id, full_name, role}`; 404 nếu không có |
 | identity | `GET /internal/patient-profiles?ids=a,b` | thông tin nhiều hồ sơ cùng lúc: `data: [{id, user_id, full_name, dob, gender, relationship, phone}]` (id không tồn tại thì bỏ qua) |
-| consultation | `GET /internal/conversations/{id}` | agent lấy `{user_id, patient_profile_id, model}` của hội thoại (`model` là id ngắn như `gemma4-26b`); 404 khi không còn |
-| consultation | `POST /internal/turns/{message_id}/result` | agent trả kết quả cuối: `conversation_id`, `content`, `status` (`done`), `reasoning` |
-| consultation | `GET /internal/conversations/{id}/history` | agent kéo lịch sử tin: `data: [{sender, content, message_type}]`, cũ trước |
-| clinical | `GET /internal/patients/{id}/context` | **agent không còn gọi** (fact đọc từ `GET knowledge /internal/patient-facts/{id}`); trước đây agent kéo `data: {facts: [{label, fact_type, detail, body_site}]}` (fact dài hạn + đợt đang hoạt động) |
-| clinical | `POST /internal/episodes/apply-turn` | agent ghi kết quả lâm sàng của lượt: `{conversation_id, message_id, patient_profile_id, hypotheses, image_predictions}` (agent **không còn gửi `facts`**: fact ghi vào graph theo dõi qua `POST knowledge /internal/patient-facts/apply`; clinical vẫn nhận `facts` nếu có) (dạng phần tử như `AgentResponseMessage` cũ) |
-| consultation | `POST /internal/encounters/{id}/followup-channel` | clinical mở kênh chat theo dõi khi bắt đầu khám: body `{patient_profile_id, doctor_id}` → `data: {conversation_id}`; idempotent theo lần khám |
-| consultation | `PUT /internal/encounters/{id}/followup-channel/until` | clinical đặt hạn kênh khi chốt kết luận: body `{followup_until}` (ISO, = chốt + `derma.followup-days`, mặc định 30 ngày) |
-| clinical, consultation | `GET /internal/patients/{id}/has-data` | identity hỏi hồ sơ đã có báo cáo/hội thoại chưa trước khi xoá: `data: {has_data: bool}` |
-| clinical | `GET /internal/patients/{id}/finalize-advice` | knowledge đọc lời dặn từ báo cáo đã chốt, mới nhất trước, trả `data: [string]` |
-| clinical | `GET /internal/finalize-reports?page=&page_size=` | knowledge đọc để reindex ca tham khảo; trả `data: [CaseInput]` |
-| knowledge | `POST /internal/cases` | clinical gửi báo cáo vừa chốt (`CaseInput`: `report_id`, `patient_profile_id`, `doctor_id`, `encounter_id`/`consultation_session_id`, `diagnosis`, `notes`, `is_reference_case`, `created_at`, `snapshot{patient_profile, assessment, clinical_facts}`, `images[{file_id, storage_key, ...}]`) → index Qdrant ca + đồng bộ Neo4j PJKG |
-| knowledge | `POST /internal/cases/reindex` | đọc `GET clinical /internal/finalize-reports?page=&page_size=50` (mỗi trang `data: [CaseInput]`), dựng lại Qdrant + đồ thị; trả `{indexed, failed[]}` |
-| knowledge | `GET /internal/patients/{id}/history-hints` | chẩn đoán bác sĩ từ `DIAGNOSED_AS` và lời dặn từ báo cáo Clinical |
-| knowledge | `GET /internal/patients/{id}/journey-graph` | đồ thị bệnh nhân trong `kb-business`. Cạnh mang `sources[]` dạng `kind:by:ref:at` để FE dựng dòng thời gian. Clinical kiểm quyền rồi chuyển tiếp cho FE |
-| knowledge | `POST /internal/patient-facts/apply` | body `{patient_id, facts:[{role, label, text_en?, graph_id?, detail?, present?, drug_kind?, of?, effect?, lesion_id?, scope?, onset_text?, source_message_id?, observed_at?}]}` → `data: {applied, unmapped, skipped:[{index, reason}]}`. `lesion_id` là id `PtPresentation` (có sẵn, hoặc id mới do AI sinh thì knowledge tạo). Ghi trực tiếp `Patient` / `PtPresentation` / `PtTriggerEvent` → node `graph*` đúng nhãn. Dữ kiện chưa chuẩn hoá được lưu trong Postgres. `DIAGNOSED_AS` và `HAS_CLINICAL_SIGN` chỉ nhận từ luồng báo cáo bác sĩ |
-| knowledge | `GET /internal/patient-facts/long-term?profile_ids=a,b` | **identity** và clinical đọc fact dài hạn (loại `history`/`medication`/`allergy`, gồm cả yếu tố nguy cơ) của từng hồ sơ: `data: {profileId: [fact]}`; hồ sơ chưa có thì mảng rỗng |
-| knowledge | `PUT /internal/patient-facts/{patient_id}/profile` | **identity** thay toàn bộ fact dài hạn từ form hồ sơ: body `{facts: [{fact_type: allergy\|history\|medication, label, detail}]}` → `data: [fact]` đã lưu; mục không còn trong danh sách chuyển `resolved` (kể cả mục agent trích từ chat), nhãn khớp không phân biệt hoa thường; thuốc, dị ứng và tiền sử lần lượt vào `TAKES_DRUG`, `ALLERGIC_TO`, `HAS_HISTORY` khi có concept |
-| knowledge | `GET /internal/patient-facts/{patient_id}?include_history=false` | `data: {lesions, facts, unmapped}`. `lesions` chứa `{id, site_text, site_graph_id, site_related_graph_ids}` (`site_related_graph_ids`: vị trí đó cùng vị trí cha/con theo `PART_OF`) đọc từ `PtPresentation` và cạnh `SITE` hiện hành. `facts` chứa dữ kiện đã nối graph, `unmapped` có cùng cấu trúc và `graph_id=null`. Mặc định đọc `current` và `confirmed`. `include_history` thêm `resolved` và `superseded`. `stale` là quá 14 ngày chưa xác nhận lại |
-| knowledge | `POST /internal/graph/match-presentations` · `expand-diseases` · `resolve-values` | graph duy nhất (Neo4j `kb-business`, `NEO4J_URL`; không có release, chứng cứ trên cạnh): so khớp nhóm tổn thương `{presentations:[{presentation_id, components:[{fact_id, role, text, text_en, present, source_ref, source, graph_id?}]}]}` → ứng viên; mở rộng `{disease_ids}` → mọi mẫu biểu hiện đã duyệt; chuẩn hoá `{items:[{role, text, text_en}]}` → `{items:[{role, text, graph_id, name}]}` (khớp nguyên văn sau chuẩn hoá tên, nhiều concept thì `null`). `graph_id` của patient-facts là ID tại graph core này |
-| knowledge | `POST /internal/search/semantic`, `/search/bm25` (`corpus` = `document` \| `finalize_report`), `/search/graph`, `/graph/document-query`, `/kg/intent`, `/kg/discriminating-questions` | retrieval cho agent; tìm ca tương tự = `/search/semantic` với `corpus=finalize_report` (không còn `/similar-cases`) |
+| conversation | `GET /internal/conversations/{id}` | agent lấy `{model, image_model}` của hội thoại (`model` là id ngắn như `gemma4-26b`; không có gì về người dùng / hồ sơ vì chat không cá nhân hoá); 404 khi không còn |
+| conversation | `POST /internal/turns/{message_id}/result` | agent trả kết quả cuối: `conversation_id`, `content`, `status` (`done`), `reasoning` |
+| conversation | `GET /internal/conversations/{id}/history` | agent kéo lịch sử tin: `data: [{sender, content, message_type}]`, cũ trước |
+| clinical, conversation | `GET /internal/patients/{id}/has-data` | identity hỏi hồ sơ đã có báo cáo / kênh theo dõi lịch sử chưa trước khi xoá (conversation chỉ tính `doctor_followup`, chat AI không gắn hồ sơ): `data: {has_data: bool}` |
+| knowledge | `POST /internal/graph/match-presentations` · `expand-diseases` · `resolve-values` | graph duy nhất (Neo4j `kb-business`, `NEO4J_URL`; không có release, chứng cứ trên cạnh): so khớp nhóm tổn thương `{presentations:[{presentation_id, components:[{fact_id, role, text, text_en, present, source_ref, source, graph_id?}]}]}` → ứng viên; mở rộng `{disease_ids}` → mọi mẫu biểu hiện đã duyệt; chuẩn hoá `{items:[{role, text, text_en}]}` → `{items:[{role, text, graph_id, name}]}` (khớp nguyên văn sau chuẩn hoá tên, nhiều concept thì `null`). |
+| knowledge | `POST /internal/search/semantic`, `/internal/search/bm25`, `/internal/search/graph` | Tra cứu tài liệu sách cho agent và sinh báo cáo; đã bỏ corpus ca tham khảo |
 
-- Ghi vào chủ dữ liệu: kết quả lâm sàng agent gọi **clinical** trước, rồi trả câu trả lời cho **consultation**; lỗi gọi clinical chỉ `logger.warning`, không làm mất câu trả lời.
-- Hợp đồng cũ `agent_request_queue` / `agent_response_queue` / `finalize_report_finalized` **bỏ**. `AgentResponseMessage` cũ tách làm hai: phần cho consultation (nội dung, trạng thái, choice, reasoning) và phần cho clinical (facts, hypotheses, image_predictions, báo cáo). `messages.schema.json` sinh từ `archive/core/` vẫn là bản cũ, dùng để đối chiếu; schema mới định nghĩa trong từng service.
+- Ghi vào chủ dữ liệu: kết quả lâm sàng agent gọi **clinical** trước, rồi trả câu trả lời cho **conversation**; lỗi gọi clinical chỉ `logger.warning`, không làm mất câu trả lời.
+- Hợp đồng cũ `agent_request_queue` / `agent_response_queue` / `finalize_report_finalized` **bỏ**. `AgentResponseMessage` cũ tách làm hai: phần cho conversation (nội dung, trạng thái, choice, reasoning) và phần cho clinical (facts, hypotheses, image_predictions, báo cáo). `messages.schema.json` sinh từ `archive/core/` vẫn là bản cũ, dùng để đối chiếu; schema mới định nghĩa trong từng service.
 - RabbitMQ chỉ còn `document_ingest_queue`, nội bộ `knowledge` (Python ⇄ Python).
-- "Hội thoại đang có lượt chạy" = tồn tại tin assistant `queued`/`streaming` trong DB (consultation trả 409 khi gửi thêm); không còn khoá Redis `active_turn`.
-- Tên hiển thị (`doctor_name`, `patient_name`) lưu sẵn lúc ghi `Appointment`, `FinalizeReport`; không gọi identity mỗi lần liệt kê.
+- "Hội thoại đang có lượt chạy" = tồn tại tin assistant `queued`/`streaming` trong DB (conversation trả 409 khi gửi thêm); không còn khoá Redis `active_turn`.
+- Tên hiển thị (`doctor_name`, `patient_name`) lưu sẵn lúc ghi `Appointment`, `FinalReport`; không gọi identity mỗi lần liệt kê.
 
 ## 4. Redis (đã duyệt, đề xuất B)
 | Loại | Tên | Ý nghĩa |
 |---|---|---|
 | **Stream** | `conversation:events:{conversation_id}` | mọi event của hội thoại (mục 5); `XADD` field `event` = JSON, SSE `XREAD` từ `Last-Event-ID` hoặc đầu lượt; `MAXLEN ~` + TTL |
-| Pub/Sub | `user:calls:{user_id}` | sự kiện cuộc gọi của một tài khoản (tạm thời, mất cũng được) |
 | Pub/Sub + Key | `document:ingest:cancel`, `document:ingest:cancel:{document_id}:{stage_id}` | dừng bước pipeline (nội bộ knowledge) |
 | Key | `auth:refresh:{user_id}:{jti}` | refresh token còn hiệu lực (identity) |
 | Sentinel | `[DONE]` | hết 1 lượt; client bỏ qua, không đóng kết nối |
@@ -88,41 +73,55 @@ Agent `XADD` vào Stream (kèm `conversation_id`, `message_id`):
 | `message.tool_result` | `step_id`, `tool`, `input`, `content` |
 | `message.done` | `content` |
 
-Consultation (`XADD` Stream cho `message.*`; Pub/Sub cho loại call):
+Conversation (`XADD` Stream cho `message.*`; Pub/Sub cho loại call):
 
 | `type` | Kênh | Trường |
 |---|---|---|
 | `message.created` | stream | `message` (`MessageOutput`) |
 | `message.done` | stream | `message_id`, `content=""` (tin bị chặn/đóng) |
-| `call.ringing` | user calls | `mode`, `call` (`VideoCallOutput`) |
-| `call.accepted` | user calls | `call` |
-| `call.ended` | user calls | `reason`, `ended_by`, `call` |
-| `call.signal` | user calls | `call_id`, `from`, `kind`, `payload` (WebRTC) |
 
 FE phụ thuộc đúng các tên/khoá này: giữ nguyên.
 
 ## 6. Còn mở
 - Quyền đọc bucket ảnh của clinical từ knowledge (index ca tham khảo cần ảnh): cùng MinIO, khác bucket; cấp quyền hoặc clinical gửi kèm `storage_key` và knowledge đọc bằng khoá MinIO chung.
-- Schema chi tiết của `apply-turn`, `result`, `POST /internal/cases` chốt khi viết service tương ứng, rồi ghi lại vào đây.
 - Event trong Stream: giữ nguyên tên và khoá ở mục 5; chỉ đổi kênh vận chuyển.
 
-## 7. Kênh theo dõi sau khám (public, qua gateway → consultation)
-Kênh = hội thoại `kind=doctor_followup` gắn một lần khám; AI không trả lời. Tin nhắn dùng lại `/conversations/{id}/messages` (GET/POST) và `/conversations/{id}/stream`; gửi sau `followup_until` → 409.
+## 7. Khám và chốt kết luận
 
-| Endpoint | Việc |
-|---|---|
-| `GET /api/v1/followup-channels/by-encounter/{encounter_id}` | bệnh nhân chủ kênh hoặc bác sĩ của kênh: `{conversation_id, encounter_id, status: open\|read_only, followup_until, doctor_id, doctor_name, ...}`; 404 nếu chưa có kênh |
-| `GET /api/v1/doctor/followup-channels` | kênh của bác sĩ, thêm `patient_profile_id`, `patient_name`, `last_message_at`, `preview` |
-| `POST /api/v1/conversations/{id}/video-calls` | gọi video: chỉ bác sĩ của kênh, chỉ khi kênh còn mở (các route `/video-calls/*` giữ nguyên) |
+Đã bỏ kênh theo dõi sau khám và video call (2026-12-07), gồm cả API nội bộ mở/đặt hạn kênh. Các route hội thoại chỉ phục vụ chat AI. Đã bỏ `ClinicalEpisode`: không còn `/patient-profiles/{id}/episodes`, `/doctor/appointments/{id}/change-episode`, `/internal/episodes/apply-turn`; request/response lịch hẹn không có `episode_id`, `body_site`, `episode`, `other_episodes`, `top_hypothesis`. Chi tiết lịch hẹn trả `facts` theo hồ sơ và `long_term_facts`; draft chốt không có `episode`. Dữ liệu cũ giữ nguyên; xem `docs/notice/followup-channel.md`.
 
 Chốt kết luận lần khám `POST /api/v1/doctor/encounters/{id}/finalize` (clinical): body bắt buộc `diagnosis` (nhận định), `reasoning` (cơ sở nhận định), `description` (mô tả của bác sĩ), `diagnosis_code`, `urgency`; `facts` chỉ là các dữ kiện AI được **giữ** (có `source_fact_id`, vắng mặt = xoá). Clinical gọi ai `extract-facts-from-description` trước transaction để chuyển `description` thành dữ kiện mới (origin `doctor_observed`); mọi dữ kiện sau chốt đều đã xác nhận. Ai lỗi → 502, không tạo báo cáo. `description` lưu trong `snapshot.assessment.description` (báo cáo cũ: null) và knowledge nhận ở `CaseInput.snapshot.assessment.description`.
 
 Đã bỏ: `request-consultation`, `/doctor/consultations/*`, `/doctor/consultations/{id}/finalize*`, `consultation_report`. `openapi.core.json` và `messages.schema.json` sinh từ `archive/core/` (đóng băng) nên vẫn còn các đường dẫn cũ; không sửa tay.
 
 ## 8. Trích dẫn gợi ý AI truy vết được (public, qua gateway → knowledge)
-Bằng chứng sách của giả thuyết (`GET /api/v1/doctor/appointments/{id}` → `episode.hypotheses[].evidence[]`) có thêm `ref: {document_id, chunk_id, page_start, page_end}` (trang PDF, khác trang in ở `source`). Ca cũ và bằng chứng không phải sách không có `ref` (null). Hai endpoint dưới đây yêu cầu JWT vai trò `doctor` hoặc `admin`.
+Đã bỏ giả thuyết theo đợt bệnh khỏi chi tiết lịch khám. Các API trích dẫn vẫn phục vụ công cụ gợi ý bệnh của bác sĩ và dữ liệu có tham chiếu nguồn. Hai endpoint dưới đây yêu cầu JWT vai trò `doctor` hoặc `admin`.
 
 | Endpoint | Việc |
 |---|---|
 | `GET /api/v1/citations/documents/{document_id}/source-url?page=N` | `{data: {url, title, page}}`: URL ký sẵn (30 phút) của `source.pdf` trong MinIO; FE mở kèm `#page=N`. 404 nếu tài liệu/file gốc không còn |
 | `GET /api/v1/citations/documents/{document_id}/passages?page_start=N&page_end=M&chunk_id=X` | `{data: {title, passages: [{chunk_id, section, pages, page_start, page_end, text, is_cited}]}}`: toàn văn các đoạn giao khoảng trang PDF (đọc từ `chunks.jsonl`), tối đa 10, đoạn `chunk_id` luôn có mặt và `is_cited=true` |
+
+### Pipeline gợi ý bệnh bác sĩ
+
+`POST /api/v1/doctor/diagnosis/predict` → gateway → ai_service (JWT doctor/admin). Đã bỏ `/suggest` (trước trả kèm `record`): bệnh án luôn sinh riêng qua `/report` theo bệnh bác sĩ chọn.
+Body theo `fe/features/diagnosis/types.ts::DiagnosisInput`, schema backend tại `ai_service/app/dto/diagnosis.py`;
+JSON giữ camelCase của form. Response `{ data: { candidates, steps, warning, disclaimer } }`.
+Mỗi candidate có name, score (IDF, không phải xác suất), confidence, matched, missing, contradicted,
+explanation, additionalInformation và evidence (title, original_page, quote, document_id…). Không lưu phiên.
+
+`POST /api/v1/doctor/diagnosis/classify-images` → ai_service qua gateway, multipart field `images` (1–3 ảnh, tối đa 10 MB/ảnh, JPEG/PNG/WebP), JWT doctor/admin. Response `{data: [{name, top: [{rank, disease, confidence}], warning}]}`. Chỉ inference CNN, không gọi LLM/graph và không lưu ảnh. Endpoint JSON `predict` cho dữ kiện nhập tay giữ nguyên.
+
+Form dự đoán bác sĩ bổ sung các trường tuỳ chọn (mặc định rỗng cho input cũ): `lesions[].count`, `palpation: string[]`, `depth`; `history.chiefComplaint`, `courseDescription`, `surgery`, `habits`. Palpation lưu ID Descriptor; các trường text giữ lời nhập và chuẩn hoá qua luồng phần bổ sung. Số đo vẫn là length/width/diameter theo từng tổn thương, đơn vị cm. Các trường nerves/motorSensory cũ giữ trong wire nhưng không còn ô nhập riêng trên form mới.
+
+## Thăm khám và sinh bản nháp theo bệnh bác sĩ chọn
+
+- `POST /api/v1/doctor/diagnosis/predict`: trả ứng viên có `disease_id`, không tạo `record`. Màn Chẩn đoán độc lập và màn Thăm khám dùng chung luồng predict → chọn bệnh → report.
+- `POST /api/v1/doctor/diagnosis/report`: `{form: DiagnosisInput, disease_id: string}` → `{data: {disease_id, diagnosis, record, sources, disclaimer}}`. Bệnh không có trong graph → 422; dịch vụ/model lỗi → 502.
+- Cả hai yêu cầu JWT doctor/admin, gateway đã chuyển tiếp prefix `/doctor/diagnosis/**` tới ai. Chỉ sinh bản nháp, không ghi clinical. Chốt vẫn dùng `/doctor/encounters/{id}/finalize` và kiểm quyền bác sĩ phụ trách tại clinical.
+
+## Dọn API knowledge không còn consumer (08/12/2026)
+
+Đã bỏ 6 endpoint: `GET /reference/search`, `GET /vocabulary/common/search`, `POST /vocabulary/terms/{term_id}/definitions`, `GET /internal/graph/vocabulary`, `POST /internal/search/filtered`, `GET /admin/documents/documents/{document_id}/outline`. Các route public có prefix `/api/v1`; internal không qua gateway. Giữ `PUT /outline`, vocabulary terms, retrieval semantic/BM25/graph, API dự đoán, fact bệnh nhân, case/reindex. Chi tiết nơi gọi và phần code dọn kèm: `docs/notice/knowledge-api-surface.md`.
+
+Từ 08/12/2026 đã bỏ toàn bộ hợp đồng case/graph bệnh nhân. Identity trả thêm `long_term_facts` và `clinical_facts` trong chi tiết hồ sơ nội bộ; clinical đọc từ đó và lưu snapshot báo cáo. Xem `docs/notice/patient-fact-graph.md`.

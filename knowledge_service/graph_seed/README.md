@@ -1,6 +1,38 @@
 # Bộ value và graph chuẩn của graph
 
-Graph dùng bộ seed `graph-values.json` và `books/*.json` cùng các candidate đã nạp qua trang quản trị tài liệu. Luồng CLI bên dưới lưu kết quả vào file. Tab Graph trên trang tài liệu dùng worker để trích, duyệt thuật ngữ và nạp tự động. Xem [luồng qua giao diện](../../docs/notice/document-graph-review.md).
+Nguồn chuẩn mô tả hiện chọn: **ILDS glossary 2016**, seed `ilds-baseline.json` (142 mục). `Lesion` và `Descriptor` là bộ đóng theo ID seed; nguồn khác chỉ dùng cho các loại ngoài hai nhóm này. Đây là bộ từ vựng nền trong phạm vi mô tả tổn thương, chưa bao phủ bệnh, thuốc, vị trí cơ thể và xét nghiệm. Tên Việt chưa dịch thì giữ tiếng Anh; không tự lấy bản dịch SNOMED. Seed không chứa danh sách bệnh, không thay thế danh mục bệnh hiện có.
+
+Nạp bổ sung bằng lệnh hiện có từ `knowledge_service/`:
+
+```bash
+uv run python -m app.scripts.standard_graph init-values --file graph_seed/ilds-baseline.json
+```
+
+Lệnh merge theo ID và giữ value đã có, không chuyển bộ đang hoạt động thành chỉ còn ILDS. Đã nạp bộ nền vào Controlled Vocabulary trong lần chạy lại pipeline tài liệu ngày 06/12/2026.
+
+
+### Bổ sung theo khung khám bệnh da liễu
+
+`exam-baseline.json` (9 mục) lấp value còn thiếu khi màn chẩn đoán đi theo khung bệnh án da liễu (Hỏi bệnh → Khám → Cận lâm sàng): dấu má lúm đồng tiền, dấu da vẽ nổi (ClinicalSign); ấn kính và kính soi da (Test); hai kết quả ấn kính (mất màu / không mất màu), hai hình ảnh Tzanck (tế bào sừng đa nhân khổng lồ, tế bào li gai), soi tươi KOH có nấm (TestFinding). Ấn kính xếp vào Test, kết quả của nó là TestFinding nhập ở bước Cận lâm sàng; nghiệm pháp có tên (Nikolsky, Auspitz, da vẽ nổi, má lúm đồng tiền) vẫn là ClinicalSign. Nikolsky, Auspitz, đèn Wood, test áp, nhuộm Gram, nuôi cấy, mô bệnh học, miễn dịch huỳnh quang trực tiếp đã có trong bộ đang hoạt động nên không thêm. Các loại ClinicalSign, TestFinding, Test không bị giới hạn bởi `hue-findings-scope.json`, nạp xong là hiện trên form.
+
+```bash
+uv run python -m app.scripts.standard_graph init-values --file graph_seed/exam-baseline.json
+```
+
+Bằng chứng của từng mục ghi trang và mục của khung khám; chưa có `chunk_id` nên chưa ghi vào `definitions`. Khi sách đã qua pipeline tài liệu thì thêm định nghĩa bằng `POST /vocabulary/terms/{id}/definitions`.
+
+
+### Danh mục vị trí (BodySite)
+
+`body-site-baseline.json` (40 vùng) là danh mục BodySite đóng: cây giải phẫu bề mặt ICD-11 (chương X, Surface topography) cắt ở cấp 3, cộng vị trí đặc biệt theo ISIC (niêm mạc miệng, niêm mạc sinh dục, móng tay, móng chân), các nhánh này được sâu hơn cấp 3. `parent` dựng cây `PART_OF`. `vocabulary_policy.is_allowed_term` chỉ cho chọn BodySite trong danh mục này, cả trên form lẫn khi trích sách. Chi tiết hơn vùng (mu, lòng, mặt duỗi…) và bên (trái, phải, hai bên) ghi trên cạnh, không tạo node. Phân bố như kẽ ngón, nếp gấp, lòng bàn tay – bàn chân vẫn là `Descriptor` của ILDS. Cấp của cây suy ra từ bộ con 71 mã ICD-11 trong FHIR của Đan Mạch, cần đối chiếu lại với ICD-11 Browser. Quy ước và việc còn lại: [docs/pending/body-site-catalog.md](../../docs/pending/body-site-catalog.md).
+
+```bash
+uv run python -m app.scripts.standard_graph init-values --file graph_seed/body-site-baseline.json
+```
+
+`init-values` chỉ merge, nên ngày 07/12/2026 đã bỏ hẳn 148 BodySite cũ khỏi bộ đang hoạt động trước khi nạp danh mục này (tên trùng với vùng mới làm kiểm tra bảng từ chối); bản trước đó lưu ở `graph/controlled-vocabulary.backup-20261207-140459.json` trên MinIO. Graph cần chạy lại theo bộ value nền.
+
+Graph dùng bộ seed `graph-values.json` cùng các assertion đã nạp của từng sách. CLI `run-book` và tab Graph trên trang tài liệu (worker) chạy cùng một luồng: trích, LLM tự chọn thuật ngữ, nạp tự động. Xem [luồng qua giao diện](../../docs/notice/document-graph-review.md).
 
 Bộ thuật ngữ được điền trực tiếp trong tệp JSON. Dùng `graph-values.json` làm mẫu hoặc tạo tệp chỉ gồm `version` và các mục `terms` cần cập nhật. Một mục thuật ngữ gồm `id`, `kind`, `name_vi`, `name_en`, `source` và có thể kèm `synonyms`, `standard_ids` hoặc `parent`. Nếu điền `diseases`, dùng ID thuộc bảng bệnh chuẩn dùng chung.
 
@@ -14,13 +46,11 @@ Lệnh mặc định đọc `graph_seed/graph-values.json` khi bỏ `--file`. H�
 
 ```bash
 uv run python -m app.scripts.build_graph_values build                                          # đổi value: sinh graph-values.json
-uv run python -m app.scripts.standard_graph extract --document-id <id> --out graph_seed/books/byt.json  # sách → candidate
-#   duyệt: đổi "decision" của mục sai thành "rejected"
-uv run python -m app.scripts.standard_graph group                                              # gom mẫu theo thể/giai đoạn, loại mục sai → presentation-groups.json
-uv run python -m app.scripts.standard_graph rebuild                                            # graph = value + mọi sách đã duyệt + nhóm
+uv run python -m app.scripts.standard_graph run-book --document-id <id>                        # sách: trích → LLM tự chọn thuật ngữ → nạp Neo4j
+uv run python -m app.scripts.standard_graph rebuild                                            # graph = value + mọi assertion đã nạp
 ```
 
-Muốn sửa graph thì sửa file ở đây rồi `rebuild`; không sửa tay trong Neo4j (sẽ bị ghi đè ở lần dựng sau). Lịch sử thay đổi graph là lịch sử git của thư mục này.
+Không sửa tay trong Neo4j (sẽ bị ghi đè ở lần dựng sau). Candidate và assertion của từng sách nằm trong state graph của tài liệu trên MinIO (`document/<id>/`), không còn file `books/*.json`.
 
 | File | Ai ghi | Vai trò | Git |
 |---|---|---|---|
@@ -28,8 +58,6 @@ Muốn sửa graph thì sửa file ở đây rồi `rebuild`; không sửa tay t
 | `scope-mvp-v1.json` | người soạn | 123 disease ID trong phạm vi (121 bệnh/thể và 2 nhóm). Tên, đồng nghĩa, MONDO và quan hệ nhóm–thể lấy từ bảng bệnh chuẩn `shared/derma_shared/data/disease_concepts.json`. Builder chỉ đọc bảng này. | commit |
 | `sources/` | `build_graph_values fetch` | Mọi nguồn ngoài cùng `manifest.json` (URL và phiên bản). Cách tải từng nguồn: `sources/README.md`. | file lớn không commit; snapshot nhỏ và manifest thì commit |
 | `graph-values.json` | `build_graph_values build` | **Bộ value nạp vào graph**: value kèm `standard_ids`, `source`; 123 nút Disease, kèm ICD-10 khi có ánh xạ; `sources` chép từ manifest. Không sửa tay. | commit |
-| `presentation-groups.json` | `standard_graph group`, người duyệt sửa | Mỗi bệnh: nhóm *(thể, giai đoạn)* → id candidate, và mục bị loại kèm lý do (`by`: code / llm). `rebuild` dựng một `Presentation` mỗi nhóm, bỏ mục bị loại. | commit |
-| `books/<sách>.json` | `standard_graph extract`, người duyệt sửa `decision` | Candidate trích từ một sách (câu trích, trang, bệnh, nodes/edges) cùng quyết định duyệt. **Nguồn sự thật của tri thức sách.** | commit |
 
 Không có bản v2/v3/v4 hay file normalization riêng. Muốn sửa value thì sửa file của người soạn, chạy `build_graph_values build` rồi `standard_graph rebuild`. Giữ `id` ổn định vì cạnh của graph bệnh nhân trỏ tới `id`.
 
@@ -111,50 +139,15 @@ Bộ seed giữ đủ 123 nút Disease. Trong đó, 71 nút lấy mã qua tham c
 
 Tên tiếng Việt do người soạn ghi theo sách Bộ Y tế, **chưa có bác sĩ duyệt**. Một số term của bản pilot vẫn có `name_vi` tiếng Anh (tiêu chí viêm da cơ địa); tên Việt được đưa vào `synonyms` để vẫn khớp được.
 
-## 3. Chuyển sách thành candidate: `standard_graph extract`
+## 3. Trích sách: `standard_graph run-book` (hoặc tab Graph ở `/admin/documents/<id>`)
 
-Đầu vào là sách đã qua `ingest → toc → chunks` của pipeline tài liệu (`/admin/documents`); lệnh đọc `chunks.jsonl` trong MinIO. Chạy thử với vài lô rải đều khắp sách bằng `--limit-calls 4`.
+Đầu vào là sách đã qua `ingest → toc → chunks`. CLI và worker chạy cùng một luồng (`DocumentGraphService`):
 
-Code: `app/services/book_graph_extraction.py::extract_book` chia lô và gọi async, `app/pipeline/standard_graph/extract.py::extract_unit_async` trích từng lô, prompt ở `app/pipeline/standard_graph/prompt.py`.
+1. **Trích** (`run_extract`, `book_graph_extraction.py`, `extract.py::extract_unit_async`, prompt ở `prompt.py`): gom chunk liền nhau thành lô, mỗi lô một lượt gọi LLM; chỉ đưa vào prompt các bệnh có tên trong mục lục hoặc chữ của lô. Mỗi câu một mục: biểu hiện dạng `parts` (một câu = một `Presentation`), quan hệ khác dạng `nodes/edges`. Code kiểm `chunk_id`, `disease_id`, câu trích nguyên văn, cạnh thuộc schema core; mục lỗi được gửi lại LLM một lượt sửa.
+2. **Chọn thuật ngữ** (`run_suggest`, 2 vòng): term không khớp đúng một value → tra vocabulary (lexical + Qdrant, gộp RRF) và Reference Vocabulary (`search_reference`); LLM chọn `synonym` / `new` / `specialize` / `compose` / `reject` / `insufficient`. Mọi đề xuất hợp lệ được nhận tự động và ghi vào vocabulary; `insufficient` để chờ.
+3. **Nạp** (`publish_approved`): candidate đủ value thành assertion, MERGE vào Neo4j.
 
-1. Gom chunk liền nhau thành lô (mặc định 3 chunk, không vượt ranh giới mục nhỏ nhất của mục lục). API mặc định chạy 8 lô async đồng thời, CLI mặc định 4 lô.
-2. Chỉ đưa vào prompt những bệnh có tên (Việt, Anh hoặc đồng nghĩa) xuất hiện trong mục lục hoặc chữ của lô. Lô không nhắc bệnh nào trong scope thì bỏ qua, không gọi LLM.
-3. Mỗi lô là **một lượt gọi LLM**. Đầu vào: đường dẫn mục lục, các chunk kèm `chunk_id`, danh sách bệnh ở bước 2, bộ value gọn theo loại (chỉ tên và đồng nghĩa). System prompt có quy tắc trích, nghĩa của 27 quan hệ core (đầu mút sinh từ `CORE_RELATIONS`) và hai định dạng đầu ra: biểu hiện dạng `parts`, quan hệ khác dạng `nodes/edges`. Mỗi mục tự nêu `disease_id`, `chunk_id`, câu trích `quote`.
-4. Code kiểm từng mục, không tin LLM:
-   - `chunk_id` thuộc lô, `disease_id` thuộc danh sách của lô;
-   - câu trích có nguyên văn trong đúng chunk; cạnh thuộc schema core (`resolve_graph_candidate`);
-   - loại của thuật ngữ lấy theo bộ value: "rải rác" là phân bố dù LLM ghi là hình dạng; "sốt" là biểu hiện toàn thân nên được tách khỏi `parts` thành cạnh `HAS_SYSTEMIC_FINDING`. `polarity` được đặt vào cạnh `HAS_*`;
-   - thuật ngữ không khớp đúng một value → `unresolved`.
-5. Có mục lỗi thì gửi lại lỗi cho LLM **một lượt sửa**.
-6. Lô lỗi LLM (quá thời hạn mỗi lượt gọi, mặc định 75 giây, sau khi đã thử lại) được ghi vào `failed_units`; các lô khác chạy tiếp.
-
-**File `books/<sách>.json`** gồm `book` (tài liệu, object MinIO, SHA-256 của `chunks.jsonl`), `model`, `reviewer` và `candidates`. Mỗi candidate có:
-- `status`: `candidate` (dùng được), `unresolved` (thiếu value), `invalid` (bị loại, kèm `error`);
-- `source`: sách, `chunk_id`, mục, trang, `disease_id`;
-- `quote`, `nodes`, `edges`;
-- `id`: băm nội dung;
-- `decision`: candidate hợp lệ mặc định `approved`, còn lại `pending`.
-
-**Duyệt:** ghi `reviewer` ở đầu file, đổi `decision` của mục sai thành `rejected` (xem bằng git diff). Chỉ được sửa `decision` và `reviewer`; nội dung bị sửa thì `id` không còn khớp và `rebuild` từ chối.
-
-**Thuật ngữ thiếu:** gom `unresolved`, thêm vào `vocabulary.json`, chạy `build_graph_values build`, rồi `extract` lại sách đó. Candidate không đổi nội dung giữ nguyên `id`, nên quyết định cũ có thể chép sang file mới theo `id`.
-
-## 3b. Term ngoài bộ value: `suggest` → duyệt → `apply`
-
-Term LLM trích được mà không khớp đúng một value thì candidate có `status: "unresolved"` (giữ `draft`, `term_en`). Không có gì ngoài bộ value đi vào graph; muốn nhận thì mở rộng bộ value:
-
-```bash
-uv run python -m app.scripts.build_graph_values catalog       # một lần: HPO (nhánh HP:0000118), UBERON (vùng cơ thể + pheno_slim), DrugBank → sources/catalog.jsonl
-uv run python -m app.scripts.standard_graph index-terms       # embed value đang có + HPO/UBERON vào Qdrant derma_graph_terms (chỉ dòng mới/đổi chữ)
-uv run python -m app.scripts.standard_graph suggest --book graph_seed/books/x.json --out graph_seed/books/x-suggestions.json
-#   duyệt: đổi "accept" thành true, sửa action/target/name_vi nếu cần
-uv run python -m app.scripts.standard_graph apply --book graph_seed/books/x.json --suggestions graph_seed/books/x-suggestions.json
-uv run python -m app.scripts.standard_graph rebuild
-```
-
-- `suggest` gom mention cùng loại trùng chữ hoặc trùng `term_en` thành cụm, tìm ứng viên bằng exact + fuzzy (`difflib`) + semantic (Qdrant), gộp RRF lấy top 5, rồi một lượt LLM chọn `synonym` / `new` / `specialize` (chỉ BodySite) / `compose` / `reject`. Không tự accept.
-- `apply` ghi `vocabulary.json` chỉ khi `build_graph_values build` đạt trên bản nháp, cập nhật Qdrant, rồi chạy lại `resolve_graph_candidate` trên `draft` đã lưu (không gọi LLM). Mục khớp đủ thành `candidate`, `decision: approved`.
-- Value mới có `code` thì vào `match` để build tra mã như dòng do người soạn viết; trùng mã hoặc trùng tên tiếng Anh giữa các cụm thì gộp thành một value.
+Value do LLM tạo **chưa có bác sĩ duyệt**. Chi tiết quy tắc: `docs/notice/controlled-vocabulary.md`, `docs/notice/document-graph-review.md`.
 
 ## 4. Dựng lại graph: `standard_graph rebuild`
 
@@ -165,8 +158,8 @@ Code: `app/scripts/standard_graph.py::rebuild`, `app/scripts/load_graph_vocabula
    - mỗi value `MERGE (n:<kind> {id})`: node mới nhận `name`, `name_en`; node đã có giữ tên hiển thị, nhưng `synonyms`, `standard_ids`, `source` luôn theo bảng;
    - 123 nút `Disease` có `name` tiếng Việt, `name_en`, `disease_kind`, `synonyms`. `standard_ids` chứa mã ICD-10 nếu có; `icd10_source` và `icd10_match` chỉ có khi tra được mã.
    - cạnh cấu trúc mang `nguon`: `PART_OF` con → cha từ cột `parent` (`nguon='tu_vung'`, 47 cạnh), `IS_A` thể → bệnh khi cả hai trong scope (`nguon='bang_benh'`, 9 cạnh).
-2. **Xoá tri thức sách cũ:** node mẫu (`Presentation`, `Context`, `CriteriaSet`, `Contrast`, `TriggerPattern`, `TestInterpretation`) và cạnh graph–graph có `doan_trich`. Node value, node bệnh, cây vị trí và graph bệnh nhân (`Patient`, `Pt*`) không bị chạm.
-3. **Publish mọi candidate `approved`** trong `books/*.json`: kiểm schema core, chặn hai claim trái `polarity` và chu trình `IS_A`/`PART_OF`/`EVOLVES_TO`; MERGE node theo `id`; MERGE cạnh theo (nguồn, quan hệ, đích), nối câu trích, tên sách, trang vào ba mảng `doan_trich` / `sach` / `trang_goc`, bỏ trùng.
+2. **Xoá tri thức sách cũ:** node mẫu (`Presentation`, `Context`, `TriggerPattern`, `TestInterpretation`, `Treatment`, `CareAdvice`) và cạnh graph–graph có `doan_trich`. Node value, node bệnh, cây vị trí và graph bệnh nhân (`Patient`, `Pt*`) không bị chạm.
+3. **Publish mọi assertion đã nạp** của các sách: kiểm schema core, chặn chu trình `IS_A`/`PART_OF`; MERGE node theo `id`; MERGE cạnh theo (nguồn, quan hệ, đích), nối câu trích, tên sách, trang vào ba mảng `doan_trich` / `sach` / `trang_goc`, bỏ trùng.
 
 Cây vị trí được dùng ở hai chỗ: so khớp bệnh (vị trí người bệnh kể cụ thể hơn sách vẫn khớp, ví dụ "móng tay" khớp "ngón tay", "bàn tay", "chi trên") và graph bệnh nhân (nối tổn thương cũ qua quan hệ cha/con). Sau khi thêm value, chạy `uv run python -m app.scripts.renormalize_unmapped` để ghi bù các lời kể trong `graph_unmapped_terms` nay đã khớp (không gọi LLM). AI Service cache bộ value, nên cần khởi động lại để prompt intake thấy value mới.
 
@@ -174,4 +167,4 @@ Cây vị trí được dùng ở hai chỗ: so khớp bệnh (vị trí ngườ
 uv run python -m app.scripts.standard_graph profile --disease-id disease:4592    # xem lại một bệnh trong graph
 ```
 
-Graph dùng đúng 19 loại node và 27 quan hệ core. Kết quả AI chỉ là gợi ý tham khảo, không phải chẩn đoán y khoa.
+Graph dùng 18 loại node và 23 quan hệ core (`schema.py`). Kết quả AI chỉ là gợi ý tham khảo, không phải chẩn đoán y khoa.

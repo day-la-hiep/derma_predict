@@ -9,7 +9,7 @@ trong cùng hội thoại, gọi thoại / video (WebRTC), xem hồ sơ + đồ 
 
 | Lớp | File |
 |---|---|
-| FE | `fe/app/doctor/page.tsx` (ca tư vấn), `fe/app/doctor/records/page.tsx` (lịch sử khám); `fe/features/doctor/` (`DoctorConsultationPage`, `SessionList`, `ChatViewer`, `ReportPanel`, `AiSummaryView`, `ClinicalFactList`, `FinalizeConsultationDialog`, `FinalizeReportForm`, `PatientInfoCard`, `PatientJourneyCanvas`...); phía bệnh nhân `fe/features/chat/components/RequestConsultationDialog.tsx`, `ConsultationDivider.tsx`; gọi video `fe/features/video-call/` |
+| FE | `fe/app/doctor/page.tsx` (ca tư vấn), `fe/app/doctor/records/page.tsx` (lịch sử khám); `fe/features/doctor/` (`DoctorConsultationPage`, `SessionList`, `ChatViewer`, `ReportPanel`, `AiSummaryView`, `ClinicalFactList`, `FinalizeConsultationDialog`, `FinalReportForm`, `PatientInfoCard`, `PatientJourneyCanvas`...); phía bệnh nhân `fe/features/chat/components/RequestConsultationDialog.tsx`, `ConsultationDivider.tsx`; gọi video `fe/features/video-call/` |
 | API | `archive/core/app/api/doctor_api.py` (ca tư vấn, báo cáo kết luận, đồ thị hành trình, `request-consultation`), `video_call_api.py`, `conversation_api.py` (room SSE) |
 | Service | `consultation_service.py` (vòng đời phiên, quyền xem room, tin của bác sĩ), `finalize_report_service.py` + `finalize_report_index_service.py` (chốt báo cáo), `video_call_service.py`, `patient_graph_service.py` (đồ thị hành trình), `room_events.py` (Pub/Sub room / inbox / cuộc gọi) |
 | Repository / Model | `consultation_repository.py`, `finalize_report_repository.py`, `video_call_repository.py`; `models/consultation_session.py`, `finalize_report.py`, `video_call.py`, `clinical.py` |
@@ -54,12 +54,12 @@ Base `/api/v1`, response bọc `{"data": ...}`. Mọi endpoint cần JWT.
 | POST | `/doctor/consultations/{sid}/resolve` | bác sĩ | đóng ca không kèm báo cáo |
 | GET | `/doctor/consultations/{sid}/finalize-draft` | bác sĩ | form báo cáo kết luận điền sẵn + gợi ý từ đồ thị |
 | POST | `/doctor/consultations/{sid}/finalize` | bác sĩ | chốt báo cáo kết luận và đóng ca (201) |
-| GET | `/doctor/consultations/{sid}/finalize-reports` | bác sĩ | lịch sử báo cáo kết luận của bệnh nhân thuộc ca |
-| GET | `/doctor/finalize-reports` | bác sĩ | báo cáo do mình chốt (màn Lịch sử khám) |
-| GET | `/doctor/patient-profiles/{pid}/finalize-reports` | bác sĩ | báo cáo của một hồ sơ bệnh nhân |
+| GET | `/doctor/consultations/{sid}/final-reports` | bác sĩ | lịch sử báo cáo kết luận của bệnh nhân thuộc ca |
+| GET | `/doctor/final-reports` | bác sĩ | báo cáo do mình chốt (màn Lịch sử khám) |
+| GET | `/doctor/patient-profiles/{pid}/final-reports` | bác sĩ | báo cáo của một hồ sơ bệnh nhân |
 | GET | `/doctor/patient-profiles/{pid}/journey-graph` | bác sĩ | đồ thị hành trình bệnh nhân (còn alias `/doctor/patients/{pid}/journey-graph`) |
 | GET | `/conversations/{id}/messages`, `/conversations/{id}/stream` | chủ hội thoại, bác sĩ liên quan | tin nhắn và SSE room (xem mục 4) |
-| GET | `/patient-profiles/{id}/finalize-reports` | bệnh nhân | xem báo cáo kết luận của hồ sơ (chỉ đọc) |
+| GET | `/patient-profiles/{id}/final-reports` | bệnh nhân | xem báo cáo kết luận của hồ sơ (chỉ đọc) |
 | GET | `/video-calls/stream`, `/video-calls/ice-config` | cả hai | SSE cuộc gọi của tài khoản; cấu hình STUN / TURN |
 | POST | `/conversations/{id}/video-calls` | bác sĩ | gọi bệnh nhân (ca phải `active`) |
 | POST | `/video-calls/{cid}/accept`, `/end`, `/signal` | cả hai | bắt máy, kết thúc, relay signaling WebRTC |
@@ -85,14 +85,14 @@ WebRTC P2P 1-1; Core chỉ quản lý vòng đời cuộc gọi và relay signal
 
 ## 6. Báo cáo kết luận và đồ thị hành trình
 
-**Báo cáo kết luận** (`finalize_reports`) do bác sĩ chốt khi đóng ca: một báo cáo / phiên, không sửa sau khi chốt. Form được điền sẵn (`finalize-draft`) từ dữ kiện đang hiệu lực
+**Báo cáo kết luận** (`final_reports`) do bác sĩ chốt khi đóng ca: một báo cáo / phiên, không sửa sau khi chốt. Form được điền sẵn (`finalize-draft`) từ dữ kiện đang hiệu lực
 kèm nguồn, kèm gợi ý không dùng LLM: nhận định / lời khuyên các phiên trước, bệnh ứng viên và cờ đỏ từ đồ thị. Báo cáo lưu **snapshot** dữ kiện + tin / ảnh nguồn và có thể gắn ảnh bệnh
 (`patient_images`, nhãn xác nhận `confirmed_label` cho CNN). Chốt xong:
 
 1. đóng phiên và ghi tin mốc `consultation_resolved`, phát `consultation.updated`;
 2. đồng bộ dữ kiện lần khám vào [đồ thị hành trình bệnh nhân](patient-journey-graph.md) trên Neo4j. Nếu đồng bộ thất bại, có thể chạy `make reindex-cases` để đồng bộ bù.
 
-Bệnh nhân xem được báo cáo kết luận của từng hồ sơ ở tab "Báo cáo kết luận" (chỉ đọc). Chi tiết lưu ý: [finalize-report](../notice/finalize-report.md).
+Bệnh nhân xem được báo cáo kết luận của từng hồ sơ ở tab "Báo cáo kết luận" (chỉ đọc). Chi tiết lưu ý: [final-report](../notice/final-report.md).
 
 ## 7. Hạn chế / đơn giản hoá có chủ ý
 

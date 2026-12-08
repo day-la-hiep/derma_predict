@@ -3,9 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { UrgencyBadge, type FinalizeReportItem } from "@/features/doctor";
-import type { FollowupChannel } from "@/features/followup";
-import { formatRelativeTime } from "@/lib/utils";
+import { UrgencyBadge, type FinalReportItem } from "@/features/doctor";
 import { formatShift } from "../constants";
 import type { DoctorAppointment } from "../types";
 import { StatusBadge } from "./StatusBadge";
@@ -23,13 +21,11 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function CaseSummarySheet({
   a,
   report,
-  channel,
   onClose,
   onOpenDetail,
 }: {
   a: DoctorAppointment;
-  report: FinalizeReportItem | undefined;
-  channel: FollowupChannel | undefined;
+  report: FinalReportItem | undefined;
   onClose: () => void;
   onOpenDetail: () => void;
 }) {
@@ -40,7 +36,7 @@ export function CaseSummarySheet({
         <SheetHeader className="border-b border-border">
           <SheetTitle className="font-serif text-xl font-bold">{a.patient.fullName}</SheetTitle>
           <SheetDescription>
-            {a.bodySiteLabel ?? "Chưa gắn vấn đề"} · {formatShift(a.scheduledAt)}
+            {formatShift(a.scheduledAt)}
           </SheetDescription>
         </SheetHeader>
         <dl className="flex-1 divide-y divide-border overflow-y-auto px-4">
@@ -62,20 +58,8 @@ export function CaseSummarySheet({
                 {report.diagnosis}
                 {urgency && <UrgencyBadge urgency={urgency} />}
               </span>
-            ) : a.topHypothesis ? (
-              <span className="text-muted-foreground">Chưa có. AI gợi ý: {a.topHypothesis} (không phải chẩn đoán y khoa)</span>
             ) : (
               <span className="text-muted-foreground">Chưa có</span>
-            )}
-          </Row>
-          <Row label="Trao đổi">
-            {channel ? (
-              <span className="text-muted-foreground">
-                {channel.status === "open" ? "Đang mở" : "Chỉ đọc"}
-                {channel.lastMessageAt ? ` · tin gần nhất ${formatRelativeTime(channel.lastMessageAt)}` : " · chưa có tin"}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">Chưa có kênh (mở khi bắt đầu khám)</span>
             )}
           </Row>
         </dl>

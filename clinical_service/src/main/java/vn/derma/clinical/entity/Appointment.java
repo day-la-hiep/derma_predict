@@ -12,9 +12,6 @@ public class Appointment extends BaseEntity {
 
     @Column(name = "patient_profile_id", nullable = false)
     public String patientProfileId;
-    /** null khi đặt lịch không qua chat: bác sĩ gắn đợt sau hoặc đợt được tạo lúc bắt đầu khám. */
-    @Column(name = "episode_id")
-    public String episodeId;
     @Column(name = "doctor_id")
     public String doctorId;
     /** Tên hiển thị lưu sẵn lúc đặt lịch / bác sĩ nhận lịch. */

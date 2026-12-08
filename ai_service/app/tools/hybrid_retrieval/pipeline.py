@@ -1,13 +1,10 @@
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
 import httpx
 
-from app.tools.hybrid_retrieval.corpus import DOCUMENT_CORPUS, Corpus
-from app.tools.hybrid_retrieval.fusion import merge_by_id
+from app.tools.hybrid_retrieval.fusion import book_result, merge_by_id
 from app.tools.hybrid_retrieval.kg import ExtractedEntity, extract_entities
 from app.config.settings import settings
 from app.deps import get_knowledge_client
@@ -21,18 +18,6 @@ POOL = 20  # số chunk giữ lại sau RRF để đem rerank
 PASSAGE_CHARS = 3000  # cắt đoạn đưa vào reranker (giới hạn kích thước request / chi phí token)
 
 Payloads = list[dict[str, Any]]
-
-
-@dataclass
-class HybridResult:
-    bm25_query: str
-    notes: list[str] = field(default_factory=lambda: list[str]())
-    semantic: Payloads = field(default_factory=lambda: Payloads())
-    bm25: Payloads = field(default_factory=lambda: Payloads())
-    graph: Payloads = field(default_factory=lambda: Payloads())  # chunk chứa đoạn trích graph business của thực thể; rỗng khi nhánh tắt
-    candidates: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())  # sau RRF, chưa rerank
-    ranked: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())  # sau rerank, hoặc thứ tự RRF nếu không rerank được
-    reranked: bool = False
 
 
 async def rerank_candidates(query: str, candidates: Payloads) -> Payloads | None:
@@ -67,8 +52,8 @@ async def rerank_candidates(query: str, candidates: Payloads) -> Payloads | None
     return sorted(scored, key=lambda candidate: candidate["score"], reverse=True)
 
 
-async def graph_search(entities: list[ExtractedEntity], limit: int, corpus: Corpus = DOCUMENT_CORPUS) -> Payloads:
-    """Chunk sách chứa đoạn trích đã duyệt trên cạnh graph business của thực thể; rỗng khi không phải corpus sách hoặc không có thực thể y khoa."""
+async def graph_search(entities: list[ExtractedEntity], limit: int) -> Payloads:
+    """Chunk sách chứa đoạn trích đã duyệt trên cạnh graph business của thực thể; rỗng khi không có thực thể y khoa."""
     names: list[str] = []
     for entity in entities:
         if entity.type == "other":
@@ -76,7 +61,7 @@ async def graph_search(entities: list[ExtractedEntity], limit: int, corpus: Corp
         for name in (entity.text, entity.vi):
             if name:
                 names.append(name)
-    if corpus.name != DOCUMENT_CORPUS.name or not names:
+    if not names:
         return []
     return await get_knowledge_client().search_by_graph(names, limit)
 
@@ -93,67 +78,39 @@ def expand_query(query: str, entities: list[ExtractedEntity]) -> str:
     return " ".join([query, *extra_terms])
 
 
-def to_candidates(payloads: Payloads, corpus: Corpus = DOCUMENT_CORPUS) -> list[dict[str, Any]]:
-    # khoá bắt đầu bằng "_" bị `_clean` của tool loại khỏi kết quả trả cho agent
+def to_candidates(payloads: Payloads) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     for payload in payloads:
         passage = str(payload.get("context_text") or payload.get("text", ""))[:PASSAGE_CHARS]
-        candidates.append({**corpus.to_result(payload), "_id": str(payload.get(corpus.id_key) or ""), "_passage": passage})
+        candidates.append({**book_result(payload), "_passage": passage})
     return candidates
 
 
-def unwrap_leg_result(name: str, result: list[T] | BaseException, notes: list[str]) -> list[T]:
-    """Nhánh lỗi -> rỗng + ghi chú, để các nhánh còn lại vẫn cho kết quả."""
+def unwrap_leg_result(name: str, result: list[T] | BaseException) -> list[T]:
+    """Nhánh lỗi -> rỗng và ghi log, để các nhánh còn lại vẫn cho kết quả."""
     if isinstance(result, BaseException):
         logger.error("[hybrid] nhánh %s lỗi: %s: %s", name, type(result).__name__, result, exc_info=result)
-        notes.append(f"Nhánh {name} không dùng được: {type(result).__name__}: {result}")
         return []
     return result
 
 
-async def run_hybrid(
-    query: str,
-    *,
-    corpus: Corpus = DOCUMENT_CORPUS,
-    semantic_fn: Callable[[str, int], Awaitable[Payloads]] | None = None,
-    bm25_fn: Callable[[str, int], Awaitable[Payloads]] | None = None,
-    entities_fn: Callable[[str], Awaitable[list[ExtractedEntity]]] | None = None,
-    graph_fn: Callable[[list[ExtractedEntity], int], Awaitable[Payloads]] | None = None,
-) -> HybridResult:
-    notes: list[str] = []
-    semantic_fn = semantic_fn or (lambda q, n: get_knowledge_client().search_semantic(q, n, corpus=corpus.name))
-    bm25_fn = bm25_fn or (lambda q, n: get_knowledge_client().search_bm25(q, n, corpus=corpus.name))
-    graph_fn = graph_fn or (lambda e, n: graph_search(e, n, corpus))
+async def run_hybrid(query: str) -> Payloads:
+    knowledge = get_knowledge_client()
     # trích thực thể một lần để mở rộng query BM25 (Việt–Anh)
     try:
-        entities = await (entities_fn or extract_entities)(query)
+        entities = await extract_entities(query)
     except Exception as exc:  # noqa: BLE001
         logger.error("[hybrid] không trích được thực thể để mở rộng query: %s", exc, exc_info=True)
         entities = []
-        notes.append(f"Không mở rộng được query Việt–Anh ({type(exc).__name__}) — BM25 dùng query gốc.")
     bm25_query = expand_query(query, entities)
     semantic_result, bm25_result, graph_result = await asyncio.gather(
-        semantic_fn(query, LEG_LIMIT), bm25_fn(bm25_query, LEG_LIMIT), graph_fn(entities, LEG_LIMIT), return_exceptions=True
+        knowledge.search_semantic(query, LEG_LIMIT), knowledge.search_bm25(bm25_query, LEG_LIMIT), graph_search(entities, LEG_LIMIT), return_exceptions=True
     )
-    semantic = unwrap_leg_result("semantic", semantic_result, notes)
-    bm25 = unwrap_leg_result("bm25", bm25_result, notes)
-    graph = unwrap_leg_result("graph", graph_result, notes)
+    semantic = unwrap_leg_result("semantic", semantic_result)
+    bm25 = unwrap_leg_result("bm25", bm25_result)
+    graph = unwrap_leg_result("graph", graph_result)
 
     # trộn các nhánh theo RRF, khử trùng theo id của nguồn
-    candidates = to_candidates(merge_by_id(semantic, bm25, graph, POOL, corpus.id_key), corpus)
-    # agent thấy chunk nào do đồ thị đề xuất
-    graph_ids = {str(payload.get(corpus.id_key)) for payload in graph}
-    for candidate in candidates:
-        if candidate["_id"] in graph_ids:
-            candidate["via_graph"] = True
+    candidates = to_candidates(merge_by_id(semantic, bm25, graph, POOL))
     reranked = await rerank_candidates(query, candidates) if candidates else None
-    return HybridResult(
-        bm25_query=bm25_query,
-        notes=notes,
-        semantic=semantic,
-        bm25=bm25,
-        graph=graph,
-        candidates=candidates,
-        ranked=reranked if reranked is not None else candidates,
-        reranked=reranked is not None,
-    )
+    return reranked if reranked is not None else candidates

@@ -75,6 +75,7 @@ def name_keys(name: str) -> set[str]:
 class OboTerm:
     id: str
     name: str = ""
+    definition: str = ""
     synonyms: list[str] = field(default_factory=lambda: list[str]())
     # (xref, là tương đương?)
     xrefs: list[tuple[str, bool]] = field(default_factory=lambda: list[tuple[str, bool]]())
@@ -85,6 +86,7 @@ class OboTerm:
     replaced_by: str = ""
 
 
+_DEFINITION = re.compile(r'^def: "((?:[^"\\]|\\.)*)"')
 _SYNONYM = re.compile(r'^synonym: "(.*)" (EXACT|RELATED|BROAD|NARROW)')
 _XREF = re.compile(r'^xref: (\S+)(?: "([^"]*)")?(?: \{(.*)\})?')
 
@@ -104,6 +106,8 @@ def parse_obo(path: Path, id_prefix: str) -> dict[str, OboTerm]:
                 continue
             elif line.startswith("name: "):
                 cur.name = line[6:]
+            elif m := _DEFINITION.match(line):
+                cur.definition = m.group(1).replace('\\"', '"')
             elif m := _SYNONYM.match(line):
                 if m.group(2) == "EXACT" and "ABBREVIATION" not in line[m.end():]:
                     cur.synonyms.append(m.group(1))

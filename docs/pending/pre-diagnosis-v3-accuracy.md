@@ -1,5 +1,7 @@
 # [Pending] Tiền chẩn đoán v3: cải thiện độ chính xác sau run chính `main-v2`
 
+> **2026-12-05: luồng này đã bị gỡ khỏi `ai_service`.** Chat bệnh nhân giờ chỉ còn hỏi đáp, xem [chat-qa-flow.md](../notice/chat-qa-flow.md). Phần dưới chỉ giữ để tham khảo lịch sử; code nằm trong git.
+
 Kết quả gốc: `ai_service/data/evaluation/v3/runs/main-v2/report.md` (260 ca, 2026-11-22). Số dưới đây đọc từ trace của run đó.
 
 ## Vấn đề

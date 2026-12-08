@@ -18,7 +18,7 @@ Entity nghiệp vụ tương ứng nằm ở `archive/core/app/dto/base/` (mỗi
 |---|---|
 | Người dùng | `users`, `patient_profiles`, `doctors`, `admins` |
 | Hội thoại & tư vấn | `conversations`, `messages`, `message_files`, `consultation_sessions`, `video_calls` |
-| Báo cáo kết luận | `finalize_reports`, `patient_images` |
+| Báo cáo kết luận | `final_reports`, `patient_images` |
 | Lâm sàng | `clinical_fact_templates`, `clinical_facts`, `clinical_provenances`, `pre_consultation_reports` |
 | File | `files` |
 | Tài liệu (pipeline số hoá sách) | `documents`, `document_stages`, `document_overrides` |
@@ -32,7 +32,7 @@ users 1─n patient_profiles 1─n conversations 1─n messages n─n files (mes
   ├─1─1 doctors│                    └─1─n consultation_sessions 1─1 pre_consultation_reports
   └─1─1 admins │                                      ├─1─n video_calls
                │                                      │ (messages.consultation_session_id, messages.video_call_id)
-               ├─1─n finalize_reports 1─n patient_images ─n─1 files
+               ├─1─n final_reports 1─n patient_images ─n─1 files
                └─1─n clinical_facts n─1 clinical_fact_templates
                           └─n─n messages (clinical_provenances)
 
@@ -172,7 +172,7 @@ Cuộc gọi **thuộc về một phiên tư vấn** (một phiên có nhiều c
 
 ## 3. Nhóm Báo cáo kết luận
 
-### `finalize_reports` — báo cáo kết luận
+### `final_reports` — báo cáo kết luận
 
 Kết luận cuối cùng do **bác sĩ** chốt từ **một phiên tư vấn** (1 báo cáo / `consultation_session`; một hội thoại có nhiều phiên nên có nhiều báo cáo). Nháp được tổng hợp sẵn từ dữ kiện lâm sàng + đồ thị (PJKG, tri thức da liễu) để bác sĩ chỉnh rồi chốt. Khác `pre_consultation_reports` (tóm tắt AI trước tư vấn). Đổi tên từ `medical_records`.
 
@@ -195,7 +195,7 @@ Kết luận cuối cùng do **bác sĩ** chốt từ **một phiên tư vấn**
 | Field | Kiểu | Null | Ý nghĩa |
 |---|---|---|---|
 | `id` | varchar(64) PK | không | Mã ảnh. |
-| `finalize_report_id` | varchar(64) FK → `finalize_reports.id` | không | Báo cáo kết luận chứa ảnh. `ON DELETE CASCADE`. Có index. |
+| `final_report_id` | varchar(64) FK → `final_reports.id` | không | Báo cáo kết luận chứa ảnh. `ON DELETE CASCADE`. Có index. |
 | `file_id` | varchar(64) FK → `files.id` | không | File ảnh trong MinIO. `ON DELETE CASCADE`. |
 | `body_site` | varchar(128) | không, mặc định `''` | Vị trí trên cơ thể. |
 | `description` | text | không, mặc định `''` | Mô tả tổn thương. |
@@ -327,14 +327,14 @@ Chỉnh sửa tay của người duyệt lên kết quả một bước, **tách
 | Quan hệ | Khi xoá bảng cha |
 |---|---|
 | `users` → `patient_profiles`, `doctors`, `admins` | CASCADE |
-| `patient_profiles` → `finalize_reports`, `clinical_facts` | CASCADE |
+| `patient_profiles` → `final_reports`, `clinical_facts` | CASCADE |
 | `conversations` → `consultation_sessions` | CASCADE |
 | `consultation_sessions` → `pre_consultation_reports`, `video_calls` | CASCADE |
 | `messages` / `files` → `message_files` | CASCADE |
-| `finalize_reports` / `files` → `patient_images` | CASCADE |
+| `final_reports` / `files` → `patient_images` | CASCADE |
 | `clinical_facts` / `messages` → `clinical_provenances` | CASCADE |
 | `documents` → `document_stages` → `document_overrides` | CASCADE |
-| `doctors` → `consultation_sessions.doctor_id`, `finalize_reports.doctor_id`, `documents.uploaded_by_id` | SET NULL (dữ liệu vẫn giữ) |
+| `doctors` → `consultation_sessions.doctor_id`, `final_reports.doctor_id`, `documents.uploaded_by_id` | SET NULL (dữ liệu vẫn giữ) |
 | `video_calls` / `consultation_sessions` → `messages.video_call_id` / `messages.consultation_session_id` | SET NULL |
 | `files` → `documents.source_file_id` / `ingested_file_id` | SET NULL |
 | `clinical_facts` → `clinical_facts.superseded_by_id` | SET NULL |

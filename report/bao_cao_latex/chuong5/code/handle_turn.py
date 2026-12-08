@@ -26,7 +26,7 @@ async def finish_turn(
     reasoning: list[dict[str, Any]] | None = None,
     context: AgentContext | None = None,
 ) -> None:
-    """Lưu kết quả trước khi phát done để FE không mở lượt mới khi consultation vẫn giữ tin queued."""
+    """Lưu kết quả trước khi phát done để FE không mở lượt mới khi conversation vẫn giữ tin queued."""
     if context is not None:
         await save_turn_facts(context)
         await save_pending_link_facts(context)
@@ -39,10 +39,10 @@ async def finish_turn(
         "reasoning": reasoning or None,
     }
     try:
-        await get_consultation_client().post_turn_result(req.message_id, result)
+        await get_conversation_client().post_turn_result(req.message_id, result)
     except Exception:  # noqa: BLE001
-        # tin assistant ở consultation vẫn `queued` tới khi quá hạn; FE đã nhận câu trả lời qua stream
-        logger.error("Không gửi được kết quả turn %s về consultation", req.message_id, exc_info=True)
+        # tin assistant ở conversation vẫn `queued` tới khi quá hạn; FE đã nhận câu trả lời qua stream
+        logger.error("Không gửi được kết quả turn %s về conversation", req.message_id, exc_info=True)
     await emit(req.conversation_id, event)
     await get_redis_client().add_stream_event(
         CONVERSATION_EVENTS_STREAM.format(conversation_id=req.conversation_id), STREAM_DONE_SENTINEL

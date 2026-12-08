@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import logging
+import uuid
 from collections.abc import Callable
 from time import monotonic
 
@@ -11,7 +12,6 @@ from app.pipeline.standard_graph.extract import (
 )
 from app.pipeline.standard_graph.schema import SCHEMA_VERSION, Chunk, Vocabulary
 from app.repositories.document_repository import DocumentRepository
-from app.services.standard_graph_service import candidate_id
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ def extract_book(
         units = [units[i * len(units) // limit_calls] for i in range(min(limit_calls, len(units)))]
     index = TermIndex(values)
 
-    candidates: dict[str, dict] = {}
+    candidates: list[dict] = []
     failed: list[str] = []
     elapsed = monotonic()
 
@@ -90,12 +90,22 @@ def extract_book(
         gate = asyncio.Semaphore(workers)
         on_progress(0, len(units))
         async with llm.json_session(timeout=timeout_seconds, concurrency=workers) as call_llm_json:
+            async def extract_chunks(chunk_ids: list[str], subject: str | None) -> list[dict]:
+                try:
+                    return await extract_unit_async([chunks[i] for i in chunk_ids], diseases, index, call_llm_json, subject=subject)
+                except LLMError as exc:
+                    if len(chunk_ids) == 1 or "JSON" not in str(exc):
+                        raise
+                    # Lô nhiều chunk có thể vượt độ dài đầu ra JSON; tách đôi mà vẫn giữ bệnh chủ thể và trang nguồn.
+                    middle = len(chunk_ids) // 2
+                    logger.warning("Tách lô %d chunk sau lỗi LLM để trích lại", len(chunk_ids))
+                    first = await extract_chunks(chunk_ids[:middle], subject)
+                    return first + await extract_chunks(chunk_ids[middle:], subject)
+
             async def run(unit: dict) -> tuple[dict, list[dict], bool]:
                 async with gate:
                     try:
-                        items = await extract_unit_async(
-                            [chunks[i] for i in unit["chunk_ids"]], diseases, index, call_llm_json, subject=unit["subject"],
-                        )
+                        items = await extract_chunks(unit["chunk_ids"], unit["subject"])
                         return unit, items, True
                     except LLMError as exc:
                         logger.warning("Lô %s (%s) lỗi LLM: %s", unit["id"], " > ".join(unit["path"]), exc)
@@ -113,19 +123,20 @@ def extract_book(
     def store_items(unit: dict, items: list[dict]) -> None:
         for item in items:
             chunk = chunks[item.pop("chunk_id", unit["chunk_ids"][0])]
+            for row in item.get("more_quotes", []):
+                row["original_page"] = chunks[row["chunk_id"]].original_page
             status = "invalid" if "error" in item else ("unresolved" if "unresolved" in item else "candidate")
             candidate = {"status": status, "source": {
                 "document_id": document_id, "title": title, "chunk_id": chunk.id, "section_title": chunk.title,
                 "original_page": chunk.original_page, "disease_id": item.pop("disease_id", None),
             }, **item}
-            ident = candidate_id(candidate)
+            # id chỉ để theo dõi đã duyệt / đã nạp qua các lần chạy lại; mục trùng do drop_duplicate_candidates và merge_rerun lo
             # Candidate hợp lệ mặc định được nhận; người duyệt đổi mục sai thành "rejected"
-            candidates[ident] = {**candidate, "id": ident, "decision": "approved" if status == "candidate" else "pending"}
+            candidates.append({**candidate, "id": str(uuid.uuid4()), "decision": "approved" if status == "candidate" else "pending"})
 
     asyncio.run(process_units())
 
-    # Phase 2 (đánh giá theo bệnh) chạy lúc nạp graph: lúc trích bộ value còn ít nên phần lớn mục chưa khớp xong
-    approved = [candidate for candidate in candidates.values() if candidate.get("decision") == "approved"]
+    approved = [candidate for candidate in candidates if candidate.get("decision") == "approved"]
     _, duplicates = drop_duplicate_candidates(approved)
     duplicate_ids = {row["id"] for row in duplicates}
     return {
@@ -137,5 +148,5 @@ def extract_book(
         "other_disease_sections": sorted({" > ".join(unit["path"]) for unit in other_units}),
         "elapsed_seconds": round(monotonic() - elapsed, 1), "llm_stats": dict(llm.stats),
         "duplicates": duplicates,
-        "candidates": sorted((c for c in candidates.values() if c["id"] not in duplicate_ids), key=lambda c: (c["source"]["original_page"], c["source"]["chunk_id"], c["status"])),
+        "candidates": sorted((c for c in candidates if c["id"] not in duplicate_ids), key=lambda c: (c["source"]["original_page"], c["source"]["chunk_id"], c["status"])),
     }

@@ -1,0 +1,308 @@
+[
+  {
+    "id": "C01-vay-nen",
+    "expect_top": "vảy nến",
+    "note": "Mảng đỏ có vảy trắng ở khuỷu/gối, Auspitz dương tính",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:plaque",
+          "Lesion:scale"
+        ],
+        "colors": [
+          "Descriptor:red",
+          "Descriptor:white"
+        ],
+        "shape": [
+          "Descriptor:round",
+          "Descriptor:oval"
+        ],
+        "borders": [
+          "Descriptor:well_circumscribed"
+        ],
+        "sites": [
+          "BodySite:elbow",
+          "BodySite:knee"
+        ]
+      }
+    ],
+    "signs": [
+      [
+        "ClinicalSign:auspitz_sign",
+        "Dương tính"
+      ]
+    ]
+  },
+  {
+    "id": "C02-lang-ben",
+    "expect_top": "lang ben",
+    "note": "Dát hồng tròn giới hạn rõ ở ngực, lưng",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:macule"
+        ],
+        "colors": [
+          "Descriptor:pink"
+        ],
+        "shape": [
+          "Descriptor:round"
+        ],
+        "borders": [
+          "Descriptor:well_circumscribed"
+        ],
+        "sites": [
+          "BodySite:chest",
+          "BodySite:dorsum"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "C03-may-day",
+    "expect_top": "mày đay",
+    "note": "Sẩn phù đỏ có quầng, ngứa",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:weal"
+        ],
+        "colors": [
+          "Descriptor:red",
+          "Descriptor:pink"
+        ],
+        "surfaces": [
+          "Descriptor:halo"
+        ],
+        "borders": [
+          "Descriptor:well_circumscribed"
+        ]
+      }
+    ],
+    "symptoms": {
+      "Symptom:pruritus": "yes"
+    }
+  },
+  {
+    "id": "C04-ghe",
+    "expect_top": "ghẻ",
+    "note": "Sẩn, cục ở bìu và dương vật, ngứa",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:papule",
+          "Lesion:nodule"
+        ],
+        "sites": [
+          "BodySite:scrotum",
+          "BodySite:penis"
+        ]
+      }
+    ],
+    "symptoms": {
+      "Symptom:pruritus": "yes"
+    }
+  },
+  {
+    "id": "C05-herpes",
+    "expect_top": "herpes simplex",
+    "note": "Mụn nước, vết trợt, vảy tiết ở miệng, đau, sốt",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:vesicle",
+          "Lesion:erosion",
+          "Lesion:crust"
+        ],
+        "sites": [
+          "BodySite:mouth"
+        ]
+      }
+    ],
+    "symptoms": {
+      "Symptom:pain": "yes"
+    },
+    "systemic": [
+      "SystemicFinding:fever"
+    ]
+  },
+  {
+    "id": "C06-trung-ca",
+    "expect_top": "trứng cá",
+    "note": "Nhân mụn, sẩn, mụn mủ ở mặt, má, cằm",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:comedo",
+          "Lesion:papule",
+          "Lesion:pustule"
+        ],
+        "sites": [
+          "BodySite:face",
+          "BodySite:cheek",
+          "BodySite:chin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "C07-phong",
+    "expect_top": "bệnh phong",
+    "note": "Cục, mảng thâm nhiễm, rối loạn cảm giác, rụng lông mày",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:nodule",
+          "Lesion:plaque"
+        ],
+        "surfaces": [
+          "Descriptor:induration"
+        ],
+        "distribution": [
+          "Descriptor:symmetrical"
+        ]
+      }
+    ],
+    "symptoms": {
+      "Symptom:dysaesthesia": "yes"
+    },
+    "systemic": [
+      "SystemicFinding:madarosis"
+    ]
+  },
+  {
+    "id": "C08-viem-da-co-dia",
+    "expect_top": "viêm da cơ địa",
+    "note": "Mảng đỏ, mụn nước, vết trợt ở nếp khuỷu và khoeo",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:plaque",
+          "Lesion:vesicle",
+          "Lesion:erosion"
+        ],
+        "colors": [
+          "Descriptor:red"
+        ],
+        "sites": [
+          "BodySite:entire_cubital_fossa",
+          "BodySite:popliteal_fossa_structure"
+        ]
+      }
+    ],
+    "symptoms": {
+      "Symptom:pruritus": "yes"
+    }
+  },
+  {
+    "id": "B01-pemphigus",
+    "expect_top": "pemphigus",
+    "note": "Bọng nước chùng lan toả, loét niêm mạc miệng, Nikolsky dương tính",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:bulla",
+          "Lesion:erosion"
+        ],
+        "distribution": [
+          "Descriptor:generalized"
+        ],
+        "sites": [
+          "BodySite:oral_mucosa",
+          "BodySite:dorsum"
+        ]
+      }
+    ],
+    "signs": [
+      [
+        "ClinicalSign:nikolsky_sign",
+        "Dương tính"
+      ]
+    ],
+    "systemic": [
+      "SystemicFinding:malaise"
+    ]
+  },
+  {
+    "id": "B02-stevens-johnson",
+    "expect_top": "hội chứng Stevens-Johnson",
+    "note": "Bọng nước, viêm kết mạc, viêm họng, sốt nhẹ, Nikolsky dương tính: phân biệt với pemphigus",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:bulla",
+          "Lesion:erosion"
+        ]
+      }
+    ],
+    "signs": [
+      [
+        "ClinicalSign:nikolsky_sign",
+        "Dương tính"
+      ]
+    ],
+    "systemic": [
+      "SystemicFinding:conjunctivitis",
+      "SystemicFinding:pharyngitis",
+      "SystemicFinding:low_grade_fever"
+    ]
+  },
+  {
+    "id": "E01-phu-dinh",
+    "expect_top": null,
+    "note": "Giống C03 nhưng ngứa = Không: kiểm tra 'Không' được tính là âm tính, không bị bỏ qua",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:weal"
+        ],
+        "colors": [
+          "Descriptor:red"
+        ],
+        "borders": [
+          "Descriptor:well_circumscribed"
+        ]
+      }
+    ],
+    "symptoms": {
+      "Symptom:pruritus": "no"
+    }
+  },
+  {
+    "id": "E02-gia-thuyet",
+    "expect_top": "lang ben",
+    "note": "Giống C02 nhưng nhận định ban đầu ghi 'vảy nến': giả thuyết không được đẩy vảy nến lên",
+    "lesions": [
+      {
+        "types": [
+          "Lesion:macule"
+        ],
+        "colors": [
+          "Descriptor:pink"
+        ],
+        "shape": [
+          "Descriptor:round"
+        ],
+        "borders": [
+          "Descriptor:well_circumscribed"
+        ],
+        "sites": [
+          "BodySite:chest",
+          "BodySite:dorsum"
+        ]
+      }
+    ],
+    "impression": "Nghĩ nhiều vảy nến"
+  },
+  {
+    "id": "E03-chi-mo-ta-tu-do",
+    "expect_top": null,
+    "note": "Không chọn thuật ngữ, chỉ ghi lý do khám: kiểm tra bước chuẩn hoá trường tự do và cảnh báo",
+    "lesions": [
+      {
+        "other": "mảng đỏ có vảy trắng dày ở khuỷu tay"
+      }
+    ],
+    "chief_complaint": "Nổi mảng đỏ bong vảy 2 năm"
+  }
+]

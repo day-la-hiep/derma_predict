@@ -7,28 +7,42 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EMPTY_FINALIZE, FinalizeReportForm, SuggestionPanel, isFinalizeComplete } from "@/features/doctor";
-import type { FinalizeInput } from "@/features/doctor";
+import { EMPTY_FINALIZE, FinalReportForm, isFinalizeComplete, newReportSections, serializeReportSections } from "@/features/doctor";
+import type { ExamReportDraft } from "@/features/diagnosis";
+import type { FinalizeInput, ReportSections } from "@/features/doctor";
 import { useDoctorAppointment, useEncounterDraft, useFinalizeEncounter } from "../hooks";
 import type { EncounterDraft } from "../types";
 
-function Form({ encounterId, draft, onDone, withReason }: { encounterId: string; draft: EncounterDraft; onDone: () => void; withReason: boolean }) {
-  const [value, setValue] = useState<FinalizeInput>({ ...EMPTY_FINALIZE, facts: draft.facts });
-  const [code, setCode] = useState("");
+function Form({ encounterId, draft, onDone, generated, sourceSections, reportStale = false }: { encounterId: string; draft: EncounterDraft; onDone: () => void; generated?: ExamReportDraft | null; reportStale?: boolean; sourceSections?: Partial<ReportSections> }) {
+  const [storedValue, setValue] = useState<FinalizeInput>({ ...EMPTY_FINALIZE, facts: sourceSections ? draft.facts.filter((fact) => ["allergy", "history", "medication"].includes(fact.factType)) : draft.facts, ...generated });
+  const [code, setCode] = useState(() => generated ? draft.diagnosisOptions.find((option) => option.label.toLocaleLowerCase("vi") === generated.diagnosis.toLocaleLowerCase("vi"))?.code ?? "OTHER" : "");
   const finalize = useFinalizeEncounter(encounterId);
+  const [appliedReport, setAppliedReport] = useState(generated);
+  if (generated && generated !== appliedReport) {
+    // Nhận bản nháp mới nhưng giữ dữ kiện nguồn và ảnh đã chọn trong form.
+    setAppliedReport(generated);
+    setValue((previous) => ({ ...previous, ...generated }));
+    const selected = draft.diagnosisOptions.find((option) => option.label.toLocaleLowerCase("vi") === generated.diagnosis.toLocaleLowerCase("vi"));
+    setCode(selected?.code ?? "OTHER");
+  }
   // mô tả bệnh nhân nhập lúc đặt lịch, để bác sĩ đối chiếu khi viết kết luận
   const { data: appointment } = useDoctorAppointment(draft.appointmentId);
+  const sections = sourceSections ? { ...(storedValue.reportSections ?? newReportSections(draft.patient, appointment?.reason)), ...sourceSections } : storedValue.reportSections;
+  const value = sections ? { ...storedValue, reportSections: sections,
+    ...serializeReportSections(sections, storedValue.diagnosis, storedValue.reasoning) } : storedValue;
+
 
   const toggleImage = (fileId: string) =>
     setValue((p) => ({
       ...p,
       images: p.images.some((i) => i.fileId === fileId)
         ? p.images.filter((i) => i.fileId !== fileId)
-        : [...p.images, { fileId, bodySite: draft.episode.bodySiteLabel, description: "", confirmedLabel: null }],
+        : [...p.images, { fileId, bodySite: "", description: "", confirmedLabel: null }],
     }));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (reportStale || finalize.isPending || !isFinalizeComplete(value) || !code) return;
     finalize.mutate(
       { body: value, diagnosisCode: code },
       {
@@ -43,13 +57,8 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
-        {withReason && appointment?.reason && (
-          <section className="space-y-1.5">
-            <div className="text-xs font-semibold">Mô tả ban đầu của bệnh nhân</div>
-            <p className="whitespace-pre-line rounded-xl border border-border px-3 py-2.5 text-sm leading-relaxed text-muted-foreground">{appointment.reason}</p>
-          </section>
-        )}
-        <SuggestionPanel suggestions={draft.suggestions} onPick={setValue} />
+        <FinalReportForm value={value} onChange={setValue} patient={draft.patient} reason={appointment?.reason} readonlySource={!!sourceSections}
+          diagnosisCode={(
         <section className="space-y-1.5">
           <div className="text-xs font-semibold">Mã chẩn đoán</div>
           <Select value={code} onValueChange={setCode}>
@@ -65,7 +74,7 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
             </SelectContent>
           </Select>
         </section>
-        <FinalizeReportForm value={value} onChange={setValue} />
+          )} />
         {draft.images.length > 0 && (
           <section className="space-y-2">
             <div className="text-xs font-semibold">Ảnh bệnh (chọn để gắn vào kết luận)</div>
@@ -111,8 +120,9 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
           </section>
         )}
       </div>
+      {reportStale && <p role="alert" className="px-6 py-2 text-xs text-warning">Thông số hoặc bệnh đã chọn đã thay đổi. Hãy dự đoán và tạo lại báo cáo trước khi hoàn thành.</p>}
       <div className="flex justify-end border-t border-border px-6 py-3.5">
-        <Button type="submit" variant="brand" disabled={!isFinalizeComplete(value) || !code || finalize.isPending}>
+        <Button type="submit" variant="brand" disabled={reportStale || !isFinalizeComplete(value) || !code || finalize.isPending}>
           {finalize.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
           Hoàn thành buổi khám
         </Button>
@@ -122,11 +132,11 @@ function Form({ encounterId, draft, onDone, withReason }: { encounterId: string;
 }
 
 /** Form kết luận nhúng trong trang chi tiết ca khám (mô tả ban đầu đã hiện ở cột bên) */
-export function EncounterFinalizeInline({ encounterId, onDone }: { encounterId: string; onDone: () => void }) {
+export function EncounterFinalizeInline({ encounterId, onDone, generated, reportStale, sourceSections }: { encounterId: string; onDone: () => void; generated?: ExamReportDraft | null; reportStale?: boolean; sourceSections?: Partial<ReportSections> }) {
   const { data: draft, isLoading, isError } = useEncounterDraft(encounterId);
   if (isLoading) return <Skeleton className="m-6 h-40 rounded-xl" />;
   if (isError || !draft) return <p className="p-6 text-sm text-muted-foreground">Không tải được dữ liệu lần khám.</p>;
-  return <Form encounterId={encounterId} draft={draft} onDone={onDone} withReason={false} />;
+  return <Form encounterId={encounterId} draft={draft} onDone={onDone} generated={generated} reportStale={reportStale} sourceSections={sourceSections} />;
 }
 
 export function EncounterFinalizeDialog({ encounterId, onClose }: { encounterId: string; onClose: () => void }) {
@@ -137,7 +147,7 @@ export function EncounterFinalizeDialog({ encounterId, onClose }: { encounterId:
         <DialogHeader className="border-b border-border px-6 py-4 text-left">
           <DialogTitle className="font-serif text-xl">Kết luận</DialogTitle>
           <DialogDescription className="text-xs">
-            Nhận định, cơ sở nhận định và mô tả là bắt buộc. Khi lưu, hệ thống đọc mô tả và chuyển thành dữ kiện; mọi dữ kiện (giữ nguyên và mới) đều ở trạng thái đã xác nhận, dữ kiện AI bị bỏ sẽ bị xoá. Phiếu đã lưu không sửa được.
+            Chẩn đoán, biện luận và mô tả khám là bắt buộc. Khi lưu, hệ thống đọc mô tả và chuyển thành dữ kiện; mọi dữ kiện (giữ nguyên và mới) đều ở trạng thái đã xác nhận, dữ kiện bị bỏ không được đưa vào báo cáo. Phiếu đã lưu không sửa được.
           </DialogDescription>
         </DialogHeader>
         {isLoading ? (
@@ -148,7 +158,7 @@ export function EncounterFinalizeDialog({ encounterId, onClose }: { encounterId:
         ) : isError || !draft ? (
           <p className="p-6 text-sm text-muted-foreground">Không tải được dữ liệu lần khám.</p>
         ) : (
-          <Form encounterId={encounterId} draft={draft} onDone={onClose} withReason />
+          <Form encounterId={encounterId} draft={draft} onDone={onClose} />
         )}
       </DialogContent>
     </Dialog>

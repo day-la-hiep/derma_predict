@@ -72,7 +72,7 @@ flowchart LR
                └─ Nối các :ClinicalFact qua quan hệ [:REPORTED_FACT]
 
 2. Bác sĩ tư vấn & hoàn tất đóng ca
-   └─► FinalizeReportService.finalize_session()
+   └─► FinalReportService.finalize_session()
          └─► PatientGraphService.sync_session_finalization(session_id, conditions, instructions)
                ├─ MATCH (s:ConsultationSession {id: $session_id})
                ├─ MERGE (c:SuspectedCondition) & MERGE (s)-[:SUSPECTED_CONDITION]->(c)

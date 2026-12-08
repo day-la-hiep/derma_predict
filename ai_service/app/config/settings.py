@@ -1,8 +1,6 @@
 
 import logging
 from pathlib import Path
-from typing import Literal
-
 from derma_shared.settings import SharedSettings
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -14,8 +12,7 @@ class Settings(SharedSettings):
 
     # `/internal/*` của ai và mọi lời gọi sang service khác dùng header `X-Internal-Key`
     INTERNAL_API_KEY: str = "derma-internal-key-change-in-production"
-    CONSULTATION_URL: str = "http://localhost:3052"
-    CLINICAL_URL: str = "http://localhost:3053"
+    CONVERSATION_URL: str = "http://localhost:3052"
     KNOWLEDGE_URL: str = "http://localhost:3054"
 
     # DB riêng của ai: chỉ chứa schema `langgraph` (checkpoint hội thoại)
@@ -24,7 +21,7 @@ class Settings(SharedSettings):
     # Ảnh đính kèm tin nhắn nằm ở bucket này; agent chỉ đọc (phân loại ảnh)
     MINIO_BUCKET: str = "derma-attachments"
 
-    # rẻ hơn qwen3-reranker-8b ~10 lần (2026-11-22: $0.02 so với $0.20 / 1 triệu token); đổi model thì đo lại ngưỡng trong tools/v3/guideline_search.py
+    # rẻ hơn qwen3-reranker-8b ~10 lần (2026-11-22: $0.02 so với $0.20 / 1 triệu token)
     # rỗng = tắt rerank, giữ thứ tự RRF
     RERANKER_MODEL: str = "mongodb/rerank-2.5-lite"
     AGENT_MODEL: str = "gemini:gemini-3.5-flash"
@@ -35,13 +32,8 @@ class Settings(SharedSettings):
         "deepseek-v4-flash": "deepseek:deepseek-flash",
         "gemma4-26b": "openrouter:google/gemma-4-26b-a4b-it",
     }
-    AGENT_DEFAULT_MODEL_ID: str = "gemini-3.5-flash"
-    AGENT_TRIAGE_ENABLED: bool = True
-    # Phiên bản graph tiền chẩn đoán; v2 giữ lại để đối chiếu (`app/graph/registry.py`).
-    AGENT_PRE_DIAGNOSIS_VERSION: Literal["v3"] = "v3"
     # Rỗng = không ghi; có giá trị thì ghi kết quả từng node ra `<dir>/<conversation_id>.jsonl` (chứa dữ liệu y tế, để trong /tmp của repo).
     AGENT_STEP_LOG_DIR: str = ""
-    AGENT_TRIAGE_MODEL: str = ""
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""
     # nhà cung cấp OpenRouter cố định cho AGENT_MODEL (model khác không ghim), thứ tự ưu tiên, phẩy ngăn cách (vd "Google,CoreWeave"); rỗng = OpenRouter tự chọn
@@ -77,4 +69,4 @@ def log_startup_infra() -> None:
     logger.info("PostgreSQL -> %s (schema langgraph)", settings.DATABASE_URL.split("@")[-1])
     logger.info("Redis      -> %s:%s/db%s", settings.REDIS_HOST, settings.REDIS_PORT, settings.REDIS_DB)
     logger.info("MinIO      -> %s (bucket=%s)", settings.MINIO_ENDPOINT, settings.MINIO_BUCKET)
-    logger.info("Knowledge  -> %s | Clinical -> %s | Consultation -> %s", settings.KNOWLEDGE_URL, settings.CLINICAL_URL, settings.CONSULTATION_URL)
+    logger.info("Knowledge  -> %s | Conversation -> %s", settings.KNOWLEDGE_URL, settings.CONVERSATION_URL)

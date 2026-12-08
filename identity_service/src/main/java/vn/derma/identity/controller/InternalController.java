@@ -29,7 +29,9 @@ public class InternalController {
     public record UserRef(String id, String fullName, String role) {
     }
 
-    public record ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone) {
+    public record ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone,
+            List<vn.derma.identity.dto.PatientProfileDtos.ProfileFactOutput> longTermFacts,
+            List<java.util.Map<String, Object>> clinicalFacts) {
     }
 
     private final PatientProfileService profiles;
@@ -38,7 +40,7 @@ public class InternalController {
     private final AuthService auth;
     private final IdentityMapper mapper;
 
-    /** Tên và vai trò của tài khoản (consultation lưu sẵn tên bác sĩ khi nhận ca). */
+    /** Tên và vai trò của tài khoản (conversation lưu sẵn tên bác sĩ khi nhận ca). */
     @GetMapping("/users/{userId}")
     ApiResponse<UserRef> getUser(@org.springframework.web.bind.annotation.PathVariable String userId) {
         return users.findById(userId)
@@ -50,7 +52,7 @@ public class InternalController {
     @GetMapping("/patient-profiles/by-user")
     ApiResponse<List<ProfileDetail>> getProfilesOfUser(@RequestParam("user_id") String userId) {
         return new ApiResponse<>(profileRepository.findByUserIdOrderByCreatedAtAsc(userId).stream()
-                .map(mapper::toProfileDetail).toList());
+                .map(profiles::describe).toList());
     }
 
     /** Thông tin hồ sơ của nhiều bệnh nhân cùng lúc (danh sách ca của bác sĩ); id không tồn tại thì bỏ qua. */
@@ -58,10 +60,10 @@ public class InternalController {
     ApiResponse<List<ProfileDetail>> getProfiles(@RequestParam("ids") String ids) {
         List<String> wanted = Arrays.stream(ids.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList();
         return new ApiResponse<>(profileRepository.findAllById(wanted).stream()
-                .map(mapper::toProfileDetail).toList());
+                .map(profiles::describe).toList());
     }
 
-    /** consultation xác định hồ sơ thuộc tài khoản nào khi tạo hội thoại; 404 nếu không có hoặc không phải của tài khoản. */
+    /** conversation xác định hồ sơ thuộc tài khoản nào khi tạo hội thoại; 404 nếu không có hoặc không phải của tài khoản. */
     @GetMapping("/patient-profiles/resolve")
     ApiResponse<ProfileRef> resolveProfile(@RequestParam("user_id") String userId, @RequestParam(name = "profile_id", required = false) String profileId) {
         return profiles.resolveOwned(userId, profileId)

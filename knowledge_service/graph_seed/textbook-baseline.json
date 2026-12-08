@@ -1,0 +1,163 @@
+{
+  "version": "textbook-hue-2024-approved",
+  "sources": {
+    "HUE_2024": {
+      "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+      "chapter": "Tổn thương da cơ bản",
+      "pages": "19–23"
+    }
+  },
+  "terms": [
+    {
+      "id": "Lesion:patch",
+      "kind": "Lesion",
+      "name_vi": "Đám",
+      "name_en": "Patch",
+      "synonyms": [],
+      "source": "Giáo trình Bệnh da liễu — Huế 2024",
+      "match": {},
+      "standard_ids": [],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Tổn thương giống dát, kích thước > 0,5cm",
+      "definitions": [
+        {
+          "text": "Tổn thương giống dát, kích thước > 0,5cm",
+          "language": "vi",
+          "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+          "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00012",
+          "page": 19,
+          "quote": "2.2. Đám (Patch)\n• Tổn thương giống dát, kích thước > 0,5cm"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Huế 2024",
+          "ref": "9d4b27ee-0830-4760-a635-316bc21d8016",
+          "locator": {
+            "page": 19,
+            "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00012"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:scar",
+      "kind": "Lesion",
+      "name_vi": "Sẹo",
+      "name_en": "Scar",
+      "synonyms": [],
+      "source": "SNOMED_VN",
+      "match": {},
+      "standard_ids": [
+        "SNOMEDCT:12402003"
+      ],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Thương tổn mất da đến lớp trung bì, hạ bì do chấn thương hay do loét và được thay thế bằng tổ chức liên kết.",
+      "definitions": [
+        {
+          "text": "Thương tổn mất da đến lớp trung bì, hạ bì do chấn thương hay do loét và được thay thế bằng tổ chức liên kết.",
+          "language": "vi",
+          "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+          "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015",
+          "page": 22,
+          "quote": "3.7. Sẹo (Scar)\n- Thương tổn mất da đến lớp trung bì, hạ bì do chấn thương hay do loét và được thay thế bằng tổ chức liên kết."
+        }
+      ],
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "SNOMED_VN",
+          "ref": "SNOMEDCT:12402003",
+          "locator": {}
+        },
+        {
+          "field": "label_vi",
+          "source": "SNOMED_VN",
+          "ref": "SNOMEDCT:12402003",
+          "locator": {}
+        },
+        {
+          "field": "alignment",
+          "source": "SNOMED_VN",
+          "ref": "SNOMEDCT:12402003",
+          "locator": {}
+        },
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Huế 2024",
+          "ref": "9d4b27ee-0830-4760-a635-316bc21d8016",
+          "locator": {
+            "page": 22,
+            "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Lesion:cyst",
+      "kind": "Lesion",
+      "name_vi": "Nang",
+      "name_en": "Cyst",
+      "synonyms": [
+        "kén"
+      ],
+      "source": "SNOMED_VN",
+      "match": {},
+      "standard_ids": [
+        "SNOMEDCT:367643001"
+      ],
+      "parent": null,
+      "aspect": null,
+      "organ": null,
+      "definition_en": null,
+      "definition_vi": "Thương tổn là một khoang kín, có lớp biểu mô lót bên trong, chứa chất lỏng, bán lỏng hay đặc, hình cầu và có tính đàn hồi.",
+      "definitions": [
+        {
+          "text": "Thương tổn là một khoang kín, có lớp biểu mô lót bên trong, chứa chất lỏng, bán lỏng hay đặc, hình cầu và có tính đàn hồi.",
+          "language": "vi",
+          "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+          "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015",
+          "page": 23,
+          "quote": "3.10. Nang (Cyst)\n• Thương tổn là một khoang kín, có lớp biểu mô lót bên trong, chứa chất lỏng, bán lỏng hay đặc, hình cầu và có tính đàn hồi."
+        }
+      ],
+      "evidence": [
+        {
+          "field": "label_en",
+          "source": "SNOMED_VN",
+          "ref": "SNOMEDCT:367643001",
+          "locator": {}
+        },
+        {
+          "field": "label_vi",
+          "source": "SNOMED_VN",
+          "ref": "SNOMEDCT:367643001",
+          "locator": {}
+        },
+        {
+          "field": "alignment",
+          "source": "SNOMED_VN",
+          "ref": "SNOMEDCT:367643001",
+          "locator": {}
+        },
+        {
+          "field": "definition_vi",
+          "source": "Giáo trình Bệnh da liễu — Huế 2024",
+          "ref": "9d4b27ee-0830-4760-a635-316bc21d8016",
+          "locator": {
+            "page": 23,
+            "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015"
+          }
+        }
+      ]
+    }
+  ],
+  "diseases": []
+}

@@ -9,5 +9,5 @@ import vn.derma.clinical.entity.PatientImage;
 
 public interface PatientImageRepository extends JpaRepository<PatientImage, String> {
 
-    List<PatientImage> findByFinalizeReportIdIn(Collection<String> reportIds);
+    List<PatientImage> findByFinalReportIdIn(Collection<String> reportIds);
 }

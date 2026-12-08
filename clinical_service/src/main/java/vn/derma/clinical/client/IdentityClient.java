@@ -25,9 +25,19 @@ public class IdentityClient {
     public record UserRef(String id, String fullName, String role) {
     }
 
-    public record ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone) {
+    public record ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone,
+            java.util.List<ProfileFact> longTermFacts, java.util.List<vn.derma.clinical.model.PatientFact> clinicalFacts) {
+        public ProfileDetail {
+            longTermFacts = longTermFacts == null ? java.util.List.of() : longTermFacts;
+            clinicalFacts = clinicalFacts == null ? java.util.List.of() : clinicalFacts;
+        }
+        public ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone) {
+            this(id, userId, fullName, dob, gender, relationship, phone, java.util.List.of(), java.util.List.of());
+        }
     }
 
+
+    public record ProfileFact(String id, String factType, String label, String detail, String verifiedAt) {}
 
     private final RestClient http;
 
@@ -77,7 +87,7 @@ public class IdentityClient {
             return out;
         } catch (RestClientException e) {
             log.warn("Không lấy được hồ sơ bệnh nhân {} từ identity", profileIds, e);
-            return java.util.Map.of();
+            throw AppException.badGateway("Không lấy được hồ sơ bệnh nhân từ identity.");
         }
     }
 

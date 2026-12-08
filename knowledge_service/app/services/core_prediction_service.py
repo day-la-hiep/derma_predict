@@ -38,9 +38,6 @@ _ROLE_LABELS: dict[str, list[tuple[str, str | None]]] = {
     "CONTEXT": [("AgeGroup", None), ("Sex", None), ("SkinType", None), ("PhysiologicState", None)],
 }
 _VALUE_LABELS = sorted({label for specs in _ROLE_LABELS.values() for label, _ in specs})
-# Danh sách giá trị cho prompt trích dữ kiện: bỏ vai trò lặp (FEATURE gồm mọi Descriptor) và quá dài (HISTORY là cả bảng bệnh)
-_PROMPT_ROLES = [role for role in _ROLE_LABELS if role not in ("FEATURE", "HISTORY")]
-_PATTERN_LABELS = ["Presentation", "Context", "CriteriaSet", "Contrast", "TriggerPattern", "TestInterpretation"]
 
 # Đường đi từ node giá trị v tới bệnh d (ngoài mẫu biểu hiện). Mỗi mẫu gán r = cạnh tới v (mang polarity),
 # hop = cạnh tới d (cùng mang câu trích). Graph có thêm loại node hay quan hệ tới bệnh: thêm một dòng.
@@ -48,21 +45,11 @@ _PATHS: dict[str, str] = {
     "site": "MATCH (d:Disease)-[r:HAS_SITE]->(v:BodySite) WITH d, v, r, r AS hop",
     "systemic_finding": "MATCH (d:Disease)-[r:HAS_SYSTEMIC_FINDING]->(v:SystemicFinding) WITH d, v, r, r AS hop",
     "clinical_sign": "MATCH (d:Disease)-[r:HAS_CLINICAL_SIGN]->(v:ClinicalSign) WITH d, v, r, r AS hop",
-    "course": "MATCH (d:Disease)-[r:HAS_COURSE]->(v:Course) WITH d, v, r, r AS hop",
     "pathogen": "MATCH (d:Disease)-[r:CAUSED_BY]->(v:Pathogen) WITH d, v, r, r AS hop",
-    "mechanism": "MATCH (d:Disease)-[r:HAS_MECHANISM]->(v:Mechanism) WITH d, v, r, r AS hop",
-    "context": "MATCH (d:Disease)-[r:MORE_COMMON_IN]->(v) WHERE v:AgeGroup OR v:Sex OR v:SkinType OR v:PhysiologicState "
-               "WITH d, v, r, r AS hop",
     # bệnh đã mắc liên quan tới bệnh ứng viên, xét cả hai chiều: chỉ là gợi ý, IDF quyết định có đủ để vào danh sách không
-    "related_disease": "MATCH (d:Disease)-[r:ASSOCIATED_WITH|PRECURSOR_OF|COMPLICATION_OF]-(v:Disease) WITH d, v, r, r AS hop",
+    "related_disease": "MATCH (d:Disease)-[r:PRECURSOR_OF]-(v:Disease) WITH d, v, r, r AS hop",
     "trigger": "MATCH (t:TriggerPattern)-[hop:CHARACTERIZES]->(d:Disease) MATCH (t)-[r:EXPOSURE|RESULTS_IN]->(v) "
                "WHERE NOT v:Presentation WITH d, v, r, hop",
-    # chỉ kết quả xét nghiệm ủng hộ bệnh; INDICATES phủ định chưa dùng
-    "test": "MATCH (i:TestInterpretation)-[hop:INDICATES]->(d:Disease) WHERE coalesce(hop.polarity, 'present') = 'present' "
-            "MATCH (i)-[r:FINDING]->(v:TestFinding) WITH d, v, r, hop",
-    "criteria": "MATCH (c:CriteriaSet)-[hop:APPLIES_TO]->(d:Disease) MATCH (c)-[r:REQUIRES|COUNTS_TOWARD]->(v) "
-                "WHERE NOT any(l IN labels(v) WHERE l IN $patterns) WITH d, v, r, hop",
-    "favors": "MATCH (d:Disease)-[hop:CAUSED_BY]->(:Pathogen)<-[r:FAVORS]-(v) WITH d, v, r, hop",
 }
 # Cổng vào danh sách: bệnh cần ít nhất một giá trị khớp đủ đặc hiệu (IDF ≥ ngưỡng, ~ có ở ≤ 4 bệnh khi graph có 36 bệnh).
 # Chọn tay; IDF đổi theo số bệnh trong graph nên rà lại khi nạp thêm sách.
@@ -223,7 +210,8 @@ async def load_pattern_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
         WITH d, h, p, collect({{role: {_ROLE_OF}, relation: type(r), id: n.id, name: n.name, label: labels(n)[0], aspect: n.aspect,
              names: [n.name, n.name_en] + coalesce(n.synonyms, []), evidence: {_EVIDENCE.format(rel="r")}}}) AS components
         RETURN d.id AS disease_id, d.name AS name, p.id AS presentation_id, p.name AS presentation_name,
-               size(coalesce(h.ngu_canh, [])) > 0 AS contextual, components, {_EVIDENCE.format(rel="h")} AS evidence
+               size(coalesce(h.ngu_canh, [])) > 0 AS contextual, coalesce(h.incomplete, false) AS incomplete,
+               coalesce(h.unmapped_terms, []) AS unmapped_terms, components, {_EVIDENCE.format(rel="h")} AS evidence
         ORDER BY disease_id, presentation_id
         """,
         relations=list(_RELATIONS), aspect_roles=_ASPECT_ROLES,
@@ -246,7 +234,7 @@ async def load_path_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
                    [v.name, v.name_en] + coalesce(v.synonyms, []) AS names, coalesce(r.polarity, 'present') AS polarity,
                    {_EVIDENCE.format(rel="r")} + {_EVIDENCE.format(rel="hop")} AS evidence
         """
-        for row in await neo.run(cast(LiteralString, query), path=path, labels=_VALUE_LABELS, patterns=_PATTERN_LABELS):
+        for row in await neo.run(cast(LiteralString, query), path=path, labels=_VALUE_LABELS):
             rows.append(row)
     return rows
 
@@ -382,16 +370,6 @@ async def resolve_values(neo: Neo4jClient, body: ResolveValuesInput) -> Resolved
     return ResolvedValues(items=items)
 
 
-async def list_vocabulary(neo: Neo4jClient) -> dict[str, list[dict[str, Any]]]:
-    """Giá trị graph theo vai trò (kèm vị trí cha theo PART_OF) để prompt trích dữ kiện bám đúng schema graph."""
-    values_by_role: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in await load_value_nodes(neo):
-        for role, _ in get_value_roles(row["label"], row["aspect"]):
-            if role in _PROMPT_ROLES:
-                values_by_role[role].append({"id": row["id"], "name": row["name"], "synonyms": row["synonyms"], "parent": row["parent"]})
-    return dict(values_by_role)
-
-
 def get_node_ids(component: PatientComponent, index: dict[tuple[str, int, str], set[str]],
                  site_ancestors: dict[str, list[str]] | None = None) -> list[str]:
     """Các id node có thể là dữ kiện: id đã chuẩn hoá ở intake, id tra theo chữ, kèm vị trí cha theo PART_OF."""
@@ -447,9 +425,9 @@ def match_graph_presentation(
     missing_ids = set(role_by_id) - matched_ids - contradicted_ids
     missing_site = has_expected_site and not has_matched_site
     missing_other_facts = any(role_by_id[node_id] != "SITE" for node_id in missing_ids)
-    complete = not (missing_site or missing_other_facts or contradicted_ids)
+    complete = not (missing_site or missing_other_facts or contradicted_ids or row.get("incomplete", False))
 
-    missing_names: set[str] = set()
+    missing_names: set[str] = {f"Chưa ánh xạ: {text}" for text in row.get("unmapped_terms", [])}
     contradicted_names: set[str] = set()
     for part in row["components"]:
         if part["id"] in contradicted_ids:
@@ -522,47 +500,3 @@ async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[G
         for presentation in row["presentations"]:
             presentation["evidence"] = [to_book_evidence(e) for e in presentation["evidence"] if is_citable_evidence(e)]
     return [GraphDiseaseProfile.model_validate(row) for row in rows]
-
-
-async def resolve_diseases(neo: Neo4jClient, names: list[str]) -> dict[str, str]:
-    """Tên chẩn đoán bác sĩ/CNN → Disease.id; khớp nhiều bệnh thì không đoán."""
-    rows = await neo.run("MATCH (d:Disease) RETURN d.id AS id, [d.name, d.name_en] + coalesce(d.synonyms, []) AS names")
-    disease_ids_by_name: dict[str, set[str]] = defaultdict(set)
-    for row in rows:
-        for name in row["names"]:
-            if name:
-                disease_ids_by_name[normalize_name(name)].add(row["id"])
-
-    resolved: dict[str, str] = {}
-    for name in names:
-        if not name:
-            continue
-        disease_ids = disease_ids_by_name.get(normalize_name(name), set())
-        if len(disease_ids) == 1:
-            resolved[name] = next(iter(disease_ids))
-    return resolved
-
-
-async def find_diseases_by_names(neo: Neo4jClient, names: list[str], limit: int) -> list[dict[str, Any]]:
-    """Tên triệu chứng/hình thái của ca → bệnh trong graph có biểu hiện hoặc dấu hiệu cùng tên, bệnh khớp nhiều tên trước."""
-    wanted = normalize_names(names)
-    rows = await neo.run(
-        """
-        MATCH (d:Disease)-[h]->(x) WHERE type(h) IN ['HAS_CLINICAL_SIGN', 'HAS_SYSTEMIC_FINDING'] AND coalesce(h.polarity, 'present') = 'present'
-        RETURN d.id AS id, d.name AS disease, x.name AS value, [x.name, x.name_en] + coalesce(x.synonyms, []) AS names
-        UNION
-        MATCH (d:Disease)-[h:HAS_PRESENTATION]->(:Presentation)-[r:LESION|WITH_SYMPTOM]->(x)
-        WHERE coalesce(h.polarity, 'present') = 'present'
-        RETURN d.id AS id, d.name AS disease, x.name AS value, [x.name, x.name_en] + coalesce(x.synonyms, []) AS names
-        """
-    )
-    matched_values: dict[tuple[str, str], set[str]] = defaultdict(set)
-    for row in rows:
-        if has_name(row["names"], wanted):
-            matched_values[row["id"], row["disease"]].add(row["value"])
-
-    ranked = sorted(matched_values.items(), key=lambda pair: (-len(pair[1]), pair[0][1]))
-    diseases: list[dict[str, Any]] = []
-    for (disease_id, name), values in ranked[:limit]:
-        diseases.append({"disease_id": disease_id, "name": name, "matched": sorted(values)})
-    return diseases

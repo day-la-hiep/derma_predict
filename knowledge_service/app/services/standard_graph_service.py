@@ -1,3 +1,5 @@
+import json
+import logging
 import re
 from collections import Counter, defaultdict, deque
 from collections.abc import Iterable
@@ -5,18 +7,10 @@ from typing import LiteralString, cast
 
 
 from app.infra.neo4j_client import Neo4jClient
-from app.pipeline.document_ingest.textutil import sha
-from app.pipeline.standard_graph.extract import canonical
+from app.pipeline.standard_graph.consolidate import LIST_EDGE_FIELDS, get_cited_text, merge_texts
 from app.pipeline.standard_graph.schema import ACYCLIC_RELATIONS, ATOM_TYPES, CORE_RELATIONS, CORE_TYPES, PATTERNS
 
-
-# Trường người duyệt sửa, không thuộc nội dung candidate
-REVIEW_FIELDS = ("id", "decision")
-
-
-def candidate_id(candidate: dict) -> str:
-    content = {key: value for key, value in candidate.items() if key not in REVIEW_FIELDS}
-    return sha(canonical(content))
+logger = logging.getLogger(__name__)
 
 
 def validate_acyclic(edges: Iterable[dict]) -> None:
@@ -58,7 +52,12 @@ def ensure_graph_id_constraints(neo: Neo4jClient, kinds: set[str]) -> None:
 
 
 def to_business_node(node: dict) -> dict:
-    props = {key: value for key, value in node.items() if key not in _RELEASE_NODE_KEYS and value != []}
+    props = {key: value for key, value in node.items() if key not in _RELEASE_NODE_KEYS | {"evidence", "definitions"} and value != []}
+    # Neo4j không lưu được mảng object; giữ nguyên provenance dưới dạng JSON để không mất nguồn chuẩn.
+    if node.get("evidence"):
+        props["evidence_json"] = json.dumps(node["evidence"], ensure_ascii=False, sort_keys=True)
+    if node.get("definitions"):
+        props["definitions_json"] = json.dumps(node["definitions"], ensure_ascii=False, sort_keys=True)
     props["name"] = node.get("name") or node.get("name_vi") or node.get("label_vi") or node.get("name_en") or node["kind"]
     return props
 
@@ -70,14 +69,15 @@ def merge_edge_properties(existing: dict | None, properties: dict, evidence: lis
         raise ValueError(f"Cạnh đã có trong graph với polarity khác: {old['polarity']} ≠ {properties['polarity']}")
     pairs = list(zip(old.get("sach", []), old.get("trang_goc", []), old.get("doan_trich", []), strict=True))
     for item in evidence:
-        pair = (item["title"], item["original_page"], item["quote"])
+        pair = (item["title"], item["original_page"], get_cited_text(item))
         if pair not in pairs:
             pairs.append(pair)
     merged = {**old, **properties}
-    # thể / giai đoạn và bệnh của tiến triển gom từ nhiều lần nạp, không ghi đè nhau
-    for field in ("ngu_canh", "benh"):
-        if field in old or field in properties:
-            merged[field] = list(dict.fromkeys([*old.get(field, []), *properties.get(field, [])]))
+    # tần suất / phác đồ từ lần nạp trước / sách khác không bị bản mới ghi đè
+    for field in LIST_EDGE_FIELDS:
+        values = merge_texts(old.get(field), properties.get(field))
+        if values:
+            merged[field] = values
     # graph business lưu chứng cứ thành ba mảng song song
     merged["sach"] = [title for title, _, _ in pairs]
     merged["trang_goc"] = [page for _, page, _ in pairs]
@@ -105,7 +105,7 @@ def publish_release(neo: Neo4jClient, release: dict) -> dict[str, int]:
     groups: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     for edge in release["edges"]:
         groups[(kind_of[edge["source"]], edge["relation"], kind_of[edge["target"]])].append(edge)
-    count = 0
+    count = conflicts = 0
     for (left, relation, right), edges in sorted(groups.items()):
         match = f"UNWIND $rows AS row MATCH (a:{left} {{id: row.source}})-[r:{relation}]->(b:{right} {{id: row.target}}) "
         endpoints = [{"source": edge["source"], "target": edge["target"]} for edge in edges]
@@ -117,7 +117,12 @@ def publish_release(neo: Neo4jClient, release: dict) -> dict[str, int]:
         for edge in edges:
             key = (edge["source"], edge["target"])
             edge_evidence = [evidence[candidate_id] for candidate_id in edge["evidence_ids"]]
-            merged[key] = merge_edge_properties(merged.get(key, existing.get(key)), edge["properties"], edge_evidence)
+            try:
+                merged[key] = merge_edge_properties(merged.get(key, existing.get(key)), edge["properties"], edge_evidence)
+            except ValueError as exc:
+                # trái polarity với cạnh đã nạp (sách khác / lần nạp trước): bỏ riêng cạnh này để người duyệt xem, không chặn cả sách
+                logger.warning("Bỏ cạnh %s -%s-> %s: %s", edge["source"], relation, edge["target"], exc)
+                conflicts += 1
         rows = [{"source": source, "target": target, "properties": properties} for (source, target), properties in merged.items()]
         statements.append((cast(LiteralString,
             f"UNWIND $rows AS row MATCH (a:{left} {{id: row.source}}), (b:{right} {{id: row.target}}) "
@@ -125,7 +130,7 @@ def publish_release(neo: Neo4jClient, release: dict) -> dict[str, int]:
         ), {"rows": rows}))
         count += len(rows)
     neo.write_sync(statements)
-    return {"nodes": len(release["nodes"]), "edges": count}
+    return {"nodes": len(release["nodes"]), "edges": count, **({"conflicts": conflicts} if conflicts else {})}
 
 
 def disease_profile(neo: Neo4jClient, disease_id: str) -> dict:

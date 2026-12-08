@@ -1,5 +1,7 @@
 # [Pending] Giảm thời gian một lượt của graph v3
 
+> **2026-12-05: luồng này đã bị gỡ khỏi `ai_service`.** Chat bệnh nhân giờ chỉ còn hỏi đáp, xem [chat-qa-flow.md](../notice/chat-qa-flow.md). Phần dưới chỉ giữ để tham khảo lịch sử; code nằm trong git.
+
 Bối cảnh (đo 2026-11-21, run `m2b`, 10 ca, 4 song song, sau khi tối ưu embedding ở knowledge service — xem `docs/notice/embedding-query-batching.md`):
 một ca ~255 s, một lượt p50 44 s / p95 217 s. Thời gian gần như toàn bộ là chờ gemma-4-26b qua OpenRouter sinh JSON dài.
 Lượt đầu: `build_evidence` ~70 s, `retrieve` ~43 s; lượt cuối: `reflect` ~29 s (có lượt 60 s). Chi tiết số đo: `tmp/plan/eval-v3/04-harness.md` mục 7, 9, 10.

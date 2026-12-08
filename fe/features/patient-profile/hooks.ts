@@ -9,17 +9,17 @@ import type { PatientProfileInput } from "./types";
 
 export const qk = {
   profiles: ["patient-profiles"] as const,
-  reports: (id: string) => ["patient-profiles", id, "finalize-reports"] as const,
+  reports: (id: string) => ["patient-profiles", id, "final-reports"] as const,
 };
 
 export function useProfiles() {
   return useQuery({ queryKey: qk.profiles, queryFn: profileApi.list });
 }
 
-export function useFinalizeReports(profileId: string | null) {
+export function useFinalReports(profileId: string | null) {
   return useQuery({
     queryKey: qk.reports(profileId ?? ""),
-    queryFn: () => profileApi.finalizeReports(profileId!),
+    queryFn: () => profileApi.finalReports(profileId!),
     enabled: !!profileId,
   });
 }
