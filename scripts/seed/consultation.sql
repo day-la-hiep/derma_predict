@@ -1,16 +1,16 @@
 -- Dữ liệu mẫu database consultation (không phải migration Flyway nên sửa tự do). Nạp bởi scripts/reseed-user-data.sh sau khi đã TRUNCATE.
--- Id cố định tiền tố `seed-` để clinical.sql tham chiếu chéo (tin nhắn nguồn của dữ kiện, kênh theo dõi theo lần khám).
+-- Id cố định tiền tố `seed-` để clinical.sql và patient_facts.json tham chiếu tin nhắn nguồn của dữ kiện.
 -- Mốc thời gian tính theo now() nên dữ liệu luôn "mới" khi demo.
 
--- Hội thoại AI của user-1 (ba hồ sơ: bản thân, vợ/chồng)
+-- Hội thoại AI của user-1: chat AI không gắn hồ sơ (V4), hồ sơ chỉ chọn khi đặt lịch; kênh theo dõi sau khám đã bỏ nên không seed doctor_followup
 INSERT INTO conversations (id, user_id, patient_profile_id, title, model, created_at, updated_at, kind, encounter_id, doctor_id, followup_until) VALUES
-    ('seed-conv-self-face', 'user-1', 'pp-user-1-self', 'Đỏ da hai bên má', 'gemma-4-26b', now() - interval '47 days', now() - interval '47 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-self-tay',  'user-1', 'pp-user-1-self', 'Ngứa mảng da ở khuỷu tay', 'gemma-4-26b', now() - interval '22 days', now() - interval '22 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-self-chan', 'user-1', 'pp-user-1-self', 'Ngứa rát ở cẳng chân', 'gemma-4-26b', now() - interval '2 days', now() - interval '2 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-spouse-mat', 'user-1', 'pp-user-1-spouse', 'Mụn ở vùng cằm và hai má', 'gemma-4-26b', now() - interval '12 days', now() - interval '12 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-spouse-chan', 'user-1', 'pp-user-1-spouse', 'Da cẳng chân khô nứt', 'gemma-4-26b', now() - interval '1 day', now() - interval '1 day', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-child-tay', 'user-1', 'pp-user-1-child', 'Con bị nổi mẩn ở cánh tay', 'gemma-4-26b', now() - interval '3 days', now() - interval '3 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-parent-face', 'user-1', 'pp-user-1-parent', 'Mẹ bị đỏ rát ở mặt', 'gemma-4-26b', now() - interval '4 days', now() - interval '4 days', 'ai_chat', NULL, NULL, NULL);
+    ('seed-conv-self-face', 'user-1', NULL, 'Đỏ da hai bên má', 'gemma-4-26b', now() - interval '47 days', now() - interval '47 days', 'ai_chat', NULL, NULL, NULL),
+    ('seed-conv-self-tay',  'user-1', NULL, 'Ngứa mảng da ở khuỷu tay', 'gemma-4-26b', now() - interval '22 days', now() - interval '22 days', 'ai_chat', NULL, NULL, NULL),
+    ('seed-conv-self-chan', 'user-1', NULL, 'Ngứa rát ở cẳng chân', 'gemma-4-26b', now() - interval '2 days', now() - interval '2 days', 'ai_chat', NULL, NULL, NULL),
+    ('seed-conv-spouse-mat', 'user-1', NULL, 'Mụn ở vùng cằm và hai má', 'gemma-4-26b', now() - interval '12 days', now() - interval '12 days', 'ai_chat', NULL, NULL, NULL),
+    ('seed-conv-spouse-chan', 'user-1', NULL, 'Da cẳng chân khô nứt', 'gemma-4-26b', now() - interval '1 day', now() - interval '1 day', 'ai_chat', NULL, NULL, NULL),
+    ('seed-conv-child-tay', 'user-1', NULL, 'Con bị nổi mẩn ở cánh tay', 'gemma-4-26b', now() - interval '3 days', now() - interval '3 days', 'ai_chat', NULL, NULL, NULL),
+    ('seed-conv-parent-face', 'user-1', NULL, 'Mẹ bị đỏ rát ở mặt', 'gemma-4-26b', now() - interval '4 days', now() - interval '4 days', 'ai_chat', NULL, NULL, NULL);
 
 INSERT INTO messages (id, conversation_id, sender, message_type, content, status, created_at) VALUES
     -- đỏ mặt (bản thân, đã khám cách đây 45 ngày)
@@ -42,25 +42,3 @@ INSERT INTO messages (id, conversation_id, sender, message_type, content, status
     -- mẹ: đỏ rát mặt (đang được khám)
     ('seed-msg-parent-1', 'seed-conv-parent-face', 'patient', 'text', 'Mẹ tôi bị đỏ và rát ở mặt, nhất là hai bên mũi, có vảy mỏng, đã hơn một tháng.', 'done', now() - interval '4 days'),
     ('seed-msg-parent-2', 'seed-conv-parent-face', 'ai', 'text', 'Gợi ý của AI (không phải chẩn đoán y khoa): viêm da tiết bã hoặc trứng cá đỏ. Bạn nên đặt lịch để bác sĩ khám.', 'done', now() - interval '4 days' + interval '2 minutes');
-
--- Kênh theo dõi sau khám, mỗi lần khám một kênh (id lần khám khớp clinical.sql)
--- Hạn = lúc chốt + 30 ngày: kênh khám cách đây 45 ngày đã quá hạn nên chỉ đọc; lần khám đang diễn ra chưa có hạn.
-INSERT INTO conversations (id, user_id, patient_profile_id, title, model, created_at, updated_at, kind, encounter_id, doctor_id, followup_until) VALUES
-    ('seed-fu-self-face', 'user-1', 'pp-user-1-self', '', 'doctor', now() - interval '45 days', now() - interval '44 days', 'doctor_followup', 'seed-enc-self-face', 'doctor-1',
-        now() - interval '45 days' + interval '40 minutes' + interval '30 days'),
-    ('seed-fu-self-tay', 'user-1', 'pp-user-1-self', '', 'doctor', now() - interval '20 days', now() - interval '18 days', 'doctor_followup', 'seed-enc-self-tay', 'doctor-1',
-        now() - interval '20 days' + interval '40 minutes' + interval '30 days'),
-    ('seed-fu-spouse-mat', 'user-1', 'pp-user-1-spouse', '', 'doctor', now() - interval '10 days', now() - interval '9 days', 'doctor_followup', 'seed-enc-spouse-mat', 'doctor-1',
-        now() - interval '10 days' + interval '40 minutes' + interval '30 days'),
-    ('seed-fu-parent-face', 'user-1', 'pp-user-1-parent', '', 'doctor', now() - interval '30 minutes', now() - interval '10 minutes', 'doctor_followup', 'seed-enc-parent-face', 'doctor-1', NULL);
-
-INSERT INTO messages (id, conversation_id, sender, message_type, content, status, created_at) VALUES
-    ('seed-fumsg-face-1', 'seed-fu-self-face', 'doctor', 'text', 'Chào bạn, nhớ dùng kem chống nắng mỗi ngày và hạn chế đồ cay nóng. Nếu da đỏ nhiều hơn, nhắn cho tôi nhé.', 'done', now() - interval '45 days' + interval '1 hour'),
-    ('seed-fumsg-face-2', 'seed-fu-self-face', 'patient', 'text', 'Dạ cảm ơn bác sĩ, sau hai tuần da đã đỡ đỏ nhiều rồi ạ.', 'done', now() - interval '31 days'),
-    ('seed-fumsg-tay-1', 'seed-fu-self-tay', 'doctor', 'text', 'Bạn nhớ bôi kem dưỡng ẩm hai lần mỗi ngày và tránh xà phòng mạnh. Có vấn đề gì cứ nhắn cho tôi.', 'done', now() - interval '20 days' + interval '1 hour'),
-    ('seed-fumsg-tay-2', 'seed-fu-self-tay', 'patient', 'text', 'Dạ, sau ba ngày dùng thuốc em thấy đỡ ngứa hơn ạ. Em có nên tiếp tục bôi thuốc không?', 'done', now() - interval '18 days'),
-    ('seed-fumsg-tay-3', 'seed-fu-self-tay', 'doctor', 'text', 'Bạn tiếp tục bôi thuốc thêm bảy ngày rồi chỉ dùng kem dưỡng ẩm. Nếu ngứa tái phát, hãy báo lại.', 'done', now() - interval '18 days' + interval '30 minutes'),
-    ('seed-fumsg-mat-1', 'seed-fu-spouse-mat', 'doctor', 'text', 'Chị rửa mặt hai lần mỗi ngày bằng sữa rửa mặt dịu nhẹ và không tự nặn mụn nhé.', 'done', now() - interval '10 days' + interval '1 hour'),
-    ('seed-fumsg-mat-2', 'seed-fu-spouse-mat', 'patient', 'text', 'Dạ em cảm ơn bác sĩ. Khi nào em nên tái khám ạ?', 'done', now() - interval '9 days'),
-    ('seed-fumsg-mat-3', 'seed-fu-spouse-mat', 'doctor', 'text', 'Sau bốn tuần dùng thuốc, chị đặt lịch tái khám để tôi đánh giá lại nhé.', 'done', now() - interval '9 days' + interval '20 minutes'),
-    ('seed-fumsg-parent-1', 'seed-fu-parent-face', 'doctor', 'text', 'Chào chị, tôi đang khám cho mẹ chị. Chị có thể gửi thêm ảnh vùng da bị đỏ vào đây nhé.', 'done', now() - interval '10 minutes');

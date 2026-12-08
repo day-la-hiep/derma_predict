@@ -1,9 +1,9 @@
 -- Dữ liệu mẫu database clinical (không phải migration Flyway nên sửa tự do). Nạp bởi scripts/reseed-user-data.sh sau consultation.sql.
--- Mã hồ sơ/bác sĩ khớp seed identity (V2__seed_demo.sql); mã tin nhắn nguồn và lần khám khớp consultation.sql.
--- Các tình huống: ca đã khám (3 báo cáo, kênh theo dõi mở/hết hạn), đang khám, đã hẹn, chưa đặt lịch, lịch bị huỷ.
+-- Mã hồ sơ/bác sĩ khớp seed identity (V2__seed_demo.sql); mã tin nhắn nguồn khớp consultation.sql.
+-- Các tình huống: ca đã khám (3 báo cáo), đang khám, đã hẹn, chưa đặt lịch, lịch bị huỷ.
 
--- dữ kiện lâm sàng (dị ứng, tiền sử, thuốc, triệu chứng, tổn thương) KHÔNG nằm trong database clinical: chúng ở graph theo dõi (Neo4j) do knowledge giữ;
--- dữ liệu mẫu ở scripts/seed/patient_facts.json, nạp bởi scripts/reseed-user-data.sh qua POST /internal/patient-facts/apply. Bảng clinical_facts / clinical_provenances chỉ còn là dữ liệu cũ.
+-- dữ kiện (dị ứng, tiền sử, thuốc, triệu chứng, tổn thương) KHÔNG nằm trong database clinical: chúng lưu ở patient_profiles của identity
+-- (long_term_facts, clinical_facts); dữ liệu mẫu ở scripts/seed/patient_facts.json, nạp bởi scripts/migrate-patient-facts.py trong reseed-user-data.sh.
 
 -- ---------------------------------------------------------------- lịch hẹn (confirmed | in_progress | done | cancelled | no_show)
 INSERT INTO appointments (id, patient_profile_id, doctor_id, doctor_name, scheduled_at, status, reason, cancel_reason, created_at) VALUES
@@ -15,7 +15,7 @@ INSERT INTO appointments (id, patient_profile_id, doctor_id, doctor_name, schedu
     ('seed-appt-parent-face', 'pp-user-1-parent', 'doctor-1', 'BS. Trần Thị Bình', now() - interval '30 minutes', 'in_progress', 'Mẹ bị đỏ rát ở mặt hơn một tháng', NULL, now() - interval '3 days'),
     ('seed-appt-child-old', 'pp-user-1-child', NULL, NULL, now() - interval '35 days', 'cancelled', 'Mụn nước ở lòng bàn tay', 'Bệnh nhân báo bận, đổi sang dịp khác', now() - interval '40 days');
 
--- ---------------------------------------------------------------- lần khám (id khớp kênh theo dõi trong consultation.sql)
+-- ---------------------------------------------------------------- lần khám
 INSERT INTO encounters (id, appointment_id, patient_profile_id, doctor_id, status, opened_at, closed_at) VALUES
     ('seed-enc-self-face', 'seed-appt-self-face', 'pp-user-1-self', 'doctor-1', 'closed', now() - interval '45 days', now() - interval '45 days' + interval '40 minutes'),
     ('seed-enc-self-tay', 'seed-appt-self-tay', 'pp-user-1-self', 'doctor-1', 'closed', now() - interval '20 days', now() - interval '20 days' + interval '40 minutes'),
