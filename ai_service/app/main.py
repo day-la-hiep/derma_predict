@@ -15,6 +15,7 @@ from derma_shared.log import RequestLogMiddleware, setup_logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.diagnosis_api import router as diagnosis_router
 from app.graph.chat_graph import chat_graph
 from app.langgraph_postgres_persistence import postgres_persistence
 from app.api import router as internal_router
@@ -49,6 +50,7 @@ async def handle_app_error(_: Request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(internal_router)
+app.include_router(diagnosis_router)
 
 if __name__ == "__main__":
     uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=False, loop="asyncio")

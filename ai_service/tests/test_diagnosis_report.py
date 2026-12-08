@@ -1,0 +1,57 @@
+import unittest
+from typing import get_origin
+from unittest.mock import AsyncMock, patch
+
+import httpx
+from fastapi import FastAPI
+
+from app.clients import KnowledgeClient
+from app.diagnosis_api import require_doctor, router
+from app.dto.diagnosis import DiagnosisInput, DiagnosisReportInput
+from app.reasoning.diagnosis_pipeline import MedicalRecord
+from app.reasoning.diagnosis_report import generate_diagnosis_report
+from tests.test_diagnosis_pipeline import empty_form
+
+
+class DiagnosisReportTest(unittest.IsolatedAsyncioTestCase):
+    async def test_selected_disease_is_kept_and_unknown_citations_removed(self):
+        body = DiagnosisReportInput(form=DiagnosisInput.model_validate(empty_form(DiagnosisInput)), disease_id="Disease:b")
+        async with httpx.AsyncClient() as http:
+            client = KnowledgeClient(http)
+            fields = {name: [] if get_origin(field.annotation) is list else "" for name, field in MedicalRecord.model_fields.items()}
+            record = MedicalRecord.model_validate({**fields, "definitive_diagnosis": "Bệnh A", "reasoning": "Khớp [E1, E9]."})
+            with patch.object(client, "_post", AsyncMock(return_value=[{"disease_id": "Disease:b", "name": "Bệnh B"}])) as graph, \
+                    patch.object(client, "search_semantic", AsyncMock(return_value=[{"chunk_id": "c1", "document_title": "Sách", "text": "nguồn"}])), \
+                    patch("app.reasoning.diagnosis_report.get_model") as model:
+                model.return_value.with_structured_output.return_value.ainvoke = AsyncMock(return_value=record)
+                result = await generate_diagnosis_report(body, client)
+            self.assertEqual(graph.call_args.args[1], {"disease_ids": ["Disease:b"]})
+            self.assertEqual(result["diagnosis"], "Bệnh B")
+            self.assertIn("Bệnh B", result["record"]["definitive_diagnosis"])
+            self.assertNotIn("Bệnh A", result["record"]["definitive_diagnosis"])
+            self.assertEqual(result["record"]["reasoning"], "Khớp [E1].")
+            self.assertEqual([s["id"] for s in result["sources"]], ["E1"])
+
+    async def test_unknown_selection_does_not_call_llm(self):
+        async with httpx.AsyncClient() as http:
+            body = DiagnosisReportInput(form=DiagnosisInput.model_validate(empty_form(DiagnosisInput)), disease_id="unknown")
+            client = KnowledgeClient(http)
+            with patch.object(client, "_post", AsyncMock(return_value=[])), patch("app.reasoning.diagnosis_report.get_model") as model:
+                with self.assertRaises(ValueError):
+                    await generate_diagnosis_report(body, client)
+                model.assert_not_called()
+
+    async def test_prediction_and_report_are_separate_requests(self):
+        app = FastAPI()
+        app.include_router(router)
+        app.dependency_overrides[require_doctor] = lambda: None
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
+            with patch("app.diagnosis_api.run_diagnosis", AsyncMock(return_value={"candidates": []})) as prediction, \
+                    patch("app.diagnosis_api.generate_diagnosis_report", AsyncMock(return_value={"diagnosis": "Bệnh B"})) as report:
+                response = await http.post("/api/v1/doctor/diagnosis/predict", json=empty_form(DiagnosisInput))
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(prediction.call_args.kwargs["include_record"])
+                report.assert_not_called()
+                response = await http.post("/api/v1/doctor/diagnosis/report", json={"form": empty_form(DiagnosisInput), "disease_id": "Disease:b"})
+                self.assertEqual(response.json()["data"]["diagnosis"], "Bệnh B")
+                self.assertEqual(report.call_args.args[0].disease_id, "Disease:b")
