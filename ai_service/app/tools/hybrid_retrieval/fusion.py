@@ -1,7 +1,6 @@
 from typing import Any
 
 _RRF_K = 60  # hằng số chuẩn của RRF: giảm ảnh hưởng chênh lệch thứ hạng ở đầu danh sách
-_KG_FALLBACK_SLOTS = 2  # khi không rerank được, vẫn dành chỗ cho câu KG trong top_k
 
 
 def rrf(*rankings: list[str]) -> dict[str, float]:
@@ -14,16 +13,16 @@ def rrf(*rankings: list[str]) -> dict[str, float]:
 
 
 def merge_by_id(
-    semantic: list[dict[str, Any]], bm25: list[dict[str, Any]], graph: list[dict[str, Any]], limit: int, id_key: str = "chunk_id"
+    semantic: list[dict[str, Any]], bm25: list[dict[str, Any]], graph: list[dict[str, Any]], limit: int
 ) -> list[dict[str, Any]]:
-    """Payload của ba nhánh, khử trùng theo `id_key`, xếp theo điểm RRF giảm dần, lấy `limit` đầu."""
+    """Payload của ba nhánh, khử trùng theo `chunk_id`, xếp theo điểm RRF giảm dần, lấy `limit` đầu."""
     legs = [semantic, bm25, graph]
     payload_by_id: dict[str, dict[str, Any]] = {}
     rankings: list[list[str]] = []
     for leg in legs:
         ranking: list[str] = []
         for payload in leg:
-            payload_id = str(payload.get(id_key))
+            payload_id = str(payload.get("chunk_id"))
             payload_by_id.setdefault(payload_id, payload)
             ranking.append(payload_id)
         rankings.append(ranking)
@@ -62,11 +61,3 @@ def book_result(payload: dict[str, Any]) -> dict[str, Any]:
         "page_end": payload.get("page_end"),
         "text": payload.get("text", ""),
     }
-
-
-def fallback_top(candidates: list[dict[str, Any]], top_k: int) -> list[dict[str, Any]]:
-    """Khi không rerank được: giữ thứ tự RRF của đoạn sách, nhưng dành vài chỗ cho câu KG để không bị loại hết khỏi top_k."""
-    books = [c for c in candidates if c["source"] == "book"]
-    facts = [c for c in candidates if c["source"] == "kg"]
-    kg_slots = min(_KG_FALLBACK_SLOTS, len(facts), top_k // 2)
-    return books[: top_k - kg_slots] + facts[:kg_slots]

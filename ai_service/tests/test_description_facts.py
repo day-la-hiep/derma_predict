@@ -6,7 +6,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api import router
+from app.controller import router
 from app.config.settings import settings
 from app.reasoning.description_fact_extractor import DescribedFact, DescribedFacts, DescriptionExtractionError, extract_facts_from_description
 

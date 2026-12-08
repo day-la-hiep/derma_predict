@@ -32,7 +32,6 @@ class Settings(SharedSettings):
         "deepseek-v4-flash": "deepseek:deepseek-flash",
         "gemma4-26b": "openrouter:google/gemma-4-26b-a4b-it",
     }
-    AGENT_DEFAULT_MODEL_ID: str = "gemini-3.5-flash"
     # Rỗng = không ghi; có giá trị thì ghi kết quả từng node ra `<dir>/<conversation_id>.jsonl` (chứa dữ liệu y tế, để trong /tmp của repo).
     AGENT_STEP_LOG_DIR: str = ""
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"

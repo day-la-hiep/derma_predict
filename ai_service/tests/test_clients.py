@@ -22,7 +22,7 @@ class KnowledgeClientTest(unittest.TestCase):
             return httpx.Response(200, json={"data": [{"chunk_id": "c1"}]})
 
         client = KnowledgeClient(make_http(handler))
-        result = asyncio.run(client.search_semantic("vảy nến", 5, corpus="document"))
+        result = asyncio.run(client.search_semantic("vảy nến", 5))
         self.assertEqual(result, [{"chunk_id": "c1"}])
         self.assertEqual(seen[0].url.path, "/internal/search/semantic")
         self.assertEqual(seen[0].headers["X-Internal-Key"], "k")

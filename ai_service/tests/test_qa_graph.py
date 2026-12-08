@@ -9,7 +9,6 @@ from app.common.tracing import build_run_config
 from app.context.agent_context import AgentContext
 from app.graph import chat_graph
 from app.prompt.qa_prompt import DISCLAIMER
-from app.tools.hybrid_retrieval.pipeline import HybridResult
 
 
 class FakeModel:
@@ -26,18 +25,18 @@ class FakeModel:
             yield AIMessageChunk(content=part + " ")
 
 
-def make_hybrid(query: str) -> HybridResult:
+def make_hybrid() -> list[dict[str, Any]]:
     chunk = {"title": "Da liễu học", "section": "Vảy nến", "pages": "tr.12", "text": "Vảy nến không lây."}
-    return HybridResult(bm25_query=query, ranked=[chunk])
+    return [chunk]
 
 
 class QaGraphTest(unittest.TestCase):
     def run_graph(self, model: FakeModel, messages: list[Any]) -> tuple[str, list[str]]:
         queries: list[str] = []
 
-        async def fake_hybrid(query: str) -> HybridResult:
+        async def fake_hybrid(query: str) -> list[dict[str, Any]]:
             queries.append(query)
-            return make_hybrid(query)
+            return make_hybrid()
 
         graph = chat_graph.build_chat_graph()
         ctx = AgentContext(conversation_id="")

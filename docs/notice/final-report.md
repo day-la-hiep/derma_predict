@@ -29,3 +29,5 @@
 - **Gợi ý từ đồ thị không dùng LLM.** `GET .../finalize-draft` trả `suggestions`: nhận định/lời khuyên các phiên trước (Neo4j PJKG), bệnh ứng viên (`diseases_with_symptom`) và cờ đỏ (`red_flags_risk`) từ KG. Tên triệu chứng không khớp đồ thị thì bỏ qua (`translate=False`), nên triệu chứng tiếng Việt thường ít gợi ý. Lỗi graph không chặn đóng ca. Chỉ là gợi ý, không phải chẩn đoán.
 - **Qdrant.** Collection đổi `derma_medical_cases` → `derma_finalize_reports`; collection cũ không tự xoá và collection mới trống cho tới khi chạy `make reindex-qdrant only=finalize-reports` (cần OpenRouter để embedding). Đến lúc đó tool `search_finalize_report*` của agent không tìm được ca nào.
 - **Migration** `a7c1e9d4b302` dừng nếu có phiên nào đã có >1 báo cáo (trước khi thêm unique).
+
+- Endpoint trích dữ kiện từ mô tả vẫn dùng cho hai luồng: bệnh nhân đặt lịch (`speaker=patient`) và bác sĩ chốt báo cáo (`speaker=doctor`, mặc định). Đây là trích dữ kiện cho hồ sơ/báo cáo, không ghi graph bệnh nhân. Request DTO nằm trong `ai_service/app/dto/description_facts.py`.

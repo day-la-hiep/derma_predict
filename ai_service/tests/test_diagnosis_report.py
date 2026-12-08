@@ -6,7 +6,7 @@ import httpx
 from fastapi import FastAPI
 
 from app.clients import KnowledgeClient
-from app.diagnosis_api import require_doctor, router
+from app.diagnosis_controller import require_doctor, router
 from app.dto.diagnosis import DiagnosisInput, DiagnosisReportInput
 from app.reasoning.diagnosis_report import MedicalRecord
 from app.reasoning.diagnosis_report import generate_diagnosis_report
@@ -46,8 +46,8 @@ class DiagnosisReportTest(unittest.IsolatedAsyncioTestCase):
         app.include_router(router)
         app.dependency_overrides[require_doctor] = lambda: None
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
-            with patch("app.diagnosis_api.run_diagnosis", AsyncMock(return_value={"candidates": []})) as prediction, \
-                    patch("app.diagnosis_api.generate_diagnosis_report", AsyncMock(return_value={"diagnosis": "Bệnh B"})) as report:
+            with patch("app.diagnosis_controller.run_diagnosis", AsyncMock(return_value={"candidates": []})) as prediction, \
+                    patch("app.diagnosis_controller.generate_diagnosis_report", AsyncMock(return_value={"diagnosis": "Bệnh B"})) as report:
                 response = await http.post("/api/v1/doctor/diagnosis/predict", json=empty_form(DiagnosisInput))
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(prediction.call_args.kwargs, {})

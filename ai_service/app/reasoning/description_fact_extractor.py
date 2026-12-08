@@ -6,6 +6,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from app.common.llm import get_model
+from app.dto.description_facts import Speaker
 
 logger = logging.getLogger(__name__)
 
@@ -35,15 +36,13 @@ PATIENT_DESCRIPTION_SYSTEM = """Bạn là bộ phận chuyển MÔ TẢ BỆNH N
 * `site_text` và `onset_text` CHỈ điền khi bệnh nhân viết rõ vị trí / thời điểm khởi phát của dữ kiện đó; không suy ra, không tự tính ngày.
 * Mô tả không có dữ kiện lâm sàng nào thì trả danh sách rỗng."""
 
-Speaker = Literal["doctor", "patient"]
-
 
 class DescribedFact(BaseModel):
     template_label: str = Field(description="Tên chuẩn ngắn của dữ kiện (tối đa 8 từ)")
     fact_type: FactType
-    detail: str = Field(description="Đúng lời bác sĩ về dữ kiện này (tối đa 25 từ)")
-    site_text: str = Field(default="", description="Vị trí trên cơ thể đúng lời bác sĩ; để trống nếu bác sĩ không nêu vị trí cho dữ kiện này")
-    onset_text: str = Field(default="", description="Cụm thời gian khởi phát đúng lời bác sĩ; để trống nếu bác sĩ không nêu")
+    detail: str = Field(description="Đúng lời người mô tả về dữ kiện này (tối đa 25 từ)")
+    site_text: str = Field(default="", description="Vị trí trên cơ thể đúng lời người mô tả; để trống nếu không nêu vị trí cho dữ kiện này")
+    onset_text: str = Field(default="", description="Cụm thời gian khởi phát đúng lời người mô tả; để trống nếu không nêu")
 
 
 class DescribedFacts(BaseModel):
@@ -67,28 +66,29 @@ def get_fact_key(fact_type: str, label: str) -> tuple[str, str]:
     return fact_type, " ".join(label.lower().split())
 
 
-async def extract_facts_from_description(description: str, known: list[dict[str, Any]], model: str | None = None,
+async def extract_facts_from_description(description: str, known: list[dict[str, Any]], *,
                                         speaker: Speaker = "doctor") -> list[dict[str, str]]:
     """Trả [{fact_type, label, detail, site_text, onset_text}] trong mô tả mà `known` (dict có `fact_type`, `template_label`, `detail`) chưa có; lỗi LLM thì ném `DescriptionExtractionError`."""
     text = description.strip()
     if not text:
         return []
+    author = "bác sĩ" if speaker == "doctor" else "bệnh nhân"
     messages = [
         SystemMessage(content=DESCRIPTION_SYSTEM if speaker == "doctor" else PATIENT_DESCRIPTION_SYSTEM),
-        HumanMessage(content=f"Dữ kiện đã biết:\n{render_known_facts(known)}\n\n{'Mô tả của bác sĩ' if speaker == 'doctor' else 'Mô tả của bệnh nhân'}:\n{text}\n\nGọi hàm DescribedFacts."),
+        HumanMessage(content=f"Dữ kiện đã biết:\n{render_known_facts(known)}\n\nMô tả của {author}:\n{text}\n\nGọi hàm DescribedFacts."),
     ]
-    structured = get_model(model).with_structured_output(DescribedFacts, method="function_calling")
+    structured = get_model().with_structured_output(DescribedFacts, method="function_calling")
     for attempt in range(_MAX_ATTEMPTS):
         try:
             result = await structured.ainvoke(messages)
         except Exception as exc:  # noqa: BLE001  # sai schema / lỗi mạng: thử lại rồi báo lỗi
-            logger.warning("lần %d/%d: không trích được dữ kiện từ mô tả của bác sĩ: %s", attempt + 1, _MAX_ATTEMPTS, exc)
+            logger.warning("lần %d/%d: không trích được dữ kiện từ mô tả của %s: %s", attempt + 1, _MAX_ATTEMPTS, author, exc)
             continue
         if not isinstance(result, DescribedFacts):
             logger.warning("lần %d/%d: model không trả DescribedFacts (nhận %s)", attempt + 1, _MAX_ATTEMPTS, type(result).__name__)
             continue
         return keep_new_facts(result.facts, known)
-    logger.error("không chuyển được mô tả của bác sĩ thành dữ kiện sau %d lần thử", _MAX_ATTEMPTS)
+    logger.error("không chuyển được mô tả của %s thành dữ kiện sau %d lần thử", author, _MAX_ATTEMPTS)
     raise DescriptionExtractionError("Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại.")
 
 

@@ -33,11 +33,11 @@ class KnowledgeClient:
         response.raise_for_status()
         return response.json()["data"]
 
-    async def search_semantic(self, query: str, limit: int, *, corpus: str = "document", eq: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-        return await self._post("/internal/search/semantic", {"corpus": corpus, "query": query, "limit": limit, "eq": eq or {}})
+    async def search_semantic(self, query: str, limit: int) -> list[dict[str, Any]]:
+        return await self._post("/internal/search/semantic", {"corpus": "document", "query": query, "limit": limit, "eq": {}})
 
-    async def search_bm25(self, query: str, limit: int, *, corpus: str = "document", eq: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-        return await self._post("/internal/search/bm25", {"corpus": corpus, "query": query, "limit": limit, "eq": eq or {}})
+    async def search_bm25(self, query: str, limit: int) -> list[dict[str, Any]]:
+        return await self._post("/internal/search/bm25", {"corpus": "document", "query": query, "limit": limit, "eq": {}})
 
     async def search_by_graph(self, names: list[str], limit: int) -> list[dict[str, Any]]:
         return await self._post("/internal/search/graph", {"names": names, "limit": limit})

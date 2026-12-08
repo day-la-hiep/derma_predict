@@ -84,9 +84,9 @@ async def analyze_images(ctx: AgentContext) -> tuple[list[str], list[str]]:
 
 
 async def search_book(query: str) -> list[dict[str, Any]]:
-    result = await run_hybrid(query)
+    candidates = await run_hybrid(query)
     evidence: list[dict[str, Any]] = []
-    for number, candidate in enumerate(result.ranked[:BOOK_TOP], 1):
+    for number, candidate in enumerate(candidates[:BOOK_TOP], 1):
         evidence.append({
             "id": f"E{number}",
             "title": candidate.get("title"),

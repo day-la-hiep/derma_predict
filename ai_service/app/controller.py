@@ -6,10 +6,10 @@ from typing import Annotated
 from derma_shared.errors import ForbiddenError
 from derma_shared.log import request_id_var
 from fastapi import APIRouter, Depends, Header, status
-from pydantic import BaseModel
 
+from app.dto.description_facts import DescriptionFactsRequest
 from app.dto.turn_request import TurnRequest
-from app.reasoning.description_fact_extractor import Speaker, extract_facts_from_description
+from app.reasoning.description_fact_extractor import extract_facts_from_description as extract_description_facts
 from app.turn import handle_turn
 from app.config.settings import settings
 
@@ -74,21 +74,8 @@ async def cancel_turn_by_message(message_id: str) -> dict[str, bool]:
     return {"cancelled": cancel_turn(message_id)}
 
 
-class KnownFact(BaseModel):
-    fact_type: str
-    label: str
-    detail: str = ""
-
-
-class DescriptionFactsRequest(BaseModel):
-    description: str
-    known_facts: list[KnownFact] = []
-    # doctor: mô tả sau khám (chốt kết luận); patient: mô tả lúc đặt lịch
-    speaker: Speaker = "doctor"
-
-
 @router.post("/extract-facts-from-description")
-async def extract_facts_from_doctor_description(body: DescriptionFactsRequest) -> dict[str, dict[str, list[dict[str, str]]]]:
-    """Clinical gọi lúc bác sĩ chốt kết luận (mô tả của bác sĩ) hoặc sau khi bệnh nhân đặt lịch (mô tả lúc đặt) → dữ kiện kèm vị trí/khởi phát nếu viết rõ; lỗi LLM thì 502."""
+async def extract_facts_from_description(body: DescriptionFactsRequest) -> dict[str, dict[str, list[dict[str, str]]]]:
+    """Giữ speaker để phân biệt lời bệnh nhân kể với ghi nhận sau khám của bác sĩ."""
     known = [{"fact_type": k.fact_type, "template_label": k.label, "detail": k.detail} for k in body.known_facts]
-    return {"data": {"facts": await extract_facts_from_description(body.description, known, speaker=body.speaker)}}
+    return {"data": {"facts": await extract_description_facts(body.description, known, speaker=body.speaker)}}

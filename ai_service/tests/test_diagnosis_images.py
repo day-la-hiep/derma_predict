@@ -7,7 +7,7 @@ import httpx
 from fastapi import FastAPI
 from PIL import Image
 
-from app.diagnosis_api import require_doctor, router
+from app.diagnosis_controller import require_doctor, router
 from app.dto.diagnosis_image import DiagnosisImage
 from app.reasoning.diagnosis_images import classify_diagnosis_images
 
@@ -27,7 +27,7 @@ class DiagnosisImagesTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_upload_passes_validated_bytes_to_cnn_without_graph(self):
         result = [{"name": "skin.png", "top": [{"disease": "label", "confidence": 0.7}], "warning": None}]
-        with patch("app.diagnosis_api.classify_diagnosis_images", AsyncMock(return_value=result)) as cnn, patch("app.diagnosis_api.run_diagnosis") as graph:
+        with patch("app.diagnosis_controller.classify_diagnosis_images", AsyncMock(return_value=result)) as cnn, patch("app.diagnosis_controller.run_diagnosis") as graph:
             response = await self.http.post("/api/v1/doctor/diagnosis/classify-images", files={"images": ("skin.png", self.data, "image/png")})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["data"], result)
@@ -35,7 +35,7 @@ class DiagnosisImagesTest(unittest.IsolatedAsyncioTestCase):
         graph.assert_not_called()
 
     async def test_rejects_corrupt_images_and_more_than_three(self):
-        with patch("app.diagnosis_api.classify_diagnosis_images") as cnn:
+        with patch("app.diagnosis_controller.classify_diagnosis_images") as cnn:
             response = await self.http.post("/api/v1/doctor/diagnosis/classify-images", files={"images": ("bad.png", b"bad", "image/png")})
             self.assertEqual(response.status_code, 422)
             response = await self.http.post("/api/v1/doctor/diagnosis/classify-images", files=[("images", ("skin.png", self.data, "image/png"))] * 4)

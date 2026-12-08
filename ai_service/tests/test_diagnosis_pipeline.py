@@ -111,7 +111,7 @@ class DiagnosisPipelineTest(unittest.TestCase):
 
     def test_api_uses_exact_form_and_envelope(self):
         from fastapi import FastAPI
-        from app.diagnosis_api import router, require_doctor
+        from app.diagnosis_controller import router, require_doctor
         app = FastAPI()
         app.include_router(router)
         app.dependency_overrides[require_doctor] = lambda: None
@@ -120,17 +120,17 @@ class DiagnosisPipelineTest(unittest.TestCase):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
                 return await http.post("/api/v1/doctor/diagnosis/predict", json=empty_form(DiagnosisInput))
 
-        with patch("app.diagnosis_api.run_diagnosis", AsyncMock(return_value={"candidates": [], "steps": ["answer"]})) as run:
+        with patch("app.diagnosis_controller.run_diagnosis", AsyncMock(return_value={"candidates": [], "steps": ["answer"]})) as run:
             response = asyncio.run(request())
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["data"]["candidates"], [])
         self.assertIsInstance(run.call_args.args[0], DiagnosisInput)
 
     def test_patient_cannot_call_doctor_endpoint(self):
-        from app.diagnosis_api import require_doctor
+        from app.diagnosis_controller import require_doctor
         from fastapi import Request
         from derma_shared.errors import ForbiddenError
         request = Request({"type": "http", "headers": [(b"authorization", b"Bearer token")]})
-        with patch("app.diagnosis_api.decode_token", return_value={"type": "access", "sub": "patient", "role": "patient"}):
+        with patch("app.diagnosis_controller.decode_token", return_value={"type": "access", "sub": "patient", "role": "patient"}):
             with self.assertRaises(ForbiddenError):
                 require_doctor(request)
