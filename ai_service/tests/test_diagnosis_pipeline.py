@@ -27,6 +27,16 @@ def empty_form(model: type[BaseModel]) -> dict:
 
 
 class DiagnosisPipelineTest(unittest.TestCase):
+    def test_test_result_keeps_test_identity_and_not_generic_finding(self):
+        data = empty_form(DiagnosisInput)
+        data["tests"] = [{"id": "sample", "name": "Test:tzanck", "result": "tế bào tiêu gai",
+                          "specimen": "", "site": "", "date": "", "value": "", "unit": "", "description": "ghi chú"}]
+        result = build_prediction_input(DiagnosisInput.model_validate(data))
+        self.assertEqual(result.tests[0].test_id, "Test:tzanck")
+        self.assertEqual(result.tests[0].result, "tế bào tiêu gai")
+        self.assertEqual(result.tests[0].source_ref, "tests.sample")
+        self.assertEqual(result.findings, [])
+
     def test_groups_negation_and_hypothesis(self):
         data = empty_form(DiagnosisInput)
         for id, site in [("one", "BodySite:face"), ("two", "BodySite:hand")]:

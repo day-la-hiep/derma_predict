@@ -6,8 +6,9 @@ import jwt
 import httpx
 from derma_shared.errors import AuthenticationError, ForbiddenError
 from derma_shared.security import decode_token
-from fastapi import APIRouter, Depends, HTTPException, Request, File, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 
+from app.config.settings import settings
 from app.deps import get_knowledge_client
 from app.dto.diagnosis import DiagnosisInput, DiagnosisReportInput
 from app.dto.diagnosis_image import DiagnosisImage
@@ -55,9 +56,11 @@ async def report(body: DiagnosisReportInput) -> dict:
 
 
 @router.post("/classify-images")
-async def classify_images(images: list[UploadFile] = File(...)) -> dict:
+async def classify_images(images: list[UploadFile] = File(...), model: str | None = Form(None)) -> dict:
     if not 1 <= len(images) <= 3:
         raise HTTPException(status_code=422, detail="Chọn từ 1 đến 3 ảnh.")
+    if model and model not in settings.SKIN_CNN_MODELS:
+        raise HTTPException(status_code=422, detail="Mô hình CNN không hợp lệ.")
     checked = []
     for upload in images:
         try:
@@ -73,4 +76,4 @@ async def classify_images(images: list[UploadFile] = File(...)) -> dict:
         finally:
             await upload.close()
         checked.append(DiagnosisImage(name=upload.filename or "Ảnh tổn thương", data=data))
-    return {"data": await classify_diagnosis_images(checked)}
+    return {"data": await classify_diagnosis_images(checked, model)}

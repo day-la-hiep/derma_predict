@@ -147,6 +147,7 @@ class TestRow(FormModel):
 
 
 class DiagnosisReportInput(FormModel):
+    doctor_instructions: str = Field(default="", max_length=2000)
     form: DiagnosisInput
     disease_id: str = Field(min_length=1, max_length=255)
 

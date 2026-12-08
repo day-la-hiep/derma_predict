@@ -6,9 +6,11 @@ from derma_shared.core_prediction import (
     CorePrediction,
     CorePredictionInput,
     PatientComponent,
+    PatientTestResult,
     PatientPresentation,
     PresentationRole,
 )
+from derma_shared.disease_concepts import get_concept_table
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.clients import KnowledgeClient
@@ -38,6 +40,7 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient) -> dic
     prediction = CorePrediction.model_validate(
         await knowledge._post("/internal/graph/match-presentations", intake.model_dump())
     )
+    warning = " ".join(filter(None, [warning, *prediction.warnings])) or None
     candidates = prediction.candidates[:3]
     steps = ["intake", "graph_match"]
     reviews: dict[str, CandidateReview] = {}
@@ -86,21 +89,35 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient) -> dic
             steps.append("reflect")
         except Exception as exc:
             logger.warning("Không đối chiếu được bằng LLM: %s", exc)
-            warning = "Chưa đối chiếu được bằng LLM; đang hiển thị kết quả so khớp graph."
+            warning = " ".join(filter(None, [warning, "Chưa đối chiếu được bằng LLM; đang hiển thị kết quả so khớp graph."]))
     output = []
+    concepts = get_concept_table()
     for c in candidates:
         review = reviews.get(c.disease_id)
+        # điểm graph = tổng IDF của mỗi node giá trị khớp (mỗi node tính một lần), cùng công thức với knowledge
+        score_parts: dict[str, dict] = {}
+        for m in c.matches:
+            if m.agrees and m.present and (m.graph_id or "") not in score_parts:
+                score_parts[m.graph_id or ""] = {"name": m.graph_name, "role": m.role, "weight": m.specificity}
+        for test in c.test_scores:
+            score_parts[f"test:{test.test_id}"] = {
+                "name": f"{test.name}: {test.result}", "role": "TEST_FINDING", "weight": test.weight,
+                "evidence": test.evidence.model_dump(),
+            }
         output.append(
             {
                 "disease_id": c.disease_id,
                 "name": c.name,
                 "score": c.score,
+                "score_parts": sorted(score_parts.values(), key=lambda part: -part["weight"]),
+                "graph_ids": sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]}),
                 "confidence": "vừa" if c.match and c.match.coverage == "complete" else "thấp",
-                "matched": list(dict.fromkeys(m.graph_name for m in c.matches if m.agrees)),
+                "matched": list(dict.fromkeys(m.graph_name for m in c.matches if m.agrees)) + [f"{t.name}: {t.result}" for t in c.test_scores if t.polarity == "supports"],
                 "missing": c.match.missing if c.match else [],
                 "contradicted": list(
                     dict.fromkeys(
                         [m.graph_name for m in c.matches if not m.agrees] + (c.match.contradicted if c.match else [])
+                        + [f"{t.name}: {t.result}" for t in c.test_scores if t.polarity == "rules_out"]
                     )
                 ),
                 "explanation": review.explanation if review else "",
@@ -112,6 +129,11 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient) -> dic
     return {
         "candidates": output,
         "sources": [source for source in sources if source["id"] in cited],
+        # danh sách xếp hạng chỉ theo điểm tri thức, dài hơn top 3 để bác sĩ so với xếp hạng theo ảnh
+        "graph_ranking": [
+            {"disease_id": c.disease_id, "name": c.name, "score": c.score, "graph_ids": sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]})}
+            for c in prediction.candidates[:10]
+        ],
         "steps": steps + ["answer"],
         "warning": warning,
         "disclaimer": DISCLAIMER,
@@ -180,7 +202,10 @@ def build_prediction_input(form: DiagnosisInput) -> CorePredictionInput:
     for sign in form.signs:
         if sign.name and sign.result in ("Dương tính", "Âm tính"):
             findings.append(component(sign.name, "WITH_SYMPTOM", f"signs.{sign.id}", sign.result == "Dương tính"))
-    return CorePredictionInput(presentations=groups, findings=findings)
+    return CorePredictionInput(presentations=groups, findings=findings, tests=[
+        PatientTestResult(source_ref=f"tests.{test.id}", test_id=test.name, result=test.result.strip())
+        for test in form.tests if test.name and test.result.strip()
+    ])
 
 
 async def normalize_extra_fields(
@@ -210,7 +235,8 @@ async def normalize_extra_fields(
         ],
         "nerves": [r.model_dump(exclude={"id"}) for r in form.nerves if r.nerve],
         "motorSensory": [r.model_dump(exclude={"id"}) for r in form.motorSensory if r.site],
-        "tests": [r.model_dump(exclude={"id", "findings"}) for r in form.tests if r.name],
+        # Kết quả xét nghiệm chỉ so khớp theo OF_TEST/INDICATES, không tách thành dữ kiện chung làm tính điểm hai lần.
+        "tests": [],
         "history": {
             k: v
             for k, v in form.history.model_dump().items()
