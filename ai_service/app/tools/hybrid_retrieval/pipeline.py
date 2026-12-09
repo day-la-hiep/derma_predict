@@ -52,19 +52,6 @@ async def rerank_candidates(query: str, candidates: Payloads) -> Payloads | None
     return sorted(scored, key=lambda candidate: candidate["score"], reverse=True)
 
 
-async def graph_search(entities: list[ExtractedEntity], limit: int) -> Payloads:
-    """Chunk sách chứa đoạn trích đã duyệt trên cạnh graph business của thực thể; rỗng khi không có thực thể y khoa."""
-    names: list[str] = []
-    for entity in entities:
-        if entity.type == "other":
-            continue
-        for name in (entity.text, entity.vi):
-            if name:
-                names.append(name)
-    if not names:
-        return []
-    return await get_knowledge_client().search_by_graph(names, limit)
-
 
 def expand_query(query: str, entities: list[ExtractedEntity]) -> str:
     """BM25 chỉ khớp đúng chữ: thêm tên Anh + Việt của thực thể để bắt cả sách viết khác ngôn ngữ với câu hỏi."""
@@ -103,14 +90,13 @@ async def run_hybrid(query: str) -> Payloads:
         logger.error("[hybrid] không trích được thực thể để mở rộng query: %s", exc, exc_info=True)
         entities = []
     bm25_query = expand_query(query, entities)
-    semantic_result, bm25_result, graph_result = await asyncio.gather(
-        knowledge.search_semantic(query, LEG_LIMIT), knowledge.search_bm25(bm25_query, LEG_LIMIT), graph_search(entities, LEG_LIMIT), return_exceptions=True
+    semantic_result, bm25_result = await asyncio.gather(
+        knowledge.search_semantic(query, LEG_LIMIT), knowledge.search_bm25(bm25_query, LEG_LIMIT), return_exceptions=True
     )
     semantic = unwrap_leg_result("semantic", semantic_result)
     bm25 = unwrap_leg_result("bm25", bm25_result)
-    graph = unwrap_leg_result("graph", graph_result)
 
     # trộn các nhánh theo RRF, khử trùng theo id của nguồn
-    candidates = to_candidates(merge_by_id(semantic, bm25, graph, POOL))
+    candidates = to_candidates(merge_by_id(semantic, bm25, POOL))
     reranked = await rerank_candidates(query, candidates) if candidates else None
     return reranked if reranked is not None else candidates

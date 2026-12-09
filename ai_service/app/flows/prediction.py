@@ -1,11 +1,12 @@
 import asyncio
 import json
 import logging
-import math
 
 from derma_shared.core_prediction import (
+    BookEvidence,
     CorePrediction,
     CorePredictionInput,
+    DiseaseCandidate,
     PatientComponent,
     PatientTestResult,
     PatientPresentation,
@@ -24,10 +25,10 @@ from app.prompt.prediction_prompt import DISCLAIMER, NORMALIZE_SYSTEM, REVIEW_SY
 
 logger = logging.getLogger(__name__)
 FEVER_THRESHOLD = 38.0
-# β trong S = S_graph + β·ln(p·K); 1 = tin ảnh ngang một đơn vị IDF, chỉnh lại trên bộ ca có đáp án
-CNN_WEIGHT = 1.0
-# softmax hay quá tự tin: chặn dưới để một ảnh không tự loại hẳn bệnh có căn cứ sách
-CNN_MIN_PROB = 0.01
+# S = GRAPH_SHARE·(điểm graph / điểm graph cao nhất) + (1 − GRAPH_SHARE)·p CNN: hai nguồn cùng thang 0–1, ngang vai
+GRAPH_SHARE = 0.5
+# số nhãn CNN đứng đầu được phép đề xuất bệnh mà graph chưa đưa vào danh sách
+CNN_PROPOSE_TOP = 3
 
 
 async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_scores: list[CnnScore] | None = None) -> dict:
@@ -43,15 +44,28 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_sc
         logger.warning("Không chuẩn hoá được trường bổ sung: %s", exc)
         warning = "Chưa chuẩn hoá được trường bổ sung; đang so khớp các thuật ngữ đã chọn."
     prediction = CorePrediction.model_validate(
-        await knowledge._post("/internal/graph/match-presentations", intake.model_dump())
+        await knowledge._post("/internal/graph/rank-diseases", intake.model_dump())
     )
     warning = " ".join(filter(None, [warning, *prediction.warnings])) or None
     concepts = get_concept_table()
     graph_ids = {c.disease_id: sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]}) for c in prediction.candidates}
-    image_terms = {c.disease_id: get_image_term(graph_ids[c.disease_id], cnn_scores or []) for c in prediction.candidates}
-    # CNN chỉ xếp lại các bệnh đã qua cổng graph; sort ổn định nên bằng điểm vẫn giữ thứ tự phân xử của knowledge
-    ranked = sorted(prediction.candidates, key=lambda c: -(c.score + image_terms[c.disease_id][0]))
-    candidates = ranked[:3]
+    cnn_scores = cnn_scores or []
+    max_graph = max((c.score for c in prediction.candidates), default=0.0)
+    entries = [(c, *get_cnn_probability(graph_ids[c.disease_id], cnn_scores)) for c in prediction.candidates]
+    for label in get_unlisted_labels(cnn_scores, list(graph_ids.values())):
+        ids = sorted({concepts.resolve(i) for i in label.disease_ids})
+        graph_ids[ids[0]] = ids
+        placeholder = DiseaseCandidate(
+            disease_id=ids[0], name=label.disease, score=0.0, matches=[],
+            evidence=BookEvidence(id="", document_id="", title="", original_page=0, quote=""),
+        )
+        entries.append((placeholder, label.confidence, label))
+    blended = {c.disease_id: blend_scores(c.score, p, max_graph, bool(cnn_scores)) for c, p, _ in entries}
+    # sort ổn định: bằng điểm vẫn giữ thứ tự phân xử của knowledge
+    entries.sort(key=lambda entry: -blended[entry[0].disease_id])
+    candidates = [c for c, _, _ in entries[:3]]
+    image_labels = {c.disease_id: label for c, _, label in entries}
+    probabilities = {c.disease_id: p for c, p, _ in entries}
     steps = ["intake", "graph_match"]
     reviews: dict[str, CandidateReview] = {}
     sources: list[dict] = []
@@ -116,14 +130,16 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_sc
                 "name": f"{test.name}: {test.result}", "role": "TEST_FINDING", "weight": test.weight,
                 "evidence": test.evidence.model_dump(),
             }
-        image_term, image_label = image_terms[c.disease_id]
+        image_label = image_labels[c.disease_id]
+        graph_part = blended[c.disease_id] - (1 - GRAPH_SHARE) * probabilities[c.disease_id] if cnn_scores else blended[c.disease_id]
         output.append(
             {
                 "disease_id": c.disease_id,
                 "name": c.name,
-                "score": round(c.score + image_term, 3),
+                "score": round(blended[c.disease_id], 3),
                 "graph_score": c.score,
-                "cnn": {"label": image_label.disease, "confidence": image_label.confidence, "weight": round(image_term, 3)} if image_label else None,
+                "graph_weight": round(graph_part, 3),
+                "cnn": {"label": image_label.disease, "confidence": image_label.confidence, "weight": round((1 - GRAPH_SHARE) * image_label.confidence, 3)} if image_label else None,
                 "score_parts": sorted(score_parts.values(), key=lambda part: -part["weight"]),
                 "graph_ids": graph_ids[c.disease_id],
                 "confidence": "vừa" if c.match and c.match.coverage == "complete" else "thấp",
@@ -136,8 +152,8 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_sc
                     )
                 ),
                 "explanation": review.explanation if review else "",
-                "additionalInformation": review.additional_information if review else [],
-                "evidence": c.evidence.model_dump(),
+                "additionalInformation": review.additional_information[:3] if review else [],
+                "evidence": c.evidence.model_dump() if c.evidence.quote else None,
             }
         )
     cited = get_cited_ids(json.dumps([item["explanation"] for item in output], ensure_ascii=False))
@@ -155,14 +171,28 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_sc
     }
 
 
-def get_image_term(graph_ids: list[str], scores: list[CnnScore]) -> tuple[float, CnnScore | None]:
-    """β·ln(p·K): p = 1/K (đoán ngẫu nhiên) thì 0; CNN không có lớp cho bệnh thì không cộng không trừ."""
+def get_cnn_probability(graph_ids: list[str], scores: list[CnnScore]) -> tuple[float, CnnScore | None]:
+    """Xác suất CNN của nhãn ứng với bệnh; CNN không có lớp cho bệnh thì coi như đoán ngẫu nhiên 1/K."""
+    if not scores:
+        return 0.0, None
     # nhãn CNN thường là nhóm bệnh: khớp khi mã bệnh hoặc bệnh cha nằm trong họ của nhãn
     matched = [score for score in scores if set(score.disease_ids) & set(graph_ids)]
     if not matched:
-        return 0.0, None
+        return 1 / len(scores), None
     best = max(matched, key=lambda score: score.confidence)
-    return CNN_WEIGHT * math.log(max(best.confidence, CNN_MIN_PROB) * len(scores)), best
+    return best.confidence, best
+
+
+def get_unlisted_labels(scores: list[CnnScore], listed_graph_ids: list[list[str]]) -> list[CnnScore]:
+    """Nhãn CNN đứng đầu mà không bệnh nào trong danh sách graph thuộc họ của nó."""
+    listed = {i for ids in listed_graph_ids for i in ids}
+    top = sorted(scores, key=lambda score: -score.confidence)[:CNN_PROPOSE_TOP]
+    return [score for score in top if score.disease_ids and not set(score.disease_ids) & listed]
+
+
+def blend_scores(graph_score: float, probability: float, max_graph: float, has_image: bool) -> float:
+    graph_part = max(graph_score, 0.0) / max_graph if max_graph > 0 else 0.0
+    return GRAPH_SHARE * graph_part + (1 - GRAPH_SHARE) * probability if has_image else graph_part
 
 
 def build_prediction_input(form: DiagnosisInput) -> CorePredictionInput:
@@ -217,7 +247,6 @@ def build_prediction_input(form: DiagnosisInput) -> CorePredictionInput:
                         fact_id="general.temperature",
                         role="WITH_SYMPTOM",
                         text="sốt",
-                        text_en="fever",
                         present=True,
                         source_ref="general.temperature",
                     )
