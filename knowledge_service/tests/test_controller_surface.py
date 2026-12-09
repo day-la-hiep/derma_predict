@@ -32,8 +32,7 @@ class ApiSurfaceTests(unittest.TestCase):
             ("/api/v1/vocabulary/terms", "get"),
             ("/internal/search/semantic", "post"),
             ("/internal/search/bm25", "post"),
-            ("/internal/search/graph", "post"),
-            ("/internal/graph/match-presentations", "post"),
+            ("/internal/graph/rank-diseases", "post"),
             ("/internal/graph/expand-diseases", "post"),
             ("/internal/graph/resolve-values", "post"),
         ):

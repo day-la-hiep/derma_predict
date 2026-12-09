@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.controller.deps import get_core_neo4j_client, require_internal_key
 from app.config.settings import settings
 from app.dto.api import ApiResponse
-from app.services.core_prediction_service import expand_diseases, match_presentations, resolve_values
+from app.services.core_prediction_service import expand_diseases, rank_disease_candidates, resolve_values
 
 router = APIRouter(prefix="/internal/graph", tags=["internal"], dependencies=[Depends(require_internal_key)])
 
@@ -18,10 +18,10 @@ def require_graph() -> None:
         raise HTTPException(status_code=503, detail="Chưa cấu hình graph (NEO4J_URL).")
 
 
-@router.post("/match-presentations")
+@router.post("/rank-diseases")
 async def match_core_presentations(body: CorePredictionInput) -> ApiResponse[CorePrediction]:
     require_graph()
-    return ApiResponse(data=await match_presentations(get_core_neo4j_client(), body.presentations, body.findings, body.tests))
+    return ApiResponse(data=await rank_disease_candidates(get_core_neo4j_client(), body.presentations, body.findings, body.tests))
 
 
 @router.post("/expand-diseases")

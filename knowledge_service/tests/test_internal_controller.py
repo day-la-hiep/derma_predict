@@ -62,20 +62,6 @@ class InternalApiTest(unittest.TestCase):
         r = self.client.post("/internal/search/bm25", json={"query": "vảy nến"}, headers=HEADERS)
         self.assertEqual(r.json()["data"], [{"chunk_id": "c2"}])
 
-    def test_graph_search_returns_chunk_holding_graph_quote(self) -> None:
-        async def quotes(_neo: Any, names: list[str], limit: int) -> list[str]:
-            return ["dát đỏ xung huyết"] if "chốc" in names else []
-
-        async def sparse(corpus: Any, *, query: str, limit: int, filter: Any = None) -> list[Any]:
-            return [SimpleNamespace(payload={"chunk_id": "c9", "text": f"Khởi phát là {query}."})]
-
-        with patch.object(internal_controller.settings, "NEO4J_URL", "bolt://graph"), patch.object(internal_controller, "get_quotes_for_names", quotes), \
-                patch.object(internal_controller, "get_core_neo4j_client", lambda: None), patch.object(self.retrieval, "sparse", sparse):
-            r = self.client.post("/internal/search/graph", json={"names": ["chốc"], "limit": 3}, headers=HEADERS)
-            self.assertEqual(r.json()["data"], [{"chunk_id": "c9", "text": "Khởi phát là dát đỏ xung huyết."}])
-            r = self.client.post("/internal/search/graph", json={"names": ["không có"], "limit": 3}, headers=HEADERS)
-            self.assertEqual(r.json()["data"], [])
-
     def test_rejects_unknown_corpus(self) -> None:
         r = self.client.post("/internal/search/bm25", json={"query": "x", "corpus": "khac"}, headers=HEADERS)
         self.assertEqual(r.status_code, 422)

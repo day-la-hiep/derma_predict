@@ -1,3 +1,5 @@
+> **Từ 09/12/2026:** bộ thuật ngữ đang dùng lập từ ba giáo trình tiếng Việt (`book-vocabulary.json`, script `app.scripts.build_book_vocabulary`) và đã đóng: luồng trích không tạo thuật ngữ mới. Các mô tả ILDS/bộ đóng bên dưới là lịch sử. Xem `docs/notice/controlled-vocabulary.md`.
+
 # Bộ value và graph chuẩn của graph
 
 Nguồn chuẩn mô tả hiện chọn: **ILDS glossary 2016**, seed `ilds-baseline.json` (142 mục). `Lesion` và `Descriptor` là bộ đóng theo ID seed; nguồn khác chỉ dùng cho các loại ngoài hai nhóm này. Đây là bộ từ vựng nền trong phạm vi mô tả tổn thương, chưa bao phủ bệnh, thuốc, vị trí cơ thể và xét nghiệm. Tên Việt chưa dịch thì giữ tiếng Anh; không tự lấy bản dịch SNOMED. Seed không chứa danh sách bệnh, không thay thế danh mục bệnh hiện có.
@@ -144,7 +146,7 @@ Tên tiếng Việt do người soạn ghi theo sách Bộ Y tế, **chưa có b
 Đầu vào là sách đã qua `ingest → toc → chunks`. CLI và worker chạy cùng một luồng (`DocumentGraphService`):
 
 1. **Trích** (`run_extract`, `book_graph_extraction.py`, `extract.py::extract_unit_async`, prompt ở `prompt.py`): gom chunk liền nhau thành lô, mỗi lô một lượt gọi LLM; chỉ đưa vào prompt các bệnh có tên trong mục lục hoặc chữ của lô. Mỗi câu một mục: biểu hiện dạng `parts` (một câu = một `Presentation`), quan hệ khác dạng `nodes/edges`. Code kiểm `chunk_id`, `disease_id`, câu trích nguyên văn, cạnh thuộc schema core; mục lỗi được gửi lại LLM một lượt sửa.
-2. **Chọn thuật ngữ** (`run_suggest`, 2 vòng): term không khớp đúng một value → tra vocabulary (lexical + Qdrant, gộp RRF) và Reference Vocabulary (`search_reference`); LLM chọn `synonym` / `new` / `specialize` / `compose` / `reject` / `insufficient`. Mọi đề xuất hợp lệ được nhận tự động và ghi vào vocabulary; `insufficient` để chờ.
+2. **Chọn thuật ngữ** (`run_suggest`, 2 vòng; job `suggest` hoặc `run-book`, không tự chạy sau extract): term không khớp đúng một value → tra vocabulary (lexical + Qdrant, gộp RRF); LLM chọn `synonym` / `compose` / `reject` / `insufficient`. Mọi đề xuất hợp lệ được nhận tự động và ghi vào vocabulary; `insufficient` để chờ.
 3. **Nạp** (`publish_approved`): candidate đủ value thành assertion, MERGE vào Neo4j.
 
 Value do LLM tạo **chưa có bác sĩ duyệt**. Chi tiết quy tắc: `docs/notice/controlled-vocabulary.md`, `docs/notice/document-graph-review.md`.

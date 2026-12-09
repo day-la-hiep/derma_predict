@@ -18,12 +18,11 @@ from app.config.settings import settings
 from app.infra.llm_client import LLMClient
 from app.infra.neo4j_client import Neo4jClient
 from app.pipeline.standard_graph.extract import TermIndex
-from app.pipeline.standard_graph.vocabulary_policy import get_ilds_ids
-from app.pipeline.standard_graph.reference import load_reference_by_id
 from app.pipeline.standard_graph.reconcile import (
     apply_suggestions, collect_unresolved, get_cluster_key, recheck_candidate,
 )
 from app.pipeline.standard_graph.schema import Vocabulary
+from app.pipeline.standard_graph.vocabulary_policy import get_ilds_ids
 from app.repositories.document_repository import DocumentRepository, now_iso
 from app.pipeline.standard_graph.consolidate import build_assertions, build_release
 from app.scripts.build_graph_values import check_table
@@ -44,8 +43,8 @@ _ETA_MIN_DONE = 16
 _ETA_MIN_SECONDS = 30
 # Hai vòng: vòng 2 gắn được cụm còn lại vào value vừa tạo ở vòng 1
 _SUGGEST_ROUNDS = 2
-_AUTO_ACTIONS = ("synonym", "new", "specialize", "compose", "reject")
-_CHOICE_FIELDS = ("key", "action", "target", "code", "name_vi", "name_en", "aspect", "organ")
+_AUTO_ACTIONS = ("synonym", "compose", "reject")
+_CHOICE_FIELDS = ("key", "action", "target")
 
 
 class DocumentGraphService:
@@ -146,9 +145,6 @@ class DocumentGraphService:
             if action == "extract":
                 self.run_extract(document_id, state, report_progress)
                 files.write_json(STATE_FILE, state)
-                if any(c["status"] == "unresolved" and c.get("decision") != "rejected" for c in state["book"]["candidates"]):
-                    self.run_suggest(document_id, state, job_id)
-                files.write_json(STATE_FILE, state)
             elif action == "suggest":
                 self.run_suggest(document_id, state, job_id)
             elif action == "apply":
@@ -202,14 +198,13 @@ class DocumentGraphService:
             suggestions = suggest_terms(deepcopy(state["book"]), values, LLMClient(settings.GRAPH_LLM_MODEL or settings.AGENT_MODEL), merge_translations=False)
             self.check_chunks_unchanged(document_id, state["book"])
             state.update(suggestions=suggestions, suggestion_id=f"{job_id}-{number}", suggestion_vocab=hash_vocabulary(values))
-            choices = automatic_term_choices(suggestions, values)
+            choices = automatic_term_choices(suggestions)
             logger.info("Vòng đề xuất %d: %d cụm, tự áp dụng %d %s", number, len(suggestions), len(choices),
                         dict(Counter(row["action"] for row in suggestions)))
             if not choices:
                 return
             with self.repo.lock_vocabulary():
                 self.apply_choices(state, self.current_values(), choices)
-
 
     def fail_orphaned_jobs(self) -> None:
         """Chỉ job đã chạy mới bị bỏ dở; job queued vẫn còn trong RabbitMQ để worker nhận."""
@@ -230,14 +225,11 @@ class DocumentGraphService:
     # --- Bộ thuật ngữ ---
 
     def current_values(self) -> Vocabulary:
-        """Bộ đang dùng; lần đầu có nền ILDS và danh sách bệnh, phần còn lại qua Reconciliation."""
+        """Bộ đang dùng; lần đầu lấy bộ lập từ ba giáo trình tiếng Việt."""
         saved = self.repo.files.read_json(VOCAB_FILE)
         if saved is not None:
             return Vocabulary.model_validate(saved)
-        seed = json.loads((SEED / "graph-values.json").read_bytes())
-        baseline = json.loads((SEED / "ilds-baseline.json").read_bytes())
-        supplement = json.loads((SEED / "textbook-baseline.json").read_bytes())
-        return Vocabulary.model_validate({**baseline, "terms": [*baseline["terms"], *supplement["terms"]], "diseases": seed["diseases"]})
+        return Vocabulary.model_validate_json((SEED / "book-vocabulary.json").read_bytes())
 
     def import_values(self, content: bytes) -> dict[str, int]:
         """Nạp JSON đã có ID và mã chuẩn, giữ các mục hiện có ngoài tệp."""
@@ -252,7 +244,7 @@ class DocumentGraphService:
             values = merge_vocabulary(self.current_values(), incoming)
             validate_vocabulary(values)
             index_terms(values)
-            self.repo.files.write_json(VOCAB_FILE, values.model_dump(mode="json"))
+            self.repo.files.write_json(VOCAB_FILE, values.model_dump(mode="json", exclude_defaults=True))
         return {"terms": len(values.terms), "diseases": len(values.diseases)}
 
 
@@ -327,7 +319,7 @@ class DocumentGraphService:
         state.update(suggestions=suggestions, suggestion_id=str(uuid4()) if suggestions else None,
                      suggestion_vocab=hash_vocabulary(values))
         if vocabulary_changed:
-            self.repo.files.write_json(VOCAB_FILE, values.model_dump(mode="json"))
+            self.repo.files.write_json(VOCAB_FILE, values.model_dump(mode="json", exclude_defaults=True))
 
     # --- Nạp Neo4j ---
 
@@ -415,28 +407,14 @@ def quarantine_cycles(graph: dict) -> None:
                 polarity_by_edge[(edge["source"], edge["relation"], edge["target"])] = edge.get("properties", {}).get("polarity", "present")
 
 
-def automatic_term_choices(suggestions: list[dict], values: Vocabulary) -> list[dict]:
-    """Nhận mọi đề xuất hợp lệ của LLM; `insufficient` để chờ. Mã chuẩn không còn trong Reference hoặc đã thuộc value khác thì bỏ mã."""
-    owner_by_code = {code: term.id for term in values.terms for code in term.standard_ids}
+def automatic_term_choices(suggestions: list[dict]) -> list[dict]:
+    """Nhận mọi đề xuất hợp lệ của LLM; `insufficient` để chờ."""
     choices = []
     for row in suggestions:
         if row.get("error") or row["action"] not in _AUTO_ACTIONS:
             continue
         choice = {field: row.get(field) or "" for field in _CHOICE_FIELDS}
         choice["compose"] = row.get("compose") or []
-        if choice["code"]:
-            try:
-                find_reference_row(choice["code"])
-            except (ConflictError, InvalidError) as exc:
-                logger.warning("Tạo value %s không kèm mã %s: %s", row.get("name_vi"), choice["code"], exc)
-                choice["code"] = ""
-        # một mã chỉ gắn một value: LLM hay chọn cùng mã cho hai loại (Lesion và SystemicFinding "sống mũi lõm"), cả lô sẽ bị từ chối
-        owner = owner_by_code.get(choice["code"])
-        if choice["code"] and owner not in (None, choice["target"]):
-            logger.warning("Bỏ mã %s của '%s' (%s): đã gắn cho %s", choice["code"], row.get("name_vi"), choice["key"], owner)
-            choice["code"] = ""
-        if choice["code"]:
-            owner_by_code[choice["code"]] = choice["target"] or choice["key"]
         choices.append(choice)
     return choices
 
@@ -468,20 +446,8 @@ def sort_choices(choices: list[dict], suggestions: list[dict], index: TermIndex)
         elif row["action"] == "insufficient":
             continue  # chưa đủ căn cứ: cụm vẫn chờ, lần đề xuất sau xem lại
         else:
-            if row.get("code") and row["action"] in ("new", "specialize"):
-                row["reference"] = find_reference_row(row["code"])
             new_term_rows.append(row)
     return new_term_rows, bindings, rejected_keys
-
-
-def find_reference_row(code: str) -> dict:
-    try:
-        reference = load_reference_by_id().get(code)
-    except FileNotFoundError as exc:
-        raise ConflictError("Chưa dựng Reference Vocabulary nên không gắn được mã chuẩn.") from exc
-    if reference is None:
-        raise InvalidError(f"Mã {code} không có trong Reference Vocabulary.")
-    return reference
 
 
 def recheck_unresolved(state: dict, values: Vocabulary, rejected_keys: set[str]) -> None:
@@ -523,7 +489,7 @@ def merge_vocabulary(current: Vocabulary, incoming: Vocabulary) -> Vocabulary:
 
     terms = {term.id: term for term in current.terms}
     for term in incoming.terms:
-        if not all(value.strip() for value in (term.id, term.name_vi, term.name_en, term.source)):
+        if not all(value.strip() for value in (term.id, term.name_vi, term.source)):
             raise InvalidError(f"Thuật ngữ cần ID, tên và nguồn: {term.id}")
         if term.id in terms and terms[term.id].kind != term.kind:
             raise InvalidError(f"Loại thuật ngữ không khớp với ID đã có: {term.id}")
@@ -536,10 +502,11 @@ def merge_vocabulary(current: Vocabulary, incoming: Vocabulary) -> Vocabulary:
     concepts = get_concept_table()
     for disease in incoming.diseases:
         concept = concepts.get(disease.id)
-        if concept is None or disease.id != f"disease:{concept.concept_id}" or disease.disease_kind != concept.kind:
+        from_book = disease.id.startswith("disease:book_")  # lập từ tiêu đề bài sách, bảng bệnh chuẩn không có
+        if not from_book and (concept is None or disease.id != f"disease:{concept.concept_id}" or disease.disease_kind != concept.kind):
             raise InvalidError(f"ID hoặc loại bệnh không hợp lệ: {disease.id}")
-        if not disease.name_vi.strip() or not disease.name_en.strip():
-            raise InvalidError(f"Bệnh cần tên tiếng Việt và tiếng Anh: {disease.id}")
+        if not disease.name_vi.strip():
+            raise InvalidError(f"Bệnh cần tên tiếng Việt: {disease.id}")
         diseases[disease.id] = disease
 
     # Cha phải tồn tại và không tạo vòng.

@@ -25,13 +25,9 @@ class ComposePart(BaseModel):
 class TermChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
     key: str
-    action: Literal["map", "synonym", "new", "specialize", "compose", "reject", "insufficient"]
+    # bộ thuật ngữ đã đóng: không có lựa chọn tạo thuật ngữ mới
+    action: Literal["map", "synonym", "compose", "reject", "insufficient"]
     target: str = ""
-    code: str = ""
-    name_vi: str = ""
-    name_en: str = ""
-    aspect: str = ""  # value Descriptor mới: loại đặc điểm (màu, hình dạng, phân bố…)
-    organ: str = ""  # value SystemicFinding mới: cơ quan
     compose: list[ComposePart] = Field(default_factory=list, max_length=12)
 
 

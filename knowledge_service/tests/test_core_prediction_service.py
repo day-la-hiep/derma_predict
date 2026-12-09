@@ -8,7 +8,7 @@ from app.services import core_prediction_service
 from derma_shared.core_prediction import BookEvidence, PatientComponent, PatientPresentation, ResolveValuesInput
 
 from app.services.core_prediction_service import (
-    build_name_index, get_node_ids, keep_existing_relations, match_graph_presentation, match_presentations,
+    build_name_index, get_node_ids, keep_existing_relations, match_graph_presentation, rank_disease_candidates,
     rank_candidate, resolve_values,
 )
 
@@ -29,9 +29,9 @@ def comp(role: str, text: str, present: bool = True, graph_id: str | None = None
 
 
 class ResolveValuesTest(unittest.TestCase):
-    def test_text_or_english_maps_to_concept_and_unknown_stays_empty(self) -> None:
+    def test_text_maps_to_concept_and_unknown_stays_empty(self) -> None:
         body = ResolveValuesInput.model_validate({"items": [
-            {"role": "COLOR", "text": "Đỏ tươi"}, {"role": "SITE", "text": "tay", "text_en": "hand"}, {"role": "COLOR", "text": "vàng mật ong"},
+            {"role": "COLOR", "text": "Đỏ tươi"}, {"role": "SITE", "text": "bàn tay"}, {"role": "COLOR", "text": "vàng mật ong"},
         ]})
         out = asyncio.run(resolve_values(FakeNeo(), body))  # type: ignore[arg-type]
         self.assertEqual([(i.graph_id, i.name) for i in out.items], [("Descriptor:red", "đỏ"), ("BodySite:hand", "bàn tay"), (None, None)])
@@ -108,7 +108,7 @@ class MatchPresentationsTest(unittest.TestCase):
 
     def test_denied_symptom_keeps_a_partial_match_and_records_the_conflict(self) -> None:
         presentation = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước"), comp("WITH_SYMPTOM", "ngứa", False)])
-        candidate = asyncio.run(match_presentations(FakeGraph(), [presentation])).candidates[0]  # type: ignore[arg-type]
+        candidate = asyncio.run(rank_disease_candidates(FakeGraph(), [presentation])).candidates[0]  # type: ignore[arg-type]
         match = candidate.match
         assert match is not None
         self.assertEqual((match.coverage, match.contradicted, match.missing), ("partial", ["ngứa"], []))
@@ -129,7 +129,7 @@ class MatchPresentationsTest(unittest.TestCase):
 
     def test_components_of_one_pattern_count_together_and_best_quote_is_cited(self) -> None:
         presentation = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước"), comp("WITH_SYMPTOM", "ngứa")])
-        candidate = asyncio.run(match_presentations(FakeGraph(), [presentation])).candidates[0]  # type: ignore[arg-type]
+        candidate = asyncio.run(rank_disease_candidates(FakeGraph(), [presentation])).candidates[0]  # type: ignore[arg-type]
         match = candidate.match
         assert match is not None
         self.assertEqual((candidate.evidence.title, candidate.evidence.original_page), ("BYT", 41))
@@ -139,7 +139,7 @@ class MatchPresentationsTest(unittest.TestCase):
 
     def test_loose_finding_reaches_disease_through_direct_path(self) -> None:
         # bệnh chỉ nối với "sốt" qua HAS_SYSTEMIC_FINDING, không có mẫu biểu hiện
-        out = asyncio.run(match_presentations(FakeGraph(), [], [comp("WITH_SYMPTOM", "sốt")]))  # type: ignore[arg-type]
+        out = asyncio.run(rank_disease_candidates(FakeGraph(), [], [comp("WITH_SYMPTOM", "sốt")]))  # type: ignore[arg-type]
         self.assertEqual([c.disease_id for c in out.candidates], ["disease:0"])
         candidate = out.candidates[0]
         self.assertIsNone(candidate.match)
@@ -153,9 +153,9 @@ class MatchPresentationsTest(unittest.TestCase):
         threshold = patch.object(core_prediction_service, "MIN_SPECIFICITY", 1.5)
         threshold.start()
         self.addCleanup(threshold.stop)
-        self.assertEqual(asyncio.run(match_presentations(graph, [], [comp("WITH_SYMPTOM", "sốt")])).candidates, [])  # type: ignore[arg-type]
+        self.assertEqual(asyncio.run(rank_disease_candidates(graph, [], [comp("WITH_SYMPTOM", "sốt")])).candidates, [])  # type: ignore[arg-type]
         presentation = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước")])
-        out = asyncio.run(match_presentations(graph, [presentation], [comp("WITH_SYMPTOM", "sốt")]))  # type: ignore[arg-type]
+        out = asyncio.run(rank_disease_candidates(graph, [presentation], [comp("WITH_SYMPTOM", "sốt")]))  # type: ignore[arg-type]
         self.assertEqual([c.disease_id for c in out.candidates], ["disease:scabies"])
         self.assertGreaterEqual(max(m.specificity for m in out.candidates[0].matches), 1.5)
 
@@ -163,14 +163,14 @@ class MatchPresentationsTest(unittest.TestCase):
         graph = FakeGraph(disease_count=8)
         agreeing = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước"), comp("WITH_SYMPTOM", "ngứa")])
         denying = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước"), comp("WITH_SYMPTOM", "ngứa", False)])
-        plus = asyncio.run(match_presentations(graph, [agreeing])).candidates[0]  # type: ignore[arg-type]
-        minus = asyncio.run(match_presentations(graph, [denying])).candidates[0]  # type: ignore[arg-type]
+        plus = asyncio.run(rank_disease_candidates(graph, [agreeing])).candidates[0]  # type: ignore[arg-type]
+        minus = asyncio.run(rank_disease_candidates(graph, [denying])).candidates[0]  # type: ignore[arg-type]
         itch = next(m.specificity for m in plus.matches if m.graph_id == "HP:0000989")
         self.assertAlmostEqual(plus.score - minus.score, 2 * itch, places=2)
 
     def test_rank_puts_higher_score_before_complete_pattern(self) -> None:
         presentation = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước")])
-        base = asyncio.run(match_presentations(FakeGraph(), [presentation])).candidates[0]  # type: ignore[arg-type]
+        base = asyncio.run(rank_disease_candidates(FakeGraph(), [presentation])).candidates[0]  # type: ignore[arg-type]
         assert base.match is not None
         one_complete = base.model_copy(update={"disease_id": "a", "score": 3.0, "match": base.match.model_copy(update={"coverage": "complete"})})
         three_partial = base.model_copy(update={"disease_id": "b", "score": 7.5, "match": base.match.model_copy(update={"coverage": "partial"})})
@@ -188,30 +188,3 @@ class MatchPresentationsTest(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
-
-class GraphLegTest(unittest.TestCase):
-    def test_names_map_to_graph_nodes_then_quotes(self) -> None:
-        from app.services.core_prediction_service import get_quotes_for_names
-
-        class Neo:
-            def __init__(self) -> None:
-                self.ids: list[str] = []
-
-            async def run(self, query: str, **params: Any) -> list[dict[str, Any]]:
-                if "RETURN n.id AS id" in query:
-                    return [{"id": "disease:4592", "names": ["chốc", "impetigo"]}, {"id": "Color:red", "names": ["đỏ", "Red"]}]
-                self.ids = params["ids"]
-                return [{"quote": "Khởi phát là dát đỏ xung huyết", "weight": 2}]
-
-        neo = Neo()
-        self.assertEqual(asyncio.run(get_quotes_for_names(neo, ["Impetigo", "chốc"], 5)), ["Khởi phát là dát đỏ xung huyết"])  # type: ignore[arg-type]
-        self.assertEqual(neo.ids, ["disease:4592"])
-        self.assertEqual(asyncio.run(get_quotes_for_names(neo, ["không có"], 5)), [])  # type: ignore[arg-type]
-
-    def test_chunk_must_contain_quote_verbatim(self) -> None:
-        from app.services.core_prediction_service import find_quote_chunks
-
-        quotes = ["Triệu chứng toàn thân: thường không sốt", "Câu không có trong sách"]
-        hits = [[{"chunk_id": "c1", "text": "Khác hẳn"}, {"chunk_id": "c2", "text": "...  Triệu chứng toàn thân: thƣờng   không sốt. ..."}],
-                [{"chunk_id": "c3", "text": "Gần giống nhưng không đủ câu"}]]
-        self.assertEqual([c["chunk_id"] for c in find_quote_chunks(quotes, hits)], ["c2"])

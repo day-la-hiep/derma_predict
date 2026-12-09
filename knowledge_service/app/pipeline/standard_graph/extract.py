@@ -44,7 +44,7 @@ class TermIndex:
         self.names: dict[tuple[str, str], set[str]] = defaultdict(set)
         self.exact: dict[tuple[str, str], set[str]] = defaultdict(set)
         for term in vocabulary.terms:
-            for name in (term.name_vi, term.name_en, *term.synonyms):
+            for name in filter(None, (term.name_vi, term.name_en, *term.synonyms)):
                 self.names[term.kind, normalize_name(name)].add(term.id)
                 self.exact[term.kind, exact_key(name)].add(term.id)
 
@@ -335,9 +335,10 @@ def resolve_graph_candidate(draft: Draft, chunk: Chunk, diseases: dict[str, dict
     quote = " ".join(draft.quote.split())
     if quote not in chunk.text:
         raise ValueError(f"Câu trích không khớp nguyên văn với đoạn sách {chunk.id}: LLM chép sai chữ hoặc diễn đạt lại, nên không truy được nguồn")
+    # ref là mã tạm LLM đặt cho node trong một mục để cạnh trỏ tới; hai node cùng ref thì cạnh không biết nối node nào
     types = {node.ref: node.kind for node in draft.nodes}
     if len(types) != len(draft.nodes):
-        raise ValueError("Ref thực thể bị trùng")
+        raise ValueError("Hai node trong mục dùng cùng một ref nên cạnh không xác định được node đích: mỗi node cần một ref riêng")
 
     connected, relation_counts, outgoing = index_edges(draft, types)
     resolved, unresolved = resolve_nodes(draft, chunk, diseases, index, types, relation_counts, outgoing)
@@ -655,6 +656,8 @@ def to_scope_subject(disease_id: str, diseases: dict[str, dict]) -> str | None:
     if not in_scope and any(has_ancestor(table, scope_id, disease_id) for scope_id in diseases):
         return None  # "bệnh vảy cá" là cha của "vảy cá thông thường": bài có thể tả bệnh con, để LLM chọn theo chữ
     concept = table.get(disease_id)
+    if concept is None and in_scope:
+        return disease_id  # bệnh lập từ tiêu đề bài sách, bảng bệnh chuẩn không có
     while concept is not None:
         concept_id = f"disease:{concept.concept_id}"
         if concept.kind == "group":

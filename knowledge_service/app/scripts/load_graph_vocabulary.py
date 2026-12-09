@@ -12,7 +12,7 @@ _KIND = re.compile(r"^[A-Z][A-Za-z]+$")
 
 
 async def load_vocabulary(neo: Neo4jClient, terms: list[dict]) -> dict[str, int]:
-    """MERGE term vào graph theo id: node có sẵn giữ tên và cạnh tri thức, cập nhật đồng nghĩa, mã chuẩn, nguồn theo bảng; không xoá node nào."""
+    """MERGE term vào graph theo id: node có sẵn giữ cạnh tri thức, cập nhật tên, đồng nghĩa, mã chuẩn, nguồn theo bảng; không xoá node nào."""
     ensure_graph_id_constraints(neo, {t["kind"] for t in terms})
     counts: dict[str, int] = {}
     for kind in sorted({t["kind"] for t in terms}):
@@ -22,14 +22,14 @@ async def load_vocabulary(neo: Neo4jClient, terms: list[dict]) -> dict[str, int]
                  "synonyms": sorted({s for s in t.get("synonyms", []) if s}), "source": t.get("source") or "",
                  "standard_ids": t.get("standard_ids") or [], "disease_kind": t.get("disease_kind"),
                  "icd10_source": t.get("icd10_source"), "icd10_match": t.get("icd10_match"),
-                 "aspect": t.get("aspect"), "organ": t.get("organ")}
+                 "aspect": t.get("aspect")}
                 for t in terms if t["kind"] == kind]
         query = cast(LiteralString, f"""
             UNWIND $rows AS row
             MERGE (n:{kind} {{id: row.id}})
-            ON CREATE SET n.name = row.name, n.name_en = row.name_en, n.disease_kind = row.disease_kind
-            SET n.synonyms = [s IN row.synonyms WHERE s <> n.name], n.standard_ids = row.standard_ids, n.source = row.source,
-                n.icd10_source = row.icd10_source, n.icd10_match = row.icd10_match, n.aspect = row.aspect, n.organ = row.organ
+            ON CREATE SET n.disease_kind = row.disease_kind
+            SET n.name = row.name, n.name_en = row.name_en, n.synonyms = [s IN row.synonyms WHERE s <> n.name], n.standard_ids = row.standard_ids, n.source = row.source,
+                n.icd10_source = row.icd10_source, n.icd10_match = row.icd10_match, n.aspect = row.aspect
             RETURN count(n) AS n
         """)
         counts[kind] = (await neo.run(query, rows=rows))[0]["n"]
@@ -97,7 +97,7 @@ async def load_values(neo: Neo4jClient, values: Vocabulary) -> None:
         if term.parent:
             relations.append({"source": term.id, "relation": "PART_OF", "target": term.parent, "nguon": "tu_vung"})
     for disease in values.diseases:
-        terms.append({**disease.model_dump(), "kind": "Disease", "source": "Bảng bệnh chuẩn (derma_shared/data/disease_concepts.json)"})
+        terms.append({**disease.model_dump(), "kind": "Disease", "source": disease.source or "Bảng bệnh chuẩn (derma_shared/data/disease_concepts.json)"})
     tree_nodes, tree_edges = get_disease_tree({disease.id for disease in values.diseases})
     terms += tree_nodes
     relations += tree_edges

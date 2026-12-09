@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from app.controller.deps import require_doctor_or_admin
 from app.pipeline.standard_graph.reference import build_reference_index, search_reference
-from app.services.book_graph_reconciliation import find_reference_candidates
 
 
 def row(row_id: str, kinds: list[str], label_en: str, label_vi: str | None = None, **fields) -> dict:
@@ -29,17 +28,6 @@ class SearchTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in search_reference(INDEX, ROWS, "BodySite", "móng", limit=1)], ["SNOMEDCT:1"])
         self.assertEqual([r["id"] for r in search_reference(INDEX, ROWS, "BodySite", "da mặt")], ["SNOMEDCT:73897004"])
         self.assertEqual(search_reference(INDEX, ROWS, "Drug", "da mặt"), [])
-
-    def test_ilds_ranks_first_for_lesions_and_other_sources_remain(self) -> None:
-        rows = [*ROWS, row("ILDS:papule", ["Lesion"], "Papule")]
-        index = build_reference_index(rows)
-        self.assertEqual(search_reference(index, rows, "Lesion", "Papule", limit=1)[0]["id"], "ILDS:papule")
-        group = {"kind": "Lesion", "texts": ["sẩn"], "term_en": "Papule"}
-        candidates = find_reference_candidates(group, (rows, index))
-        self.assertEqual(candidates[0]["id"], "ILDS:papule")
-        self.assertIn("HP:0200034", [c["id"] for c in candidates])  # 2026-12-08: bỏ khoá ILDS, nguồn khác vẫn được đưa
-        self.assertEqual(search_reference(index, rows, "BodySite", "móng", limit=1)[0]["id"], "SNOMEDCT:1")
-        self.assertEqual(find_reference_candidates(group, ([], {})), [])
 
 
 class CheckIdsTest(unittest.TestCase):
