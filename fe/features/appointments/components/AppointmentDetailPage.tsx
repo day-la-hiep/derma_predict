@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { IMAGE_MODEL_OPTIONS } from "@/features/chat/constants";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Save, ImagePlus, LockKeyhole, Loader2, Plus, TriangleAlert, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Save, ImagePlus, LockKeyhole, Loader2, PanelLeftClose, PanelLeftOpen, Plus, TriangleAlert, Undo2, X } from "lucide-react";
 import { Topbar } from "@/components/layout/sidebar-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import { useProfileFinalReports } from "@/features/doctor/hooks";
 import { doctorPaths } from "@/features/doctor/routes";
 import { ReportComposer, CnnModelSelect, DISCLAIMER, MethodRankings, deriveExamSections, generateDiagnosisReport, newDiagnosisInput, predictDiagnosis, summarizeDiagnosisInput, toExamReport, useVocabulary, type DiagnosisInput, type DiagnosisPhoto, type ExamReportDraft } from "@/features/diagnosis";
 import { formatDate } from "@/lib/utils";
-import { DOCTOR_CANCEL_REASONS, formatDateTime, formatShift, shortCode } from "../constants";
+import { DOCTOR_CANCEL_REASONS, formatDateTime, formatShift } from "../constants";
 import { useAppointmentAction, useDoctorAppointment, useExamDraft, useSaveExamDraft } from "../hooks";
 import type { DoctorAppointmentDetail, ExamDraft } from "../types";
 import { ClinicalExamFields } from "./ClinicalExamFields";
@@ -70,7 +70,7 @@ function Intake({ detail }: { detail: DoctorAppointmentDetail }) {
       <FixedInfo label="Ngày sinh">{detail.patient.dob && formatDate(detail.patient.dob)}</FixedInfo>
       <FixedInfo label="Giới tính / tuổi">{detail.patient.gender === "female" ? "Nữ" : "Nam"}{patientAge(detail.patient.dob) && ` · ${patientAge(detail.patient.dob)} tuổi`}</FixedInfo>
       <FixedInfo label="Số điện thoại">{detail.patient.phone}</FixedInfo>
-      <FixedInfo label="Lịch khám">{shortCode(detail.id)} · {formatShift(detail.scheduledAt)}</FixedInfo>
+      <FixedInfo label="Lịch khám">{formatShift(detail.scheduledAt)}</FixedInfo>
       <div className="md:col-span-2"><FixedInfo label="Lý do đến khám">{detail.reason}</FixedInfo></div>
       <FixedInfo label="Dị ứng">{detail.patient.allergies ? <span className="font-medium text-destructive">{detail.patient.allergies}</span> : "Chưa ghi nhận"}</FixedInfo>
       <FixedInfo label="Tiền sử">{detail.patient.medicalHistory}</FixedInfo>
@@ -120,6 +120,8 @@ function ExamWorkspace({ detail, draft }: { detail: DoctorAppointmentDetail; dra
   const [photos, setPhotos] = useState<DiagnosisPhoto[]>([]);
   const [imageModel, setImageModel] = useState(IMAGE_MODEL_OPTIONS[0].id);
   const [photoError, setPhotoError] = useState("");
+  // thu gọn khung khám để phiếu kết luận rộng hết trang khi đọc/sửa báo cáo
+  const [examCollapsed, setExamCollapsed] = useState(false);
   const [selected, setSelected] = useState<string | null>(draft?.reportOutput?.selectedDisease ?? null);
   const [generated, setGenerated] = useState<ExamReportDraft | null>(draft?.reportOutput?.generated ?? null);
   const [reportInstructions, setReportInstructions] = useState(draft?.reportOutput?.instructions ?? "");
@@ -190,7 +192,7 @@ function ExamWorkspace({ detail, draft }: { detail: DoctorAppointmentDetail; dra
           <StatusBadge status={detail.status} />
         </div>
         <p className="truncate text-xs text-muted-foreground">
-          {[shortCode(detail.id), formatShift(detail.scheduledAt), detail.doctorName, detail.reason].filter(Boolean).join(" · ")}
+          {[formatShift(detail.scheduledAt), detail.doctorName, detail.reason].filter(Boolean).join(" · ")}
         </p>
       </div>
       {active && <div className="flex shrink-0 items-center gap-2">
@@ -206,8 +208,8 @@ function ExamWorkspace({ detail, draft }: { detail: DoctorAppointmentDetail; dra
     {/* đã chốt thì mục 1 của báo cáo đã có thông tin hành chính, không lặp khối tiếp nhận */}
     {!(detail.status === "done" && currentReport) && <Intake detail={detail} />}
 
-    {active ? <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(22rem,.95fr)]">
-      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="clinical-input-heading">
+    {active ? <div className={examCollapsed ? "grid items-start gap-5" : "grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(22rem,.95fr)]"}>
+      <section hidden={examCollapsed} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="clinical-input-heading">
         <div className="flex items-center gap-3 border-b border-border bg-muted/30 px-5 py-4"><span className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand"><Plus className="size-4" /></span><div><h2 id="clinical-input-heading" className="font-serif text-xl font-semibold">Ghi nhận thăm khám</h2><p className="mt-1 text-xs text-muted-foreground">Nhập bổ sung những gì bác sĩ hỏi và khám được trong buổi này.</p></div>
         </div>
         <ClinicalExamFields input={input} onChange={changeInput} disabled={busy} />
@@ -234,8 +236,8 @@ function ExamWorkspace({ detail, draft }: { detail: DoctorAppointmentDetail; dra
           <p className="text-[11px] leading-relaxed text-muted-foreground">{DISCLAIMER}</p>
         </div>
       </section>
-      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto" aria-labelledby="conclusion-heading">
-        <div className="border-b border-border bg-muted/30 px-6 py-4"><p className="font-mono text-[10px] uppercase tracking-widest text-brand">Phiếu kết luận</p><h2 id="conclusion-heading" className="mt-1 font-serif text-xl font-semibold">Báo cáo khám & điều trị</h2><p className="mt-2 text-xs text-muted-foreground">Thông tin tiếp nhận và kết quả khám tự điền. Bác sĩ hoàn thiện chẩn đoán, biện luận và hướng xử trí.</p></div>
+      <section className={examCollapsed ? "min-w-0 overflow-hidden rounded-xl border border-border bg-card" : "min-w-0 overflow-hidden rounded-xl border border-border bg-card xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto"} aria-labelledby="conclusion-heading">
+        <div className="border-b border-border bg-muted/30 px-6 py-4"><div className="flex items-start justify-between gap-3"><p className="font-mono text-[10px] uppercase tracking-widest text-brand">Phiếu kết luận</p><Button type="button" variant="ghost" size="sm" className="-mt-1 hidden xl:inline-flex" onClick={() => setExamCollapsed(!examCollapsed)}>{examCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />}{examCollapsed ? "Hiện khung khám" : "Thu gọn khung khám"}</Button></div><h2 id="conclusion-heading" className="mt-1 font-serif text-xl font-semibold">Báo cáo khám & điều trị</h2><p className="mt-2 text-xs text-muted-foreground">Thông tin tiếp nhận và kết quả khám tự điền. Bác sĩ hoàn thiện chẩn đoán, biện luận và hướng xử trí.</p></div>
         <EncounterFinalizeInline encounterId={detail.encounterId!} generated={generated} reportStale={reportStale} sourceSections={sourceSections} initialDraft={draft?.reportOutput?.conclusion} draftRef={conclusionRef} onEdited={markDraftDirty} onDone={() => undefined} />
       </section>
     </div> : detail.status === "done" ? <section className="overflow-hidden rounded-xl border border-border bg-card">

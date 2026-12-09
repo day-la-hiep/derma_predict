@@ -72,11 +72,16 @@ export function ReportComposer({ candidates, sources, selected, onSelect, instru
         <summary className="cursor-pointer text-xs font-medium">Cơ sở gợi ý · {candidate.name}</summary>
         <div className="mt-3 space-y-3">
           <ScoreBreakdown c={candidate} hasImages={hasImages} />
-          {candidate.explanation && <p className="text-xs leading-relaxed"><CitedText text={candidate.explanation} sources={sources} /></p>}
+          {/* LLM viết mỗi ý một dòng "- ..."; kết quả cũ dạng đoạn văn vẫn hiện thành một mục */}
+          {candidate.explanation && <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed">
+            {candidate.explanation.split("\n").map((line) => line.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean).map((line, i) => <li key={i}><CitedText text={line} sources={sources} /></li>)}
+          </ul>}
           {candidate.evidence && <blockquote className="border-l-2 border-brand/40 pl-3 text-xs leading-relaxed text-muted-foreground">{candidate.evidence.quote}<cite className="mt-1 block not-italic">{candidate.evidence.title} · trang {candidate.evidence.original_page}</cite></blockquote>}
           {candidate.matched.length > 0 && <p className="text-xs"><span className="font-medium text-success">Khớp: </span>{candidate.matched.join(", ")}</p>}
           {candidate.contradicted.length > 0 && <p className="text-xs"><span className="font-medium text-destructive">Lệch: </span>{candidate.contradicted.join(", ")}</p>}
-          {(candidate.missing.length > 0 || !!candidate.additionalInformation?.length) && <p className="text-xs"><span className="font-medium text-warning">Cần bổ sung: </span>{[...candidate.missing, ...(candidate.additionalInformation ?? [])].join("; ")}</p>}
+          {/* LLM đã gộp dữ kiện graph còn thiếu vào tối đa 3 ý; chỉ khi không có kết quả LLM mới hiện danh sách graph thô */}
+          {(() => { const needed = candidate.additionalInformation?.length ? candidate.additionalInformation : candidate.missing;
+            return needed.length > 0 && <div className="text-xs"><p className="font-medium text-warning">Cần bổ sung</p><ul className="mt-1 list-disc space-y-0.5 pl-4">{needed.map((item) => <li key={item}>{item}</li>)}</ul></div>; })()}
         </div>
       </details>}
       <p className="border-t border-border pt-3 text-sm font-medium">{onPredict ? "3. " : ""}Yêu cầu & tạo báo cáo</p>

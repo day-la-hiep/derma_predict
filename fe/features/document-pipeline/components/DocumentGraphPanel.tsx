@@ -17,15 +17,13 @@ import { PageChip } from "./PagePreview";
 const actionNames = {
   map: "Chọn value cho tài liệu",
   synonym: "Thêm đồng nghĩa vào bộ value",
-  new: "Thêm value mới",
-  specialize: "Thêm vị trí con",
   compose: "Tách thành nhiều value",
   reject: "Bỏ các mục liên quan",
   insufficient: "Chưa đủ căn cứ, để sau",
 } satisfies Record<GraphTermChoice["action"], string>;
 
 const decisionLabels = {
-  map: "Ánh xạ", synonym: "Đồng nghĩa", new: "Thêm mới", specialize: "Vị trí con",
+  map: "Ánh xạ", synonym: "Đồng nghĩa",
   compose: "Tách", reject: "Loại bỏ", insufficient: "Để sau",
 } satisfies Record<GraphTermChoice["action"], string>;
 
@@ -56,10 +54,6 @@ const relationName = (relation: string) => relationNames[relation] ?? "Quan hệ
 
 const jobNames = { extract: "Trích graph", suggest: "Tạo đề xuất", apply: "Áp dụng", publish: "Nạp graph" };
 const componentKinds = ["Lesion", "Descriptor", "BodySite", "Symptom"];
-// Cùng danh sách với knowledge_service (standard_graph/reconcile.py): value mới phải chọn một mục
-const aspects = ["màu", "hình dạng", "phân bố", "bề mặt", "bờ", "độ sâu", "mật độ", "chứa", "độ bền", "nền", "khác"];
-const organs = ["toàn thân", "cơ xương khớp", "thận", "tim mạch", "phổi", "thần kinh", "tâm thần", "tiêu hoá", "gan", "huyết học",
-  "hạch bạch huyết", "mắt", "khác"];
 const selectClass = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
 const pageSize = 20;
 
@@ -266,13 +260,9 @@ function GraphResultRow({ item, diseaseNames, error, previewPage, onPreview, onL
 function initialChoice(suggestion: GraphSuggestion): GraphTermChoice {
   return {
     key: suggestion.key,
-    action: suggestion.error ? "map" : suggestion.action,
+    // đề xuất tạo mới còn lưu từ trước khi đóng bộ thuật ngữ thì chuyển sang ánh xạ
+    action: suggestion.error || !(suggestion.action in actionNames) ? "map" : suggestion.action,
     target: suggestion.target ?? "",
-    code: suggestion.code ?? "",
-    name_vi: suggestion.name_vi || suggestion.texts[0] || "",
-    name_en: suggestion.name_en || suggestion.term_en || "",
-    aspect: suggestion.aspect ?? "",
-    organ: suggestion.organ ?? "",
     compose: Array.isArray(suggestion.compose) && suggestion.compose.length ? suggestion.compose : [
       { kind: "Lesion", term: "" }, { kind: "Descriptor", term: "" },
     ],
@@ -288,14 +278,9 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
   const [choice, setChoice] = useState(() => initialChoice(suggestion));
   const update = (data: Partial<GraphTermChoice>) => setChoice((current) => ({ ...current, ...data }));
   const action = choice.action;
-  const target = action === "map" || action === "synonym" || action === "specialize";
-  const newValue = action === "new" || action === "specialize";
+  const target = action === "map" || action === "synonym";
   const active = suggestion.candidates.filter((item) => item.active);
-  const catalog = suggestion.candidates.filter((item) => !item.active);
-  const needsAspect = newValue && suggestion.kind === "Descriptor";
-  const needsOrgan = action === "new" && suggestion.kind === "SystemicFinding";
-  const valid = (!target || choice.target.trim()) && (!newValue || (choice.name_vi.trim() && choice.name_en.trim()))
-    && (!needsAspect || choice.aspect) && (!needsOrgan || choice.organ)
+  const valid = (!target || choice.target.trim())
     && (action !== "compose" || (choice.compose.length >= 2 && choice.compose.every((part) => part.term.trim())));
   const patchPart = (i: number, part: Partial<GraphTermChoice["compose"][number]>) =>
     update({ compose: choice.compose.map((row, index) => index === i ? { ...row, ...part } : row) });
@@ -340,13 +325,12 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
             <label className="block space-y-1 text-sm">
               <span>Quyết định</span>
               <select className={selectClass} value={action} onChange={(e) => update({ action: e.target.value as GraphTermChoice["action"], target: "" })}>
-                {Object.entries(actionNames).filter(([key]) => key !== "specialize" || suggestion.kind === "BodySite")
-                  .map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                {Object.entries(actionNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
             {target && (
               <label className="block space-y-1 text-sm">
-                <span>{action === "specialize" ? "Value vị trí cha" : "Value hiện có"}</span>
+                <span>Value hiện có</span>
                 {active.length > 0 && <select className={selectClass} aria-label="Ứng viên hiện có"
                   value={active.some((item) => item.id === choice.target) ? choice.target : ""} onChange={(e) => update({ target: e.target.value })}>
                   <option value="">Chọn ứng viên</option>
@@ -355,33 +339,6 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
                 <Input value={choice.target} onChange={(e) => update({ target: e.target.value })} placeholder="ID value" />
               </label>
             )}
-            {newValue && <>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <label className="text-sm">Tên tiếng Việt<Input value={choice.name_vi} onChange={(e) => update({ name_vi: e.target.value })} /></label>
-                <label className="text-sm">Tên tiếng Anh<Input value={choice.name_en} onChange={(e) => update({ name_en: e.target.value })} /></label>
-              </div>
-              {needsAspect && <label className="block space-y-1 text-sm">Loại đặc điểm
-                <select className={selectClass} value={choice.aspect} onChange={(e) => update({ aspect: e.target.value })}>
-                  <option value="">Chọn loại</option>
-                  {aspects.map((aspect) => <option key={aspect}>{aspect}</option>)}
-                </select>
-              </label>}
-              {needsOrgan && <label className="block space-y-1 text-sm">Cơ quan
-                <select className={selectClass} value={choice.organ} onChange={(e) => update({ organ: e.target.value })}>
-                  <option value="">Chọn cơ quan</option>
-                  {organs.map((organ) => <option key={organ}>{organ}</option>)}
-                </select>
-              </label>}
-              <label className="block space-y-1 text-sm">Mã chuẩn
-                <select className={selectClass} value={choice.code} onChange={(e) => {
-                  const match = catalog.find((item) => item.id === e.target.value);
-                  update({ code: e.target.value, ...(match ? { name_en: match.name } : {}) });
-                }}>
-                  <option value="">Dùng ID nội bộ</option>
-                  {catalog.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
-                </select>
-              </label>
-            </>}
             {action === "compose" && <div className="space-y-2">
               {choice.compose.map((part, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
                 <select className={selectClass} aria-label={`Loại thành phần ${i + 1}`} value={part.kind} onChange={(e) => patchPart(i, { kind: e.target.value })}>

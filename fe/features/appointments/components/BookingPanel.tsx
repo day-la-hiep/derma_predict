@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { RELATIONSHIP_LABELS } from "@/features/patient-profile/constants";
 import type { PatientProfile } from "@/features/patient-profile/types";
 import { useBookAppointment, useDoctors, useSlots } from "../hooks";
@@ -597,7 +597,7 @@ export function BookingPanel({
               { label: "Bác sĩ", value: doctor.fullName },
             ]}
           />
-          <Field label="Hồ sơ người khám *" hint={profile ? `${profile.gender === "female" ? "Nữ" : "Nam"} · ${profile.dob} · ${profile.phone ?? "Chưa có số điện thoại"}` : "Chọn hồ sơ của người sẽ đến khám trước khi mô tả tình trạng."}>
+          <Field label="Hồ sơ người khám *" hint={profile ? `${profile.gender === "female" ? "Nữ" : "Nam"} · ${formatDate(profile.dob)} · ${profile.phone ?? "Chưa có số điện thoại"}` : "Chọn hồ sơ của người sẽ đến khám trước khi mô tả tình trạng."}>
             <Select value={profileId ?? ""} onValueChange={setProfileId}>
               <SelectTrigger className="w-full sm:w-96" aria-label="Hồ sơ người khám">
                 <SelectValue placeholder="Chọn hồ sơ" />

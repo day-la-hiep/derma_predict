@@ -216,13 +216,8 @@ export type GraphEdge = {
 
 export type GraphTermChoice = {
   key: string;
-  action: "map" | "synonym" | "new" | "specialize" | "compose" | "reject" | "insufficient";
+  action: "map" | "synonym" | "compose" | "reject" | "insufficient";
   target: string;
-  code: string;
-  name_vi: string;
-  name_en: string;
-  aspect: string;
-  organ: string;
   compose: { kind: string; term: string }[];
 };
 

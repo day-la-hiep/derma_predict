@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Filter, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState, Pager } from "@/features/document-pipeline/components/bits";
-import { cn } from "@/lib/utils";
-import { APPOINTMENT_STATUS, shiftRange, shortCode } from "../constants";
+import { cn, formatDate } from "@/lib/utils";
+import { APPOINTMENT_STATUS, shiftRange } from "../constants";
 import { useDoctors, useReceptionAppointments } from "../hooks";
 import type { AppointmentStatus } from "../types";
 import { toDateInput } from "./ReceptionPage";
@@ -60,7 +61,7 @@ export function ReceptionLookupPage() {
   const shown = list.filter((a) => {
     if (applied?.status !== ALL && a.status !== applied?.status) return false;
     if (applied?.doctor !== ALL && a.doctorId !== applied?.doctor) return false;
-    return !q || `${a.patient.fullName} ${a.patient.phone ?? ""} ${shortCode(a.id)}`.toLowerCase().includes(q);
+    return !q || `${a.patient.fullName} ${a.patient.phone ?? ""}`.toLowerCase().includes(q);
   });
   // shortcut: phân trang phía client vì API trả đủ khoảng ngày (tối đa 100 ngày); dữ liệu lớn thì chuyển sang phân trang ở API
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
@@ -86,11 +87,11 @@ export function ReceptionLookupPage() {
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Từ ngày
-            <Input type="date" value={draft.from} onChange={(e) => e.target.value && set({ from: e.target.value })} className="w-40" />
+            <DateInput value={draft.from} onChange={(value) => value && set({ from: value })} className="w-40" />
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Đến ngày
-            <Input type="date" value={draft.to} onChange={(e) => e.target.value && set({ to: e.target.value })} className="w-40" />
+            <DateInput value={draft.to} onChange={(value) => value && set({ to: value })} className="w-40" />
           </label>
           <div className="flex flex-wrap gap-2 pb-1">
             {PRESETS.map((p) => {
@@ -115,7 +116,7 @@ export function ReceptionLookupPage() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-60 flex-1">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-outline" />
-            <Input value={draft.query} onChange={(e) => set({ query: e.target.value })} placeholder="Mã hẹn, họ tên, số điện thoại" className="pl-8" aria-label="Tìm lịch hẹn" />
+            <Input value={draft.query} onChange={(e) => set({ query: e.target.value })} placeholder="Họ tên, số điện thoại" className="pl-8" aria-label="Tìm lịch hẹn" />
           </div>
           <Select value={draft.status} onValueChange={(status) => set({ status })}>
             <SelectTrigger className="w-44" aria-label="Lọc theo trạng thái">
@@ -165,7 +166,6 @@ export function ReceptionLookupPage() {
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow>
-                  <TableHead>Mã hẹn</TableHead>
                   <TableHead>Ngày · ca</TableHead>
                   <TableHead>Bệnh nhân</TableHead>
                   <TableHead>Số điện thoại</TableHead>
@@ -177,14 +177,13 @@ export function ReceptionLookupPage() {
               <TableBody>
                 {pageRows.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell className="align-middle font-mono text-xs text-muted-foreground">{shortCode(a.id)}</TableCell>
                     <TableCell className="align-middle text-xs whitespace-nowrap tabular-nums text-muted-foreground">
                       {new Date(a.scheduledAt).toLocaleDateString("vi-VN")} · {shiftRange(a.scheduledAt)}
                     </TableCell>
                     <TableCell>
                       <span className="font-medium text-foreground">{a.patient.fullName}</span>
                       <p className="text-[11px] text-muted-foreground">
-                        {a.patient.gender === "female" ? "Nữ" : "Nam"} · {a.patient.dob}
+                        {a.patient.gender === "female" ? "Nữ" : "Nam"} · {formatDate(a.patient.dob)}
                       </p>
                     </TableCell>
                     <TableCell className="align-middle text-xs whitespace-nowrap tabular-nums text-muted-foreground">{a.patient.phone ?? "—"}</TableCell>

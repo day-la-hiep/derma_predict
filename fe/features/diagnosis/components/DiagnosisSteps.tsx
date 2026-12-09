@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { OPTIONS, VITALS, newDrug, newLesion, newSign, newTest } from "../constants";
@@ -374,7 +375,7 @@ export function TestsStep({ value, onChange }: { value: TestRow[]; onChange: (v:
             <div className="grid gap-2 @lg:grid-cols-[1fr_9rem_10rem]">
               <VocabPicker value={r.name} onChange={(v) => set({ name: v, result: "", findings: [] })} options={vocab.options("tests")} placeholder="Tên xét nghiệm" aria-label="Tên xét nghiệm" />
               <SuggestInput value={r.specimen} onChange={(v) => set({ specimen: v })} options={OPTIONS.specimens} placeholder="Bệnh phẩm" aria-label="Bệnh phẩm" />
-              <Input type="date" value={r.date} onChange={(e) => set({ date: e.target.value })} className="h-9 font-mono" aria-label="Ngày làm" />
+              <DateInput value={r.date} onChange={(value) => set({ date: value })} inputClassName="h-9 font-mono" aria-label="Ngày làm" />
             </div>
             <div className="grid gap-2 @lg:grid-cols-[1fr_7rem_6rem]">
               <VocabPicker value={r.site} onChange={(v) => set({ site: v })} options={vocab.options("sites")} placeholder="Vị trí lấy mẫu" aria-label="Vị trí lấy mẫu" />

@@ -72,11 +72,11 @@ export const newDiagnosisInput = (): DiagnosisInput => ({
   general: { pulse: "", temperature: "", systolic: "", diastolic: "", respiratoryRate: "", weight: "" },
 });
 
-// Kết quả mẫu để dựng giao diện; thay bằng kết quả match-presentations khi có endpoint cho bác sĩ
+// Kết quả mẫu để dựng giao diện; thay bằng kết quả rank-diseases khi có endpoint cho bác sĩ
 export const SAMPLE_CANDIDATES: DiagnosisCandidate[] = [
   {
     name: "Bệnh phong",
-    score: 9.4,
+    score: 0.82,
     confidence: "vừa",
     matched: ["Giảm sắc tố", "Mất cảm giác tại tổn thương", "Diễn tiến mạn"],
     missing: ["Thần kinh ngoại biên to", "Rạch da tìm trực khuẩn"],
@@ -84,7 +84,7 @@ export const SAMPLE_CANDIDATES: DiagnosisCandidate[] = [
   },
   {
     name: "Lang ben",
-    score: 3.1,
+    score: 0.31,
     confidence: "thấp",
     matched: ["Giảm sắc tố"],
     missing: ["Soi KOH"],
@@ -92,7 +92,7 @@ export const SAMPLE_CANDIDATES: DiagnosisCandidate[] = [
   },
   {
     name: "Bạch biến",
-    score: 2.6,
+    score: 0.26,
     confidence: "thấp",
     matched: ["Giảm sắc tố"],
     missing: ["Đèn Wood"],
