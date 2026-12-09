@@ -23,7 +23,9 @@ class TestScoringTest(unittest.TestCase):
         first, second = candidate(), candidate("d2")
         support = row()
         exclude = {**support, "disease_id": "d2", "polarity": "rules_out"}
-        assert apply_test_scores([first, second], [observation()], [support, exclude]) == []
+        # thêm bệnh có diễn giải khác để kết quả này không gắn với mọi bệnh (IDF 0)
+        other = {**support, "disease_id": "d3", "result": "khác"}
+        assert apply_test_scores([first, second], [observation()], [support, exclude, other]) == []
         assert first.score > 5 > second.score
         assert first.test_scores[0].evidence.original_page == 129
         assert second.test_scores[0].weight < 0

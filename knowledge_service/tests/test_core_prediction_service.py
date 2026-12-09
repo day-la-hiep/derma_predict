@@ -148,16 +148,25 @@ class MatchPresentationsTest(unittest.TestCase):
         self.assertEqual(candidate.evidence.original_page, 43)
 
     def test_gate_drops_disease_matched_only_by_common_value(self) -> None:
-        # sốt nối tới 8 / 9 bệnh (IDF 1.1), mụn nước chỉ ở ghẻ (IDF 2.6): ngưỡng 2.0 thì sốt tự nó không đưa bệnh nào vào danh sách
+        # sốt nối tới 8 / 9 bệnh (IDF 0.11), mụn nước chỉ ở ghẻ (IDF 1.61): ngưỡng 1.5 thì sốt tự nó không đưa bệnh nào vào danh sách
         graph = FakeGraph(disease_count=8)
-        threshold = patch.object(core_prediction_service, "MIN_SPECIFICITY", 2.0)
+        threshold = patch.object(core_prediction_service, "MIN_SPECIFICITY", 1.5)
         threshold.start()
         self.addCleanup(threshold.stop)
         self.assertEqual(asyncio.run(match_presentations(graph, [], [comp("WITH_SYMPTOM", "sốt")])).candidates, [])  # type: ignore[arg-type]
         presentation = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước")])
         out = asyncio.run(match_presentations(graph, [presentation], [comp("WITH_SYMPTOM", "sốt")]))  # type: ignore[arg-type]
         self.assertEqual([c.disease_id for c in out.candidates], ["disease:scabies"])
-        self.assertGreaterEqual(max(m.specificity for m in out.candidates[0].matches), 2.0)
+        self.assertGreaterEqual(max(m.specificity for m in out.candidates[0].matches), 1.5)
+
+    def test_contradiction_subtracts_its_idf(self) -> None:
+        graph = FakeGraph(disease_count=8)
+        agreeing = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước"), comp("WITH_SYMPTOM", "ngứa")])
+        denying = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước"), comp("WITH_SYMPTOM", "ngứa", False)])
+        plus = asyncio.run(match_presentations(graph, [agreeing])).candidates[0]  # type: ignore[arg-type]
+        minus = asyncio.run(match_presentations(graph, [denying])).candidates[0]  # type: ignore[arg-type]
+        itch = next(m.specificity for m in plus.matches if m.graph_id == "HP:0000989")
+        self.assertAlmostEqual(plus.score - minus.score, 2 * itch, places=2)
 
     def test_rank_puts_higher_score_before_complete_pattern(self) -> None:
         presentation = PatientPresentation(presentation_id="g1", components=[comp("LESION", "mụn nước")])

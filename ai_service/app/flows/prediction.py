@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import math
 
 from derma_shared.core_prediction import (
     CorePrediction,
@@ -17,15 +18,19 @@ from app.clients import KnowledgeClient
 from app.common.evidence import get_cited_ids, keep_known_cites, number_sources
 from app.common.llm import get_model
 from app.dto.candidate_reviews import CandidateReview, CandidateReviews
-from app.dto.diagnosis import DiagnosisInput
+from app.dto.diagnosis import CnnScore, DiagnosisInput
 from app.dto.normalized_facts import ExtraFacts
 from app.prompt.prediction_prompt import DISCLAIMER, NORMALIZE_SYSTEM, REVIEW_SYSTEM
 
 logger = logging.getLogger(__name__)
 FEVER_THRESHOLD = 38.0
+# β trong S = S_graph + β·ln(p·K); 1 = tin ảnh ngang một đơn vị IDF, chỉnh lại trên bộ ca có đáp án
+CNN_WEIGHT = 1.0
+# softmax hay quá tự tin: chặn dưới để một ảnh không tự loại hẳn bệnh có căn cứ sách
+CNN_MIN_PROB = 0.01
 
 
-async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient) -> dict:
+async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_scores: list[CnnScore] | None = None) -> dict:
     intake = build_prediction_input(form)
     warning = None
     try:
@@ -41,7 +46,12 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient) -> dic
         await knowledge._post("/internal/graph/match-presentations", intake.model_dump())
     )
     warning = " ".join(filter(None, [warning, *prediction.warnings])) or None
-    candidates = prediction.candidates[:3]
+    concepts = get_concept_table()
+    graph_ids = {c.disease_id: sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]}) for c in prediction.candidates}
+    image_terms = {c.disease_id: get_image_term(graph_ids[c.disease_id], cnn_scores or []) for c in prediction.candidates}
+    # CNN chỉ xếp lại các bệnh đã qua cổng graph; sort ổn định nên bằng điểm vẫn giữ thứ tự phân xử của knowledge
+    ranked = sorted(prediction.candidates, key=lambda c: -(c.score + image_terms[c.disease_id][0]))
+    candidates = ranked[:3]
     steps = ["intake", "graph_match"]
     reviews: dict[str, CandidateReview] = {}
     sources: list[dict] = []
@@ -91,26 +101,31 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient) -> dic
             logger.warning("Không đối chiếu được bằng LLM: %s", exc)
             warning = " ".join(filter(None, [warning, "Chưa đối chiếu được bằng LLM; đang hiển thị kết quả so khớp graph."]))
     output = []
-    concepts = get_concept_table()
     for c in candidates:
         review = reviews.get(c.disease_id)
-        # điểm graph = tổng IDF của mỗi node giá trị khớp (mỗi node tính một lần), cùng công thức với knowledge
+        # điểm graph = IDF node khớp − IDF node mâu thuẫn (mỗi node tính một lần), cùng công thức build_candidate của knowledge
         score_parts: dict[str, dict] = {}
         for m in c.matches:
             if m.agrees and m.present and (m.graph_id or "") not in score_parts:
                 score_parts[m.graph_id or ""] = {"name": m.graph_name, "role": m.role, "weight": m.specificity}
+        for m in c.matches:
+            if not m.agrees and (m.graph_id or "") not in score_parts:
+                score_parts[m.graph_id or ""] = {"name": f"{m.graph_name} (trái tài liệu)", "role": m.role, "weight": -m.specificity}
         for test in c.test_scores:
             score_parts[f"test:{test.test_id}"] = {
                 "name": f"{test.name}: {test.result}", "role": "TEST_FINDING", "weight": test.weight,
                 "evidence": test.evidence.model_dump(),
             }
+        image_term, image_label = image_terms[c.disease_id]
         output.append(
             {
                 "disease_id": c.disease_id,
                 "name": c.name,
-                "score": c.score,
+                "score": round(c.score + image_term, 3),
+                "graph_score": c.score,
+                "cnn": {"label": image_label.disease, "confidence": image_label.confidence, "weight": round(image_term, 3)} if image_label else None,
                 "score_parts": sorted(score_parts.values(), key=lambda part: -part["weight"]),
-                "graph_ids": sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]}),
+                "graph_ids": graph_ids[c.disease_id],
                 "confidence": "vừa" if c.match and c.match.coverage == "complete" else "thấp",
                 "matched": list(dict.fromkeys(m.graph_name for m in c.matches if m.agrees)) + [f"{t.name}: {t.result}" for t in c.test_scores if t.polarity == "supports"],
                 "missing": c.match.missing if c.match else [],
@@ -131,13 +146,23 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient) -> dic
         "sources": [source for source in sources if source["id"] in cited],
         # danh sách xếp hạng chỉ theo điểm tri thức, dài hơn top 3 để bác sĩ so với xếp hạng theo ảnh
         "graph_ranking": [
-            {"disease_id": c.disease_id, "name": c.name, "score": c.score, "graph_ids": sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]})}
+            {"disease_id": c.disease_id, "name": c.name, "score": c.score, "graph_ids": graph_ids[c.disease_id]}
             for c in prediction.candidates[:10]
         ],
         "steps": steps + ["answer"],
         "warning": warning,
         "disclaimer": DISCLAIMER,
     }
+
+
+def get_image_term(graph_ids: list[str], scores: list[CnnScore]) -> tuple[float, CnnScore | None]:
+    """β·ln(p·K): p = 1/K (đoán ngẫu nhiên) thì 0; CNN không có lớp cho bệnh thì không cộng không trừ."""
+    # nhãn CNN thường là nhóm bệnh: khớp khi mã bệnh hoặc bệnh cha nằm trong họ của nhãn
+    matched = [score for score in scores if set(score.disease_ids) & set(graph_ids)]
+    if not matched:
+        return 0.0, None
+    best = max(matched, key=lambda score: score.confidence)
+    return CNN_WEIGHT * math.log(max(best.confidence, CNN_MIN_PROB) * len(scores)), best
 
 
 def build_prediction_input(form: DiagnosisInput) -> CorePredictionInput:

@@ -1,3 +1,4 @@
+import math
 import asyncio
 import unittest
 from typing import get_origin, Literal
@@ -144,3 +145,22 @@ class DiagnosisPipelineTest(unittest.TestCase):
         with patch("app.controller.diagnosis_controller.decode_token", return_value={"type": "access", "sub": "patient", "role": "patient"}):
             with self.assertRaises(ForbiddenError):
                 require_doctor(request)
+
+
+class ImageTermTest(unittest.TestCase):
+    def test_uniform_softmax_adds_nothing_and_unknown_class_is_neutral(self):
+        from app.dto.diagnosis import CnnScore
+        from app.flows.prediction import get_image_term
+        uniform = [CnnScore(disease=f"c{i}", confidence=0.25, disease_ids=[f"disease:{i}"]) for i in range(4)]
+        self.assertAlmostEqual(get_image_term(["disease:0"], uniform)[0], 0.0)
+        self.assertEqual(get_image_term(["disease:x"], uniform), (0.0, None))
+
+    def test_confident_label_adds_and_tiny_label_is_floored(self):
+        from app.dto.diagnosis import CnnScore
+        from app.flows.prediction import CNN_MIN_PROB, get_image_term
+        scores = [CnnScore(disease="group", confidence=0.9, disease_ids=["disease:a", "disease:b"]),
+                  CnnScore(disease="rare", confidence=0.0, disease_ids=["disease:c"])]
+        term, label = get_image_term(["disease:b"], scores)
+        self.assertGreater(term, 0)
+        self.assertEqual(label and label.disease, "group")
+        self.assertAlmostEqual(get_image_term(["disease:c"], scores)[0], math.log(CNN_MIN_PROB * 2))

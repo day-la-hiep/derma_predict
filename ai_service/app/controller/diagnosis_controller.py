@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 
 from app.config.settings import settings
 from app.deps import get_knowledge_client
-from app.dto.diagnosis import DiagnosisInput, DiagnosisReportInput
+from app.dto.diagnosis import DiagnosisInput, DiagnosisReportInput, PredictInput
 from app.dto.diagnosis_image import DiagnosisImage
 from app.flows.prediction import run_diagnosis
 from app.flows.report import generate_diagnosis_report
@@ -37,9 +37,10 @@ router = APIRouter(prefix="/api/v1/doctor/diagnosis", dependencies=[Depends(requ
 
 
 @router.post("/predict")
-async def predict(body: DiagnosisInput) -> dict:
+async def predict(body: PredictInput) -> dict:
+    form = DiagnosisInput.model_validate(body.model_dump(exclude={"cnn_scores"}))
     try:
-        return {"data": await run_diagnosis(body, get_knowledge_client())}
+        return {"data": await run_diagnosis(form, get_knowledge_client(), body.cnn_scores)}
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail="Chưa tra được dịch vụ tri thức, vui lòng thử lại.") from exc
 

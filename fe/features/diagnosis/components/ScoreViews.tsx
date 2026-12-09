@@ -27,29 +27,35 @@ const ROLE_LABELS: Record<string, string> = {
   WITH_SYMPTOM: "triệu chứng", HISTORY: "tiền sử", DRUG: "thuốc", EXPOSURE: "phơi nhiễm", TEST_FINDING: "xét nghiệm",
 };
 
-// điểm tri thức (graph) và điểm ảnh (CNN) là hai thang khác nhau nên hiển thị riêng, không cộng gộp
+// điểm tổng = điểm tri thức + điểm ảnh; hai phần cùng đơn vị log-ratio so với đoán ngẫu nhiên nên cộng được
 export function ScoreBreakdown({ c, hasImages }: { c: DiagnosisCandidate; hasImages: boolean }) {
   const parts = c.score_parts ?? [];
   return (
-    <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-card p-2 text-xs">
-      <Hint content="Tổng IDF của dữ kiện lâm sàng, cộng kết quả xét nghiệm hỗ trợ và trừ kết quả loại trừ theo graph. Đây không phải xác suất mắc bệnh.">
+    <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-card p-2 text-xs">
+      <Hint content="Điểm tri thức + điểm ảnh, dùng để xếp hạng. Không phải xác suất mắc bệnh.">
         <div>
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Điểm tri thức</p>
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Điểm tổng</p>
           <p className="font-mono text-base font-semibold tabular-nums text-foreground">{c.score.toFixed(2)}</p>
         </div>
       </Hint>
-      <Hint content="Xác suất softmax cao nhất của CNN cho nhãn ảnh ứng với bệnh này (nhãn có thể là nhóm bệnh). Không phải xác suất mắc bệnh.">
+      <Hint content="Tổng IDF ln((D+1)/(df+1)) của dữ kiện khớp graph, trừ IDF của dữ kiện trái tài liệu, cộng/trừ xét nghiệm.">
+        <div>
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Điểm tri thức</p>
+          <p className="font-mono text-base font-semibold tabular-nums text-foreground">{(c.graph_score ?? c.score).toFixed(2)}</p>
+        </div>
+      </Hint>
+      <Hint content="ln(p·K): p là softmax CNN của nhãn ứng với bệnh (cao nhất qua các ảnh, nhãn có thể là nhóm bệnh), K là số lớp. Bằng 0 khi CNN đoán ngang ngẫu nhiên hoặc không có lớp cho bệnh.">
         <div>
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Điểm ảnh</p>
           {c.cnn ? (
-            <p><span className="font-mono text-base font-semibold tabular-nums text-foreground">{(c.cnn.confidence * 100).toFixed(1)}%</span> <span className="text-muted-foreground">{c.cnn.label} · ảnh {c.cnn.image + 1}</span></p>
+            <p><span className="font-mono text-base font-semibold tabular-nums text-foreground">{c.cnn.weight >= 0 ? "+" : ""}{c.cnn.weight.toFixed(2)}</span> <span className="text-muted-foreground">{c.cnn.label} · {(c.cnn.confidence * 100).toFixed(1)}%</span></p>
           ) : (
-            <p className="pt-1 text-muted-foreground">{hasImages ? "Không có trong top 5" : "Chưa có ảnh"}</p>
+            <p className="pt-1 text-muted-foreground">{hasImages ? "CNN không có lớp này" : "Chưa có ảnh"}</p>
           )}
         </div>
       </Hint>
       {parts.length > 0 && (
-        <ul className="col-span-2 flex flex-col gap-0.5 border-t border-border pt-1.5">
+        <ul className="col-span-3 flex flex-col gap-0.5 border-t border-border pt-1.5">
           {parts.map((part) => (
             <li key={`${part.role}-${part.name}`} className="flex justify-between gap-2">
               <div className="min-w-0 text-foreground">{part.name} <span className="text-muted-foreground">({ROLE_LABELS[part.role] ?? part.role})</span>
@@ -64,7 +70,7 @@ export function ScoreBreakdown({ c, hasImages }: { c: DiagnosisCandidate; hasIma
   );
 }
 
-// Mỗi cách tính một danh sách riêng để bác sĩ thấy graph và CNN xếp bệnh khác nhau thế nào; danh sách cuối vẫn là của graph
+// Mỗi cách tính một danh sách riêng để bác sĩ thấy graph và CNN xếp bệnh khác nhau thế nào; danh sách cuối xếp theo điểm tổng
 export function MethodRankings({ data }: { data: DiagnosisResult }) {
   const imageScores = new Map<string, { label: string; name: string; confidence: number }>();
   data.imagePredictions?.forEach((prediction) => prediction.top.forEach((item) => {
@@ -79,7 +85,7 @@ export function MethodRankings({ data }: { data: DiagnosisResult }) {
       <h2 className="text-sm font-semibold text-foreground">Xếp hạng theo từng cách tính</h2>
       <div className="grid gap-3">
         <div>
-          <Hint content="Xếp theo tổng độ đặc hiệu (IDF) của dữ kiện khớp đồ thị tri thức từ sách, tối đa 10 bệnh.">
+          <Hint content="Xếp chỉ theo điểm tri thức (IDF khớp trừ IDF trái tài liệu), tối đa 10 bệnh qua cổng graph.">
             <h3 className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Điểm tri thức</h3>
           </Hint>
           {graphRanking.length === 0 ? <p className="text-xs text-muted-foreground">Chưa có dữ kiện khớp.</p> : (

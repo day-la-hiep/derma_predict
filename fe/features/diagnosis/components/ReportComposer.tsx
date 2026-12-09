@@ -58,7 +58,7 @@ export function ReportComposer({ candidates, sources, selected, onSelect, instru
           {suggested.map((item, index) => <button key={item.value} type="button" role="radio" aria-checked={selected === item.value}
             onClick={() => onSelect(item.value)} className={cn("flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors", selected === item.value ? "border-brand bg-brand-tint text-brand-tint-foreground" : "border-border bg-background hover:bg-accent")}>
             <span className="font-mono text-xs text-muted-foreground">{index + 1}</span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.label}</span><span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><Sparkles className="size-3" aria-hidden="true" />Gợi ý dự đoán · Điểm tri thức {candidates.find((c) => c.disease_id === item.value)?.score.toFixed(2)}</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.label}</span><span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><Sparkles className="size-3" aria-hidden="true" />Gợi ý dự đoán · Điểm tổng {candidates.find((c) => c.disease_id === item.value)?.score.toFixed(2)}</span></span>
             {selected === item.value ? <span className="inline-flex items-center gap-1 text-xs font-medium"><Check className="size-4" />Đã chọn</span> : <span className="text-xs text-muted-foreground">Chọn</span>}
           </button>)}
         </div>}

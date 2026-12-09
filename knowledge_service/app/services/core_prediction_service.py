@@ -53,8 +53,9 @@ _PATHS: dict[str, str] = {
 }
 # Cổng vào danh sách: bệnh cần ít nhất một giá trị khớp đủ đặc hiệu (IDF ≥ ngưỡng, ~ có ở ≤ 4 bệnh khi graph có 36 bệnh).
 # Chọn tay; IDF đổi theo số bệnh trong graph nên rà lại khi nạp thêm sách.
-MIN_SPECIFICITY = 3.0
-TOP_K = 3
+MIN_SPECIFICITY = 2.0
+# AI gộp điểm ảnh rồi mới cắt top 3, nên trả rộng hơn để CNN xếp lại được bệnh hạng 4, 5…
+TOP_K = 10
 
 # graph business lưu chứng cứ ngay trên cạnh: ba mảng song song sach / trang_goc / doan_trich
 _EVIDENCE = "[i IN range(0, size(coalesce({rel}.doan_trich, [])) - 1) | {{title: {rel}.sach[i], page: {rel}.trang_goc[i], quote: {rel}.doan_trich[i]}}]"
@@ -306,7 +307,9 @@ def build_candidate(disease_id: str, name: str, matches: list[GraphMatch], patte
         return None
 
     supported_ids = {match.graph_id or "" for match in supporting}
-    score = sum(weights.get(node_id, 1.0) for node_id in supported_ids)
+    # mâu thuẫn trừ đúng bằng IDF của node: dữ kiện đặc hiệu mà trái sách thì bằng chứng chống lại cũng mạnh
+    contradicted_ids = {match.graph_id or "" for match in matches if not match.agrees} - supported_ids
+    score = sum(weights.get(node_id, 1.0) for node_id in supported_ids) - sum(weights.get(node_id, 1.0) for node_id in contradicted_ids)
     return DiseaseCandidate(disease_id=disease_id, name=name, score=round(score, 3), matches=matches, evidence=evidence,
                             match=pattern, ancestor_ids=ancestor_ids)
 
@@ -454,7 +457,7 @@ def match_graph_presentation(
 
 
 def get_specificity_weights(pattern_rows: list[dict[str, Any]], path_rows: list[dict[str, Any]]) -> dict[str, float]:
-    """IDF của mỗi node giá trị theo số bệnh nối tới nó qua mọi đường đi: "sẩn phù" nặng hơn "đỏ", "ngứa" vốn có ở gần như mọi bệnh."""
+    """IDF = ln(P(d|v)/P(d)) khi prior đều: node có ở mọi bệnh thì 0, "sẩn phù" nặng hơn "ngứa"."""
     diseases_by_value: dict[str, set[str]] = defaultdict(set)
     for row in pattern_rows:
         for component in row["components"]:
@@ -462,7 +465,7 @@ def get_specificity_weights(pattern_rows: list[dict[str, Any]], path_rows: list[
     for row in path_rows:
         diseases_by_value[row["id"]].add(row["disease_id"])
     disease_count = len({row["disease_id"] for row in [*pattern_rows, *path_rows]})
-    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) + 1 for node_id, ids in diseases_by_value.items()}
+    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_value.items()}
 
 
 def rank_pattern(match: PresentationMatch, weights: dict[str, float]) -> tuple[float, bool, int]:
@@ -559,7 +562,7 @@ def apply_test_scores(candidates: list[DiseaseCandidate], tests: list[PatientTes
                 warnings.append(f"{matched[0]['test_name']}: kết quả có điều kiện, dạng thống kê hoặc chứng cứ chưa rõ; chưa tính điểm.")
                 continue
             row = eligible[0]
-            weight = math.log((len(diseases) + 1) / (len(linked[test_id, exact_key(observation.result)]) + 1)) + 1
+            weight = math.log((len(diseases) + 1) / (len(linked[test_id, exact_key(observation.result)]) + 1))
             signed_weight = round(weight if row["polarity"] == "supports" else -weight, 3)
             evidence = next(item for item in row["evidence"] if is_citable_evidence(item))
             candidate.test_scores.append(TestScore(

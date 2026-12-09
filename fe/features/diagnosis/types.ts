@@ -146,13 +146,15 @@ export interface DiagnosisCandidate {
   additionalInformation?: string[];
   evidence?: { title: string; original_page: number; quote: string };
   name: string;
+  // điểm tổng = graph_score + cnn.weight
   score: number;
-  // từng dữ kiện góp vào điểm graph: trọng số IDF, cộng lại bằng score
+  graph_score?: number;
+  // từng dữ kiện góp vào điểm graph: IDF dương khi khớp, âm khi trái tài liệu; cộng lại bằng graph_score
   score_parts?: { name: string; role: string; weight: number; evidence?: { title: string; original_page: number; quote: string } }[];
   // mã bệnh + bệnh cha, dùng để ghép với nhãn CNN
   graph_ids?: string[];
-  // điểm CNN cao nhất trong các ảnh cho nhãn ứng với bệnh này; null khi có ảnh nhưng không nhãn nào khớp
-  cnn?: { label: string; confidence: number; image: number } | null;
+  // nhãn CNN ứng với bệnh (softmax cao nhất qua các ảnh), weight = β·ln(p·K); null khi CNN không có lớp cho bệnh này
+  cnn?: { label: string; confidence: number; weight: number } | null;
   confidence: "thấp" | "vừa";
   matched: string[];
   missing: string[];

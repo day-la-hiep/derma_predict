@@ -16,18 +16,21 @@ async def classify_diagnosis_images(images: list[DiagnosisImage], model_id: str 
     results = []
     for image in images:
         try:
-            top = await asyncio.to_thread(lambda: get_predictor(model_id).predict(image.data, 5))
-            for item in top:
+            predictor = get_predictor(model_id)
+            # giữ softmax mọi lớp để AI gộp điểm ảnh theo ln(p·K); màn hình chỉ hiện top 5
+            scores = await asyncio.to_thread(lambda: predictor.predict(image.data, predictor.num_classes))
+            for item in scores:
                 item["disease_ids"] = get_cnn_disease_ids(item["disease"])
                 concept = table.get(table.find_by_cnn(item["disease"]) or "")
                 item["name"] = concept.name_vi if concept else ""
-            results.append({"name": image.name, "top": top, "warning": None})
+            results.append({"name": image.name, "top": scores[:5], "scores": scores, "warning": None})
         except Exception as exc:
             logger.warning("CNN không phân loại được ảnh: %s", exc)
             results.append(
                 {
                     "name": image.name,
                     "top": [],
+                    "scores": [],
                     "warning": "CNN chưa phân loại được ảnh này. Kiểm tra ảnh hoặc checkpoint của model.",
                 }
             )
