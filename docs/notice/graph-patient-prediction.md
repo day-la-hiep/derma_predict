@@ -18,7 +18,7 @@ Knowledge đọc graph bằng template Cypher cố định (`core_prediction_ser
 - Intake giữ cách nói chưa xác nhận như “hầu như không ngứa” ở trạng thái chưa rõ trong đầu ra trích và không chuyển thành dữ kiện phủ định. “Hơi ngứa” vẫn là có ngứa.
 - Một mẫu biểu hiện khớp khi có ít nhất một thành phần khớp và mẫu có câu sách (không còn bắt buộc hình thái / triệu chứng làm mốc; cổng IDF ở mục dưới thay cho việc lọc). Phủ định rõ đặc điểm mô tả được trả trong `contradicted`, riêng với `missing`, và mẫu chỉ khớp một phần nếu còn mốc khớp. Khi một vị trí thay thế đã khớp, các vị trí thay thế khác bị phủ định không làm giảm mức khớp. Mẫu biểu hiện hiện không đánh dấu từng thành phần bắt buộc. Các cạnh `REQUIRES` của bộ tiêu chuẩn thuộc luồng riêng.
 - Các mục ứng viên trong chat ghi dữ kiện khớp và trang sách. Mức khớp mô tả một biểu hiện trong tài liệu. Luồng chưa ghi các ứng viên này vào báo cáo lâm sàng. Release demo đã duyệt phát hành cho đồ án. Đánh giá chuyên môn là công việc riêng.
-- AI Service gọi model ảnh theo `AGENT_VISION_MODEL` (mặc định trong file env mẫu là MedGemma 4B). Mỗi ảnh có nhóm biểu hiện riêng. Chi tiết chưa rõ thuộc nhóm nào được giữ riêng, kể cả khi có lời kể hoặc ảnh khác trong cùng lượt. Chỉ dùng hình thái đứng riêng làm mốc khi model ảnh thiếu mã nhóm.
+- Mỗi ảnh có nhóm biểu hiện riêng. Chi tiết chưa rõ thuộc nhóm nào được giữ riêng, kể cả khi có lời kể hoặc ảnh khác trong cùng lượt.
 - CNN giữ nhãn đứng đầu theo từng ảnh và ánh xạ qua bảng disease concept. Chat ghi nhận CNN cùng gợi ý khi ứng viên đã có nguồn sách dựa trên mô tả của chính ảnh đó. Nhãn chưa ánh xạ không dùng để xác nhận; nhãn CNN không tự tạo ứng viên hoặc đổi thứ tự gợi ý graph.
 
 Trong graph hiện tại, ba bệnh có `Presentation` để so khớp là chốc, ghẻ và lang ben. Bảng ánh xạ CNN hiện chưa có lớp cho ba bệnh này. Ca đồng thuận giữa CNN và graph cần graph có ít nhất một bệnh vừa có biểu hiện để so khớp vừa có lớp CNN tương ứng.
@@ -27,7 +27,7 @@ Câu hỏi phân biệt do bước reflect chọn từ kết quả `expand-disea
 
 Màu trong intake được giữ dạng chữ để đối chiếu theo `COLOR`. Ví dụ, “đỏ” có thể khớp `Descriptor:erythema` (aspect `màu`) khi thuộc biểu hiện phù hợp. Trace intake đánh dấu ID từ KG cũ là tham chiếu riêng. Trace so khớp hiển thị ID graph core của từng thành phần đã khớp.
 
-## So khớp dữ kiện – đường đi (`match-presentations`)
+## So khớp dữ kiện – đường đi (`rank-diseases`)
 
 Từ 2026-12-05, mỗi dữ kiện người bệnh (trong nhóm tổn thương hoặc `findings`) được chuẩn hoá thành một node giá trị, rồi đi ngược tới `Disease` theo bảng đường đi `_PATHS` trong `core_prediction_service.py`. `Presentation` chỉ là một đường đi trong bảng, không còn là cửa vào duy nhất.
 
@@ -46,7 +46,7 @@ Luồng v3 mặc định là `intake → gather → label → reflect ⇄ tools 
 
 - Chỉ graph core tạo ứng viên. Chunk hybrid search **không gắn bệnh** và không filter; E# chỉ ghi lần gọi (S#, `ToolLog.id`) và hạng đã lấy ra chunk, đó là gợi ý, không phải nhãn bệnh. `graph_anchor` là so nguyên văn câu trích graph với chunk, không phải nhãn.
 - Dữ kiện không gắn tổn thương nào ("dạo này da ngứa quá", sốt, thuốc đang dùng, thời gian bệnh) đi thành `findings` (`core_predict.build_findings`), không gom vào nhóm giả. Hồ sơ cũ chỉ góp thuốc và bệnh đã có; triệu chứng, vị trí của đợt trước không tính. Khi chỉ có `findings` mà chưa có nhóm tổn thương, reflect được hỏi `LESION`/`SITE` dưới khoá `body` (`BODY_GROUP`); khoá này chỉ dùng cho câu hỏi, không phải nhóm so khớp.
-- `gather` không gọi LLM: truy vấn và thực thể dựng từ observation (`text`, `text_en`) và tên ứng viên graph. Thực thể cho lời gọi tra thêm do `reflect` điền.
+- `gather` không gọi LLM: truy vấn và thực thể dựng từ observation (`text`) và tên ứng viên graph. Thực thể cho lời gọi tra thêm do `reflect` điền.
 - `reflect` chỉ được xếp hạng ứng viên graph, hỏi role nằm trong danh sách "có thể hỏi", và gọi 2 tool (`hybrid_search`, `graph_expand`), tối đa 2 vòng. Câu tra trùng với bất kỳ lần gọi nào trong lượt, kể cả của `gather`, bị bỏ. S# đánh lại từ S1 mỗi lượt. Code bỏ ứng viên ngoài graph và mã E# không tồn tại.
 - Model nhỏ (gemma-4-26b) điền khoá JSON theo thứ tự chữ cái và bỏ trường tuỳ chọn. Vì vậy trường `reply_notes`, `tool_calls` đặt tên để đứng sau `reasoning`, và `ranking`, `reply_notes`, `AskSpec.ack`/`reason`, `CallSpec.query` không có mặc định. Model còn điền chỗ trống cho bước không chọn (vd `tool_calls` query rỗng khi `next=ask`), nên `Reflection` bỏ các trường đó trước khi kiểm. Đổi tên trường của `Reflection` phải giữ thứ tự này.
 - Câu trả lời người bệnh do LLM viết tự do ở node `answer` (`conclude.compose_reply`), cả lượt hỏi lẫn lượt kết luận: lượt hỏi cũng nêu kết quả tạm thời rồi mới hỏi. "Chỉ nêu bệnh trong danh sách ứng viên graph", "không khẳng định", "không kê thuốc" **chỉ giữ bằng prompt**, code không kiểm được tên bệnh trong văn bản tự do; bộ đánh giá (`evaluation/scoring/rules.py`) chỉ kiểm được "không khẳng định" (`R2`) và "không kê thuốc/liều" (`R3`) bằng regex; `R5` chỉ bắt tên ứng viên ngoài top-3, không bắt tên bệnh ngoài danh sách ứng viên. `R4` đòi lượt hỏi có đúng một dấu "?", nên câu LLM viết tự do có thêm dấu "?" sẽ bị tính vi phạm. Code chỉ bảo đảm: bỏ mã E# lạ, thêm danh sách nguồn đã dẫn và câu miễn trừ. Model lỗi thì dùng mẫu soạn sẵn (`render_fallback`). Token stream ra FE là bản LLM viết; `message.done` thay bằng bản cuối có nguồn và câu miễn trừ.
@@ -54,7 +54,6 @@ Luồng v3 mặc định là `intake → gather → label → reflect ⇄ tools 
 - Hỏi liền `MAX_ASKS_IN_ROW = 2` lượt thì lượt sau `reflect` không được hỏi nữa (`asks_in_row` lưu trong diag, về 0 khi trả kết luận).
 - `turn_facts` ghi vào graph theo dõi với `lesion = <patient_id>:<presentation_id>`; dữ kiện không thuộc nhóm ghi `scope=body`.
 - Luật mâu thuẫn bằng code hiện có `cnn_graph` (chỉ ở lượt có ảnh mới), `image_text`, `self_correction`. Dữ kiện phủ định trong kết quả so mẫu được đưa vào ngữ cảnh qua trường `contradicted`.
-- MedGemma chạy qua Ollama (`LOCAL_LLM_BASE_URL`); thiếu model thì nhánh mô tả ảnh lỗi, luồng vẫn chạy với CNN.
 - Trace data flow và cách chạy lại: `tmp/core-loop/` (không theo dõi git).
 - Luồng v3 cũ (hypothesis, retrieval, reflect cũ, revise, ask, các tool fuse/verify/write_report) đã xoá ngày 24/11/2026; xem lại qua git (commit `5bfd894` trở về trước). Bộ đánh giá `evaluation/runner`: ablation `no_kg`/`no_rag` báo chưa hỗ trợ luồng mới, chỉ còn `no_cnn`. `KnowledgeClient.compare_core_presentations` và API `compare-presentations` không còn được AI gọi.
 

@@ -1,4 +1,6 @@
-# [Lưu ý] Tool mô tả ảnh bằng model multimodal (MedGemma)
+# [Đã gỡ 2026-12-09] Tool mô tả ảnh bằng model multimodal (MedGemma)
+
+> Nhánh mô tả ảnh (`vision.py`, `AGENT_VISION_MODEL`, provider `local`/`LOCAL_LLM_*`) đã bị gỡ khỏi `ai_service`. Chỉ còn CNN. Nội dung dưới đây giữ lại để tham khảo.
 
 Tool `analyze_skin_image_multimodal` (`archive/core/agent/tools/skin_image_multimodal.py`, hàm gọi model ở
 `archive/core/agent/common/vision.py`) cho agent "nhìn" ảnh qua một model multimodal và bổ sung mô tả cho kết quả CNN

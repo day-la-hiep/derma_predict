@@ -83,7 +83,7 @@ cp fe/.env.local.example fe/.env.local            # NEXT_PUBLIC_USE_MOCK=false �
 # ai_service/.env và knowledge_service/.env: điền OPENROUTER_API_KEY và QDRANT_API_KEY (các biến khác có mặc định)
 
 # 2. hạ tầng + database
-make infra                # Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn
+make infra                # Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO
 make services-db          # tạo 5 database identity/consultation/clinical/knowledge/ai (chạy lại không sao)
 make knowledge-migrate    # alembic cho database knowledge (service Spring tự chạy Flyway khi khởi động)
 
@@ -116,7 +116,7 @@ Chạy cả 6 service bằng Docker với `make services-build && make services-
 
 **Dữ liệu tri thức khi khởi tạo từ đầu**: database `knowledge` mới còn trống. Sách đã số hoá ở monolith cũ cần copy bảng (`documents`, `document_stages`, `document_overrides`, `files`) từ `derma_hospital_db` sang `knowledge` (trong `psql`: `COPY (SELECT <cột> FROM …) TO STDOUT` rồi `COPY … FROM STDIN`, liệt kê cột tường minh vì thứ tự cột hai DB khác nhau); file nằm ở MinIO và vector ở Qdrant nên giữ nguyên. Đồ thị nền PrimeKG + DermO nạp bằng script trong `archive/core/graph_base/` (xem [README của nó](archive/core/graph_base/README.md); makefile không còn target này). Đồng bộ lại đồ thị bệnh nhân từ các báo cáo đã chốt: `make reindex-cases`.
 
-Một số tính năng cần thêm cấu hình: tool `classify_skin_image` cần checkpoint CNN ở `ml/model/model_output/` (`SKIN_CNN_CHECKPOINT_PATH`); mô tả ảnh bằng model vision cần `AGENT_VISION_MODEL` (mặc định trỏ model chạy local qua Ollama, không chạy thì bước này báo lỗi rồi bỏ qua, CNN vẫn chạy).
+Một số tính năng cần thêm cấu hình: tool `classify_skin_image` cần checkpoint CNN ở `ml/model/model_output/` (`SKIN_CNN_CHECKPOINT_PATH`).
 
 ### Chuyển dữ liệu sang máy khác
 
@@ -160,7 +160,6 @@ Service Spring đọc biến môi trường (có mặc định cho dev); service
 | `INTERNAL_API_KEY` | khoá cho các lời gọi `/internal/*` giữa service; **đổi khi deploy** |
 | `IDENTITY_URL`, `CONVERSATION_URL`, `CLINICAL_URL`, `KNOWLEDGE_URL`, `AI_URL` | địa chỉ các service (mặc định `localhost:305x`) |
 | `OPENROUTER_API_KEY` (hoặc key provider khác), `AGENT_MODEL`, `AGENT_TEMPERATURE` | model mặc định của agent; model người dùng chọn là `AGENT_MODEL_CHOICES` trong settings |
-| `AGENT_VISION_MODEL` | model mô tả ảnh đính kèm trong chat hỏi đáp; trống thì chỉ dùng CNN (đổi phải restart `ai`) |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `RERANKER_MODEL`, `QDRANT_DOCUMENT_COLLECTION` | embedding + rerank qua OpenRouter; đổi model / số chiều thì phải reindex |
 | `NEXT_PUBLIC_USE_MOCK`, `NEXT_PUBLIC_API_URL`, `BACKEND_URL` | FE dùng mock hay backend thật, URL backend (`make frontend` đặt `BACKEND_URL` là gateway) |
 

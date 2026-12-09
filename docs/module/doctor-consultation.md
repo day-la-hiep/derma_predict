@@ -80,7 +80,7 @@ WebRTC P2P 1-1; Core chỉ quản lý vòng đời cuộc gọi và relay signal
 - Chỉ **bác sĩ phụ trách** khởi tạo, khi phiên `active`; bệnh nhân là bên nhận. Mỗi phiên tối đa một cuộc gọi chưa kết thúc. Trạng thái: `pending` (đổ chuông) → `ongoing` → `ended`.
 - Event cuộc gọi đi qua kênh Redis riêng của từng tài khoản (`user:calls:{user_id}`) và SSE global `GET /video-calls/stream`, không qua room hội thoại.
 - Chat chỉ ghi hai tin hệ thống `video_call` (bắt đầu / kết thúc kèm thời lượng, hoặc lý do nhỡ / từ chối / huỷ).
-- Hai bên khác mạng cần TURN: `TURN_URL`, `TURN_SECRET` (coturn trong `deploy/docker-compose.yml`) hoặc TURN ngoài `METERED_TURN_*`; trình duyệt cần HTTPS (trừ `localhost`) mới cho dùng camera / mic.
+- Hai bên khác mạng cần TURN: `TURN_URL`, `TURN_SECRET` (tự dựng coturn khi cần, compose dev không còn kèm) hoặc TURN ngoài `METERED_TURN_*`; trình duyệt cần HTTPS (trừ `localhost`) mới cho dùng camera / mic.
 - Chi tiết quy tắc, giới hạn: [video-call](../notice/video-call.md).
 
 ## 6. Báo cáo kết luận và đồ thị hành trình

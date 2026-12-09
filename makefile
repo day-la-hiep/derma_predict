@@ -3,7 +3,7 @@
         identity-test conversation-test clinical-test gateway-test knowledge-test ai-test shared-test \
         build-derma-ontology data-pack data-export data-restore reseed-users seed-booking
 
-# ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
+# ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO) ----
 compose_env = $(if $(wildcard .env),--env-file .env)
 infra_compose = docker compose -f deploy/docker-compose.yml $(compose_env)
 

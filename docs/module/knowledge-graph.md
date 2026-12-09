@@ -34,9 +34,8 @@ Mỗi giá trị có `name_vi`, `name_en`, `synonyms`. Tra tên khớp nguyên d
 
 | Route | Việc |
 |---|---|
-| `match-presentations` | Đối chiếu nhóm biểu hiện của người bệnh với `Presentation`; vị trí khớp qua cây `PART_OF`; trả tối đa 3 bệnh kèm dữ kiện khớp, phần thiếu và căn cứ |
+| `rank-diseases` | Đối chiếu nhóm biểu hiện của người bệnh với `Presentation`; vị trí khớp qua cây `PART_OF`; trả tối đa 3 bệnh kèm dữ kiện khớp, phần thiếu và căn cứ |
 | `expand-diseases` | Mọi mẫu biểu hiện của bệnh ứng viên, để chọn câu hỏi phân biệt |
 | `resolve-values`, `vocabulary` | Chuẩn hoá dữ kiện bệnh nhân về id giá trị |
-| `/internal/search/graph` | Nhánh đồ thị của tra đoạn sách: tên → nút → câu trích → chunk chứa nguyên văn. **Hiện trả rỗng** vì còn lọc nhãn `graph*` cũ, xem [hybrid-graph-leg.md](../notice/hybrid-graph-leg.md) |
 
 Quy tắc khớp và các điểm dễ nhầm: [graph-patient-prediction.md](../notice/graph-patient-prediction.md). Hiện chỉ chốc, ghẻ và lang ben có `Presentation`.
