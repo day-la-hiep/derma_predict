@@ -4,7 +4,7 @@
 
 \section{Yêu cầu hệ thống}
 
-Hệ thống chạy dưới dạng nhiều tiến trình: giao diện Next.js, sáu service và bảy container hạ tầng. Mỗi tiến trình mở một cổng riêng nên có thể khởi động, dừng và xem nhật ký độc lập. Bảng~\ref{tab:cong-cu} liệt kê công cụ cần cài đặt; Bảng~\ref{tab:cong} liệt kê cổng mặc định của từng thành phần.
+Hệ thống gồm giao diện Next.js, sáu service và các container hạ tầng. Bảng~\ref{tab:cong-cu} liệt kê công cụ cần cài; Bảng~\ref{tab:cong} liệt kê cổng mặc định.
 
 \begin{table}[H]
   \centering
@@ -13,16 +13,15 @@ Hệ thống chạy dưới dạng nhiều tiến trình: giao diện Next.js, s
   \begin{tabular}{|>{\raggedright\arraybackslash}p{0.28\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.4\textwidth}|}
   \hline
   \textbf{Công cụ} & \textbf{Phiên bản} & \textbf{Vai trò} \\ \hline
-  Docker Engine kèm Compose & Compose v2 & Chạy bảy container hạ tầng \\ \hline
-  JDK & 21 & Build và chạy bốn service Spring Boot \\ \hline
-  Node.js, pnpm & Node 20 trở lên, pnpm 11.9.0 & Build và chạy giao diện Next.js \\ \hline
-  Python, uv & 3.12 & Tạo môi trường ảo và chạy hai service Python \\ \hline
-  Trình duyệt & Chrome, Edge hoặc Firefox bản mới & Kiểm thử giao diện và gọi video WebRTC \\ \hline
+  Docker Engine kèm Compose & Compose v2 & Chạy các container hạ tầng \\ \hline
+  JDK & 21 & Chạy bốn service Spring Boot \\ \hline
+  Python, uv & Python 3.12 & Chạy hai service Python \\ \hline
+  Node.js, pnpm & Node 20 trở lên, pnpm 11.9.0 & Chạy giao diện Next.js \\ \hline
   \end{tabular}
   \end{singlespace}
 \end{table}
 
-Khi phát triển, bảy container hạ tầng, sáu service, tiến trình worker và giao diện chạy đồng thời trên một máy. Mô hình CNN chạy trên CPU vì service AI dùng gói \texttt{pytorch-cpu}; đồ án không yêu cầu GPU. Dữ liệu của Neo4j, Qdrant và PostgreSQL nằm trong volume Docker nên dung lượng đĩa tăng theo số sách đã số hóa.
+Toàn bộ thành phần chạy được trên một máy, không cần GPU. Máy cần kết nối Internet và khoá API để gọi mô hình ngôn ngữ, mô hình nhúng và dịch vụ đọc chữ.
 % TODO: đo mức tiêu thụ RAM/CPU khi chạy đồng thời cả cụm để bổ sung yêu cầu tối thiểu.
 
 \begin{table}[H]
@@ -32,195 +31,204 @@ Khi phát triển, bảy container hạ tầng, sáu service, tiến trình work
   \begin{tabular}{|>{\raggedright\arraybackslash}p{0.36\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|}
   \hline
   \textbf{Thành phần} & \textbf{Cổng} & \textbf{Ghi chú} \\ \hline
-  Giao diện Next.js & 3010 & Điểm vào của người dùng \\ \hline
+  Frontend (Next.js) & 3010 & Điểm vào của người dùng \\ \hline
   API Gateway & 3040 & Định tuyến \texttt{/api/v1/**} tới các service \\ \hline
-  Dịch vụ định danh & 3051 & Đăng ký, đăng nhập, hồ sơ \\ \hline
-  Dịch vụ tư vấn & 3052 & Hội thoại, tin nhắn, kênh theo dõi \\ \hline
-  Dịch vụ lâm sàng & 3053 & Lịch hẹn, lần khám, báo cáo kết luận \\ \hline
-  Dịch vụ tri thức & 3054 & Pipeline sách, truy xuất tri thức \\ \hline
-  Dịch vụ AI & 3055 & Tác nhân LangGraph, mô hình CNN \\ \hline
+  Identity Service & 3051 & Đăng ký, đăng nhập, hồ sơ \\ \hline
+  Conversation Service & 3052 & Hội thoại AI, tin nhắn, tệp đính kèm \\ \hline
+  Clinical Service & 3053 & Lịch hẹn, lần khám, báo cáo kết luận \\ \hline
+  Knowledge Service & 3054 & Truy xuất tri thức, xếp hạng bệnh \\ \hline
+  AI Service & 3055 & Chatbot, gợi ý bệnh, soạn báo cáo, CNN \\ \hline
   PostgreSQL & 5432 & Năm database nghiệp vụ \\ \hline
   Redis & 6379 & Token, cờ dừng pipeline, stream sự kiện \\ \hline
-  RabbitMQ & 5672, 15672 & Hàng đợi và giao diện quản trị \\ \hline
   Qdrant & 6333, 6334 & REST và gRPC \\ \hline
-  Neo4j & 7474, 7687 & Neo4j Browser và giao thức Bolt \\ \hline
+  Neo4j & 17475, 17688 & Neo4j Browser và giao thức Bolt \\ \hline
   MinIO & 9000, 9001 & S3 API và giao diện quản trị \\ \hline
-  coturn & 3478 & TURN relay cho cuộc gọi video \\ \hline
   \end{tabular}
   \end{singlespace}
 \end{table}
 
-\section{Cài đặt hệ thống}
+\section{Cài đặt và khởi động hệ thống}
 
-\tightchildheading
-\subsection{Chuẩn bị mã nguồn và biến môi trường}
-
-Mã nguồn gồm sáu thư mục service, thư mục giao diện và thư mục hạ tầng. Biến môi trường chia ba nhóm theo nơi đọc:
+Các bước chạy theo thứ tự dưới đây, từ thư mục gốc của mã nguồn.
 
 \begin{itemize}
-  \item \textbf{Tệp \texttt{.env} ở thư mục gốc:} mật khẩu và cổng của PostgreSQL, RabbitMQ, Qdrant, Neo4j, MinIO, coturn. Tệp hạ tầng đọc nhóm này khi khởi động container.
-  \item \textbf{Tệp \texttt{.env} của hai service Python:} khoá truy cập OpenRouter và DeepSeek, địa chỉ Qdrant, chuỗi kết nối database, tên mô hình ngôn ngữ mặc định.
-  \item \textbf{Tệp \texttt{.env} của bốn service Spring:} khoá ký JWT, khoá nội bộ \texttt{INTERNAL\_API\_KEY}, chuỗi kết nối database và địa chỉ các service còn lại.
+  \item \textbf{Cấu hình:} trong mỗi thư mục service, sao chép \texttt{.env.example} thành \texttt{.env} rồi điền khoá API, chuỗi kết nối database và khoá JWT. Khoá JWT và khoá nội bộ phải giống nhau giữa các service.
+  \item \textbf{Hạ tầng:} chạy \texttt{docker compose -f deploy/docker-compose.yml up -d --wait} để khởi động PostgreSQL, Redis, Qdrant, Neo4j và MinIO.
+  \item \textbf{Database:} tạo năm database \texttt{identity}, \texttt{consultation}, \texttt{clinical}, \texttt{knowledge}, \texttt{ai} trong PostgreSQL. Các service Spring tự tạo bảng bằng Flyway khi khởi động; Knowledge Service cần chạy \texttt{uv run alembic upgrade head} một lần.
+  \item \textbf{Service:} mỗi service chạy ở một terminal, trong thư mục của nó. Service Spring chạy \texttt{./mvnw spring-boot:run}; service Python chạy \texttt{uv run python -m app.main}.
+  \item \textbf{Giao diện:} trong thư mục \texttt{fe}, chạy \texttt{pnpm install} rồi \texttt{pnpm dev}, sau đó mở \texttt{http://localhost:3010}.
 \end{itemize}
 
-Khoá JWT và khoá nội bộ phải trùng nhau giữa các service. Mỗi service tự xác thực token bằng khoá dùng chung, không gọi lại service định danh trong mỗi request. Mỗi service có tệp mẫu \texttt{.env.example}; khi cài đặt, sao chép tệp mẫu thành \texttt{.env} rồi điền giá trị thật.
+Sáu service cũng chạy được bằng một lệnh: \texttt{docker compose -f} \texttt{deploy/\allowbreak docker-compose.services.yml} \texttt{up -d --build}.
 
-\subsection{Khởi động hạ tầng}
+Sau khi khởi động, các container hạ tầng ở trạng thái \texttt{healthy} hoặc \texttt{running} (Hình~\ref{fig:tk-portainer}).
 
-Lệnh \texttt{make infra} chạy \texttt{docker compose -f deploy/docker-compose.yml up -d} và khởi động bảy container: PostgreSQL, Redis, RabbitMQ, Qdrant, Neo4j, MinIO và coturn. Mỗi container có volume riêng để dữ liệu không mất khi dừng. Sau khi chạy, kiểm tra bằng \texttt{docker compose -f deploy/docker-compose.yml ps}.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/tk_portainer.png}
+  \caption{Trạng thái các container hạ tầng}
+  \label{fig:tk-portainer}
+\end{figure}
 
-\subsection{Tạo database và lược đồ}
+Bốn service Spring trả trạng thái \texttt{UP}, hai service Python trả tài liệu API và giao diện trả mã 200 (Hình~\ref{fig:tk-terminal}).
 
-Lệnh \texttt{make services-db} chạy script tạo năm database \texttt{identity}, \texttt{consultation}, \texttt{clinical}, \texttt{knowledge}, \texttt{ai} trong container PostgreSQL đang chạy; chạy lại nhiều lần không ảnh hưởng dữ liệu có sẵn.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/tk_terminal.png}
+  \caption{Kiểm tra các service sau khi khởi động}
+  \label{fig:tk-terminal}
+\end{figure}
 
-Lược đồ được tạo theo hai cách. Ba service dùng Flyway: khi khởi động, Flyway đọc các tệp migration trong thư mục tài nguyên và tạo bảng. Service tri thức dùng Alembic, cần chạy \texttt{make knowledge-migrate} một lần trước khi khởi động. Service AI không có migration riêng: thư viện LangGraph tự tạo các bảng checkpoint trong schema \texttt{langgraph}.
-
-\subsection{Chạy các service}
-
-Sau khi hạ tầng sẵn sàng, mỗi service chạy ở một terminal riêng:
-
-\begin{itemize}
-  \item \texttt{make gateway} — cổng 3040.
-  \item \texttt{make identity} — cổng 3051.
-  \item \texttt{make conversation} — cổng 3052.
-  \item \texttt{make clinical} — cổng 3053.
-  \item \texttt{make knowledge} — cổng 3054.
-  \item \texttt{make knowledge-worker} — tiến trình chạy các bước số hóa sách; thiếu tiến trình này, nút chạy bước trong trang quản lý sách không có tác dụng.
-  \item \texttt{make ai} — cổng 3055.
-\end{itemize}
-
-\subsection{Chạy giao diện}
-
-Lệnh \texttt{make frontend} chạy Next.js ở cổng 3010. Giao diện gọi API qua gateway ở cổng 3040, không gọi trực tiếp service. Bộ dữ liệu mẫu có ba tài khoản: \texttt{user-1} (bệnh nhân), \texttt{doctor-1} (bác sĩ) và \texttt{admin-1} (quản trị viên), mật khẩu \texttt{123456}.
-
-\subsection{Chạy toàn bộ bằng Docker}
-
-Ngoài cách chạy thủ công, toàn bộ service và worker đóng gói bằng \texttt{make services-build} rồi \texttt{make services-up}. Bảy container gồm gateway, năm service và worker chạy trong cùng mạng nội bộ; worker dùng chung image với service tri thức, chỉ khác lệnh khởi động. Lệnh \texttt{make services-down} dừng cả cụm.
-
-\subsection{Nạp dữ liệu cho Knowledge Base}
-
-Có hai đường nạp dữ liệu. Đường thứ nhất qua giao diện quản lý sách: tải lên tệp PDF, chạy lần lượt sáu bước và xác nhận kết quả từng bước. Đường thứ hai dùng lệnh \texttt{make reindex-cases}: đồng bộ lại đồ thị hành trình trong Neo4j từ các báo cáo kết luận đã lưu. Lệnh này cần dịch vụ tri thức đang chạy. Lệnh \texttt{make reseed-users} đặt lại dữ liệu người dùng và nạp lại bộ dữ liệu mẫu.
 
 \section{Giao diện hệ thống}
 
-Các hình dưới được chụp trên bộ dữ liệu mẫu của đồ án: tài khoản \texttt{user-1} (bệnh nhân Nguyễn Văn An), \texttt{doctor-1} (BS. Trần Thị Bình) và \texttt{admin-1}. Phần tri thức dùng bốn giáo trình đã số hóa.
+Các hình dưới được chụp theo thứ tự một lượt khám: bệnh nhân hỏi chatbot và đặt lịch, lễ tân check-in, bác sĩ khám với gợi ý của AI.
 
-\subsection{Đăng nhập và đăng ký}
+\subsection{Đăng nhập}
 
-Trang đăng nhập gồm hai thẻ ``Đăng nhập'' và ``Đăng ký'' trên cùng một khung. Người dùng nhập tên đăng nhập và mật khẩu; hệ thống kiểm tra mật khẩu bằng bcrypt, phát hành cặp token và chuyển vào giao diện theo vai trò. Tài khoản mẫu \texttt{user-1} được điền sẵn để thuận tiện khi thử nghiệm, như Hình~\ref{fig:gd-dang-nhap}.
+Người dùng nhập tên đăng nhập và mật khẩu; hệ thống chuyển vào khu theo vai trò. Bệnh nhân mới chuyển sang thẻ ``Đăng ký'', điền họ tên, ngày sinh, giới tính, tên đăng nhập và mật khẩu (Hình~\ref{fig:gd-dang-nhap}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/dang_nhap.jpg}
-  \caption{Giao diện đăng nhập và đăng ký}
+  \begin{tabular}{@{}cc@{}}
+    \raisebox{-\height}{\includegraphics[width=0.42\linewidth]{chuong6/hinh/gd_dang_nhap.png}} &
+    \raisebox{-\height}{\includegraphics[width=0.42\linewidth]{chuong6/hinh/gd_dang_ky.png}} \\[4pt]
+    (a) Đăng nhập & (b) Đăng ký
+  \end{tabular}
+  \caption{Khung đăng nhập và đăng ký}
   \label{fig:gd-dang-nhap}
 \end{figure}
 
-\subsection{Bệnh nhân quản lý hồ sơ}
+\subsection{Bệnh nhân hỏi đáp với chatbot}
 
-Một tài khoản bệnh nhân quản lý nhiều hồ sơ: bản thân, vợ/chồng, con và bố/mẹ. Cột trái liệt kê các hồ sơ kèm quan hệ và tuổi; cột phải hiển thị thông tin của hồ sơ đang chọn, gồm hai thẻ ``Thông tin'' và ``Kết luận''. Mục dị ứng, tiền sử và thuốc đang dùng được nhập theo từng dòng, như Hình~\ref{fig:gd-ho-so}. Dữ kiện dài hạn nhập ở đây được tác nhân AI dùng lại ở mọi lượt tư vấn của hồ sơ đó.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/ho_so.jpg}
-  \caption{Giao diện hồ sơ bệnh nhân với nhiều hồ sơ trong một tài khoản}
-  \label{fig:gd-ho-so}
-\end{figure}
-
-\subsection{Bệnh nhân hỏi đáp với chatbot tiền chẩn đoán}
-
-Khung chat hiển thị tiêu đề hội thoại, trạng thái của tác nhân và nút đính kèm. Câu trả lời chia thành ba phần: nhận định sơ bộ kèm độ tin cậy, những điều cần lưu ý thêm và khuyến cáo đi khám khi có dấu hiệu cần xử lý sớm. Nhãn ``Tiến trình suy luận'' ghi số bước mà tác nhân đã chạy cho lượt đó. Chân khung chat luôn hiển thị dòng nhắc kết quả chỉ mang tính tham khảo, như Hình~\ref{fig:gd-chat}.
+Bệnh nhân gõ câu hỏi và bấm gửi. Câu trả lời hiện dần; cuối câu trả lời có mục ``Nguồn tham khảo'' ghi sách và trang, kèm câu ``không phải chẩn đoán y khoa'' (Hình~\ref{fig:gd-chat}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/chat.jpg}
-  \caption{Giao diện hỏi đáp với chatbot từ mô tả văn bản}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_chat.png}
+  \caption{Câu trả lời của chatbot kèm nguồn tham khảo}
   \label{fig:gd-chat}
 \end{figure}
 
-Khi bệnh nhân gửi kèm ảnh tổn thương, tác nhân gọi thêm mô hình CNN trước khi trả lời. Nhận định sau đó viện dẫn đặc điểm nhìn thấy trên ảnh và giữ nguyên phần khuyến cáo, như Hình~\ref{fig:gd-chat-anh}. Số bước suy luận giảm so với lượt chỉ có văn bản vì tác nhân không phải hỏi lại mô tả.
+Bệnh nhân bấm ``Đính kèm'' để gửi ảnh tổn thương. Chatbot phân tích ảnh bằng CNN rồi trả lời dựa trên mô tả và tài liệu; kết quả CNN chỉ nêu để tham khảo (Hình~\ref{fig:gd-chat-anh}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/chat_co_anh.jpg}
-  \caption{Giao diện hỏi đáp khi bệnh nhân gửi kèm ảnh tổn thương}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_chat_anh.png}
+  \caption{Câu trả lời khi bệnh nhân gửi kèm ảnh tổn thương}
   \label{fig:gd-chat-anh}
 \end{figure}
 
-\subsection{Bệnh nhân yêu cầu tư vấn}
+\subsection{Bệnh nhân đặt lịch khám}
 
-Trang lịch khám của bệnh nhân có hai thẻ: ``Đang theo dõi'' liệt kê các vùng da đang có vấn đề và ``Lịch hẹn'' liệt kê các lịch đã gửi. Mỗi dòng đang theo dõi có nút đặt lịch; hộp thoại đặt lịch yêu cầu chọn thời gian, lý do không bắt buộc. Sau khi gửi, dòng lịch chuyển trạng thái ``Chờ'' cho tới khi bác sĩ nhận.
-% TODO: chèn ảnh màn hình "Lịch khám" của bệnh nhân (tab Đang theo dõi và hộp thoại đặt lịch).
-
-\subsection{Bác sĩ tiếp nhận yêu cầu tư vấn và xem báo cáo tiền khám}
-
-Trang chi tiết ca khám gom thông tin bệnh nhân, lý do khám, dữ kiện lâm sàng và gợi ý của AI trên cùng một cột, cột phải là kênh trao đổi với bệnh nhân. Mỗi dữ kiện có trạng thái xác nhận để bác sĩ đối chiếu trước khi dùng. Nút ``Xác nhận lịch'' chuyển lịch sang trạng thái đã hẹn và gán bác sĩ, như Hình~\ref{fig:gd-ca-kham}.
+Đặt lịch gồm ba bước. Ở bước 1, bệnh nhân chọn ngày khám và một ca hai giờ (Hình~\ref{fig:gd-dat-lich-ca}). Ca đã đủ người không hiện.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/chi_tiet_ca_kham.jpg}
-  \caption{Giao diện chi tiết ca khám: xác nhận lịch, dữ kiện lâm sàng và gợi ý của AI}
-  \label{fig:gd-ca-kham}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_dat_lich_1_ca.png}
+  \caption{Bước 1: chọn ngày và ca khám}
+  \label{fig:gd-dat-lich-ca}
 \end{figure}
 
-Phần lịch sử khám hiển thị theo hai dạng: đồ thị mạng và dòng thời gian. Đồ thị nối bệnh nhân với từng lần khám, triệu chứng, chẩn đoán và dự đoán của mô hình, như Hình~\ref{fig:gd-lich-su}. Bộ lọc phía trên giới hạn theo loại nút để bác sĩ chỉ xem phần cần đối chiếu.
+Ở bước 2, bệnh nhân bấm ``Chọn bác sĩ'' trên thẻ của một bác sĩ còn suất trong ca (Hình~\ref{fig:gd-dat-lich-bac-si}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/lich_su_kham.jpg}
-  \caption{Lịch sử khám của bệnh nhân dạng đồ thị mạng}
-  \label{fig:gd-lich-su}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_dat_lich_2_bac_si.png}
+  \caption{Bước 2: chọn bác sĩ}
+  \label{fig:gd-dat-lich-bac-si}
 \end{figure}
 
-\subsection{Bệnh nhân và bác sĩ tư vấn video call}
-
-Cuộc gọi video chạy trên WebRTC, ghép nối qua máy chủ TURN của hệ thống. Khung lớn hiển thị đối phương, khung nhỏ hiển thị camera của mình; ba nút phía dưới tắt micro, tắt camera và kết thúc cuộc gọi. Trạng thái cuộc gọi và thời điểm bắt đầu, kết thúc được lưu vào service tư vấn, như Hình~\ref{fig:gd-video-call}.
+Ở bước 3, bệnh nhân chọn hồ sơ người đi khám, chọn nhanh triệu chứng, mô tả tình trạng da và thời gian xuất hiện, rồi bấm ``Xác nhận đặt lịch'' (Hình~\ref{fig:gd-dat-lich-mo-ta}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/video_call.png}
-  \caption{Giao diện cuộc gọi video giữa bác sĩ và bệnh nhân}
-  \label{fig:gd-video-call}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_dat_lich_3_mo_ta.png}
+  \caption{Bước 3: mô tả ban đầu trước khi khám}
+  \label{fig:gd-dat-lich-mo-ta}
 \end{figure}
 
-\subsection{Bác sĩ chốt báo cáo kết luận}
-
-Sau khi thăm khám, bác sĩ nhập chẩn đoán, ghi chú và xác nhận lại các dữ kiện lâm sàng do AI đề xuất. Hệ thống lưu ảnh chụp báo cáo, mở kênh theo dõi sau khám 30 ngày và đóng lần khám. Dữ kiện của lần khám được đồng bộ vào đồ thị hành trình của bệnh nhân.
-% TODO: chèn ảnh màn hình form chốt báo cáo kết luận của bác sĩ.
-
-\subsection{Quản trị viên quản lý Knowledge Base}
-
-Trang danh sách sách hiển thị tên sách, ngày tạo, số trang, dung lượng, tiến độ sáu bước và trạng thái xác nhận của từng sách, như Hình~\ref{fig:gd-sach}. Thanh tiến độ chia sáu ô tương ứng sáu bước xử lý; ô đổi màu theo trạng thái đã xác nhận, đang chờ, lỗi hoặc chưa chạy.
+Hệ thống giữ lịch ngay và chuyển về trang hồ sơ. Lịch mới nằm trong danh sách lượt khám với trạng thái ``Đã hẹn''; bệnh nhân có thể huỷ lịch tại đây (Hình~\ref{fig:gd-dat-lich-ket-qua}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/sach_giao_khoa.jpg}
-  \caption{Danh sách sách giáo khoa kèm tiến độ sáu bước xử lý}
-  \label{fig:gd-sach}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_dat_lich_4_ket_qua.png}
+  \caption{Lịch vừa đặt trong danh sách lượt khám}
+  \label{fig:gd-dat-lich-ket-qua}
 \end{figure}
 
-Trang chi tiết một sách gồm dải sáu bước ở đầu và vùng nội dung theo bước đang chọn. Với bước trích quan hệ, vùng nội dung liệt kê từng quan hệ kèm hai đầu, câu trích trong sách và số trang in, có bộ lọc theo trạng thái khớp, như Hình~\ref{fig:gd-pipeline}. Cột phải hiển thị trang sách gốc để đối chiếu.
+\subsection{Lễ tân check-in}
+
+Lễ tân xem danh sách lịch trong ngày, chọn lịch của người đến khám để đối chiếu rồi bấm ``Xác nhận check-in'' (Hình~\ref{fig:gd-le-tan}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/pipeline_sach.png}
-  \caption{Trang chi tiết một sách: sáu bước xử lý và danh sách quan hệ trích xuất}
-  \label{fig:gd-pipeline}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_le_tan.png}
+  \caption{Màn tiếp nhận và check-in của lễ tân}
+  \label{fig:gd-le-tan}
 \end{figure}
 
-Trang quản lý quan hệ của đồ thị tri thức liệt kê các loại quan hệ dùng khi trích xuất, mỗi dòng gồm tên hiển thị, nguồn thực thể, mã quan hệ, hai đầu và mô tả. Quản trị viên bật hoặc tắt từng loại quan hệ; bước trích quan hệ chỉ dùng các loại đang bật, như Hình~\ref{fig:gd-quan-he}.
+\subsection{Bác sĩ khám bệnh}
+
+Bác sĩ chọn ca, xem các bệnh nhân đã check-in và bấm ``Tiếp nhận khám'' (Hình~\ref{fig:gd-hang-cho}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/quan_he_do_thi.png}
-  \caption{Trang quản lý quan hệ của đồ thị tri thức}
-  \label{fig:gd-quan-he}
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_hang_cho.png}
+  \caption{Danh sách bệnh nhân đã check-in trong ca}
+  \label{fig:gd-hang-cho}
 \end{figure}
 
-\section{Kết luận}
+Trang khám hiện thông tin tiếp nhận ở trên, biểu mẫu thăm khám bên trái và phiếu kết luận bên phải (Hình~\ref{fig:gd-trang-kham}a). Biểu mẫu gồm ba phần (Hình~\ref{fig:gd-trang-kham}b): hỏi bệnh bổ sung; tổn thương hiện tại, nơi bác sĩ chọn hình thái, màu sắc, bề mặt, bờ, vị trí từ danh sách thuật ngữ; triệu chứng, cận lâm sàng, nhận định ban đầu và ảnh tổn thương.
 
-Chương này trình bày cách cài đặt và kết quả giao diện của hệ thống. Phần cài đặt đi theo thứ tự: khởi động bảy container hạ tầng, tạo năm database, chạy sáu service cùng tiến trình worker, rồi chạy giao diện. Toàn bộ cụm cũng chạy được bằng Docker với bảy container dùng chung mạng nội bộ.
+\begin{figure}[H]
+  \centering
+  \begin{tabular}{@{}c@{}}
+    \includegraphics[width=0.85\linewidth]{chuong6/hinh/gd_trang_kham_tong.png} \\[2pt]
+    (a) Trang khám \\[8pt]
+    \includegraphics[width=0.95\linewidth]{chuong6/hinh/gd_trang_kham.png} \\[2pt]
+    (b) Vùng nhập thông tin thăm khám
+  \end{tabular}
+  \caption{Trang khám và biểu mẫu thăm khám}
+  \label{fig:gd-trang-kham}
+\end{figure}
 
-Phần giao diện lần lượt trình bày các màn hình theo sáu use case ở Chương 2, ở cả phía bệnh nhân, bác sĩ và quản trị viên. Hai màn hình chưa có ảnh chụp trong chương này là trang lịch khám của bệnh nhân và form chốt báo cáo kết luận của bác sĩ; phần mô tả luồng của hai màn hình nằm ở Chương 2.
+Bác sĩ bấm ``Dự đoán bệnh'' để nhận ba bệnh gợi ý kèm điểm tổng, rồi chọn một bệnh cho báo cáo (Hình~\ref{fig:gd-goi-y}). Ca trong hình có mảng đỏ, giới hạn rõ, dễ bong ở khuỷu tay và đầu gối; vảy nến đứng đầu.
 
-Kết quả định lượng của mô hình phân loại ảnh và của luồng truy xuất tri thức đã trình bày ở Chương 3 và Chương 4.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_goi_y_benh.png}
+  \caption{Ba bệnh gợi ý sau khi bác sĩ nhập tổn thương}
+  \label{fig:gd-goi-y}
+\end{figure}
+
+Bác sĩ mở ``Cơ sở gợi ý'' để xem điểm tri thức, điểm ảnh, các ý ủng hộ và mâu thuẫn kèm nguồn, câu trích từ sách và dữ kiện cần bổ sung (Hình~\ref{fig:gd-co-so}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_co_so_goi_y.png}
+  \caption{Cơ sở gợi ý của bệnh được chọn}
+  \label{fig:gd-co-so}
+\end{figure}
+
+Bác sĩ bấm ``Tạo \& điền báo cáo''. AI điền các trường kết luận trong phiếu, mỗi trường gắn nhãn ``AI'' và nguồn đối chiếu. Bác sĩ bấm ``Thu gọn khung khám'' để phiếu rộng hết trang, rồi đọc và sửa trực tiếp trong từng ô (Hình~\ref{fig:gd-bao-cao}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_bao_cao_nhap.png}
+  \caption{Phiếu kết luận sau khi AI điền các trường}
+  \label{fig:gd-bao-cao}
+\end{figure}
+
+Bác sĩ bấm ``Hoàn thành buổi khám'' để chốt. Lần khám đã chốt chỉ hiện báo cáo, kèm nút xuất PDF (Hình~\ref{fig:gd-ca-da-chot}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_ca_da_chot.png}
+  \caption{Báo cáo của một lần khám đã chốt}
+  \label{fig:gd-ca-da-chot}
+\end{figure}
+
+\section{Kết luận chương}
+
+Chương này trình bày cách cài đặt và giao diện của hệ thống. Hệ thống khởi động theo năm bước: cấu hình, hạ tầng, database, service và giao diện. Các màn hình đi theo một lượt khám từ bệnh nhân, lễ tân đến bác sĩ. Mọi kết quả AI trên giao diện đều kèm nguồn và câu nhắc không phải chẩn đoán y khoa.

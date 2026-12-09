@@ -42,7 +42,7 @@ Tóm lại, đề tài hướng đến việc thu hẹp khoảng cách tiếp c�
 \subsection*{b. Thiết kế hệ thống}
 \begin{itemize}
   \item Thiết kế kiến trúc tổng thể theo hướng dịch vụ kết hợp hướng sự kiện (Event-driven Architecture), tách biệt giữa máy chủ API điều phối nghiệp vụ và tiến trình Worker tính toán AI độc lập, đảm bảo hệ thống vận hành ổn định và có khả năng mở rộng linh hoạt.
-  \item Thiết kế hạ tầng backend sử dụng FastAPI (Python), tích hợp RabbitMQ làm hàng đợi thông điệp để điều phối các tác vụ AI phân tán và Redis Pub/Sub phục vụ truyền phát sự kiện trạng thái thời gian thực (SSE) đến người dùng.
+  \item Thiết kế hạ tầng backend sử dụng FastAPI (Python), sử dụng Redis phục vụ truyền phát sự kiện trạng thái thời gian thực (SSE) đến người dùng.
   \item Thiết kế cấu trúc lưu trữ dữ liệu đa tầng: Cơ sở dữ liệu quan hệ PostgreSQL quản lý thông tin phiên hội thoại và người dùng; Cơ sở dữ liệu vector Qdrant lưu trữ vector đặc trưng của các phân đoạn tài liệu y khoa; Cơ sở dữ liệu đồ thị Neo4j quản lý mạng lưới tri thức bệnh lý; Hệ thống lưu trữ đối tượng MinIO quản lý an toàn ảnh chụp tổn thương và tệp tài liệu số hóa.
   \item Thiết kế giao diện người dùng trên nền tảng Next.js (ReactJS), tối ưu hóa trải nghiệm trực quan cho người bệnh trên các nền tảng thiết bị, đồng thời cung cấp bảng điều khiển quản trị tài liệu và không gian hội chẩn trực tuyến cho bác sĩ.
 \end{itemize}
@@ -72,7 +72,7 @@ Nội dung chi tiết của báo cáo tiến độ đồ án được trình bà
   \item \textbf{Chương~\ref{ch:chuong1}: Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG} -- Phân tích bối cảnh, phạm vi bài toán, mục tiêu nghiên cứu và tổng quan về giải pháp công nghệ đa phương thức của đề tài.
   \item \textbf{Chương~\ref{ch:chuong2}: Phân tích và thiết kế hệ thống} -- Trình bày chi tiết phân tích tác nhân, hệ thống biểu đồ ca sử dụng, biểu đồ tuần tự và thiết kế cơ sở dữ liệu phân tầng của hệ thống.
   \item \textbf{Chương~\ref{ch:chuong3}: Kỹ thuật phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN} -- Trình bày cơ sở lý thuyết mạng nơ-ron tích chập, chi tiết kiến trúc AdaptiveCNN (ResNet-18, AMKC) cùng quy trình huấn luyện và kết quả thực nghiệm phân loại ảnh bệnh da.
-  \item \textbf{Chương~\ref{ch:chuong4}: Tổ chức và truy xuất tri thức cho RAG bằng kho vector và đồ thị tri thức} -- Trình bày lược đồ, quá trình nạp giáo trình và các luồng tra đoạn sách, so khớp biểu hiện trên đồ thị.
+  \item \textbf{Chương~\ref{ch:chuong4}: Cơ sở tri thức knowledge graph và cơ chế truy xuất RAG} -- Trình bày lược đồ, quá trình nạp giáo trình và các luồng tra đoạn sách, so khớp biểu hiện trên đồ thị.
   \item \textbf{Chương~\ref{ch:chuong5}: Thiết kế chatbot tiền chẩn đoán da liễu} -- Trình bày chi tiết luồng suy luận của tác nhân AI trong từng lượt hội thoại: nhận diện ý định, trích xuất dữ kiện bệnh sử, điều phối công cụ tra cứu, đánh giá bằng chứng và sinh phản hồi có nguồn trích dẫn.
   \item \textbf{Chương~\ref{ch:chuong6}: Cài đặt, triển khai và kết quả hệ thống} -- Mô tả chi tiết các công nghệ triển khai backend/frontend, kiến trúc môi trường thực tế, giao diện ứng dụng và kết quả triển khai.
   \item \textbf{Kết luận} -- Tổng kết các kết quả kỹ thuật đã đạt được, chỉ ra những hạn chế còn tồn tại và đề xuất định hướng phát triển hoàn thiện đề tài trong tương lai.

@@ -92,9 +92,9 @@ Bác sĩ hỏi lại bệnh sử từ đầu & Báo cáo tiền tư vấn; kênh
 \begin{itemize}
   \item \textbf{Giao diện web (Next.js):} khu chat của bệnh nhân, khu làm việc của bác sĩ, khu quản trị.
   \item \textbf{Core API (FastAPI):} xác thực, nghiệp vụ, ghi cơ sở dữ liệu, chuyển sự kiện thời gian thực (SSE) về giao diện. Core không gọi LLM nên yêu cầu HTTP trả về ngay.
-  \item \textbf{Agent Worker:} tiến trình riêng, nhận yêu cầu qua RabbitMQ, chạy tác nhân LangGraph, phát từng bước lập luận lên Redis.
+  \item \textbf{Agent Worker:} tiến trình riêng, nhận yêu cầu từ Core, chạy tác nhân LangGraph, phát từng bước lập luận lên Redis.
   \item \textbf{Ingest Worker:} chạy pipeline số hóa giáo trình gồm đọc chữ, dựng cây mục từ dàn ý soạn sẵn, cắt đoạn, nạp vector. Người duyệt xác nhận từng bước.
-  \item \textbf{Lưu trữ:} PostgreSQL (dữ liệu nghiệp vụ), Qdrant (vector), Neo4j (đồ thị), MinIO (ảnh, tệp tài liệu), Redis và RabbitMQ (sự kiện, hàng đợi).
+  \item \textbf{Lưu trữ:} PostgreSQL (dữ liệu nghiệp vụ), Qdrant (vector), Neo4j (đồ thị), MinIO (ảnh, tệp tài liệu), Redis (sự kiện).
 \end{itemize}
 
 \subsection{Luồng xử lý một lượt tư vấn}
@@ -114,8 +114,8 @@ Hệ thống gồm các khối công nghệ sau. Mỗi khối đảm nhận mộ
 
 \begin{itemize}
   \item \textbf{Giao diện web (Next.js, React):} hiển thị khu chat của bệnh nhân, khu làm việc của bác sĩ và khu quản trị. Giao diện nhận câu trả lời của chatbot theo thời gian thực qua Server-Sent Events (SSE).
-  \item \textbf{Máy chủ nghiệp vụ (FastAPI):} xác thực người dùng bằng JWT, phân quyền theo vai trò, xử lý nghiệp vụ và ghi cơ sở dữ liệu. Máy chủ không gọi LLM mà chuyển yêu cầu sang hàng đợi.
-  \item \textbf{Hàng đợi và kênh sự kiện (RabbitMQ, Redis):} RabbitMQ chuyển yêu cầu từ máy chủ sang các tiến trình xử lý nặng. Redis phát sự kiện thời gian thực về giao diện.
+  \item \textbf{Máy chủ nghiệp vụ (FastAPI):} xác thực người dùng bằng JWT, phân quyền theo vai trò, xử lý nghiệp vụ và ghi cơ sở dữ liệu. Máy chủ không gọi LLM mà chuyển yêu cầu sang tiến trình xử lý riêng.
+  \item \textbf{Kênh sự kiện (Redis):} Redis phát sự kiện thời gian thực về giao diện.
   \item \textbf{Tiến trình xử lý nặng (Worker):} Agent Worker chạy tác nhân hội thoại. Ingest Worker chạy pipeline số hóa giáo trình. Cả hai chạy tách khỏi máy chủ nghiệp vụ.
   \item \textbf{Cơ sở dữ liệu quan hệ (PostgreSQL):} lưu người dùng, hồ sơ, hội thoại, ca tư vấn, báo cáo, tài liệu, cùng trạng thái hội thoại và bộ nhớ dài hạn của agent.
   \item \textbf{Cơ sở dữ liệu vector (Qdrant):} lưu vector của các đoạn giáo trình để tìm kiếm theo ngữ nghĩa và từ khóa.
@@ -134,7 +134,7 @@ Hệ thống gồm các khối công nghệ sau. Mỗi khối đảm nhận mộ
 
 \subsection{Truy xuất tăng cường sinh văn bản (RAG)}
 \begin{itemize}
-  \item \textbf{Số hóa giáo trình:} Mistral OCR nhận dạng chữ trên các trang PDF. Cây mục của mỗi giáo trình được soạn sẵn thành dàn ý rồi neo vào văn bản theo dòng tiêu đề. Hệ thống chia văn bản theo cây mục rồi lập chỉ mục. Người duyệt kiểm tra kết quả từng bước.
+  \item \textbf{Số hóa giáo trình:} Công cụ OCR nhận dạng chữ trên các trang PDF. Cây mục của mỗi giáo trình được soạn sẵn thành dàn ý rồi neo vào văn bản theo dòng tiêu đề. Hệ thống chia văn bản theo cây mục rồi lập chỉ mục. Người duyệt kiểm tra kết quả từng bước.
   \item \textbf{Tìm kiếm ngữ nghĩa:} mô hình embedding đổi mỗi đoạn thành vector, lưu vào Qdrant; câu hỏi được so khớp theo độ tương đồng vector.
   \item \textbf{Tìm kiếm từ khóa:} BM25 trên vector sparse. Tiền xử lý tiếng Việt gồm tách từ ghép (underthesea), loại stopword, thêm token bỏ dấu. Cách này khớp đúng tên thuốc và thuật ngữ.
   \item \textbf{Tìm kiếm hỗn hợp và xếp hạng lại:} dịch vụ AI gộp kết quả ngữ nghĩa, từ khóa và đồ thị. Mô hình xếp hạng lại mặc định là \texttt{mongodb/rerank-2.5-lite}. Kết quả đi kèm tên sách, mục và số trang.
@@ -146,7 +146,7 @@ Chi tiết ở Chương~\ref{ch:chuong4}.
 \begin{itemize}
   \item \textbf{Lược đồ:} Neo4j nối bệnh với các mẫu biểu hiện. Mỗi mẫu liên kết với hình thái, vị trí và các thành phần lâm sàng khác theo bộ thuật ngữ chuẩn.
   \item \textbf{Trích quan hệ từ giáo trình:} LLM đề xuất quan hệ và câu trích. Hệ thống kiểm tra cấu trúc và ánh xạ thực thể. Người duyệt xử lý những thuật ngữ chưa khớp. Mỗi cạnh trích từ sách giữ tài liệu, trang và câu trích.
-  \item \textbf{Truy vấn:} dịch vụ tri thức dùng đồ thị để tìm câu trích phục vụ tra đoạn sách và đối chiếu biểu hiện nhằm gợi ý bệnh ứng viên.
+  \item \textbf{Truy vấn:} dịch vụ tri thức dùng đồ thị để đối chiếu biểu hiện nhằm gợi ý bệnh ứng viên.
 \end{itemize}
 
 \subsection{Tác nhân hội thoại dựa trên LLM}
@@ -154,7 +154,6 @@ Chi tiết ở Chương~\ref{ch:chuong4}.
   \item \textbf{LLM và gọi công cụ (tool calling):} truy cập qua OpenRouter, mặc định Gemma; đổi được mô hình theo từng hội thoại. Mô hình chọn công cụ cần gọi và tổng hợp kết quả thành câu trả lời.
   \item \textbf{LangGraph:} biểu diễn luồng xử lý thành máy trạng thái (lọc ý định, lập luận, gọi công cụ). \texttt{interrupt()} dừng luồng để chờ bệnh nhân trả lời; checkpoint cho phép tiếp tục hội thoại.
   \item \textbf{Bộ nhớ dài hạn:} lưu thông tin theo hồ sơ bệnh nhân, dùng lại giữa các hội thoại.
-  \item \textbf{Mô hình đa phương thức (tùy chọn):} MedGemma mô tả ảnh, bổ sung cho CNN.
   \item \textbf{Tổng hợp lâm sàng:} LLM trích dữ kiện bệnh nhân từ hội thoại và sinh báo cáo tiền tư vấn.
 \end{itemize}
 
@@ -163,7 +162,7 @@ Chi tiết ở Chương~\ref{ch:chuong5}.
 \subsection{Các mô hình sử dụng trong hệ thống}
 \label{sec:cac-mo-hinh}
 
-Hệ thống dùng sáu mô hình, mỗi mô hình đảm nhận một vai trò riêng (bảng~\ref{tab:cac-mo-hinh}). Chỉ AdaptiveCNN chạy trong Agent Worker. Các LLM, embedding và reranker được gọi qua OpenRouter; MedGemma chạy cục bộ qua Ollama.
+Hệ thống dùng năm mô hình, mỗi mô hình đảm nhận một vai trò riêng (bảng~\ref{tab:cac-mo-hinh}). Chỉ AdaptiveCNN chạy trong Agent Worker. Các LLM, embedding và reranker được gọi qua OpenRouter.
 
 \begin{table}[H]
 \centering
@@ -178,7 +177,6 @@ Gemma 4 26B A4B & LLM chính: tác nhân hội thoại, trích quan hệ từ gi
 Gemma 3 12B & Lọc ý định ở đầu mỗi lượt: chào hỏi, câu ngoài phạm vi, câu hỏi y khoa & OpenRouter & Chương~\ref{ch:chuong5} \\ \hline
 Qwen3-Embedding-8B & Mã hóa đoạn giáo trình và câu hỏi thành vector dense 4096 chiều & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
 MongoDB Rerank 2.5 Lite & Xếp hạng lại kết quả truy xuất. Khi lỗi, hệ thống dùng thứ tự gộp RRF & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
-MedGemma 4B (tùy chọn) & Mô tả ảnh tổn thương bằng lời, bổ sung cho kết quả CNN & Cục bộ qua Ollama & Chương~\ref{ch:chuong5} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -188,4 +186,4 @@ MedGemma 4B (tùy chọn) & Mô tả ảnh tổn thương bằng lời, bổ sun
 
 Chương này trình bày bài toán tiền chẩn đoán bệnh da liễu. Người bệnh lệch từ vựng và nhầm các bệnh tương tự; bác sĩ phải hỏi lại bệnh sử. Hệ thống cần nhận văn bản và ảnh, trả thông tin có nguồn, hỏi bổ sung bệnh sử và giữ giới hạn y khoa.
 
-Phạm vi gồm ba nhóm người dùng: bệnh nhân, bác sĩ, quản trị viên. Giải pháp là một tác nhân hội thoại gọi CNN, RAG và đồ thị tri thức, có người duyệt ở các bước số hóa và bác sĩ kết luận cuối. Hệ thống dùng Next.js, FastAPI, PostgreSQL, Qdrant, Neo4j, RabbitMQ, Redis, MinIO và WebRTC. Các chương sau trình bày chi tiết từng thành phần AI.
+Phạm vi gồm ba nhóm người dùng: bệnh nhân, bác sĩ, quản trị viên. Giải pháp là một tác nhân hội thoại gọi CNN, RAG và đồ thị tri thức, có người duyệt ở các bước số hóa và bác sĩ kết luận cuối. Hệ thống dùng Next.js, FastAPI, PostgreSQL, Qdrant, Neo4j, Redis, MinIO và WebRTC. Các chương sau trình bày chi tiết từng thành phần AI.

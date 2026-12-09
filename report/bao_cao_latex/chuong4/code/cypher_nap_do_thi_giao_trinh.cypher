@@ -4,10 +4,10 @@ ON CREATE SET n += row
 ON MATCH SET n += row{.*, name: n.name};
 
 UNWIND $rows AS row
-MATCH (a:Presentation {id: row.source})-[r:EVOLVES_TO]->(b:Presentation {id: row.target})
+MATCH (a:Presentation {id: row.source})-[r:LESION]->(b:Lesion {id: row.target})
 RETURN row.source AS source, row.target AS target, properties(r) AS props;
 
 UNWIND $rows AS row
-MATCH (a:Presentation {id: row.source}), (b:Presentation {id: row.target})
-MERGE (a)-[r:EVOLVES_TO]->(b)
+MATCH (a:Presentation {id: row.source}), (b:Lesion {id: row.target})
+MERGE (a)-[r:LESION]->(b)
 SET r = row.properties;

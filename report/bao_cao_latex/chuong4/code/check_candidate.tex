@@ -1,22 +1,23 @@
 \begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
-\PY{k}{def} \PY{n+nf}{resolve\PYZus{}graph\PYZus{}candidate}\PY{p}{(}\PY{n}{draft}\PY{p}{:} \PY{n}{Draft}\PY{p}{,} \PY{n}{chunk}\PY{p}{:} \PY{n}{Chunk}\PY{p}{,} \PY{n}{diseases}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{dict}\PY{p}{]}\PY{p}{,} \PY{n}{index}\PY{p}{:} \PY{n}{TermIndex}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{dict}\PY{p}{:}
+\PY{k}{def} \PY{n+nf}{resolve\PYZus{}graph\PYZus{}candidate}\PY{p}{(}\PY{n}{draft}\PY{p}{:} \PY{n}{Draft}\PY{p}{,} \PY{n}{chunk}\PY{p}{:} \PY{n}{Chunk}\PY{p}{,} \PY{n}{diseases}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n+nb}{dict}\PY{p}{]}\PY{p}{,} \PY{n}{index}\PY{p}{:} \PY{n}{TermIndex}\PY{p}{,}
+                            \PY{n}{more\PYZus{}quotes}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{str}\PY{p}{]} \PY{o}{|} \PY{k+kc}{None} \PY{o}{=} \PY{k+kc}{None}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{dict}\PY{p}{:}
 \PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Kiểm câu trích và schema rồi đổi ref tạm thành ID node; còn thuật ngữ chưa khớp duy nhất thì trả `unresolved` kèm draft.\PYZdq{}\PYZdq{}\PYZdq{}}
     \PY{n}{quote} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ }\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{draft}\PY{o}{.}\PY{n}{quote}\PY{o}{.}\PY{n}{split}\PY{p}{(}\PY{p}{)}\PY{p}{)}
     \PY{k}{if} \PY{n}{quote} \PY{o+ow}{not} \PY{o+ow}{in} \PY{n}{chunk}\PY{o}{.}\PY{n}{text}\PY{p}{:}
-        \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Đoạn dẫn không xuất hiện nguyên văn trong chunk}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+        \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Câu trích không khớp nguyên văn với đoạn sách }\PY{l+s+si}{\PYZob{}}\PY{n}{chunk}\PY{o}{.}\PY{n}{id}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{: LLM chép sai chữ hoặc diễn đạt lại, nên không truy được nguồn}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} ref là mã tạm LLM đặt cho node trong một mục để cạnh trỏ tới; hai node cùng ref thì cạnh không biết nối node nào}
     \PY{n}{types} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{node}\PY{o}{.}\PY{n}{ref}\PY{p}{:} \PY{n}{node}\PY{o}{.}\PY{n}{kind} \PY{k}{for} \PY{n}{node} \PY{o+ow}{in} \PY{n}{draft}\PY{o}{.}\PY{n}{nodes}\PY{p}{\PYZcb{}}
     \PY{k}{if} \PY{n+nb}{len}\PY{p}{(}\PY{n}{types}\PY{p}{)} \PY{o}{!=} \PY{n+nb}{len}\PY{p}{(}\PY{n}{draft}\PY{o}{.}\PY{n}{nodes}\PY{p}{)}\PY{p}{:}
-        \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Ref thực thể bị trùng}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+        \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Hai node trong mục dùng cùng một ref nên cạnh không xác định được node đích: mỗi node cần một ref riêng}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
 
-    \PY{n}{connected}\PY{p}{,} \PY{n}{relation\PYZus{}counts}\PY{p}{,} \PY{n}{outgoing}\PY{p}{,} \PY{n}{child\PYZus{}criteria} \PY{o}{=} \PY{n}{index\PYZus{}edges}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{types}\PY{p}{)}
-    \PY{n}{resolved}\PY{p}{,} \PY{n}{unresolved} \PY{o}{=} \PY{n}{resolve\PYZus{}nodes}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{chunk}\PY{p}{,} \PY{n}{diseases}\PY{p}{,} \PY{n}{index}\PY{p}{,} \PY{n}{types}\PY{p}{,} \PY{n}{relation\PYZus{}counts}\PY{p}{,} \PY{n}{outgoing}\PY{p}{,} \PY{n}{child\PYZus{}criteria}\PY{p}{)}
-    \PY{n}{check\PYZus{}terms\PYZus{}in\PYZus{}quote}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{resolved}\PY{p}{,} \PY{n}{quote}\PY{p}{)}
-    \PY{n}{check\PYZus{}connected}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{chunk}\PY{p}{,} \PY{n}{resolved}\PY{p}{,} \PY{n}{connected}\PY{p}{,} \PY{n}{types}\PY{p}{)}
-    \PY{k}{if} \PY{n}{unresolved}\PY{p}{:}
-        \PY{k}{return} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{quote}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{quote}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{unresolved}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{unresolved}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{draft}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{draft}\PY{o}{.}\PY{n}{model\PYZus{}dump}\PY{p}{(}\PY{p}{)}\PY{p}{\PYZcb{}}
-
-    \PY{n}{assign\PYZus{}pattern\PYZus{}ids}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{resolved}\PY{p}{,} \PY{n}{outgoing}\PY{p}{,} \PY{n}{child\PYZus{}criteria}\PY{p}{)}
+    \PY{n}{connected}\PY{p}{,} \PY{n}{relation\PYZus{}counts}\PY{p}{,} \PY{n}{outgoing} \PY{o}{=} \PY{n}{index\PYZus{}edges}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{types}\PY{p}{)}
+    \PY{n}{resolved}\PY{p}{,} \PY{n}{unresolved} \PY{o}{=} \PY{n}{resolve\PYZus{}nodes}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{chunk}\PY{p}{,} \PY{n}{diseases}\PY{p}{,} \PY{n}{index}\PY{p}{,} \PY{n}{types}\PY{p}{,} \PY{n}{relation\PYZus{}counts}\PY{p}{,} \PY{n}{outgoing}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} thuật ngữ có thể nằm ở đoạn trích thêm (vd tiêu đề nhóm \PYZdq{}Phòng tái phát:\PYZdq{})}
+    \PY{n}{check\PYZus{}terms\PYZus{}in\PYZus{}quote}\PY{p}{(}\PY{n}{draft}\PY{p}{,} \PY{n}{resolved}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ }\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{p}{[}\PY{n}{quote}\PY{p}{,} \PY{o}{*}\PY{p}{(}\PY{n}{more\PYZus{}quotes} \PY{o+ow}{or} \PY{p}{[}\PY{p}{]}\PY{p}{)}\PY{p}{]}\PY{p}{)}\PY{p}{)}
     \PY{c+c1}{\PYZsh{} ...}
+    \PY{n}{base} \PY{o}{=} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{quote}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{quote}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{mentions}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{mentions}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{draft}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{draft}\PY{o}{.}\PY{n}{model\PYZus{}dump}\PY{p}{(}\PY{p}{)}\PY{p}{\PYZcb{}}
+    \PY{k}{if} \PY{n}{unresolved}\PY{p}{:}
+        \PY{k}{return} \PY{p}{\PYZob{}}\PY{o}{*}\PY{o}{*}\PY{n}{base}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{unresolved}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{unresolved}\PY{p}{\PYZcb{}}
 
 \PY{c+c1}{\PYZsh{} ...}
         \PY{k}{elif} \PY{n}{node}\PY{o}{.}\PY{n}{kind} \PY{o+ow}{in} \PY{n}{ATOM\PYZus{}TYPES} \PY{o+ow}{and} \PY{n}{node}\PY{o}{.}\PY{n}{term}\PY{p}{:}
@@ -26,5 +27,6 @@
             \PY{k}{else}\PY{p}{:}
                 \PY{n}{unresolved}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ref}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{node}\PY{o}{.}\PY{n}{ref}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{kind}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{node}\PY{o}{.}\PY{n}{kind}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{text}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{node}\PY{o}{.}\PY{n}{term}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{term\PYZus{}en}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{node}\PY{o}{.}\PY{n}{term\PYZus{}en}\PY{p}{,}
                                    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{matches}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n+nb}{sorted}\PY{p}{(}\PY{n}{matches}\PY{p}{)}\PY{p}{\PYZcb{}}\PY{p}{)}
-        \PY{c+c1}{\PYZsh{} ...}
+        \PY{k}{else}\PY{p}{:}
+            \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Loại hoặc tên thực thể không hợp lệ: }\PY{l+s+si}{\PYZob{}}\PY{n}{node}\PY{o}{.}\PY{n}{kind}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
 \end{Verbatim}

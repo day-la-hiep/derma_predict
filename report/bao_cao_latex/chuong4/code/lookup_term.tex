@@ -1,15 +1,15 @@
 \begin{Verbatim}[commandchars=\\\{\},numbers=left,numbersep=5pt,frame=single,framesep=4pt,breaklines=true,breakanywhere=true,fontsize=\fontsize{9pt}{10.5pt}\selectfont]
     \PY{k}{def} \PY{n+nf}{lookup}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{kind}\PY{p}{:} \PY{n+nb}{str}\PY{p}{,} \PY{n}{alias}\PY{p}{:} \PY{n+nb}{str}\PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{set}\PY{p}{[}\PY{n+nb}{str}\PY{p}{]}\PY{p}{:}
-\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}ID value theo loại: ID trực tiếp, rồi tên nguyên dấu, rồi tên bỏ dấu.\PYZdq{}\PYZdq{}\PYZdq{}}
+\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}ID value theo loại: ID trực tiếp, rồi tên nguyên dấu.\PYZdq{}\PYZdq{}\PYZdq{}}
         \PY{n}{term} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{terms}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{n}{alias}\PY{p}{)}
         \PY{k}{if} \PY{n}{term} \PY{o+ow}{is} \PY{o+ow}{not} \PY{k+kc}{None}\PY{p}{:}
             \PY{k}{return} \PY{p}{\PYZob{}}\PY{n}{term}\PY{o}{.}\PY{n}{id}\PY{p}{\PYZcb{}} \PY{k}{if} \PY{n}{term}\PY{o}{.}\PY{n}{kind} \PY{o}{==} \PY{n}{kind} \PY{k}{else} \PY{n+nb}{set}\PY{p}{(}\PY{p}{)}
-        \PY{k}{return} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{exact}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{p}{(}\PY{n}{kind}\PY{p}{,} \PY{n}{exact\PYZus{}key}\PY{p}{(}\PY{n}{alias}\PY{p}{)}\PY{p}{)}\PY{p}{)} \PY{o+ow}{or} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{names}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{p}{(}\PY{n}{kind}\PY{p}{,} \PY{n}{normalize\PYZus{}name}\PY{p}{(}\PY{n}{alias}\PY{p}{)}\PY{p}{)}\PY{p}{,} \PY{n+nb}{set}\PY{p}{(}\PY{p}{)}\PY{p}{)}
+        \PY{c+c1}{\PYZsh{} v2 không tra tên bỏ dấu: \PYZdq{}nóng\PYZdq{} bỏ dấu trùng \PYZdq{}nông\PYZdq{}, \PYZdq{}lan\PYZdq{} trùng \PYZdq{}lần\PYZdq{}…}
+        \PY{k}{return} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{exact}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{p}{(}\PY{n}{kind}\PY{p}{,} \PY{n}{exact\PYZus{}key}\PY{p}{(}\PY{n}{alias}\PY{p}{)}\PY{p}{)}\PY{p}{,} \PY{n+nb}{set}\PY{p}{(}\PY{p}{)}\PY{p}{)}
 
 \PY{c+c1}{\PYZsh{} ...}
-
 \PY{k}{def} \PY{n+nf}{suggest\PYZus{}terms}\PY{p}{(}
-    \PY{n}{book}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{,} \PY{n}{values}\PY{p}{:} \PY{n}{Vocabulary}\PY{p}{,} \PY{n}{llm}\PY{p}{:} \PY{n}{LLMClient}\PY{p}{,} \PY{n}{catalog}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{,} \PY{o}{*}\PY{p}{,} \PY{n}{merge\PYZus{}translations}\PY{p}{:} \PY{n+nb}{bool} \PY{o}{=} \PY{k+kc}{True}\PY{p}{,}
+    \PY{n}{book}\PY{p}{:} \PY{n+nb}{dict}\PY{p}{,} \PY{n}{values}\PY{p}{:} \PY{n}{Vocabulary}\PY{p}{,} \PY{n}{llm}\PY{p}{:} \PY{n}{LLMClient}\PY{p}{,} \PY{o}{*}\PY{p}{,} \PY{n}{merge\PYZus{}translations}\PY{p}{:} \PY{n+nb}{bool} \PY{o}{=} \PY{k+kc}{True}\PY{p}{,}
 \PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{]}\PY{p}{:}
     \PY{c+c1}{\PYZsh{} ...}
     \PY{n}{candidates} \PY{o}{=} \PY{n}{book}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{candidates}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
@@ -20,23 +20,12 @@
     \PY{c+c1}{\PYZsh{} Các lần lặp của cùng một cách gọi có thể dùng chung kết quả tra cứu.}
     \PY{n}{unmatched\PYZus{}groups} \PY{o}{=} \PY{n}{collect\PYZus{}unresolved}\PY{p}{(}\PY{n}{candidates}\PY{p}{,} \PY{n}{merge\PYZus{}translations}\PY{o}{=}\PY{n}{merge\PYZus{}translations}\PY{p}{)}
     \PY{c+c1}{\PYZsh{} ...}
-    \PY{n}{qdrant} \PY{o}{=} \PY{n}{QdrantVectorClient}\PY{o}{.}\PY{n}{from\PYZus{}settings}\PY{p}{(}\PY{p}{)}
-    \PY{n}{query\PYZus{}texts} \PY{o}{=} \PY{p}{[}\PY{p}{]}
-    \PY{k}{for} \PY{n}{group} \PY{o+ow}{in} \PY{n}{unmatched\PYZus{}groups}\PY{p}{:}
-        \PY{n}{original\PYZus{}name} \PY{o}{=} \PY{n}{group}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{texts}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{[}\PY{l+m+mi}{0}\PY{p}{]}
-        \PY{n}{query\PYZus{}texts}\PY{o}{.}\PY{n}{extend}\PY{p}{(}\PY{p}{[}\PY{n}{group}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{term\PYZus{}en}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o+ow}{or} \PY{n}{original\PYZus{}name}\PY{p}{,} \PY{n}{original\PYZus{}name}\PY{p}{]}\PY{p}{)}
-    \PY{n}{query\PYZus{}vectors} \PY{o}{=} \PY{n}{EmbeddingClient}\PY{p}{(}\PY{p}{)}\PY{o}{.}\PY{n}{embed\PYZus{}term\PYZus{}queries}\PY{p}{(}\PY{n}{query\PYZus{}texts}\PY{p}{)}
-
     \PY{k}{for} \PY{n}{position}\PY{p}{,} \PY{n}{group} \PY{o+ow}{in} \PY{n+nb}{enumerate}\PY{p}{(}\PY{n}{unmatched\PYZus{}groups}\PY{p}{)}\PY{p}{:}
         \PY{n}{kind} \PY{o}{=} \PY{n}{group}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{kind}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
         \PY{n}{lexical\PYZus{}rank} \PY{o}{=} \PY{n}{rank\PYZus{}lexical}\PY{p}{(}\PY{p}{[}\PY{o}{*}\PY{n}{group}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{texts}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{group}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{term\PYZus{}en}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{]}\PY{p}{,} \PY{n}{names\PYZus{}by\PYZus{}kind}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{n}{kind}\PY{p}{,} \PY{p}{\PYZob{}}\PY{p}{\PYZcb{}}\PY{p}{)}\PY{p}{)}
         \PY{n}{semantic\PYZus{}ranks} \PY{o}{=} \PY{p}{[}\PY{p}{]}
-        \PY{k}{if} \PY{n}{catalog} \PY{o+ow}{or} \PY{n}{ids\PYZus{}by\PYZus{}kind}\PY{p}{[}\PY{n}{kind}\PY{p}{]}\PY{p}{:}
-            \PY{n}{condition} \PY{o}{=} \PY{p}{(}
-                \PY{n}{FieldCondition}\PY{p}{(}\PY{n}{key}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{kinds}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{match}\PY{o}{=}\PY{n}{MatchValue}\PY{p}{(}\PY{n}{value}\PY{o}{=}\PY{n}{kind}\PY{p}{)}\PY{p}{)} \PY{k}{if} \PY{n}{catalog}
-                \PY{k}{else} \PY{n}{HasIdCondition}\PY{p}{(}\PY{n}{has\PYZus{}id}\PY{o}{=}\PY{n}{ids\PYZus{}by\PYZus{}kind}\PY{p}{[}\PY{n}{kind}\PY{p}{]}\PY{p}{)}
-            \PY{p}{)}
-            \PY{n}{kind\PYZus{}filter} \PY{o}{=} \PY{n}{Filter}\PY{p}{(}\PY{n}{must}\PY{o}{=}\PY{n}{condition}\PY{p}{)}
+        \PY{k}{if} \PY{n}{ids\PYZus{}by\PYZus{}kind}\PY{p}{[}\PY{n}{kind}\PY{p}{]}\PY{p}{:}
+            \PY{n}{kind\PYZus{}filter} \PY{o}{=} \PY{n}{Filter}\PY{p}{(}\PY{n}{must}\PY{o}{=}\PY{n}{HasIdCondition}\PY{p}{(}\PY{n}{has\PYZus{}id}\PY{o}{=}\PY{n}{ids\PYZus{}by\PYZus{}kind}\PY{p}{[}\PY{n}{kind}\PY{p}{]}\PY{p}{)}\PY{p}{)}
             \PY{k}{for} \PY{n}{vector} \PY{o+ow}{in} \PY{n}{query\PYZus{}vectors}\PY{p}{[}\PY{l+m+mi}{2} \PY{o}{*} \PY{n}{position}\PY{p}{:}\PY{l+m+mi}{2} \PY{o}{*} \PY{n}{position} \PY{o}{+} \PY{l+m+mi}{2}\PY{p}{]}\PY{p}{:}
                 \PY{n}{matches} \PY{o}{=} \PY{n}{qdrant}\PY{o}{.}\PY{n}{sync\PYZus{}client}\PY{o}{.}\PY{n}{query\PYZus{}points}\PY{p}{(}
                     \PY{n}{TERMS\PYZus{}COLLECTION}\PY{p}{,} \PY{n}{query}\PY{o}{=}\PY{n}{vector}\PY{p}{,} \PY{n}{query\PYZus{}filter}\PY{o}{=}\PY{n}{kind\PYZus{}filter}\PY{p}{,} \PY{n}{limit}\PY{o}{=}\PY{l+m+mi}{5}\PY{p}{,} \PY{n}{with\PYZus{}payload}\PY{o}{=}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{key}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,}
@@ -44,5 +33,4 @@
                 \PY{n}{semantic\PYZus{}ranks}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{[}\PY{n+nb}{str}\PY{p}{(}\PY{n}{point}\PY{o}{.}\PY{n}{payload}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{key}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)} \PY{k}{for} \PY{n}{point} \PY{o+ow}{in} \PY{n}{matches} \PY{k}{if} \PY{n}{point}\PY{o}{.}\PY{n}{payload}\PY{p}{]}\PY{p}{)}
         \PY{n}{ranked\PYZus{}keys} \PY{o}{=} \PY{n}{rrf}\PY{p}{(}\PY{p}{[}\PY{n}{lexical\PYZus{}rank}\PY{p}{,} \PY{o}{*}\PY{n}{semantic\PYZus{}ranks}\PY{p}{]}\PY{p}{)}
         \PY{n}{candidate\PYZus{}keys} \PY{o}{=} \PY{p}{[}\PY{n}{key} \PY{k}{for} \PY{n}{key} \PY{o+ow}{in} \PY{n}{ranked\PYZus{}keys} \PY{k}{if} \PY{n}{key} \PY{o+ow}{in} \PY{n}{rows}\PY{p}{]}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{5}\PY{p}{]}
-        \PY{c+c1}{\PYZsh{} ...}
 \end{Verbatim}
