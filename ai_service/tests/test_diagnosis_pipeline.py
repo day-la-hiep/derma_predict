@@ -1,3 +1,4 @@
+import math
 import asyncio
 import unittest
 from typing import get_origin, Literal
@@ -27,6 +28,16 @@ def empty_form(model: type[BaseModel]) -> dict:
 
 
 class DiagnosisPipelineTest(unittest.TestCase):
+    def test_test_result_keeps_test_identity_and_not_generic_finding(self):
+        data = empty_form(DiagnosisInput)
+        data["tests"] = [{"id": "sample", "name": "Test:tzanck", "result": "tế bào tiêu gai",
+                          "specimen": "", "site": "", "date": "", "value": "", "unit": "", "description": "ghi chú"}]
+        result = build_prediction_input(DiagnosisInput.model_validate(data))
+        self.assertEqual(result.tests[0].test_id, "Test:tzanck")
+        self.assertEqual(result.tests[0].result, "tế bào tiêu gai")
+        self.assertEqual(result.tests[0].source_ref, "tests.sample")
+        self.assertEqual(result.findings, [])
+
     def test_groups_negation_and_hypothesis(self):
         data = empty_form(DiagnosisInput)
         for id, site in [("one", "BodySite:face"), ("two", "BodySite:hand")]:
@@ -134,3 +145,22 @@ class DiagnosisPipelineTest(unittest.TestCase):
         with patch("app.controller.diagnosis_controller.decode_token", return_value={"type": "access", "sub": "patient", "role": "patient"}):
             with self.assertRaises(ForbiddenError):
                 require_doctor(request)
+
+
+class ImageTermTest(unittest.TestCase):
+    def test_uniform_softmax_adds_nothing_and_unknown_class_is_neutral(self):
+        from app.dto.diagnosis import CnnScore
+        from app.flows.prediction import get_image_term
+        uniform = [CnnScore(disease=f"c{i}", confidence=0.25, disease_ids=[f"disease:{i}"]) for i in range(4)]
+        self.assertAlmostEqual(get_image_term(["disease:0"], uniform)[0], 0.0)
+        self.assertEqual(get_image_term(["disease:x"], uniform), (0.0, None))
+
+    def test_confident_label_adds_and_tiny_label_is_floored(self):
+        from app.dto.diagnosis import CnnScore
+        from app.flows.prediction import CNN_MIN_PROB, get_image_term
+        scores = [CnnScore(disease="group", confidence=0.9, disease_ids=["disease:a", "disease:b"]),
+                  CnnScore(disease="rare", confidence=0.0, disease_ids=["disease:c"])]
+        term, label = get_image_term(["disease:b"], scores)
+        self.assertGreater(term, 0)
+        self.assertEqual(label and label.disease, "group")
+        self.assertAlmostEqual(get_image_term(["disease:c"], scores)[0], math.log(CNN_MIN_PROB * 2))

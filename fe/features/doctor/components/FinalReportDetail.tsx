@@ -1,20 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { ClipboardList, History, Printer, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
-import { cn } from "@/lib/utils";
-import { FACT_TYPE_CONFIG } from "../constants";
-import { describeFactContext, isAbsentFact } from "../factContext";
 import { useProfileFinalReports } from "../hooks";
 import type { FinalReportItem, PatientProfile } from "../types";
-import { FactSources } from "./FactSources";
 import { FinalReportCard, ReferenceBadge, formatDate } from "./FinalReportCard";
-import { patientSubtitle } from "./PatientProfileDetails";
-import { OriginBadge, UrgencyBadge } from "./FinalReportBadges";
-
-type Tab = "summary" | "facts";
+import { UrgencyBadge } from "./FinalReportBadges";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -22,11 +14,68 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SummaryTab({ report }: { report: FinalReportItem }) {
-  const snap = report.snapshot;
-  const { data: history, isLoading } = useProfileFinalReports(report.patient.id);
-  const others = (history ?? []).filter((r) => r.id !== report.id);
+// notes được ghép từ 10 mục của form kết luận (serializeReportSections); phiếu cũ không theo cấu trúc này thì trả []
+function parseReportSections(notes: string): { number: number; title: string; body: string }[] {
+  const sections: { number: number; title: string; body: string }[] = [];
+  for (const block of notes.split(/\n{2,}/)) {
+    const match = block.match(/^(\d{1,2})\. ([^\n]+)\n?([\s\S]*)$/);
+    const last = sections.at(-1);
+    if (match) sections.push({ number: Number(match[1]), title: match[2], body: match[3] });
+    else if (last) last.body = `${last.body}\n\n${block}`;
+  }
+  return sections.some((section) => section.number === 10) ? sections : [];
+}
 
+function ReportImages({ report }: { report: FinalReportItem }) {
+  if (!report.images?.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {report.images.map((img) => (
+        <div key={img.id} className="space-y-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={img.file.url ?? ""} alt={img.file.fileName} className="size-24 rounded-lg object-cover" />
+          {img.confirmedLabel && <p className="text-[10px] text-muted-foreground">{img.confirmedLabel}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StructuredReport({ report, sections }: { report: FinalReportItem; sections: ReturnType<typeof parseReportSections> }) {
+  const snap = report.snapshot;
+  const numbered = sections.filter((section) => section.number <= 10);
+  // phần sau mục 10 (tài liệu tham khảo, lưu ý AI) nằm chung khối cuối khi ghép notes
+  const [tenth, ...tail] = (numbered.at(-1)?.body ?? "").split(/\n{2,}/);
+  return (
+    <div className="space-y-5">
+      {numbered.map((section) => {
+        const body = section.number === 10 ? tenth : section.number === 7
+          ? section.body.split("\n").filter((line) => line.trim() !== report.diagnosis.trim()).join("\n")
+          : section.body;
+        return (
+          <section key={section.number} className="space-y-3 border-b border-border pb-5">
+            <h3 className="font-serif text-base font-semibold text-foreground">
+              <span className="mr-2 font-mono text-xs text-brand">{section.number}.</span>{section.title}
+            </h3>
+            {section.number === 7 && (
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card/60 p-3">
+                <p className="text-sm text-foreground"><span className="text-muted-foreground">Chẩn đoán: </span><span className="font-semibold">{report.diagnosis}</span></p>
+                {snap && <UrgencyBadge urgency={snap.assessment.urgency} />}
+              </div>
+            )}
+            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">{body.trim() || "Chưa ghi nhận"}</p>
+            {section.number === 5 && <ReportImages report={report} />}
+          </section>
+        );
+      })}
+      {tail.length > 0 && <p className="whitespace-pre-line text-xs text-muted-foreground">{tail.join("\n\n")}</p>}
+    </div>
+  );
+}
+
+// phiếu ghi trước khi có form 10 mục: giữ cách hiển thị nhận định + ghi chú
+function LegacyReport({ report }: { report: FinalReportItem }) {
+  const snap = report.snapshot;
   return (
     <div className="space-y-6">
       <section>
@@ -47,105 +96,56 @@ function SummaryTab({ report }: { report: FinalReportItem }) {
           )}
         </div>
       </section>
-
       {report.notes && (
         <section>
           <SectionTitle>Ghi chú</SectionTitle>
-          <p className="whitespace-pre-line rounded-xl border border-border p-4 text-sm leading-relaxed text-foreground">
-            {report.notes}
-          </p>
+          <p className="whitespace-pre-line rounded-xl border border-border p-4 text-sm leading-relaxed text-foreground">{report.notes}</p>
         </section>
       )}
-
-      {report.images && report.images.length > 0 && (
+      {!!report.images?.length && (
         <section>
           <SectionTitle>Ảnh bệnh đã lưu</SectionTitle>
-          <div className="flex flex-wrap gap-2 rounded-xl border border-border p-4">
-            {report.images.map((img) => (
-              <div key={img.id} className="space-y-1">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img.file.url ?? ""} alt={img.file.fileName} className="size-24 rounded-lg object-cover" />
-                {img.confirmedLabel && (
-                  <p className="text-[10px] text-muted-foreground">{img.confirmedLabel}</p>
-                )}
-              </div>
-            ))}
-          </div>
+          <div className="rounded-xl border border-border p-4"><ReportImages report={report} /></div>
         </section>
       )}
-
       {!!snap?.assessment.instructions.length && (
         <section>
           <SectionTitle>Dặn dò bệnh nhân</SectionTitle>
           <ul className="space-y-1.5 rounded-xl border border-border p-4 text-sm text-foreground">
             {snap.assessment.instructions.map((ins, i) => (
-              <li key={i} className="flex gap-2">
-                <span className="text-muted-foreground">•</span>
-                {ins}
-              </li>
+              <li key={i} className="flex gap-2"><span className="text-muted-foreground">•</span>{ins}</li>
             ))}
           </ul>
         </section>
       )}
-
-      <section className="print:hidden">
-        <SectionTitle>
-          <Hint side="right" content="Toàn bộ báo cáo kết luận khác của bệnh nhân này, kể cả do bác sĩ khác ghi.">
-            <span className="inline-flex w-fit items-center gap-1.5">
-              <History className="size-3" /> Các lần khám khác <span>{others.length}</span>
-            </span>
-          </Hint>
-        </SectionTitle>
-        {isLoading ? (
-          <p className="text-xs text-muted-foreground">Đang tải…</p>
-        ) : others.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Chưa có lần khám nào khác</p>
-        ) : (
-          <ul className="space-y-2">
-            {others.map((r) => (
-              <FinalReportCard key={r.id} report={r} />
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
 
-function FactsTab({ report }: { report: FinalReportItem }) {
-  const facts = report.snapshot?.clinicalFacts ?? [];
-  if (!report.snapshot) {
-    return <p className="text-sm text-muted-foreground">Phiếu ghi trước khi có bản chốt dữ kiện.</p>;
-  }
-  if (!facts.length) return <p className="text-sm text-muted-foreground">Phiếu không có dữ kiện.</p>;
+function OtherReports({ report }: { report: FinalReportItem }) {
+  const { data: history, isLoading } = useProfileFinalReports(report.patient.id);
+  const others = (history ?? []).filter((r) => r.id !== report.id);
   return (
-    <ul className="space-y-3">
-      {facts.map((f, i) => (
-        <li key={i} className="space-y-2 rounded-xl border border-border p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">{isAbsentFact(f) ? "Không có " : ""}{f.label}</p>
-              <p className="text-[11px] text-muted-foreground">
-                {[FACT_TYPE_CONFIG[f.factType]?.label ?? f.factType, describeFactContext(f)].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-            <OriginBadge origin={f.origin} />
-          </div>
-          {f.detail && <p className="text-sm text-foreground/90">{f.detail}</p>}
-          {f.sources.length > 0 ? (
-            <FactSources sources={f.sources} />
-          ) : (
-            <p className="text-[11px] text-muted-foreground/80">Không có tin nhắn gốc</p>
-          )}
-        </li>
-      ))}
-    </ul>
+    <section className="print:hidden">
+      <SectionTitle>
+        <Hint side="right" content="Toàn bộ báo cáo kết luận khác của bệnh nhân này, kể cả do bác sĩ khác ghi.">
+          <span className="inline-flex w-fit items-center gap-1.5">
+            <History className="size-3" /> Các lần khám khác <span>{others.length}</span>
+          </span>
+        </Hint>
+      </SectionTitle>
+      {isLoading ? (
+        <p className="text-xs text-muted-foreground">Đang tải…</p>
+      ) : others.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Chưa có lần khám nào khác</p>
+      ) : (
+        <ul className="space-y-2">{others.map((r) => <FinalReportCard key={r.id} report={r} />)}</ul>
+      )}
+    </section>
   );
 }
 
 export function FinalReportDetail({ report }: { report: FinalReportItem | null }) {
-  const [tab, setTab] = useState<Tab>("summary");
-
   if (!report) {
     return (
       <div className="flex h-full items-center justify-center rounded-2xl border border-border text-muted-foreground">
@@ -159,19 +159,16 @@ export function FinalReportDetail({ report }: { report: FinalReportItem | null }
 
   // hiển thị theo bản chụp lúc chốt; phiếu cũ không có snapshot thì dùng hồ sơ hiện tại
   const patient: Omit<PatientProfile, "id"> = report.snapshot?.patientProfile ?? report.patient;
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "summary", label: "Tóm tắt" },
-    { id: "facts", label: "Dữ kiện" },
-  ];
+  const sections = parseReportSections(report.notes ?? "");
   const finalizedAt = new Date(report.createdAt);
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card/40 print:h-auto print:overflow-visible print:border-0">
-      <header className="space-y-3 border-b border-border px-6 pt-5">
+      <header className="space-y-3 border-b border-border px-6 py-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="truncate font-serif text-2xl font-bold tracking-tight text-foreground">{patient.fullName}</h2>
-            <p className="text-xs text-muted-foreground">{patientSubtitle({ id: "", ...patient })}</p>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-brand">Phiếu kết luận</p>
+            <h2 className="mt-1 font-serif text-xl font-semibold text-foreground">Báo cáo khám & điều trị</h2>
           </div>
           <div className="flex shrink-0 gap-2 print:hidden">
             <Hint side="bottom" content="In phiếu hoặc lưu thành PDF bằng hộp thoại in của trình duyệt.">
@@ -195,34 +192,12 @@ export function FinalReportDetail({ report }: { report: FinalReportItem | null }
           {finalizedAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · {report.doctorName ?? "Bác sĩ"}
           {!report.consultationSessionId && " · Khám trực tiếp"}
         </p>
-        <nav className="-mb-px flex gap-1 print:hidden" role="tablist" aria-label="Nội dung phiếu">
-          {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  "border-b-2 px-3 py-2 text-xs font-medium transition-colors",
-                  tab === t.id
-                    ? "border-brand text-brand"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-        </nav>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 print:overflow-visible">
-        {/* khi in: luôn có Tóm tắt + Dữ kiện, không phụ thuộc tab đang mở */}
-        <div className={cn(tab !== "summary" && "hidden print:block")}>
-          <SummaryTab report={report} />
-        </div>
-        <div className={cn(tab !== "facts" && "hidden print:mt-6 print:block")}>
-          <FactsTab report={report} />
+        <div className="space-y-6">
+          {sections.length ? <StructuredReport report={report} sections={sections} /> : <LegacyReport report={report} />}
+          <OtherReports report={report} />
         </div>
       </div>
     </div>

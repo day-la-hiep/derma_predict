@@ -146,7 +146,15 @@ export interface DiagnosisCandidate {
   additionalInformation?: string[];
   evidence?: { title: string; original_page: number; quote: string };
   name: string;
+  // điểm tổng = graph_score + cnn.weight
   score: number;
+  graph_score?: number;
+  // từng dữ kiện góp vào điểm graph: IDF dương khi khớp, âm khi trái tài liệu; cộng lại bằng graph_score
+  score_parts?: { name: string; role: string; weight: number; evidence?: { title: string; original_page: number; quote: string } }[];
+  // mã bệnh + bệnh cha, dùng để ghép với nhãn CNN
+  graph_ids?: string[];
+  // nhãn CNN ứng với bệnh (softmax cao nhất qua các ảnh), weight = β·ln(p·K); null khi CNN không có lớp cho bệnh này
+  cnn?: { label: string; confidence: number; weight: number } | null;
   confidence: "thấp" | "vừa";
   matched: string[];
   missing: string[];
@@ -197,6 +205,7 @@ export interface GeneratedDiagnosisReport {
 }
 
 export interface ExamReportDraft {
+  sourceLinks?: import("@/features/doctor").ReportSourceLinks;
   reportSections: import("@/features/doctor").ReportSections;
   diagnosis: string;
   reasoning: string;

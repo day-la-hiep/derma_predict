@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,6 +21,8 @@ import vn.derma.clinical.common.AuthenticatedUser;
 import vn.derma.clinical.common.CurrentUser;
 import vn.derma.clinical.client.IdentityClient;
 import vn.derma.clinical.dto.FinalizeDtos.EncounterDraftOutput;
+import vn.derma.clinical.dto.FinalizeDtos.ExamDraftInput;
+import vn.derma.clinical.dto.FinalizeDtos.ExamDraftOutput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalReportItemOutput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalReportOutput;
@@ -60,6 +63,18 @@ public class FinalizeController {
     ApiResponse<EncounterDraftOutput> draftForEncounter(@CurrentUser AuthenticatedUser user, @PathVariable String encounterId) {
         requireDoctor(user);
         return new ApiResponse<>(service.draftForEncounter(encounterId, user.id()));
+    }
+
+    @GetMapping("/doctor/encounters/{encounterId}/exam-draft")
+    ApiResponse<ExamDraftOutput> examDraft(@CurrentUser AuthenticatedUser user, @PathVariable String encounterId) {
+        requireDoctor(user);
+        return new ApiResponse<>(service.examDraft(encounterId, user.id()));
+    }
+
+    @PutMapping("/doctor/encounters/{encounterId}/exam-draft")
+    ApiResponse<ExamDraftOutput> saveExamDraft(@CurrentUser AuthenticatedUser user, @PathVariable String encounterId, @Valid @RequestBody ExamDraftInput body) {
+        requireDoctor(user);
+        return new ApiResponse<>(service.saveExamDraft(encounterId, user.id(), body.examInput(), body.reportOutput()));
     }
 
     @PostMapping("/doctor/encounters/{encounterId}/finalize")

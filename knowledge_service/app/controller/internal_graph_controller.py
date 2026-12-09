@@ -21,7 +21,7 @@ def require_graph() -> None:
 @router.post("/match-presentations")
 async def match_core_presentations(body: CorePredictionInput) -> ApiResponse[CorePrediction]:
     require_graph()
-    return ApiResponse(data=await match_presentations(get_core_neo4j_client(), body.presentations, body.findings))
+    return ApiResponse(data=await match_presentations(get_core_neo4j_client(), body.presentations, body.findings, body.tests))
 
 
 @router.post("/expand-diseases")

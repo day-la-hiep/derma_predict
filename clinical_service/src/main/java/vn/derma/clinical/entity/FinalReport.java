@@ -6,7 +6,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-/** Báo cáo kết luận do bác sĩ chốt; không sửa sau khi chốt (snapshot bất biến). */
+/** Báo cáo kết luận; dòng `draft` là nháp dữ kiện khám của lần khám đang mở, chốt rồi (`final`) thì không sửa (snapshot bất biến). */
 @Entity
 @Table(name = "final_reports")
 public class FinalReport extends BaseEntity {
@@ -35,4 +35,15 @@ public class FinalReport extends BaseEntity {
     public String snapshot;
     @Column(name = "created_at", nullable = false)
     public Instant createdAt;
+    /** draft | final; danh sách báo cáo chỉ lấy final. */
+    @Column(nullable = false)
+    public String status = "final";
+    /** JSON các trường bác sĩ nhập ở form khám (DiagnosisInput của FE), giữ nguyên để mở lại nháp và lưu kèm báo cáo. */
+    @Column(name = "exam_input")
+    public String examInput;
+    /** JSON phiếu kết luận đang soạn và trạng thái gợi ý AI; chưa phải kết luận đã xác nhận. */
+    @Column(name = "report_output")
+    public String reportOutput;
+    @Column(name = "updated_at")
+    public Instant updatedAt;
 }

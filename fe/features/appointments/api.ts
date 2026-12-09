@@ -1,6 +1,7 @@
 import { adaptDraft, adaptFinalReport, adaptPatient, errorMessage, toFinalizeBody } from "@/features/doctor";
 import type { ClinicalFact, FinalizeInput, FinalReport } from "@/features/doctor";
 import { api } from "@/services/client";
+import type { DiagnosisInput } from "@/features/diagnosis";
 import type {
   Appointment,
   Doctor,
@@ -8,6 +9,8 @@ import type {
   DoctorAppointment,
   DoctorAppointmentDetail,
   EncounterDraft,
+  ExamDraft,
+  ExamReportOutput,
   ImagePrediction,
 } from "./types";
 
@@ -138,6 +141,14 @@ export const appointmentApi = {
       images: adaptImages(r.images),
       diagnosisOptions: r.diagnosis_options ?? [],
     };
+  },
+  async examDraft(encounterId: string): Promise<ExamDraft> {
+    const r = await unwrap<any>(api.get(`/doctor/encounters/${enc(encounterId)}/exam-draft`));
+    return { examInput: r.exam_input ?? null, reportOutput: r.report_output ?? null, updatedAt: r.updated_at ?? null };
+  },
+  async saveExamDraft(encounterId: string, examInput: DiagnosisInput, reportOutput: ExamReportOutput): Promise<ExamDraft> {
+    const r = await unwrap<any>(api.put(`/doctor/encounters/${enc(encounterId)}/exam-draft`, { exam_input: examInput, report_output: reportOutput }));
+    return { examInput: r.exam_input ?? null, reportOutput: r.report_output ?? null, updatedAt: r.updated_at ?? null };
   },
   async finalizeEncounter(encounterId: string, body: FinalizeInput, diagnosisCode: string): Promise<FinalReport> {
     const r = await unwrap<any>(

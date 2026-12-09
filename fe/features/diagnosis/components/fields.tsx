@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ChevronDown, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HintIcon } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
@@ -128,7 +128,7 @@ export function VocabPicker({ options, value, onChange, placeholder, className, 
       }}>
       {filtered.length ? filtered.map((option) => <button key={option.value} type="button" role="option" aria-selected={option.value === value}
         tabIndex={-1} title={option.hint} className="block w-full rounded-sm px-2 py-2 text-left text-sm hover:bg-accent focus:bg-accent focus:outline-none"
-        onClick={() => choose(option.value)}>{option.label}</button>)
+        onClick={() => choose(option.value)}><span className="flex items-center justify-between gap-3"><span>{option.label}</span>{option.badge && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-medium text-brand-tint-foreground"><Sparkles className="size-3" aria-hidden="true" />{option.badge}</span>}</span></button>)
         : <p className="px-2 py-3 text-xs text-muted-foreground">{options.length ? "Không tìm thấy thuật ngữ." : "Không còn lựa chọn."}</p>}
     </div>}
   </div>;

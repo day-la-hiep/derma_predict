@@ -11,6 +11,8 @@ import type { DiagnosisInput, Extent, GeneralExam, History, Lesion, PatientInfo,
 import { useVocabulary } from "../vocabulary";
 import { ChipMulti, ChipSingle, Field, RowList, SuggestInput, TriState, VocabPicker, VocabTags, patchRow } from "./fields";
 
+import { TestResultFields } from "./TestResultFields";
+
 const grid2 = "grid gap-4 sm:grid-cols-2";
 
 export function PatientStep({ value, onChange }: { value: PatientInfo; onChange: (v: PatientInfo) => void }) {
@@ -370,7 +372,7 @@ export function TestsStep({ value, onChange }: { value: TestRow[]; onChange: (v:
         return (
           <div className="flex flex-col gap-3">
             <div className="grid gap-2 @lg:grid-cols-[1fr_9rem_10rem]">
-              <VocabPicker value={r.name} onChange={(v) => set({ name: v })} options={vocab.options("tests")} placeholder="Tên xét nghiệm" aria-label="Tên xét nghiệm" />
+              <VocabPicker value={r.name} onChange={(v) => set({ name: v, result: "", findings: [] })} options={vocab.options("tests")} placeholder="Tên xét nghiệm" aria-label="Tên xét nghiệm" />
               <SuggestInput value={r.specimen} onChange={(v) => set({ specimen: v })} options={OPTIONS.specimens} placeholder="Bệnh phẩm" aria-label="Bệnh phẩm" />
               <Input type="date" value={r.date} onChange={(e) => set({ date: e.target.value })} className="h-9 font-mono" aria-label="Ngày làm" />
             </div>
@@ -379,11 +381,7 @@ export function TestsStep({ value, onChange }: { value: TestRow[]; onChange: (v:
               <Input value={r.value} onChange={(e) => set({ value: e.target.value })} placeholder="Giá trị" className="h-9 font-mono tabular-nums" />
               <Input value={r.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="Đơn vị" className="h-9" />
             </div>
-            <ChipSingle options={OPTIONS.testResults} value={r.result} onChange={(v) => set({ result: v })} />
-            <Field label="Kết quả trong bộ chuẩn" count={r.findings?.length} hint="Ví dụ tế bào li gai, tế bào sừng đa nhân khổng lồ, có nấm khi soi KOH. Kết quả chọn ở đây được đưa thẳng vào so khớp.">
-              <VocabTags options={vocab.options("testFindings")} value={r.findings ?? []} onChange={(findings) => set({ findings })} placeholder="Tìm kết quả xét nghiệm" label={vocab.label} />
-            </Field>
-            <Textarea value={r.description} onChange={(e) => set({ description: e.target.value })} placeholder="Mô tả, mô bệnh học" />
+            <TestResultFields value={r} onChange={set} />
           </div>
         );
       }}

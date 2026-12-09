@@ -5,7 +5,7 @@ from collections import defaultdict
 from typing import Any, LiteralString, cast
 
 from derma_shared.core_prediction import (
-    BookEvidence, CorePrediction, DiseaseCandidate, ExpandDiseasesInput, GraphDiseaseProfile, GraphMatch,
+    PatientTestResult, TestScore, BookEvidence, CorePrediction, DiseaseCandidate, ExpandDiseasesInput, GraphDiseaseProfile, GraphMatch,
     MatchedComponent, PatientComponent, PatientPresentation, PresentationMatch, ResolveValuesInput, ResolvedValue, ResolvedValues,
 )
 from derma_shared.disease_concepts import exact_key, normalize_name
@@ -53,8 +53,9 @@ _PATHS: dict[str, str] = {
 }
 # Cổng vào danh sách: bệnh cần ít nhất một giá trị khớp đủ đặc hiệu (IDF ≥ ngưỡng, ~ có ở ≤ 4 bệnh khi graph có 36 bệnh).
 # Chọn tay; IDF đổi theo số bệnh trong graph nên rà lại khi nạp thêm sách.
-MIN_SPECIFICITY = 3.0
-TOP_K = 3
+MIN_SPECIFICITY = 2.0
+# AI gộp điểm ảnh rồi mới cắt top 3, nên trả rộng hơn để CNN xếp lại được bệnh hạng 4, 5…
+TOP_K = 10
 
 # graph business lưu chứng cứ ngay trên cạnh: ba mảng song song sach / trang_goc / doan_trich
 _EVIDENCE = "[i IN range(0, size(coalesce({rel}.doan_trich, [])) - 1) | {{title: {rel}.sach[i], page: {rel}.trang_goc[i], quote: {rel}.doan_trich[i]}}]"
@@ -134,7 +135,8 @@ def is_citable_evidence(item: dict[str, Any]) -> bool:
 
 
 async def match_presentations(neo: Neo4jClient, presentations: list[PatientPresentation],
-                              findings: list[PatientComponent] | None = None) -> CorePrediction:
+                              findings: list[PatientComponent] | None = None,
+                              tests: list[PatientTestResult] | None = None) -> CorePrediction:
     findings = findings or []
     if not presentations and not findings:
         return CorePrediction(candidates=[])
@@ -197,7 +199,11 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
                                     disease_ancestors.get(disease_id, []), weights)
         if candidate:
             candidates.append(candidate)
-    return CorePrediction(candidates=sorted(candidates, key=rank_candidate)[:TOP_K])
+    warnings: list[str] = []
+    if tests and candidates:
+        test_rows = await load_test_rows(neo)
+        warnings = apply_test_scores(candidates, tests, test_rows)
+    return CorePrediction(candidates=sorted(candidates, key=rank_candidate)[:TOP_K], warnings=warnings)
 
 
 async def load_pattern_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
@@ -301,7 +307,9 @@ def build_candidate(disease_id: str, name: str, matches: list[GraphMatch], patte
         return None
 
     supported_ids = {match.graph_id or "" for match in supporting}
-    score = sum(weights.get(node_id, 1.0) for node_id in supported_ids)
+    # mâu thuẫn trừ đúng bằng IDF của node: dữ kiện đặc hiệu mà trái sách thì bằng chứng chống lại cũng mạnh
+    contradicted_ids = {match.graph_id or "" for match in matches if not match.agrees} - supported_ids
+    score = sum(weights.get(node_id, 1.0) for node_id in supported_ids) - sum(weights.get(node_id, 1.0) for node_id in contradicted_ids)
     return DiseaseCandidate(disease_id=disease_id, name=name, score=round(score, 3), matches=matches, evidence=evidence,
                             match=pattern, ancestor_ids=ancestor_ids)
 
@@ -449,7 +457,7 @@ def match_graph_presentation(
 
 
 def get_specificity_weights(pattern_rows: list[dict[str, Any]], path_rows: list[dict[str, Any]]) -> dict[str, float]:
-    """IDF của mỗi node giá trị theo số bệnh nối tới nó qua mọi đường đi: "sẩn phù" nặng hơn "đỏ", "ngứa" vốn có ở gần như mọi bệnh."""
+    """IDF = ln(P(d|v)/P(d)) khi prior đều: node có ở mọi bệnh thì 0, "sẩn phù" nặng hơn "ngứa"."""
     diseases_by_value: dict[str, set[str]] = defaultdict(set)
     for row in pattern_rows:
         for component in row["components"]:
@@ -457,7 +465,7 @@ def get_specificity_weights(pattern_rows: list[dict[str, Any]], path_rows: list[
     for row in path_rows:
         diseases_by_value[row["id"]].add(row["disease_id"])
     disease_count = len({row["disease_id"] for row in [*pattern_rows, *path_rows]})
-    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) + 1 for node_id, ids in diseases_by_value.items()}
+    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_value.items()}
 
 
 def rank_pattern(match: PresentationMatch, weights: dict[str, float]) -> tuple[float, bool, int]:
@@ -500,3 +508,66 @@ async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[G
         for presentation in row["presentations"]:
             presentation["evidence"] = [to_book_evidence(e) for e in presentation["evidence"] if is_citable_evidence(e)]
     return [GraphDiseaseProfile.model_validate(row) for row in rows]
+
+
+async def get_test_results(neo: Neo4jClient, test_id: str) -> list[dict[str, Any]]:
+    return await neo.run(
+        """MATCH (ti:TestInterpretation)-[:OF_TEST]->(t:Test {id: $test_id})
+        WHERE trim(coalesce(ti.result, '')) <> ''
+        RETURN DISTINCT ti.result AS result, coalesce(ti.when, '') AS when
+        ORDER BY result, when""",
+        test_id=test_id,
+    )
+
+
+async def load_test_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
+    return await neo.run(
+        f"""MATCH (ti:TestInterpretation)-[:OF_TEST]->(t:Test)
+        MATCH (ti)-[r:INDICATES]->(d:Disease)
+        WHERE coalesce(d.disease_kind, 'disease') = 'disease'
+        RETURN t.id AS test_id, t.name AS test_name, ti.result AS result,
+               coalesce(ti.when, '') AS when, r.polarity AS polarity,
+               d.id AS disease_id, {_EVIDENCE.format(rel="r")} AS evidence"""
+    )
+
+
+def apply_test_scores(candidates: list[DiseaseCandidate], tests: list[PatientTestResult],
+                      rows: list[dict[str, Any]]) -> list[str]:
+    # IDF theo cặp xét nghiệm/kết quả, không theo số bản trích hay ID diễn giải của từng sách.
+    diseases = {row["disease_id"] for row in rows}
+    linked: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for row in rows:
+        linked[row["test_id"], exact_key(str(row["result"] or ""))].add(row["disease_id"])
+    warnings: list[str] = []
+    for test in tests:
+        if not any(row["test_id"] == test.test_id and exact_key(str(row["result"] or "")) == exact_key(test.result) for row in rows):
+            warnings.append(f"{test.test_id}: kết quả chưa khớp diễn giải trong graph; chưa tính điểm.")
+    for candidate in candidates:
+        for test_id in dict.fromkeys(test.test_id for test in tests):
+            observations = [test for test in tests if test.test_id == test_id]
+            # Các mẫu cùng xét nghiệm cho kết quả khác nhau cần bác sĩ phân xử trước.
+            if len({exact_key(test.result) for test in observations}) != 1:
+                warnings.append(f"Xét nghiệm {test_id} có kết quả khác nhau; chưa tính điểm.")
+                continue
+            observation = observations[0]
+            matched = [row for row in rows if row["test_id"] == test_id
+                       and row["disease_id"] == candidate.disease_id
+                       and exact_key(str(row["result"] or "")) == exact_key(observation.result)]
+            if not matched:
+                continue
+            eligible = [row for row in matched if not str(row["when"]).strip() and "%" not in str(row["result"])
+                        and row["polarity"] in ("supports", "rules_out")
+                        and any(is_citable_evidence(item) for item in row["evidence"])]
+            if not eligible or len({row["polarity"] for row in eligible}) != 1:
+                warnings.append(f"{matched[0]['test_name']}: kết quả có điều kiện, dạng thống kê hoặc chứng cứ chưa rõ; chưa tính điểm.")
+                continue
+            row = eligible[0]
+            weight = math.log((len(diseases) + 1) / (len(linked[test_id, exact_key(observation.result)]) + 1))
+            signed_weight = round(weight if row["polarity"] == "supports" else -weight, 3)
+            evidence = next(item for item in row["evidence"] if is_citable_evidence(item))
+            candidate.test_scores.append(TestScore(
+                test_id=test_id, source_ref=observation.source_ref, name=row["test_name"], result=observation.result,
+                polarity=row["polarity"], weight=signed_weight, evidence=to_book_evidence(evidence),
+            ))
+            candidate.score = round(candidate.score + signed_weight, 3)
+    return list(dict.fromkeys(warnings))

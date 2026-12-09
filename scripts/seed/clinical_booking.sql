@@ -109,15 +109,132 @@ SELECT r.id, a.patient_profile_id, a.doctor_id, a.doctor_name, r.diagnosis, r.no
        -- snapshot chụp hồ sơ lúc chốt như clinical làm thật (knowledge bắt buộc có patient_profile khi đồng bộ đồ thị); hồ sơ khớp identity_booking.sql
        json_build_object('patient_profile', json_build_object('full_name', p.full_name, 'dob', p.dob, 'gender', p.gender, 'relationship', 'self', 'phone', p.phone,
                                                               'allergies', '', 'medical_history', ''),
-                         'assessment', json_build_object('reasoning', r.reasoning, 'urgency', 'monitor', 'instructions', r.instructions::json, 'description', r.description),
-                         'clinical_facts', '[]'::json, 'removed_facts', '[]'::json)::text,
+                         'assessment', json_build_object('reasoning', r.reasoning, 'urgency', 'monitor', 'instructions', r.instructions::json, 'description', r.description))::text,
        a.checked_in_at + interval '35 minutes'
 FROM (VALUES
-    ('seed2-fr-bao', 'seed2-enc-bao', 'Acne', 'Mụn trứng cá thể viêm mức độ vừa', 'Bôi thuốc buổi tối, tái khám sau 4 tuần.',
+    ('seed2-fr-bao', 'seed2-enc-bao', 'Acne', 'Mụn trứng cá thể viêm mức độ vừa', $n$1. Hành chính
+Trần Quốc Bảo · Ngày sinh: 30/01/2001 · Nam · 0987 654 321
+
+2. Lý do đến khám
+Mặt nổi nhiều mụn viêm ở trán và cằm khoảng 3 tuần, hơi đau khi chạm.
+
+3. Quá trình bệnh lý
+Mụn viêm ở trán và cằm khoảng 3 tuần, hơi đau khi chạm; chưa dùng thuốc.
+
+4. Tiền sử
+Chưa ghi nhận
+
+5. Thăm khám hiện tại
+Sẩn viêm rải rác vùng trán và cằm, vài mụn mủ nhỏ; không có nang lớn.
+
+6. Cận lâm sàng
+Chưa ghi nhận
+Đề nghị:
+- Chưa cần xét nghiệm
+
+7. Tóm tắt – biện luận – chẩn đoán
+- Bệnh cảnh: Nam 25 tuổi, mụn viêm vùng trán cằm 3 tuần.
+- Căn cứ: Nhiều sẩn viêm và mụn mủ ở trán, cằm; không có nang lớn.
+Mụn trứng cá thể viêm mức độ vừa
+Phân biệt:
+- Viêm nang lông – mụn mủ quanh nang lông, không có nhân mụn
+
+8. Điều trị
+Tại chỗ: - Bôi thuốc theo đơn vào buổi tối.
+- Rửa mặt dịu nhẹ hai lần mỗi ngày.
+Theo dõi: - Tái khám sau 4 tuần.
+
+9. Tiên lượng
+- Tiên lượng tốt nếu tuân thủ điều trị.
+
+10. Phòng bệnh
+- Không nặn mụn.
+- Hạn chế mỹ phẩm gây bít tắc.
+
+Kết quả AI là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Bác sĩ chịu trách nhiệm kết luận.$n$,
         'Nhiều sẩn viêm và mụn mủ ở trán, cằm; không có nang lớn.', '["Rửa mặt dịu nhẹ hai lần mỗi ngày.","Không nặn mụn.","Bôi thuốc theo đơn vào buổi tối."]', 'Sẩn viêm rải rác vùng trán và cằm, vài mụn mủ nhỏ.'),
-    ('seed2-fr-linh', 'seed2-enc-linh', 'Eczema', 'Viêm da tiếp xúc kích ứng ở hai bàn tay', 'Ngừng dùng nước rửa chén mới, đeo găng khi làm việc nhà.',
+    ('seed2-fr-linh', 'seed2-enc-linh', 'Eczema', 'Viêm da tiếp xúc kích ứng ở hai bàn tay', $n$1. Hành chính
+Hoàng Ngọc Linh · Ngày sinh: 05/11/1997 · Nữ · 0903 112 233
+
+2. Lý do đến khám
+Hai bàn tay đỏ, khô rát sau khi dùng nước rửa chén mới 1 tuần.
+
+3. Quá trình bệnh lý
+Đỏ, khô rát hai bàn tay khoảng 1 tuần, khởi phát sau khi đổi nước rửa chén.
+
+4. Tiền sử
+Chưa ghi nhận
+
+5. Thăm khám hiện tại
+Ban đỏ, khô, nứt nhẹ ở mu và lòng bàn tay hai bên; không có mụn nước hay rỉ dịch.
+
+6. Cận lâm sàng
+Chưa ghi nhận
+Đề nghị:
+- Test áp nếu tái phát dù đã tránh chất nghi ngờ
+
+7. Tóm tắt – biện luận – chẩn đoán
+- Bệnh cảnh: Nữ 29 tuổi, đỏ khô rát hai bàn tay 1 tuần sau khi đổi chất tẩy rửa.
+- Căn cứ: Tổn thương khu trú vùng tiếp xúc, khởi phát sau dùng chất tẩy rửa mới.
+Viêm da tiếp xúc kích ứng ở hai bàn tay
+Phân biệt:
+- Viêm da tiếp xúc dị ứng – ngứa nhiều, mụn nước, lan ra ngoài vùng tiếp xúc
+- Chàm tổ đỉa – mụn nước sâu ở lòng bàn tay, ngón tay
+
+8. Điều trị
+Tại chỗ: - Dưỡng ẩm nhiều lần trong ngày.
+- Corticoid bôi ngắn ngày theo đơn.
+Theo dõi: - Tái khám nếu không cải thiện sau 2 tuần.
+
+9. Tiên lượng
+- Tiên lượng tốt khi tránh được chất kích ứng.
+
+10. Phòng bệnh
+- Ngừng dùng nước rửa chén mới.
+- Đeo găng tay khi làm việc nhà.
+
+Kết quả AI là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Bác sĩ chịu trách nhiệm kết luận.$n$,
         'Ban đỏ, khô, nứt nhẹ ở mu và lòng bàn tay, khởi phát sau khi đổi chất tẩy rửa.', '["Đeo găng tay khi tiếp xúc chất tẩy rửa.","Dưỡng ẩm nhiều lần trong ngày."]', 'Da hai bàn tay đỏ, khô, có vết nứt nhỏ.'),
-    ('seed2-fr-khoi', 'seed2-enc-khoi', 'Acne', 'Mụn trứng cá hỗn hợp (đầu đen và viêm) trên nền da dầu', 'Tái khám sau 1 tuần để đánh giá đáp ứng thuốc.',
+    ('seed2-fr-khoi', 'seed2-enc-khoi', 'Acne', 'Mụn trứng cá hỗn hợp (đầu đen và viêm) trên nền da dầu', $n$1. Hành chính
+Đặng Minh Khôi · Ngày sinh: 19/07/2004 · Nam · 0868 246 810
+
+2. Lý do đến khám
+Mặt nổi nhiều mụn đầu đen và mụn viêm, da dầu.
+
+3. Quá trình bệnh lý
+Mụn đầu đen và mụn viêm vùng mũi, má vài tháng; da tiết nhiều dầu.
+
+4. Tiền sử
+Chưa ghi nhận
+
+5. Thăm khám hiện tại
+Nhiều nhân mụn đầu đen vùng mũi, sẩn viêm hai má; da tiết nhiều dầu.
+
+6. Cận lâm sàng
+Chưa ghi nhận
+Đề nghị:
+- Chưa cần xét nghiệm
+
+7. Tóm tắt – biện luận – chẩn đoán
+- Bệnh cảnh: Nam 22 tuổi, da dầu, mụn đầu đen và sẩn viêm vùng mũi má.
+- Căn cứ: Nhân mụn đầu đen kèm sẩn viêm trên nền da dầu.
+Mụn trứng cá hỗn hợp (đầu đen và viêm) trên nền da dầu
+Phân biệt:
+- Viêm nang lông – mụn mủ quanh nang, không có nhân mụn
+
+8. Điều trị
+Tại chỗ: - Bôi thuốc mỏng vào buổi tối, tăng dần.
+- Sữa rửa mặt cho da dầu.
+Theo dõi: - Tái khám sau 1 tuần để đánh giá đáp ứng thuốc.
+
+9. Tiên lượng
+- Tiên lượng tốt nếu tuân thủ điều trị.
+
+10. Phòng bệnh
+- Không nặn mụn.
+- Làm sạch da sau khi ra mồ hôi.
+
+Kết quả AI là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Bác sĩ chịu trách nhiệm kết luận.$n$,
         'Nhiều nhân mụn đầu đen vùng mũi, sẩn viêm hai má, da tiết nhiều dầu.', '["Dùng sữa rửa mặt cho da dầu.","Bôi thuốc mỏng vào buổi tối, tăng dần."]', 'Nhân mụn đầu đen và sẩn viêm vùng mũi, má.')
 ) AS r(id, encounter_id, code, diagnosis, notes, reasoning, instructions, description)
 JOIN encounters e ON e.id = r.encounter_id

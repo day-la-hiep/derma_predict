@@ -31,7 +31,8 @@ async def generate_diagnosis_report(body: DiagnosisReportInput, knowledge: Knowl
                 SystemMessage(content=(REPORT_SYSTEM)),
                 HumanMessage(
                     content=json.dumps(
-                        {"form": body.form.model_dump(), "selected_disease": selected, "sources": sources},
+                        {"form": body.form.model_dump(), "selected_disease": selected, "sources": sources,
+                         "doctor_instructions": body.doctor_instructions.strip()},
                         ensure_ascii=False,
                     )
                 ),

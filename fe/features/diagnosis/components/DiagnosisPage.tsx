@@ -5,14 +5,15 @@ import { generateDiagnosisReport, predictDiagnosis, type DiagnosisResult } from 
 import { DiagnosisImages } from "./DiagnosisImages";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, Sparkles, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
+import { IMAGE_MODEL_OPTIONS } from "@/features/chat/constants";
 import { cn } from "@/lib/utils";
 import { DISCLAIMER, STEPS, newDiagnosisInput } from "../constants";
-import type { DiagnosisCandidate, DiagnosisInput, DiagnosisPhoto, DiagnosisSource } from "../types";
-import { CitedText } from "./CitedText";
+import type { DiagnosisInput, DiagnosisPhoto } from "../types";
+import { CnnModelSelect, MethodRankings } from "./ScoreViews";
 import { MedicalRecord } from "./MedicalRecord";
+import { ReportComposer } from "./ReportComposer";
 import { useVocabulary } from "../vocabulary";
 import { summarizeDiagnosisInput } from "../summary";
 import { toExamReport } from "../report";
@@ -44,40 +45,6 @@ function StepBar({ active, counts, onSelect }: { active: number; counts: number[
         </li>
       ))}
     </ol>
-  );
-}
-
-function CandidateCard({ c, rank, sources, selected, onSelect }: { c: DiagnosisCandidate; rank: number; sources: DiagnosisSource[]; selected?: boolean; onSelect?: () => void }) {
-  return (
-    <li className={cn("flex flex-col gap-2 rounded-xl border bg-background p-3", selected ? "border-brand bg-brand-tint" : "border-border")}>
-      {onSelect && <Button type="button" variant={selected ? "brand" : "outline"} size="sm" aria-pressed={selected} disabled={!c.disease_id} onClick={onSelect}>{selected ? "Đã chọn" : "Chọn bệnh"}</Button>}
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm font-semibold text-foreground">
-          <span className="mr-1.5 font-mono text-xs text-muted-foreground">{rank}</span>
-          {c.name}
-        </span>
-        <Hint content="Điểm = tổng độ đặc hiệu (IDF) của các dữ kiện khớp với tài liệu. Độ tin cậy &quot;vừa&quot; khi khớp trọn một mẫu biểu hiện.">
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
-            {c.score.toFixed(1)} · {c.confidence}
-          </span>
-        </Hint>
-      </div>
-      {c.explanation && <p className="text-xs text-foreground"><CitedText text={c.explanation} sources={sources} /></p>}
-      <FactLine label="Bổ sung" items={c.additionalInformation ?? []} tone="text-warning" />
-      {c.evidence && <blockquote className="text-xs text-muted-foreground">{c.evidence.quote}<br />{c.evidence.title} · trang {c.evidence.original_page}</blockquote>}
-      <FactLine label="Khớp" items={c.matched} tone="text-success" />
-      <FactLine label="Lệch" items={c.contradicted} tone="text-destructive" />
-      <FactLine label="Nên bổ sung" items={c.missing} tone="text-warning" />
-    </li>
-  );
-}
-
-function FactLine({ label, items, tone }: { label: string; items: string[]; tone: string }) {
-  if (items.length === 0) return null;
-  return (
-    <p className="text-xs leading-relaxed">
-      <span className={cn("font-medium", tone)}>{label}:</span> <span className="text-foreground">{items.join(", ")}</span>
-    </p>
   );
 }
 
@@ -129,14 +96,15 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
   const [cameraActive, setCameraActive] = useState(false);
   const [photoSession, setPhotoSession] = useState(0);
   const [photos, setPhotos] = useState<DiagnosisPhoto[]>([]);
+  const [imageModel, setImageModel] = useState(IMAGE_MODEL_OPTIONS[0].id);
   const prediction = useMutation({ mutationFn: predictDiagnosis });
   const [savedResult, setSavedResult] = useState<DiagnosisResult | null>(saved?.result ?? null);
-  const [restoredAt, setRestoredAt] = useState<string | null>(saved?.savedAt ?? null);
   const data = prediction.data ?? savedResult;
   const result = data?.candidates;
+  const [reportInstructions, setReportInstructions] = useState("");
   const [selectedDisease, setSelectedDisease] = useState<string | null>(null);
   const reportGeneration = useMutation({
-    mutationFn: ({ form, diseaseId }: { form: DiagnosisInput; diseaseId: string }) => generateDiagnosisReport(form, diseaseId),
+    mutationFn: ({ form, diseaseId, instructions }: { form: DiagnosisInput; diseaseId: string; instructions: string }) => generateDiagnosisReport(form, diseaseId, instructions),
     onSuccess: (generated, variables) => {
       onReport?.(toExamReport(variables.form, generated, summarizeDiagnosisInput(variables.form, vocab.label), vocab.label, patientName));
     },
@@ -154,7 +122,7 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
 
   useEffect(() => {
     if (onReport) return;
-    // form trống thì không giữ gì, tránh lần sau báo "đã mở lại ca" rỗng
+    // form trống thì không giữ gì
     if (filled === 0 && !data) {
       localStorage.removeItem(LAST_CASE_KEY);
       return;
@@ -169,7 +137,6 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
     setCameraActive(false);
     setPhotoSession((value) => value + 1);
     clearResult();
-    setRestoredAt(null);
     setStep(0);
   };
 
@@ -187,11 +154,6 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
           <p className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Hỗ trợ chẩn đoán</p>
           <h2 className="font-serif text-2xl font-bold tracking-tight text-foreground">{onReport ? "Thăm khám" : "Chẩn đoán"}</h2>
         </div>
-        {restoredAt && (
-          <p className="text-xs text-muted-foreground">
-            Đã mở lại ca gần nhất (lưu lúc {new Date(restoredAt).toLocaleString("vi-VN")}). Ảnh không được lưu.
-          </p>
-        )}
         <Hint content="Xoá toàn bộ dữ kiện đã nhập và kết quả gợi ý, kể cả ca đang nhớ tạm.">
           <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={busy}>
             <RotateCcw /> Nhập lại
@@ -257,8 +219,9 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
                 ))}
               </dl>
             )}
+            <CnnModelSelect value={imageModel} onChange={(value) => { setImageModel(value); clearResult(); }} />
             <Hint content="Đối chiếu dữ kiện với graph tri thức từ sách và trả về tối đa 3 bệnh phù hợp. Có thể bấm lại sau khi nhập thêm.">
-              <Button type="button" variant="brand" disabled={(filled === 0 && photos.length === 0) || busy || cameraActive} onClick={() => { clearResult(); prediction.mutate({ input, photos, includeClinical: filled > 0 }); }}>
+              <Button type="button" variant="brand" disabled={(filled === 0 && photos.length === 0) || busy || cameraActive} onClick={() => { clearResult(); prediction.mutate({ input, photos, includeClinical: filled > 0, imageModel }); }}>
                 <Sparkles /> {prediction.isPending ? "Đang chạy…" : "Dự đoán"}
               </Button>
             </Hint>
@@ -275,34 +238,16 @@ function DiagnosisWorkspace({ saved, initialInput, patientName, onReport, onInva
             </li>)}</ol>
             <p className="text-[11px] text-muted-foreground">Điểm CNN không phải xác suất mắc bệnh. Kết quả là gợi ý hỗ trợ từ ảnh, không phải chẩn đoán y khoa.</p>
           </section>)}
-          {result && data?.steps.includes("graph_match") && (
-            <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-foreground">Bệnh phù hợp</h2>
-                <div className="flex gap-1.5">
-                  
-                  <Hint content={DISCLAIMER}>
-                    <Badge variant="brand">gợi ý</Badge>
-                  </Hint>
-                </div>
-              </div>
-              {result.length === 0 && <p className="text-xs text-muted-foreground">Chưa có bệnh khớp đủ dữ kiện trong graph.</p>}
-              <ol className="flex flex-col gap-2">
-                {result.map((c, i) => (
-                  <CandidateCard key={c.disease_id ?? c.name} c={c} rank={i + 1} sources={data?.sources ?? []}
-                    selected={selectedDisease === c.disease_id}
-                    onSelect={() => { onInvalidate?.(); setSelectedDisease(c.disease_id ?? null); reportGeneration.reset(); }} />
-                ))}
-              </ol>
-              <Button type="button" variant="brand" disabled={!selectedDisease || busy}
-                onClick={() => selectedDisease && reportGeneration.mutate({ form: input, diseaseId: selectedDisease })}>
-                <Sparkles /> {reportGeneration.isPending ? "Đang tạo…" : "Tạo báo cáo"}
-              </Button>
-              {reportGeneration.isError && <p role="alert" className="text-xs text-destructive">Chưa tạo được báo cáo. Dữ kiện vẫn được giữ, vui lòng thử lại.</p>}
-              {onReport && reportGeneration.isSuccess && <p role="status" className="text-xs text-success">Đã điền bản nháp vào phiếu kết luận. Bác sĩ kiểm tra và chỉnh sửa trước khi hoàn thành.</p>}
-              <p className="text-[11px] leading-relaxed text-muted-foreground">{DISCLAIMER}</p>
-            </section>
-          )}
+          <ReportComposer candidates={result ?? []} sources={data?.sources ?? []} predictionComplete={!!data} predicting={prediction.isPending}
+            selected={selectedDisease} onSelect={(id) => { onInvalidate?.(); setSelectedDisease(id); reportGeneration.reset(); }}
+            instructions={reportInstructions} onInstructionsChange={(value) => { setReportInstructions(value); reportGeneration.reset(); onInvalidate?.(); }}
+            busy={busy} generating={reportGeneration.isPending} hasImages={!!data?.imagePredictions?.length}
+            onGenerate={() => selectedDisease && reportGeneration.mutate({ form: input, diseaseId: selectedDisease, instructions: reportInstructions })}>
+            {reportGeneration.isError && <p role="alert" className="text-xs text-destructive">Chưa tạo được báo cáo. Dữ kiện vẫn được giữ, vui lòng thử lại.</p>}
+            {onReport && reportGeneration.isSuccess && <p role="status" className="text-xs text-success">Đã điền bản nháp vào phiếu kết luận. Bác sĩ kiểm tra trước khi hoàn thành.</p>}
+            <p className="text-[11px] leading-relaxed text-muted-foreground">{DISCLAIMER}</p>
+          </ReportComposer>
+          {data && <MethodRankings data={data} />}
         </aside>
       </fieldset>
 

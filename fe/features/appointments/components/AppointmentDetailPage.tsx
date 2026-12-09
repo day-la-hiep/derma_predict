@@ -1,22 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { IMAGE_MODEL_OPTIONS } from "@/features/chat/constants";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, ClipboardList, ImagePlus, LockKeyhole, Loader2, Plus, Sparkles, TriangleAlert, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Save, ImagePlus, LockKeyhole, Loader2, Plus, TriangleAlert, Undo2, X } from "lucide-react";
+import { Topbar } from "@/components/layout/sidebar-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FinalReportDetail, type FinalReportItem } from "@/features/doctor";
 import { useProfileFinalReports } from "@/features/doctor/hooks";
 import { doctorPaths } from "@/features/doctor/routes";
-import { CitedText, DISCLAIMER, deriveExamSections, generateDiagnosisReport, newDiagnosisInput, predictDiagnosis, summarizeDiagnosisInput, toExamReport, useVocabulary, type DiagnosisInput, type DiagnosisPhoto, type ExamReportDraft } from "@/features/diagnosis";
-import { cn, formatDate } from "@/lib/utils";
-import { DOCTOR_CANCEL_REASONS, formatClock, formatDateTime, formatShift, shortCode } from "../constants";
-import { useAppointmentAction, useDoctorAppointment } from "../hooks";
-import type { DoctorAppointmentDetail } from "../types";
+import { ReportComposer, CnnModelSelect, DISCLAIMER, MethodRankings, deriveExamSections, generateDiagnosisReport, newDiagnosisInput, predictDiagnosis, summarizeDiagnosisInput, toExamReport, useVocabulary, type DiagnosisInput, type DiagnosisPhoto, type ExamReportDraft } from "@/features/diagnosis";
+import { formatDate } from "@/lib/utils";
+import { DOCTOR_CANCEL_REASONS, formatDateTime, formatShift, shortCode } from "../constants";
+import { useAppointmentAction, useDoctorAppointment, useExamDraft, useSaveExamDraft } from "../hooks";
+import type { DoctorAppointmentDetail, ExamDraft } from "../types";
 import { ClinicalExamFields } from "./ClinicalExamFields";
-import { EncounterFinalizeInline } from "./EncounterFinalizeDialog";
+import { type ConclusionDraftHandle, EncounterFinalizeInline } from "./EncounterFinalizeDialog";
 import { ReasonDialog } from "./ReasonDialog";
 import { StatusBadge } from "./StatusBadge";
 
@@ -41,6 +43,17 @@ function initialExam(detail: DoctorAppointmentDetail): DiagnosisInput {
   return input;
 }
 
+// nháp lưu cả phần tiếp nhận; hồ sơ và lịch hẹn hiện tại vẫn là nguồn đúng cho phần đó
+function examFromDraft(detail: DoctorAppointmentDetail, draft: DiagnosisInput | null): DiagnosisInput {
+  const base = initialExam(detail);
+  if (!draft) return base;
+  return {
+    ...base, ...draft,
+    patient: { ...base.patient, ...draft.patient, age: base.patient.age, sex: base.patient.sex },
+    history: { ...base.history, ...draft.history, chiefComplaint: base.history.chiefComplaint, diseases: base.history.diseases, drugs: base.history.drugs, allergies: base.history.allergies },
+  };
+}
+
 function FixedInfo({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="min-w-0 space-y-1"><dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="whitespace-pre-line text-sm leading-relaxed text-foreground">{children || "Chưa ghi nhận"}</dd></div>;
 }
@@ -53,6 +66,11 @@ function Intake({ detail }: { detail: DoctorAppointmentDetail }) {
       <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><LockKeyhole className="size-3" /> Từ hồ sơ & lịch hẹn · chỉ xem</span>
     </div>
     <dl className="grid gap-x-8 gap-y-5 p-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="md:col-span-2 xl:col-span-4"><FixedInfo label="Họ tên"><span className="font-serif text-xl font-bold">{detail.patient.fullName}</span></FixedInfo></div>
+      <FixedInfo label="Ngày sinh">{detail.patient.dob && formatDate(detail.patient.dob)}</FixedInfo>
+      <FixedInfo label="Giới tính / tuổi">{detail.patient.gender === "female" ? "Nữ" : "Nam"}{patientAge(detail.patient.dob) && ` · ${patientAge(detail.patient.dob)} tuổi`}</FixedInfo>
+      <FixedInfo label="Số điện thoại">{detail.patient.phone}</FixedInfo>
+      <FixedInfo label="Lịch khám">{shortCode(detail.id)} · {formatShift(detail.scheduledAt)}</FixedInfo>
       <div className="md:col-span-2"><FixedInfo label="Lý do đến khám">{detail.reason}</FixedInfo></div>
       <FixedInfo label="Dị ứng">{detail.patient.allergies ? <span className="font-medium text-destructive">{detail.patient.allergies}</span> : "Chưa ghi nhận"}</FixedInfo>
       <FixedInfo label="Tiền sử">{detail.patient.medicalHistory}</FixedInfo>
@@ -68,36 +86,56 @@ function VisitActions({ detail }: { detail: DoctorAppointmentDetail }) {
   const [cancelling, setCancelling] = useState(false);
   return <div className="flex flex-wrap items-center gap-2">
     {detail.status === "checked_in" && <Button variant="brand" disabled={action.isPending} onClick={() => action.mutate({ kind: "start" })}>{action.isPending ? <Loader2 className="animate-spin" /> : <ArrowRight />} Bắt đầu khám</Button>}
-    {detail.status === "in_progress" && <Button variant="outline" size="sm" disabled={action.isPending} onClick={() => action.mutate({ kind: "revert-start" })}><Undo2 /> Huỷ tiếp nhận</Button>}
+    {detail.status === "in_progress" && <Button variant="outline" size="sm" aria-label="Huỷ tiếp nhận" disabled={action.isPending} onClick={() => action.mutate({ kind: "revert-start" })}><Undo2 /><span className="hidden sm:inline">Huỷ tiếp nhận</span><span className="sm:hidden">Huỷ</span></Button>}
     {detail.status === "confirmed" && <><span className="text-xs text-muted-foreground">Chờ check-in tại quầy</span><Button variant="outline" size="sm" onClick={() => setCancelling(true)}>Huỷ lịch</Button></>}
     {cancelling && <ReasonDialog title="Huỷ lịch" options={DOCTOR_CANCEL_REASONS} onClose={() => setCancelling(false)} onSubmit={(reason) => action.mutate({ kind: "cancel", reason })} />}
   </div>;
+}
+
+// nháp chỉ có khi lần khám đang mở; đợi tải xong mới dựng form để giá trị khởi tạo lấy từ nháp
+function ExamWorkspaceLoader({ detail }: { detail: DoctorAppointmentDetail }) {
+  const active = detail.status === "in_progress" && !!detail.encounterId;
+  const draft = useExamDraft(active ? detail.encounterId : null);
+  if (active && draft.isPending) return <div className="mx-auto max-w-7xl space-y-5"><Skeleton className="h-24" /><Skeleton className="h-96" /></div>;
+  if (active && draft.isError) return <div role="alert" className="mx-auto max-w-xl space-y-3 py-20 text-center"><TriangleAlert className="mx-auto size-7 text-destructive" /><p>Không tải được nháp thăm khám.</p><Button variant="outline" onClick={() => { void draft.refetch(); }}>Thử lại</Button></div>;
+  return <ExamWorkspace key={`${detail.id}:${detail.encounterId ?? "waiting"}`} detail={detail} draft={draft.data ?? null} />;
 }
 
 export function AppointmentDetailPage({ appointmentId }: { appointmentId: string }) {
   const query = useDoctorAppointment(appointmentId);
   if (query.isPending) return <div className="mx-auto max-w-7xl space-y-5"><Skeleton className="h-24" /><Skeleton className="h-48" /><Skeleton className="h-96" /></div>;
   if (!query.data || query.isError) return <div role="alert" className="mx-auto max-w-xl space-y-3 py-20 text-center"><TriangleAlert className="mx-auto size-7 text-destructive" /><p>Không tải được thông tin buổi khám.</p><Button variant="outline" onClick={() => { void query.refetch(); }}>Thử lại</Button></div>;
-  return <ExamWorkspace key={`${query.data.id}:${query.data.encounterId ?? "waiting"}`} detail={query.data} />;
+  return <ExamWorkspaceLoader detail={query.data} />;
 }
 
-function ExamWorkspace({ detail }: { detail: DoctorAppointmentDetail }) {
-  const [input, setInput] = useState(() => initialExam(detail));
+function ExamWorkspace({ detail, draft }: { detail: DoctorAppointmentDetail; draft: ExamDraft | null }) {
+  const [input, setInput] = useState(() => examFromDraft(detail, draft?.examInput ?? null));
+  const [draftSavedAt, setDraftSavedAt] = useState(draft?.updatedAt ?? null);
+  const [draftDirty, setDraftDirty] = useState(false);
+  const draftRevision = useRef(0);
+  const markDraftDirty = () => { draftRevision.current += 1; setDraftDirty(true); };
+  const saveDraft = useSaveExamDraft(detail.encounterId ?? "");
+  const conclusionRef = useRef<ConclusionDraftHandle>(null);
+  const [savedPrediction, setSavedPrediction] = useState(draft?.reportOutput?.prediction ?? null);
   const [photos, setPhotos] = useState<DiagnosisPhoto[]>([]);
+  const [imageModel, setImageModel] = useState(IMAGE_MODEL_OPTIONS[0].id);
   const [photoError, setPhotoError] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [generated, setGenerated] = useState<ExamReportDraft | null>(null);
-  const [reportStale, setReportStale] = useState(false);
+  const [selected, setSelected] = useState<string | null>(draft?.reportOutput?.selectedDisease ?? null);
+  const [generated, setGenerated] = useState<ExamReportDraft | null>(draft?.reportOutput?.generated ?? null);
+  const [reportInstructions, setReportInstructions] = useState(draft?.reportOutput?.instructions ?? "");
+  const [reportStale, setReportStale] = useState(draft?.reportOutput?.stale ?? false);
   const vocabulary = useVocabulary();
   const reportQuery = useProfileFinalReports(detail.patient.id);
-  const prediction = useMutation({ mutationFn: predictDiagnosis });
+  const prediction = useMutation({ mutationFn: predictDiagnosis, onSuccess: () => markDraftDirty() });
   const generation = useMutation({
-    mutationFn: ({ form, diseaseId }: { form: DiagnosisInput; diseaseId: string }) => generateDiagnosisReport(form, diseaseId),
+    mutationFn: ({ form, diseaseId, instructions }: { form: DiagnosisInput; diseaseId: string; instructions: string }) => generateDiagnosisReport(form, diseaseId, instructions),
     onSuccess: (result, variables) => {
       setGenerated(toExamReport(variables.form, result, summarizeDiagnosisInput(variables.form, vocabulary.label), vocabulary.label, detail.patient.fullName));
       setReportStale(false);
+      markDraftDirty();
     },
   });
+  const predictionData = prediction.data ?? savedPrediction;
   const busy = prediction.isPending || generation.isPending;
   const active = detail.status === "in_progress" && !!detail.encounterId;
   const summary = summarizeDiagnosisInput(input, vocabulary.label);
@@ -111,12 +149,13 @@ function ExamWorkspace({ detail }: { detail: DoctorAppointmentDetail }) {
   const hasFindings = !!(summary.lesions.length || summary.symptoms.length || summary.tests.length || input.history.courseDescription.trim());
 
   const invalidate = () => {
-    prediction.reset(); generation.reset(); setSelected(null);
+    prediction.reset(); setSavedPrediction(null); generation.reset(); setSelected(null);
     if (generated) setReportStale(true);
   };
   const changeInput = (next: DiagnosisInput) => {
     if (busy) return;
     invalidate();
+    markDraftDirty();
     // Không cho thay đổi dữ liệu tiếp nhận qua form khám, kể cả khi có callback cập nhật nhiều field.
     setInput({ ...next, patient: { ...next.patient, age: input.patient.age, sex: input.patient.sex }, history: {
       ...next.history, chiefComplaint: detail.reason, diseases: input.history.diseases, drugs: input.history.drugs, allergies: input.history.allergies,
@@ -131,56 +170,73 @@ function ExamWorkspace({ detail }: { detail: DoctorAppointmentDetail }) {
     setPhotoError(""); invalidate(); setPhotos((previous) => [...previous, ...added.map((file) => ({ id: crypto.randomUUID(), file }))]);
   };
 
-  return <div className="mx-auto w-full max-w-[1500px] space-y-5 pb-10">
-    <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
-      <div className="flex items-start gap-3">
-        <Link href={doctorPaths.queue} aria-label="Quay lại danh sách khám" className="mt-1 rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted"><ArrowLeft className="size-4" /></Link>
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3"><h1 className="font-serif text-3xl font-bold tracking-tight">{detail.patient.fullName}</h1><StatusBadge status={detail.status} /></div>
-          <p className="text-sm text-muted-foreground">{detail.patient.gender === "female" ? "Nữ" : "Nam"}{input.patient.age && ` · ${input.patient.age} tuổi`}{detail.patient.dob && ` · ${formatDate(detail.patient.dob)}`}{detail.patient.phone && ` · ${detail.patient.phone}`}</p>
-          <p className="font-mono text-[11px] text-muted-foreground">{shortCode(detail.id)} · {formatShift(detail.scheduledAt)}{detail.checkedInAt && ` · Check-in ${formatClock(detail.checkedInAt)}`}</p>
-        </div>
-      </div>
-      <VisitActions detail={detail} />
-    </header>
+  const handleSaveDraft = () => {
+    const savingRevision = draftRevision.current;
+    saveDraft.mutate({ input, output: {
+      conclusion: conclusionRef.current?.getDraft() ?? draft?.reportOutput?.conclusion ?? null,
+      generated, instructions: reportInstructions, stale: reportStale, selectedDisease: selected, prediction: predictionData,
+    } }, { onSuccess: (saved) => {
+      setDraftSavedAt(saved.updatedAt);
+      if (savingRevision === draftRevision.current) setDraftDirty(false);
+    } });
+  };
 
-    <Intake detail={detail} />
+  return <div className="mx-auto w-full max-w-[1500px] space-y-5 pb-10">
+    <Topbar>
+      <Link href={doctorPaths.queue} aria-label="Quay lại danh sách khám" className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted"><ArrowLeft className="size-4" /></Link>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate font-serif text-lg font-semibold text-foreground">{detail.patient.fullName}</h1>
+          <StatusBadge status={detail.status} />
+        </div>
+        <p className="truncate text-xs text-muted-foreground">
+          {[shortCode(detail.id), formatShift(detail.scheduledAt), detail.doctorName, detail.reason].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      {active && <div className="flex shrink-0 items-center gap-2">
+        <span role="status" className="hidden max-w-40 text-right text-[11px] text-muted-foreground md:block">{saveDraft.isPending ? "Đang lưu…" : draftDirty ? "Có thay đổi chưa lưu" : draftSavedAt ? `Đã lưu ${formatDateTime(draftSavedAt)}` : "Chưa lưu nháp"}</span>
+        <Button type="button" variant="brand" size="sm" disabled={busy || saveDraft.isPending || !detail.encounterId}
+          title="Lưu cả dữ kiện khám và phiếu kết luận đang điền" onClick={handleSaveDraft}>
+          {saveDraft.isPending ? <Loader2 className="animate-spin" /> : <Save />} Lưu nháp
+        </Button>
+      </div>}
+      <div className="shrink-0"><VisitActions detail={detail} /></div>
+    </Topbar>
+
+    {/* đã chốt thì mục 1 của báo cáo đã có thông tin hành chính, không lặp khối tiếp nhận */}
+    {!(detail.status === "done" && currentReport) && <Intake detail={detail} />}
 
     {active ? <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(22rem,.95fr)]">
       <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="clinical-input-heading">
-        <div className="flex items-center gap-3 border-b border-border bg-muted/30 px-5 py-4"><span className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand"><Plus className="size-4" /></span><div><h2 id="clinical-input-heading" className="font-serif text-xl font-semibold">Ghi nhận thăm khám</h2><p className="mt-1 text-xs text-muted-foreground">Nhập bổ sung những gì bác sĩ hỏi và khám được trong buổi này.</p></div></div>
+        <div className="flex items-center gap-3 border-b border-border bg-muted/30 px-5 py-4"><span className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand"><Plus className="size-4" /></span><div><h2 id="clinical-input-heading" className="font-serif text-xl font-semibold">Ghi nhận thăm khám</h2><p className="mt-1 text-xs text-muted-foreground">Nhập bổ sung những gì bác sĩ hỏi và khám được trong buổi này.</p></div>
+        </div>
         <ClinicalExamFields input={input} onChange={changeInput} disabled={busy} />
         <fieldset disabled={busy} className="space-y-3 border-t border-border px-5 py-4">
           <label className="block space-y-2"><span className="flex items-center gap-2 text-sm font-semibold"><ImagePlus className="size-4 text-brand" /> Ảnh tổn thương <span className="font-normal text-muted-foreground">(tối đa 3)</span></span><Input aria-label="Ảnh tổn thương" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { addPhotos(event.target.files); event.target.value = ""; }} /></label>
           {photoError && <p role="alert" className="text-xs text-destructive">{photoError}</p>}
+          <CnnModelSelect value={imageModel} onChange={(value) => { invalidate(); setImageModel(value); }} />
           {photos.map((photo) => <div key={photo.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-xs"><span className="truncate">{photo.file.name}</span><Button type="button" variant="ghost" size="icon-xs" aria-label={`Bỏ ảnh ${photo.file.name}`} onClick={() => { invalidate(); setPhotos(photos.filter((item) => item.id !== photo.id)); }}><X /></Button></div>)}
         </fieldset>
         <div className="space-y-4 border-t border-border bg-muted/20 px-5 py-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">Đối chiếu với tài liệu</h2><p className="mt-1 text-xs text-muted-foreground">Gợi ý hỗ trợ từ dữ kiện khám và ảnh đã chọn.</p></div><Button type="button" variant="brand" disabled={busy || (!hasFindings && !photos.length)} onClick={() => { invalidate(); prediction.mutate({ input, photos, includeClinical: hasFindings || !!detail.reason.trim() }); }}>{prediction.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} Dự đoán bệnh</Button></div>
           {prediction.isError && <p role="alert" className="text-sm text-destructive">Chưa dự đoán được. Dữ kiện đã nhập vẫn được giữ; vui lòng thử lại.</p>}
-          {prediction.data?.warning && <p role="status" className="text-xs text-warning">{prediction.data.warning}</p>}
-          {prediction.data?.imagePredictions?.map((image, index) => <div key={index} className="rounded-lg border border-border bg-background p-3"><h3 className="text-sm font-semibold">CNN · {image.name}</h3>{image.warning && <p className="text-xs text-warning">{image.warning}</p>}<ul className="mt-2 space-y-1">{image.top.map((row) => <li key={row.disease} className="flex justify-between text-xs"><span>{row.disease}</span><span>{(row.confidence * 100).toFixed(1)}%</span></li>)}</ul></div>)}
-          {prediction.data?.steps.includes("graph_match") && <div className="space-y-3">
-            <h3 className="text-sm font-semibold">Bệnh phù hợp · chọn một bệnh để tạo báo cáo</h3>
-            {!prediction.data.candidates.length && <p className="text-sm text-muted-foreground">Chưa đủ dữ kiện để gợi ý bệnh. Bổ sung kết quả khám rồi dự đoán lại.</p>}
-            {prediction.data.candidates.map((candidate, index) => <div key={candidate.disease_id ?? candidate.name} className={cn("space-y-3 rounded-lg border bg-background p-4", selected === candidate.disease_id ? "border-brand ring-1 ring-brand" : "border-border")}>
-              <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">{index + 1}. {candidate.name}</p><p className="mt-1 font-mono text-[11px] text-muted-foreground">Điểm {candidate.score.toFixed(1)} · mức phù hợp {candidate.confidence}</p></div><Button variant={selected === candidate.disease_id ? "brand" : "outline"} size="sm" aria-pressed={selected === candidate.disease_id} disabled={busy || !candidate.disease_id} onClick={() => { setSelected(candidate.disease_id ?? null); generation.reset(); if (generated) setReportStale(true); }}>{selected === candidate.disease_id ? <><Check /> Đã chọn</> : "Chọn bệnh"}</Button></div>
-              {candidate.explanation && <p className="text-xs leading-relaxed"><CitedText text={candidate.explanation} sources={prediction.data?.sources ?? []} /></p>}
-              {candidate.evidence && <blockquote className="border-l-2 border-brand/40 pl-3 text-xs leading-relaxed text-muted-foreground">{candidate.evidence.quote}<cite className="mt-1 block not-italic">{candidate.evidence.title} · trang {candidate.evidence.original_page}</cite></blockquote>}
-              {candidate.matched.length > 0 && <p className="text-xs"><span className="font-medium text-success">Khớp: </span>{candidate.matched.join(", ")}</p>}
-              {candidate.contradicted.length > 0 && <p className="text-xs"><span className="font-medium text-destructive">Lệch: </span>{candidate.contradicted.join(", ")}</p>}
-              {(candidate.missing.length > 0 || !!candidate.additionalInformation?.length) && <p className="text-xs"><span className="font-medium text-warning">Cần bổ sung: </span>{[...candidate.missing, ...(candidate.additionalInformation ?? [])].join("; ")}</p>}
-            </div>)}
-            {prediction.data.candidates.length > 0 && <Button variant="brand" className="w-full" disabled={!selected || busy} onClick={() => selected && generation.mutate({ form: input, diseaseId: selected })}>{generation.isPending ? <Loader2 className="animate-spin" /> : <ClipboardList />} Tạo & điền báo cáo kết luận</Button>}
-          </div>}
-          {generation.isError && <p role="alert" className="text-xs text-destructive">Chưa tạo được báo cáo. Hãy thử lại; dữ kiện vẫn được giữ.</p>}
-          {generation.isSuccess && <p role="status" className="text-xs text-success">Đã điền nội dung vào phiếu kết luận bên cạnh. Bác sĩ kiểm tra trước khi lưu.</p>}
+          {predictionData?.imagePredictions?.map((image, index) => <div key={index} className="rounded-lg border border-border bg-background p-3"><h3 className="text-sm font-semibold">Điểm ảnh · {image.name}</h3>{image.warning && <p className="text-xs text-warning">{image.warning}</p>}<ul className="mt-2 space-y-1">{image.top.map((row) => <li key={row.disease} className="flex justify-between text-xs"><span>{row.name ? `${row.name} (${row.disease})` : row.disease}</span><span>{(row.confidence * 100).toFixed(1)}%</span></li>)}</ul></div>)}
+          <ReportComposer candidates={predictionData?.candidates ?? []} sources={predictionData?.sources ?? []}
+            predictionComplete={!!predictionData} predicting={prediction.isPending} predictionWarning={predictionData?.warning}
+            canPredict={hasFindings || !!photos.length} onPredict={() => { invalidate(); prediction.mutate({ input, photos, includeClinical: hasFindings || !!detail.reason.trim(), imageModel }); }}
+            selected={selected} onSelect={(id) => { setSelected(id); markDraftDirty(); generation.reset(); if (generated) setReportStale(true); }}
+            instructions={reportInstructions} onInstructionsChange={(value) => { setReportInstructions(value); markDraftDirty(); generation.reset(); if (generated) setReportStale(true); }}
+            busy={busy} generating={generation.isPending} hasImages={!!predictionData?.imagePredictions?.length}
+            onGenerate={() => selected && generation.mutate({ form: input, diseaseId: selected, instructions: reportInstructions })}>
+            {generation.isError && <p role="alert" className="text-xs text-destructive">Chưa tạo được báo cáo. Hãy thử lại; dữ kiện vẫn được giữ.</p>}
+            {generation.isSuccess && <p role="status" className="text-xs text-success">Đã điền vào phiếu kết luận. Bác sĩ kiểm tra trước khi lưu.</p>}
+          </ReportComposer>
+          {predictionData && <details className="rounded-lg border border-border bg-card p-3"><summary className="cursor-pointer text-xs font-medium">Xem xếp hạng graph và ảnh</summary><div className="mt-3"><MethodRankings data={predictionData} /></div></details>}
           <p className="text-[11px] leading-relaxed text-muted-foreground">{DISCLAIMER}</p>
         </div>
       </section>
-      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto" aria-labelledby="conclusion-heading">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto" aria-labelledby="conclusion-heading">
         <div className="border-b border-border bg-muted/30 px-6 py-4"><p className="font-mono text-[10px] uppercase tracking-widest text-brand">Phiếu kết luận</p><h2 id="conclusion-heading" className="mt-1 font-serif text-xl font-semibold">Báo cáo khám & điều trị</h2><p className="mt-2 text-xs text-muted-foreground">Thông tin tiếp nhận và kết quả khám tự điền. Bác sĩ hoàn thiện chẩn đoán, biện luận và hướng xử trí.</p></div>
-        <EncounterFinalizeInline encounterId={detail.encounterId!} generated={generated} reportStale={reportStale} sourceSections={sourceSections} onDone={() => undefined} />
+        <EncounterFinalizeInline encounterId={detail.encounterId!} generated={generated} reportStale={reportStale} sourceSections={sourceSections} initialDraft={draft?.reportOutput?.conclusion} draftRef={conclusionRef} onEdited={markDraftDirty} onDone={() => undefined} />
       </section>
     </div> : detail.status === "done" ? <section className="overflow-hidden rounded-xl border border-border bg-card">
       {reportQuery.isPending ? <Skeleton className="m-5 h-64" /> : reportQuery.isError ? <div role="alert" className="space-y-3 p-6"><h2 className="font-serif text-xl font-semibold">Báo cáo đã chốt</h2><p className="text-sm text-destructive">Không tải được báo cáo kết luận. Chưa thể hiển thị nội dung của lần khám này.</p><Button variant="outline" onClick={() => { void reportQuery.refetch(); }}>Thử lại</Button></div> : currentReport ? <FinalReportDetail report={{ ...currentReport, patient: detail.patient } satisfies FinalReportItem} /> : <p className="p-6 text-sm text-muted-foreground">Không tìm thấy báo cáo gắn với lần khám này.</p>}

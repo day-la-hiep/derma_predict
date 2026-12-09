@@ -1,3 +1,5 @@
+import { splitReportCitations } from "./reportCitations";
+import type { ReportSourceLinks } from "@/features/doctor";
 import { newReportSections, serializeReportSections } from "@/features/doctor";
 import type { DiagnosisInput, ExamReportDraft, GeneratedDiagnosisReport } from "./types";
 
@@ -22,20 +24,44 @@ export function deriveExamSections(input: DiagnosisInput, summary: Record<string
 }
 
 export function toExamReport(input: DiagnosisInput, generated: GeneratedDiagnosisReport, summary: Record<string, string[]>, label: (id: string) => string, patientName?: string): ExamReportDraft {
-  const r = generated.record;
+  const raw = generated.record;
+  const r = { ...raw };
+  const sourceLinks: ReportSourceLinks = {};
+  const fields = {
+    summary: "summary", reasoning: "reasoning", definitive_diagnosis: "diagnosis", stage_diagnosis: "stage",
+    complication_diagnosis: "complications", differential_diagnosis: "differential", suggested_tests: "suggestedTests",
+    local_treatment: "localTreatment", systemic_treatment: "systemicTreatment", surgical_treatment: "surgicalTreatment",
+    follow_up: "followUp", prognosis: "prognosis", prevention: "prevention",
+  } as const;
+  for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
+    const value = raw[key];
+    const split = splitReportCitations(Array.isArray(value) ? value.join("\n") : value);
+    const links = split.ids.flatMap((id) => {
+      const source = generated.sources.find((item) => item.id === id);
+      if (!source) return [];
+      return [{ label: id, citation: source.document_id ? { documentId: source.document_id, chunkId: source.chunk_id,
+        pageStart: source.page_start, pageEnd: source.page_end } : null }];
+    });
+    if (links.length) sourceLinks[fields[key]] = links;
+    if (key === "suggested_tests" || key === "differential_diagnosis") {
+      r[key] = (value as string[]).map((item) => splitReportCitations(item).text);
+    } else {
+      r[key] = split.text;
+    }
+  }
   const reportSections = {
     ...newReportSections(),
     ...deriveExamSections(input, summary, label, patientName),
-    suggestedTests: r.suggested_tests.join("\n"),
+    suggestedTests: r.suggested_tests.map((item) => `- ${item}`).join("\n"),
     summary: r.summary, stage: r.stage_diagnosis, complications: r.complication_diagnosis,
-    differential: r.differential_diagnosis.join("\n"),
+    differential: r.differential_diagnosis.map((item) => `- ${item}`).join("\n"),
     localTreatment: r.local_treatment, systemicTreatment: r.systemic_treatment, surgicalTreatment: r.surgical_treatment,
     followUp: r.follow_up, prognosis: r.prognosis, prevention: r.prevention,
-    references: generated.sources.map((source) => `[${source.id}] ${source.title}${source.pages ? ` · trang ${source.pages}` : ""}`).join("\n"),
+    references: "",
     disclaimer: generated.disclaimer,
   };
   return {
-    diagnosis: generated.diagnosis, reasoning: r.reasoning, reportSections,
+    diagnosis: generated.diagnosis, reasoning: r.reasoning, reportSections, sourceLinks,
     ...serializeReportSections(reportSections, generated.diagnosis, r.reasoning),
   };
 }

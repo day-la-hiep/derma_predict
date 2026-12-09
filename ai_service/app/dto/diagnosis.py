@@ -147,8 +147,20 @@ class TestRow(FormModel):
 
 
 class DiagnosisReportInput(FormModel):
+    doctor_instructions: str = Field(default="", max_length=2000)
     form: DiagnosisInput
     disease_id: str = Field(min_length=1, max_length=255)
+
+
+class CnnScore(FormModel):
+    disease: str = Field(min_length=1, max_length=120)
+    confidence: float = Field(ge=0, le=1)
+    disease_ids: list[str] = Field(default_factory=list)
+
+
+class PredictInput(DiagnosisInput):
+    # softmax của mọi lớp CNN (lấy max qua các ảnh), không chỉ top 5: số phần tử chính là K trong ln(p·K)
+    cnn_scores: list[CnnScore] = Field(default_factory=list, max_length=200)
 
 
 DiagnosisInput.model_rebuild()

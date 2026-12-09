@@ -20,7 +20,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 import vn.derma.clinical.client.ConversationClient;
 import vn.derma.clinical.client.IdentityClient;
-import vn.derma.clinical.client.AiClient;
 import vn.derma.clinical.common.AppException;
 import vn.derma.clinical.common.ClinicalCodes;
 import vn.derma.clinical.dto.AppointmentDtos.FileDto;
@@ -30,6 +29,7 @@ import vn.derma.clinical.dto.FinalizeDtos.Assessment;
 import vn.derma.clinical.dto.FinalizeDtos.DiagnosisOptionOutput;
 import vn.derma.clinical.dto.FinalizeDtos.DraftFactOutput;
 import vn.derma.clinical.dto.FinalizeDtos.EncounterDraftOutput;
+import vn.derma.clinical.dto.FinalizeDtos.ExamDraftOutput;
 import vn.derma.clinical.dto.FinalizeDtos.FactInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalizeInput;
 import vn.derma.clinical.dto.FinalizeDtos.FinalReportItemOutput;
@@ -38,7 +38,6 @@ import vn.derma.clinical.dto.FinalizeDtos.PatientFinalReportOutput;
 import vn.derma.clinical.dto.FinalizeDtos.PatientImageInput;
 import vn.derma.clinical.dto.FinalizeDtos.PatientImageOutput;
 import vn.derma.clinical.dto.FinalizeDtos.Snapshot;
-import vn.derma.clinical.dto.FinalizeDtos.SnapshotFact;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotMessage;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProfile;
 import vn.derma.clinical.dto.FinalizeDtos.SnapshotProvenance;
@@ -68,15 +67,16 @@ public class FinalReportService {
     private final AppointmentService appointmentService;
     private final IdentityClient identity;
     private final ConversationClient conversation;
-    private final AiClient ai;
     private final TransactionTemplate tx;
     private final ObjectMapper json;
     private final FinalizeMapper mapper;
 
+    private static final int EXAM_DRAFT_MAX_CHARS = 200_000;
+
     // ---------------------------------------------------------------- đọc
 
     public List<FinalReportItemOutput> listMine(String doctorId, String q) {
-        List<FinalReport> mine = reports.findByDoctorIdOrderByCreatedAtDesc(doctorId);
+        List<FinalReport> mine = reports.findByDoctorIdAndStatusOrderByCreatedAtDesc(doctorId, "final");
         Map<String, IdentityClient.ProfileDetail> profiles = identity.getProfiles(mine.stream().map(r -> r.patientProfileId).collect(Collectors.toSet()));
         Map<String, List<PatientFact>> longTerm = appointmentService.longTermOf(profiles.keySet());
         Map<String, List<PatientImage>> imagesByReport = imagesOf(mine);
@@ -100,7 +100,7 @@ public class FinalReportService {
 
     public List<PatientFinalReportOutput> listForPatient(String userId, String profileId) {
         identity.resolveProfile(userId, profileId).orElseThrow(() -> AppException.notFound("hồ sơ bệnh nhân"));
-        return reports.findByPatientProfileIdOrderByCreatedAtDesc(profileId).stream()
+        return reports.findByPatientProfileIdAndStatusOrderByCreatedAtDesc(profileId, "final").stream()
                 .map(mapper::toPatientOutput).toList();
     }
 
@@ -125,6 +125,42 @@ public class FinalReportService {
                         .map(key -> new ImagePredictionOutput(key, appointmentService.fileDto(key), List.of())).toList(), options);
     }
 
+    public ExamDraftOutput examDraft(String encounterId, String doctorId) {
+        ownedEncounter(encounterId, doctorId);
+        return reports.findByEncounterId(encounterId).filter(r -> r.examInput != null)
+                .map(r -> new ExamDraftOutput(json.readValue(r.examInput, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}),
+                        r.reportOutput == null ? null : json.readValue(r.reportOutput, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}),
+                        r.updatedAt == null ? null : r.updatedAt.toString()))
+                .orElse(new ExamDraftOutput(null, null, null));
+    }
+
+    public ExamDraftOutput saveExamDraft(String encounterId, String doctorId, Map<String, Object> examInput, Map<String, Object> reportOutput) {
+        Encounter encounter = ownedEncounter(encounterId, doctorId);
+        if (!"open".equals(encounter.status)) {
+            throw AppException.conflict("Lần khám đã chốt, không lưu nháp được nữa.");
+        }
+        String value = json.writeValueAsString(examInput);
+        String output = reportOutput == null ? null : json.writeValueAsString(reportOutput);
+        if (value.length() + (output == null ? 0 : output.length()) > EXAM_DRAFT_MAX_CHARS) {
+            throw AppException.invalid("Nháp quá lớn, hãy rút gọn nội dung nhập.");
+        }
+        FinalReport report = reports.findByEncounterId(encounterId).orElseGet(() -> {
+            FinalReport draft = new FinalReport();
+            draft.status = "draft";
+            draft.patientProfileId = encounter.patientProfileId;
+            draft.doctorId = doctorId;
+            draft.encounterId = encounterId;
+            draft.diagnosis = "";
+            draft.createdAt = Instant.now();
+            return draft;
+        });
+        report.examInput = value;
+        if (output != null) report.reportOutput = output;
+        report.updatedAt = Instant.now();
+        reports.save(report);
+        return new ExamDraftOutput(examInput, report.reportOutput == null ? null : json.readValue(report.reportOutput, new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}), report.updatedAt.toString());
+    }
+
     // ---------------------------------------------------------------- chốt
 
     /** Một transaction: ghi fact + nhật ký bác sĩ + kết luận, đóng lần khám/lịch hẹn. */
@@ -140,56 +176,14 @@ public class FinalReportService {
         // hồ sơ không đọc được thì ném 502 và không chốt gì (không lưu snapshot thiếu dữ kiện)
         List<PatientFact> before = patientFacts.current(profile.id());
         Map<String, List<SnapshotProvenance>> sources = provenancesOf(before);
-        // mô tả của bác sĩ → dữ kiện: gọi ai trước transaction; ai lỗi thì ném 502 và không chốt gì
-        List<AiClient.DescribedFact> known = body.facts().stream().map(f -> new AiClient.DescribedFact(f.factType(), f.label().trim(), f.detail().trim(), f.siteText(), f.onsetText())).toList();
-        List<AiClient.DescribedFact> described = ai.extractFactsFromDescription(body.description().trim(), known, "doctor");
-        FinalizeInput effective = withDescribedFacts(body, described);
-        FinalReport report = tx.execute(status -> closeEncounter(encounter.id, appointment.id, profile, doctorId, doctorName, effective, sources, before));
+        FinalReport report = tx.execute(status -> closeEncounter(encounter.id, appointment.id, profile, doctorId, doctorName, body, sources, before));
         return output(report, imagesOf(List.of(report)).getOrDefault(report.id, List.of()));
-    }
-
-    private static String factKey(String factType, String label) {
-        return factType + "|" + normalize(label).toLowerCase();
-    }
-
-    /**
-     * Gộp dữ kiện từ mô tả vào danh sách bác sĩ giữ lại: trùng khoá (loại + nhãn) với một dữ kiện đã giữ thì thay `detail` bằng lời bác sĩ
-     * (origin thành doctor_corrected), chưa có thì thêm mới (doctor_observed); vị trí và khởi phát chỉ ghi khi bác sĩ viết rõ.
-     */
-    private FinalizeInput withDescribedFacts(FinalizeInput body, List<AiClient.DescribedFact> described) {
-        List<FactInput> merged = new ArrayList<>(body.facts());
-        for (AiClient.DescribedFact d : described) {
-            if (d.label() == null || d.label().isBlank() || !ClinicalCodes.FACT_TYPES.contains(d.factType())) {
-                log.warn("[finalize] bỏ dữ kiện từ mô tả không hợp lệ: loại={} nhãn={}", d.factType(), d.label());
-                continue;
-            }
-            String key = factKey(d.factType(), d.label());
-            String detail = d.detail() == null ? "" : d.detail().trim();
-            int at = -1;
-            for (int i = 0; i < merged.size(); i++) {
-                if (factKey(merged.get(i).factType(), merged.get(i).label()).equals(key)) {
-                    at = i;
-                }
-            }
-            if (at >= 0) {
-                FactInput old = merged.get(at);
-                merged.set(at, new FactInput(old.sourceFactId(), old.factType(), old.label(), detail, firstText(d.siteText(), old.siteText()), firstText(d.onsetText(), old.onsetText())));
-            } else {
-                merged.add(new FactInput(null, d.factType(), normalize(d.label()), detail, blankToNull(d.siteText()), blankToNull(d.onsetText())));
-            }
-        }
-        return new FinalizeInput(body.diagnosis(), body.notes(), body.isReferenceCase(), body.reasoning(), body.urgency(), body.instructions(), merged, body.images(),
-                body.diagnosisCode(), body.description());
     }
 
     private static String blankToNull(String text) {
         return text == null || text.isBlank() ? null : text.trim();
     }
 
-    private static String firstText(String preferred, String fallback) {
-        String first = blankToNull(preferred);
-        return first != null ? first : blankToNull(fallback);
-    }
 
     private FinalReport closeEncounter(String encounterId, String appointmentId, IdentityClient.ProfileDetail profile, String doctorId, String doctorName,
             FinalizeInput body, Map<String, List<SnapshotProvenance>> sources, List<PatientFact> rows) {
@@ -198,7 +192,7 @@ public class FinalReportService {
         if (!"open".equals(encounter.status) || !"in_progress".equals(appointment.status)) {
             throw AppException.conflict("Lần khám này đã được chốt.");
         }
-        if (reports.existsByEncounterId(encounterId)) {
+        if (reports.existsByEncounterIdAndStatus(encounterId, "final")) {
             throw AppException.conflict("Lần khám này đã có kết luận.");
         }
         Map<String, PatientFact> byId = rows.stream().collect(Collectors.toMap(f -> f.id, Function.identity()));
@@ -215,14 +209,8 @@ public class FinalReportService {
                 throw AppException.invalid("Không đổi dữ kiện giữa nhóm dài hạn (dị ứng, tiền sử, thuốc) và nhóm tổn thương.");
             }
         }
-        Set<String> kept = body.facts().stream().map(FactInput::sourceFactId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
-        List<PatientFact> removed = rows.stream().filter(f -> !kept.contains(f.id)).toList();
-
-        // snapshot dựng từ trạng thái TRƯỚC khi sửa để so ra fact bác sĩ đã đổi
-        Snapshot snapshot = buildSnapshot(profile, body, byId, sources, removed.stream().map(f -> removedFact(f, sources)).toList());
+        Snapshot snapshot = buildSnapshot(profile, body);
         Set<String> allowedImages = allowedImageKeys(sources);
-
-        // Fact bị bỏ và dấu xác nhận của bác sĩ chỉ thuộc snapshot của báo cáo này.
         Instant now = Instant.now();
 
         FinalReport report = store(profile.id(), doctorId, doctorName, body, snapshot, encounterId, body.diagnosisCode(), allowedImages);
@@ -236,7 +224,10 @@ public class FinalReportService {
 
     private FinalReport store(String profileId, String doctorId, String doctorName, FinalizeInput body, Snapshot snapshot,
             String encounterId, String diagnosisCode, Set<String> allowedImages) {
-        FinalReport report = new FinalReport();
+        // chốt dùng lại dòng nháp của lần khám (giữ exam_input), chưa lưu nháp thì tạo dòng mới
+        FinalReport report = reports.findByEncounterId(encounterId).orElseGet(FinalReport::new);
+        report.status = "final";
+        report.updatedAt = Instant.now();
         report.patientProfileId = profileId;
         report.doctorId = doctorId;
         report.doctorName = doctorName;
@@ -270,43 +261,17 @@ public class FinalReportService {
 
     // ---------------------------------------------------------------- snapshot
 
-    private Snapshot buildSnapshot(IdentityClient.ProfileDetail profile, FinalizeInput body, Map<String, PatientFact> sourceFacts,
-            Map<String, List<SnapshotProvenance>> sources, List<SnapshotFact> removed) {
-        List<SnapshotFact> out = new ArrayList<>();
-        for (FactInput f : body.facts()) {
-            PatientFact source = f.sourceFactId() == null ? null : sourceFacts.get(f.sourceFactId());
-            if (f.sourceFactId() != null && source == null) {
-                throw AppException.invalid("Dữ kiện nguồn không còn hiệu lực hoặc không thuộc bệnh nhân này, hãy tải lại form.");
-            }
-            String label = f.label().trim(), detail = f.detail().trim();
-            String origin = "doctor_observed";
-            List<SnapshotProvenance> provenanceList = List.of();
-            String siteText = blankToNull(f.siteText()), onsetText = blankToNull(f.onsetText()), onsetAt = null, graphId = null;
-            boolean present = true;
-            if (source != null) {
-                boolean unchanged = label.equals(source.label) && detail.equals(source.detail) && f.factType().equals(source.factType);
-                origin = unchanged ? defaultOrigin(source) : "doctor_corrected";
-                provenanceList = sources.getOrDefault(source.id, List.of());
-                siteText = firstText(siteText, source.siteText);
-                onsetText = firstText(onsetText, source.onsetText);
-                onsetAt = source.onsetAt;
-                graphId = source.graphId;
-                present = source.present;
-            }
-            out.add(new SnapshotFact(f.factType(), label, detail, origin, provenanceList, siteText, onsetText, onsetAt, graphId, present));
-        }
-        SnapshotProfile snapshotProfile = mapper.toSnapshotProfile(profile, joinLines(out, "allergy"), joinLines(out, "history"));
+    // dị ứng / tiền sử trong snapshot lấy từ dữ kiện dài hạn bác sĩ giữ lại lúc chốt
+    private Snapshot buildSnapshot(IdentityClient.ProfileDetail profile, FinalizeInput body) {
+        SnapshotProfile snapshotProfile = mapper.toSnapshotProfile(profile, joinLines(body.facts(), "allergy"), joinLines(body.facts(), "history"));
         Assessment assessment = new Assessment(body.reasoning().trim(), body.urgency(), body.instructions().stream().map(String::trim).filter(i -> !i.isEmpty()).toList(),
                 body.description().trim());
-        return new Snapshot(snapshotProfile, assessment, out, removed);
+        return new Snapshot(snapshotProfile, assessment);
     }
 
-    private SnapshotFact removedFact(PatientFact f, Map<String, List<SnapshotProvenance>> sources) {
-        return mapper.toSnapshotFact(f, defaultOrigin(f), sources.getOrDefault(f.id, List.of()));
-    }
-
-    private static String joinLines(List<SnapshotFact> list, String type) {
-        return list.stream().filter(f -> f.factType().equals(type)).map(f -> f.detail().isEmpty() ? f.label() : f.label() + " (" + f.detail() + ")")
+    private static String joinLines(List<FactInput> list, String type) {
+        return list.stream().filter(f -> f.factType().equals(type))
+                .map(f -> f.detail().isBlank() ? f.label().trim() : f.label().trim() + " (" + f.detail().trim() + ")")
                 .collect(Collectors.joining("; "));
     }
 
@@ -382,7 +347,7 @@ public class FinalReportService {
     }
 
     private List<FinalReportOutput> history(String profileId) {
-        List<FinalReport> found = reports.findByPatientProfileIdOrderByCreatedAtDesc(profileId);
+        List<FinalReport> found = reports.findByPatientProfileIdAndStatusOrderByCreatedAtDesc(profileId, "final");
         Map<String, List<PatientImage>> imagesByReport = imagesOf(found);
         return found.stream().map(r -> output(r, imagesByReport.getOrDefault(r.id, List.of()))).toList();
     }
@@ -395,20 +360,8 @@ public class FinalReportService {
     }
 
     private FinalReportOutput output(FinalReport r, List<PatientImage> attached) {
-        Snapshot snapshot = r.snapshot == null ? null : presign(json.readValue(r.snapshot, Snapshot.class));
+        Snapshot snapshot = r.snapshot == null ? null : json.readValue(r.snapshot, Snapshot.class);
         List<PatientImageOutput> imageOutputs = attached.stream().map(i -> mapper.toPatientImage(i, appointmentService.fileDto(i.storageKey))).toList();
         return mapper.toOutput(r, snapshot, imageOutputs);
-    }
-
-    private Snapshot presign(Snapshot s) {
-        return new Snapshot(s.patientProfile(), s.assessment(), presignFacts(s.clinicalFacts()), presignFacts(s.removedFacts()));
-    }
-
-    private List<SnapshotFact> presignFacts(List<SnapshotFact> list) {
-        if (list == null) {
-            return List.of();
-        }
-        return list.stream().map(f -> new SnapshotFact(f.factType(), f.label(), f.detail(), f.origin(), presign(f.provenances() == null ? List.of() : f.provenances()),
-                f.siteText(), f.onsetText(), f.onsetAt(), f.graphId(), f.present())).toList();
     }
 }

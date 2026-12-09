@@ -14,11 +14,11 @@ const triText = (label: string, v: Tri) => (v === "yes" ? label : v === "no" ? `
 // dòng trống thì ghi "Chưa ghi nhận" để bác sĩ thấy mục nào của khung bệnh án còn thiếu
 // `sources` chỉ truyền cho dòng LLM viết: nhãn [E1] trong đó bấm được để mở nguồn
 function Row({ label, value, sources }: { label: string; value: string | string[]; sources?: DiagnosisSource[] }) {
-  const text = Array.isArray(value) ? value.filter(Boolean).join("; ") : value;
+  const text = Array.isArray(value) ? value.filter(Boolean).map((item) => `- ${item}`).join("\n") : value;
   return (
     <p className="text-xs leading-relaxed">
       <span className="font-medium text-muted-foreground">{label}: </span>
-      <span className={text ? "text-foreground" : "italic text-muted-foreground"}>
+      <span className={text ? "whitespace-pre-line leading-7 text-foreground" : "italic text-muted-foreground"}>
         {!text ? "Chưa ghi nhận" : sources ? <CitedText text={text} sources={sources} /> : text}
       </span>
     </p>

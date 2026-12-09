@@ -7,14 +7,14 @@
 # Sau khi dọn sạch, nạp lại:
 #   - identity:      tài khoản + 4 hồ sơ (identity_service/.../db/seed/V2__seed_demo.sql, là migration Flyway nên không sửa nội dung),
 #                    lễ tân + doctor-2 (db/seed/V4__seed_receptionist_doctor.sql), bác sĩ thứ ba + 7 bệnh nhân (scripts/seed/identity_booking.sql)
-#   - consultation:  scripts/seed/consultation.sql  (hội thoại AI, tin nhắn, kênh theo dõi sau khám)
+#   - consultation:  scripts/seed/consultation.sql  (hội thoại AI và tin nhắn; database của conversation_service)
 #   - clinical:      scripts/seed/clinical.sql      (lịch hẹn đủ trạng thái, lần khám, báo cáo kết luận)
 #                    scripts/seed/clinical_booking.sql (lịch theo ca tính từ hôm nay: đủ trạng thái cho lễ tân, bác sĩ, hồ sơ bệnh nhân)
-#   - Dữ kiện mẫu lưu trong patient_profiles của identity, không gọi graph bệnh nhân.
+#   - identity:      dữ kiện mẫu scripts/seed/patient_facts.json ghi vào patient_profiles (long_term_facts, clinical_facts)
 # Giữ nguyên schema, flyway_schema_history, bảng tài liệu trong database knowledge, chunk sách trong Qdrant, đồ thị sách/DermO trong Neo4j, bucket sách (derma-documents, derma-books).
 # Cần `make infra` và các service đã chạy Flyway ít nhất một lần.
 # Dùng: ./scripts/reseed-user-data.sh [--yes]   (--yes bỏ bước hỏi xác nhận)
-# Biến môi trường (có mặc định): POSTGRES_CONTAINER, NEO4J_CONTAINER, QDRANT_URL, QDRANT_API_KEY (mặc định đọc từ knowledge_service/.env), QDRANT_FINAL_REPORT_COLLECTION, MINIO_ENDPOINT/MINIO_ACCESS_KEY/MINIO_SECRET_KEY/MINIO_BUCKET, KNOWLEDGE_URL, INTERNAL_API_KEY (mặc định đọc từ knowledge_service/.env).
+# Biến môi trường (có mặc định): POSTGRES_CONTAINER, QDRANT_URL, QDRANT_API_KEY (mặc định đọc từ knowledge_service/.env), QDRANT_FINAL_REPORT_COLLECTION, MINIO_ENDPOINT/MINIO_ACCESS_KEY/MINIO_SECRET_KEY/MINIO_BUCKET.
 set -e
 cd "$(dirname "$0")/.."
 CONTAINER="${POSTGRES_CONTAINER:-derma-postgres}"
@@ -29,7 +29,7 @@ fi
 
 
 if [ "$1" != "--yes" ]; then
-  printf "Sẽ XOÁ toàn bộ dữ liệu người dùng: database identity/consultation/clinical, bộ nhớ và checkpoint của agent (database ai), ca bệnh trong Qdrant (%s), đồ thị bệnh nhân trong Neo4j, ảnh đính kèm trong MinIO; rồi nạp lại seed. Tiếp tục? [y/N] " "$QDRANT_COLLECTION"
+  printf "Sẽ XOÁ toàn bộ dữ liệu người dùng: database identity/consultation/clinical, bộ nhớ và checkpoint của agent (database ai), ca bệnh cũ trong Qdrant (%s), ảnh đính kèm trong MinIO; rồi nạp lại seed. Tiếp tục? [y/N] " "$QDRANT_COLLECTION"
   read -r answer
   [ "$answer" = "y" ] || { echo "Đã huỷ."; exit 1; }
 fi
@@ -106,4 +106,4 @@ print(f"đã xoá {len(names)} ảnh")
 echo "==> identity: nạp dữ kiện mẫu vào hồ sơ"
 (cd knowledge_service && uv run python ../scripts/migrate-patient-facts.py --seed ../scripts/seed/patient_facts.json --apply)
 
-echo "Xong: user-1, doctor-1, admin-1 (mật khẩu Derma@2026), 4 hồ sơ bệnh nhân và dữ liệu mẫu (7 hội thoại AI, 8 đợt bệnh, 7 lịch hẹn ở mọi trạng thái, 3 báo cáo kết luận, 4 kênh theo dõi)."
+echo "Xong: user-1, doctor-1, admin-1 (mật khẩu Derma@2026), hồ sơ bệnh nhân, 7 hội thoại AI, lịch hẹn ở mọi trạng thái (gồm lịch theo ca hôm nay), báo cáo kết luận và dữ kiện mẫu trong hồ sơ."

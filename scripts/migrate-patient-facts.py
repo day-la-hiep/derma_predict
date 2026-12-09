@@ -30,7 +30,9 @@ def convert(profile_id, source):
             clinical.append({key: fact.get(key) for key in (
                 "id", "fact_type", "label", "detail", "present", "category", "lesion_id", "onset_text", "onset_at",
                 "graph_id", "graph_name", "source_message_id", "origin", "stale")}
+                # clinical đọc stale là boolean (Jackson 3 không nhận null cho kiểu nguyên thuỷ)
                 | {"patient_profile_id": profile_id, "present": fact.get("present") is not False,
+                   "stale": bool(fact.get("stale")), "origin": fact.get("origin") or "text",
                    "site_text": lesions.get(fact.get("lesion_id"), {}).get("site_text"),
                    "created_at": fact.get("observed_at"), "updated_at": fact.get("last_confirmed_at")})
     return long_term, clinical

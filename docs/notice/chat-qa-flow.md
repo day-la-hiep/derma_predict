@@ -1,6 +1,6 @@
 # Chat bệnh nhân: chỉ còn hỏi đáp (từ 2026-12-05)
 
-Code: `ai_service/app/graph/chat_graph.py` (node `qa`), prompt `ai_service/app/prompt/qa_prompt.py`.
+Code: `ai_service/app/flows/chat.py` (node `qa`), prompt `ai_service/app/prompt/chat_prompt.py`.
 
 ## Quy tắc
 - **Chat graph là `START → qa → END`.** Mỗi lượt: viết lại câu hỏi theo hội thoại → `run_hybrid` (sách + đoạn trích trên graph) → LLM trả lời có `[E#]`. Code tự thêm khối "Nguồn tham khảo" và `DISCLAIMER` sau câu trả lời. Không còn triage, tiền chẩn đoán v3, hỏi lại để thu thập triệu chứng.
