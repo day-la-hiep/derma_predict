@@ -1,7 +1,7 @@
 \chapter[\MakeUppercase{Thiết kế luồng AI hỗ trợ hỏi đáp và gợi ý chẩn đoán da liễu}]{Thiết kế luồng AI hỗ trợ hỏi đáp và gợi ý chẩn đoán da liễu}
 \label{ch:chuong5}
 
-Chương này trình bày hai luồng AI dùng cơ sở tri thức ở Chương~\ref{ch:chuong4}: chatbot hỏi đáp tài liệu cho bệnh nhân và công cụ gợi ý bệnh, soạn bản nháp báo cáo cho bác sĩ. Mọi kết quả AI là gợi ý tham khảo, không phải chẩn đoán y khoa.
+Chương này trình bày hai luồng AI dùng cơ sở tri thức ở Chương~\ref{ch:chuong4}: chatbot hỏi đáp tài liệu cho bệnh nhân và công cụ gợi ý bệnh, soạn bản nháp báo cáo cho bác sĩ.
 
 \section{Tổng quan hai luồng AI}
 \label{sec:luong-tong-quat}
@@ -27,7 +27,7 @@ Hai luồng của bác sĩ là các lần gọi độc lập, không lưu trạn
   \node[box] (q) at (0,0) {Viết lại câu hỏi};
   \node[box] (s) at (3.6,0) {Tra giáo trình};
   \node[box] (a) at (7.2,0) {Sinh câu trả lời\\kèm nguồn};
-  \node[box] (o) at (10.8,0) {Thêm nguồn và\\câu miễn trừ};
+  \node[box] (o) at (10.8,0) {Thêm nguồn\\tham khảo};
   \draw[flow] (q) -- (s); \draw[flow] (s) -- (a); \draw[flow] (a) -- (o);
 
   \node[lane] at (-1.6,-1.55) {Bác sĩ: gợi ý bệnh và soạn báo cáo};
@@ -63,10 +63,10 @@ Dịch vụ hội thoại lưu tin nhắn rồi chuyển lượt sang dịch v�
   \item \textbf{Viết lại câu hỏi.} Câu tiếp nối như ``bệnh đó có lây không?'' chứa đại từ nên tra sách dễ trượt. LLM thay đại từ bằng tên đã nhắc trong hội thoại để được câu tra cứu đứng riêng. Câu hỏi đầu tiên được dùng nguyên văn.
   \item \textbf{Tra giáo trình.} Câu tra cứu đi qua luồng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}. Chatbot giữ bốn đoạn đứng đầu và đánh số \texttt{E1} đến \texttt{E4}.
   \item \textbf{Sinh câu trả lời.} LLM nhận các đoạn cùng tối đa tám tin nhắn gần nhất. Token sinh ra được gửi ngay về giao diện qua SSE.
-  \item \textbf{Hậu kiểm.} Mã nguồn bỏ các mã \texttt{[E\#]} không có trong danh sách. Sau đó mã nguồn thêm khối ``Nguồn tham khảo'' và câu miễn trừ y khoa vào cuối câu trả lời.
+  \item \textbf{Hậu kiểm.} Mã nguồn bỏ các mã \texttt{[E\#]} không có trong danh sách. Sau đó mã nguồn thêm khối ``Nguồn tham khảo'' vào cuối câu trả lời.
 \end{itemize}
 
-Mã nguồn~\ref{lst:c5-qa} trình bày nút \texttt{qa}. Nguồn tham khảo và câu miễn trừ do mã nguồn thêm, nên chúng luôn có mặt, không phụ thuộc vào LLM.
+Mã nguồn~\ref{lst:c5-qa} trình bày nút \texttt{qa}. Nguồn tham khảo do mã nguồn thêm, nên không phụ thuộc vào LLM.
 
 % Nguồn: ai_service/app/flows/chat.py:45-77
 \codeblock{chuong5/code/qa_answer_question}{Nút xử lý một lượt hỏi đáp}{lst:c5-qa}
@@ -266,4 +266,4 @@ Giao diện điền bản nháp vào phiếu kết luận mười mục và gắ
 \section{Kết luận}
 \label{sec:ket-luan-chuong5}
 
-Chatbot trả lời câu hỏi theo đoạn giáo trình tra được và luôn kèm nguồn cùng câu miễn trừ. Luồng gợi ý bệnh dùng đồ thị tính điểm tri thức theo IDF, gộp với điểm ảnh CNN theo tỷ lệ bằng nhau để xếp hạng, dùng LLM để giải thích và chỉ ra dữ kiện cần bổ sung. Bản nháp báo cáo giữ đúng bệnh bác sĩ chọn và chỉ dẫn những nguồn có thật. Mọi kết quả là gợi ý hỗ trợ, không phải chẩn đoán y khoa.
+Chatbot trả lời câu hỏi theo đoạn giáo trình tra được và kèm nguồn tham khảo. Luồng gợi ý bệnh dùng đồ thị tính điểm tri thức theo IDF, gộp với điểm ảnh CNN theo tỷ lệ bằng nhau để xếp hạng, dùng LLM để giải thích và chỉ ra dữ kiện cần bổ sung. Bản nháp báo cáo giữ đúng bệnh bác sĩ chọn và chỉ dẫn những nguồn có thật.

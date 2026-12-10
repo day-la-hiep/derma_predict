@@ -29,7 +29,7 @@
     \PY{n}{text} \PY{o}{=} \PY{n}{keep\PYZus{}known\PYZus{}cites}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{parts}\PY{p}{)}\PY{p}{,} \PY{p}{\PYZob{}}\PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{k}{for} \PY{n}{item} \PY{o+ow}{in} \PY{n}{evidence}\PY{p}{\PYZcb{}}\PY{p}{)}
     \PY{k}{if} \PY{o+ow}{not} \PY{n}{text}\PY{p}{:}
         \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{model trả lời rỗng}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
-    \PY{c+c1}{\PYZsh{} nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model}
+    \PY{c+c1}{\PYZsh{} ...}
     \PY{n}{content} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+se}{\PYZbs{}n}\PY{l+s+se}{\PYZbs{}n}\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{part} \PY{k}{for} \PY{n}{part} \PY{o+ow}{in} \PY{p}{(}\PY{n}{text}\PY{p}{,} \PY{n}{render\PYZus{}sources}\PY{p}{(}\PY{n}{text}\PY{p}{,} \PY{n}{evidence}\PY{p}{)}\PY{p}{,} \PY{n}{DISCLAIMER}\PY{p}{)} \PY{k}{if} \PY{n}{part}\PY{p}{)}
     \PY{k}{return} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{messages}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{AIMessage}\PY{p}{(}\PY{n}{content}\PY{o}{=}\PY{n}{content}\PY{p}{)}\PY{p}{]}\PY{p}{\PYZcb{}}
 \end{Verbatim}

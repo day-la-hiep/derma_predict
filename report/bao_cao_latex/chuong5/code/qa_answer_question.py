@@ -28,6 +28,6 @@ async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> d
     text = keep_known_cites("".join(parts), {item["id"] for item in evidence})
     if not text:
         raise ValueError("model trả lời rỗng")
-    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
+    # ...
     content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
     return {"messages": [AIMessage(content=content)]}

@@ -33,7 +33,7 @@ Trong hệ thống, LLM diễn đạt câu trả lời và giải thích kết q
 \begin{itemize}
   \item \textbf{Tách riêng kho tri thức.} Hệ thống tra cứu câu hỏi hoặc dữ kiện khám trong kho chuyên ngành. Kho có thể cập nhật độc lập với LLM.
   \item \textbf{Giới hạn gợi ý.} Danh sách bệnh gợi ý do đồ thị tạo ra, không do LLM. LLM chỉ giải thích các bệnh trong danh sách, và mã nguồn kiểm tra mã dẫn chứng.
-  \item \textbf{Truy vết nguồn.} Dẫn chứng từ giáo trình kèm tên sách và số trang để đối chiếu. Các gợi ý chỉ hỗ trợ, không phải chẩn đoán y khoa.
+  \item \textbf{Truy vết nguồn.} Dẫn chứng từ giáo trình kèm tên sách và số trang để đối chiếu.
 \end{itemize}
 
 Mục~\ref{sec:c4-rag} trình bày cách RAG đưa kết quả tra cứu vào ngữ cảnh của LLM.
@@ -85,7 +85,7 @@ Hệ thống có thể cập nhật cơ sở tri thức mà không cần huấn 
 
 \textbf{Đồ thị tri thức} bù cho hạn chế đó. Đồ thị được trích từ chính các đoạn giáo trình. Nút biểu diễn bệnh, triệu chứng, hình thái và vị trí tổn thương, còn cạnh nối các đặc điểm thuộc cùng một mẫu biểu hiện của bệnh, nên hệ thống đối chiếu được cả nhóm dữ kiện. Tên chuẩn và từ đồng nghĩa giúp các cách gọi tương đương trỏ về cùng một nút. Mỗi cạnh giữ câu trích làm căn cứ, nên kết quả luôn truy ngược được về đoạn gốc.
 
-\textbf{Phối hợp hai thành phần.} Đồ thị nhận thông số khám và trả về bệnh ứng viên cùng các đặc điểm khớp. Kho tài liệu cung cấp đoạn giáo trình để diễn giải từng bệnh ứng viên và dẫn nguồn. Kết quả chỉ là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Mục~\ref{sec:c4-luoc-do} trình bày cách lưu trữ bằng Qdrant và Neo4j.
+\textbf{Phối hợp hai thành phần.} Đồ thị nhận thông số khám và trả về bệnh ứng viên cùng các đặc điểm khớp. Kho tài liệu cung cấp đoạn giáo trình để diễn giải từng bệnh ứng viên và dẫn nguồn. Mục~\ref{sec:c4-luoc-do} trình bày cách lưu trữ bằng Qdrant và Neo4j.
 
 \section{Thiết kế và nạp dữ liệu cho cơ sở tri thức}
 \label{sec:c4-luoc-do}
