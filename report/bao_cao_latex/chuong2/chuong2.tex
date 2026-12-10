@@ -2,6 +2,8 @@
 \chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
 \label{ch:chuong2}
 
+Chương này trình bày phân tích yêu cầu và thiết kế của hệ thống hỗ trợ tiền chẩn đoán bệnh da liễu. Chương xác định bốn tác nhân, năm use case chính và các lớp thực thể. Chương mô tả kiến trúc microservice và luồng xử lý cho từng use case.
+
 % TODO: chỉ có khung mục. Chương này mô tả thiết kế theo kiến trúc microservice bám sát hiện trạng code (gồm 6 service: gateway, identity, consultation, clinical, knowledge, ai).
 % Nội dung bản cũ lưu ở chuong2/luu_tru/chuong2_noi_dung_cu.tex (không được nạp vào main.tex).
 
@@ -573,14 +575,21 @@ Các dịch vụ nghiệp vụ trao đổi nội bộ thông qua hai cơ chế c
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_client_dat_lich_kham.jpg}
+  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/client_uc3.jpg}
   \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (client)}
   \label{fig:uml_class_appointment_client}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_clinical_service_dat_lich_kham.jpg}
+  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/identity_uc3.jpg}
+  \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (\dbname{identity\_service})}
+  \label{fig:uml_class_clinical_service}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/clinical_uc3.jpg}
   \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (\dbname{clinical\_service})}
   \label{fig:uml_class_clinical_service}
 \end{figure}

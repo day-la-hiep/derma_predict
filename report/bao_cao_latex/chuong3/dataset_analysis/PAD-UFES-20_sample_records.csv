@@ -1,0 +1,6 @@
+image_id,label,lesion_id,patient_id,age,gender,region,split
+PAT_1186_680_578,NEV,680,PAT_1186,39,,THIGH,unspecified
+PAT_326_690_823,BCC,690,PAT_326,58,FEMALE,FACE,unspecified
+PAT_931_1762_69,ACK,1762,PAT_931,71,FEMALE,HAND,unspecified
+PAT_1400_1372_276,SEK,1372,PAT_1400,78,,FACE,unspecified
+PAT_924_1757_704,SCC,1757,PAT_924,64,FEMALE,THIGH,unspecified

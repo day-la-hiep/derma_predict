@@ -498,7 +498,7 @@ Truy vấn được ghép với chỉ dẫn dạng ``Instruct: \ldots{} Query: \
 
 \subsection{Truy xuất từ khóa bằng BM25}
 
-BM25 chấm điểm theo các mục từ cùng xuất hiện trong truy vấn và đoạn văn. Một mục từ hiếm có trọng số IDF cao hơn và đóng góp nhiều hơn nếu khớp. Khi một từ lặp nhiều lần, phần điểm tăng thêm giảm dần. Điều chỉnh theo độ dài giúp hạn chế lợi thế của đoạn dài do chứa nhiều từ hơn. Hệ thống lưu trọng số của những mục từ có mặt bằng vector thưa (\textit{sparse vector}). Dạng công thức hệ thống dùng có thêm trọng số mục từ ở phía truy vấn.
+BM25 chấm điểm theo các mục từ cùng xuất hiện trong truy vấn và đoạn văn~\cite{robertson2009bm25}. Một mục từ hiếm có trọng số IDF cao hơn và đóng góp nhiều hơn nếu khớp. Khi một từ lặp nhiều lần, phần điểm tăng thêm giảm dần. Điều chỉnh theo độ dài giúp hạn chế lợi thế của đoạn dài do chứa nhiều từ hơn. Hệ thống lưu trọng số của những mục từ có mặt bằng vector thưa (\textit{sparse vector}). Dạng công thức hệ thống dùng có thêm trọng số mục từ ở phía truy vấn.
 \begin{equation}
   \mathrm{score}(q,d) = \sum_{t \in q} \mathrm{IDF}(t)\cdot w_q(t) \cdot \frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\left(1 - b + b\,\dfrac{|d|}{\ell_{\mathrm{ref}}}\right)}
   \label{eq:c4-bm25}
@@ -575,7 +575,7 @@ Mẫu từ đoạn \texttt{c00004} có các thành phần \texttt{Lesion:macule}
 
 \textbf{Tìm kiếm hỗn hợp (\textit{hybrid search})} kết hợp nhánh ngữ nghĩa, mở rộng độ phủ theo nội dung, với nhánh BM25, giữ khả năng khớp chính xác thuật ngữ. Hai nhánh cho danh sách đoạn với thang điểm khác nhau nên cần gộp thành một tập ứng viên chung.
 
-\textbf{Gộp thứ hạng và xếp hạng lại.} Gộp hạng nghịch đảo (Reciprocal Rank Fusion, RRF) gộp các danh sách có thang điểm khác nhau dựa trên vị trí. Nếu $r_i(d)$ là hạng của đoạn $d$ trong danh sách $i$ (hạng bắt đầu từ 1), mỗi lần xuất hiện đóng góp $1/(k+r_i(d))$ vào điểm gộp, và danh sách thiếu đoạn đó không đóng góp. Đoạn đứng cao ở nhiều nhánh vì vậy có thể vượt đoạn chỉ đứng đầu một nhánh.
+\textbf{Gộp thứ hạng và xếp hạng lại.} Gộp hạng nghịch đảo (Reciprocal Rank Fusion, RRF) gộp các danh sách có thang điểm khác nhau dựa trên vị trí~\cite{cormack2009rrf}. Nếu $r_i(d)$ là hạng của đoạn $d$ trong danh sách $i$ (hạng bắt đầu từ 1), mỗi lần xuất hiện đóng góp $1/(k+r_i(d))$ vào điểm gộp, và danh sách thiếu đoạn đó không đóng góp. Đoạn đứng cao ở nhiều nhánh vì vậy có thể vượt đoạn chỉ đứng đầu một nhánh.
 
 Đoạn đứng đầu sau RRF vẫn có thể chỉ đáp ứng một phần câu hỏi. Xếp hạng lại (\textit{reranking}) chấm lại các ứng viên theo truy vấn, chẳng hạn bằng mô hình \textit{cross-encoder} đọc truy vấn và đoạn cùng lúc. Chi phí cao nên bước này chỉ chạy trên tập ứng viên đã rút gọn.
 
