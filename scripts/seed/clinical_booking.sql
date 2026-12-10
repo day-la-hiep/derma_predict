@@ -26,8 +26,6 @@ BEGIN
     RETURN (date_trunc('day', local_now) + make_interval(days => floor(n / 4.0)::int) + starts[(n % 4 + 4) % 4 + 1]) AT TIME ZONE 'Asia/Ho_Chi_Minh';
 END $$;
 
-DELETE FROM final_reports WHERE id LIKE 'seed2-%';
-DELETE FROM encounters WHERE id LIKE 'seed2-%';
 DELETE FROM appointments WHERE id LIKE 'seed2-%';
 
 INSERT INTO appointments (id, patient_profile_id, doctor_id, doctor_name, scheduled_at, status, reason, cancel_reason, created_at, intake_facts) VALUES
@@ -98,149 +96,11 @@ WHERE id LIKE 'seed-appt-%';
 UPDATE appointments SET checked_in_at = CASE WHEN status = 'in_progress' THEN now() - interval '50 minutes' ELSE scheduled_at + interval '5 minutes' END
 WHERE id LIKE 'seed-appt-%' AND status IN ('checked_in', 'in_progress', 'done');
 
-INSERT INTO encounters (id, appointment_id, patient_profile_id, doctor_id, status, opened_at, closed_at)
-SELECT e.id, e.appointment_id, a.patient_profile_id, a.doctor_id, e.status, a.checked_in_at + interval '10 minutes', CASE WHEN e.status = 'closed' THEN a.checked_in_at + interval '35 minutes' END
-FROM (VALUES ('seed2-enc-bao', 'seed2-appt-bao-done', 'closed'), ('seed2-enc-linh', 'seed2-appt-linh-done', 'closed'),
-             ('seed2-enc-mai', 'seed2-appt-mai-exam', 'open'), ('seed2-enc-khoi', 'seed2-appt-khoi-done', 'closed')) AS e(id, appointment_id, status)
-JOIN appointments a ON a.id = e.appointment_id;
-
-INSERT INTO final_reports (id, patient_profile_id, doctor_id, doctor_name, diagnosis, notes, is_reference_case, encounter_id, diagnosis_code, snapshot, created_at)
-SELECT r.id, a.patient_profile_id, a.doctor_id, a.doctor_name, r.diagnosis, r.notes, FALSE, r.encounter_id, r.code,
-       -- snapshot chụp hồ sơ lúc chốt như clinical làm thật (knowledge bắt buộc có patient_profile khi đồng bộ đồ thị); hồ sơ khớp identity_booking.sql
-       json_build_object('patient_profile', json_build_object('full_name', p.full_name, 'dob', p.dob, 'gender', p.gender, 'relationship', 'self', 'phone', p.phone,
-                                                              'allergies', '', 'medical_history', ''),
-                         'assessment', json_build_object('reasoning', r.reasoning, 'urgency', 'monitor', 'instructions', r.instructions::json, 'description', r.description))::text,
-       a.checked_in_at + interval '35 minutes'
-FROM (VALUES
-    ('seed2-fr-bao', 'seed2-enc-bao', 'Acne', 'Mụn trứng cá thể viêm mức độ vừa', $n$1. Hành chính
-Trần Quốc Bảo · Ngày sinh: 30/01/2001 · Nam · 0987 654 321
-
-2. Lý do đến khám
-Mặt nổi nhiều mụn viêm ở trán và cằm khoảng 3 tuần, hơi đau khi chạm.
-
-3. Quá trình bệnh lý
-Mụn viêm ở trán và cằm khoảng 3 tuần, hơi đau khi chạm; chưa dùng thuốc.
-
-4. Tiền sử
-Chưa ghi nhận
-
-5. Thăm khám hiện tại
-Sẩn viêm rải rác vùng trán và cằm, vài mụn mủ nhỏ; không có nang lớn.
-
-6. Cận lâm sàng
-Chưa ghi nhận
-Đề nghị:
-- Chưa cần xét nghiệm
-
-7. Tóm tắt – biện luận – chẩn đoán
-- Bệnh cảnh: Nam 25 tuổi, mụn viêm vùng trán cằm 3 tuần.
-- Căn cứ: Nhiều sẩn viêm và mụn mủ ở trán, cằm; không có nang lớn.
-Mụn trứng cá thể viêm mức độ vừa
-Phân biệt:
-- Viêm nang lông – mụn mủ quanh nang lông, không có nhân mụn
-
-8. Điều trị
-Tại chỗ: - Bôi thuốc theo đơn vào buổi tối.
-- Rửa mặt dịu nhẹ hai lần mỗi ngày.
-Theo dõi: - Tái khám sau 4 tuần.
-
-9. Tiên lượng
-- Tiên lượng tốt nếu tuân thủ điều trị.
-
-10. Phòng bệnh
-- Không nặn mụn.
-- Hạn chế mỹ phẩm gây bít tắc.
-
-Kết quả AI là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Bác sĩ chịu trách nhiệm kết luận.$n$,
-        'Nhiều sẩn viêm và mụn mủ ở trán, cằm; không có nang lớn.', '["Rửa mặt dịu nhẹ hai lần mỗi ngày.","Không nặn mụn.","Bôi thuốc theo đơn vào buổi tối."]', 'Sẩn viêm rải rác vùng trán và cằm, vài mụn mủ nhỏ.'),
-    ('seed2-fr-linh', 'seed2-enc-linh', 'Eczema', 'Viêm da tiếp xúc kích ứng ở hai bàn tay', $n$1. Hành chính
-Hoàng Ngọc Linh · Ngày sinh: 05/11/1997 · Nữ · 0903 112 233
-
-2. Lý do đến khám
-Hai bàn tay đỏ, khô rát sau khi dùng nước rửa chén mới 1 tuần.
-
-3. Quá trình bệnh lý
-Đỏ, khô rát hai bàn tay khoảng 1 tuần, khởi phát sau khi đổi nước rửa chén.
-
-4. Tiền sử
-Chưa ghi nhận
-
-5. Thăm khám hiện tại
-Ban đỏ, khô, nứt nhẹ ở mu và lòng bàn tay hai bên; không có mụn nước hay rỉ dịch.
-
-6. Cận lâm sàng
-Chưa ghi nhận
-Đề nghị:
-- Test áp nếu tái phát dù đã tránh chất nghi ngờ
-
-7. Tóm tắt – biện luận – chẩn đoán
-- Bệnh cảnh: Nữ 29 tuổi, đỏ khô rát hai bàn tay 1 tuần sau khi đổi chất tẩy rửa.
-- Căn cứ: Tổn thương khu trú vùng tiếp xúc, khởi phát sau dùng chất tẩy rửa mới.
-Viêm da tiếp xúc kích ứng ở hai bàn tay
-Phân biệt:
-- Viêm da tiếp xúc dị ứng – ngứa nhiều, mụn nước, lan ra ngoài vùng tiếp xúc
-- Chàm tổ đỉa – mụn nước sâu ở lòng bàn tay, ngón tay
-
-8. Điều trị
-Tại chỗ: - Dưỡng ẩm nhiều lần trong ngày.
-- Corticoid bôi ngắn ngày theo đơn.
-Theo dõi: - Tái khám nếu không cải thiện sau 2 tuần.
-
-9. Tiên lượng
-- Tiên lượng tốt khi tránh được chất kích ứng.
-
-10. Phòng bệnh
-- Ngừng dùng nước rửa chén mới.
-- Đeo găng tay khi làm việc nhà.
-
-Kết quả AI là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Bác sĩ chịu trách nhiệm kết luận.$n$,
-        'Ban đỏ, khô, nứt nhẹ ở mu và lòng bàn tay, khởi phát sau khi đổi chất tẩy rửa.', '["Đeo găng tay khi tiếp xúc chất tẩy rửa.","Dưỡng ẩm nhiều lần trong ngày."]', 'Da hai bàn tay đỏ, khô, có vết nứt nhỏ.'),
-    ('seed2-fr-khoi', 'seed2-enc-khoi', 'Acne', 'Mụn trứng cá hỗn hợp (đầu đen và viêm) trên nền da dầu', $n$1. Hành chính
-Đặng Minh Khôi · Ngày sinh: 19/07/2004 · Nam · 0868 246 810
-
-2. Lý do đến khám
-Mặt nổi nhiều mụn đầu đen và mụn viêm, da dầu.
-
-3. Quá trình bệnh lý
-Mụn đầu đen và mụn viêm vùng mũi, má vài tháng; da tiết nhiều dầu.
-
-4. Tiền sử
-Chưa ghi nhận
-
-5. Thăm khám hiện tại
-Nhiều nhân mụn đầu đen vùng mũi, sẩn viêm hai má; da tiết nhiều dầu.
-
-6. Cận lâm sàng
-Chưa ghi nhận
-Đề nghị:
-- Chưa cần xét nghiệm
-
-7. Tóm tắt – biện luận – chẩn đoán
-- Bệnh cảnh: Nam 22 tuổi, da dầu, mụn đầu đen và sẩn viêm vùng mũi má.
-- Căn cứ: Nhân mụn đầu đen kèm sẩn viêm trên nền da dầu.
-Mụn trứng cá hỗn hợp (đầu đen và viêm) trên nền da dầu
-Phân biệt:
-- Viêm nang lông – mụn mủ quanh nang, không có nhân mụn
-
-8. Điều trị
-Tại chỗ: - Bôi thuốc mỏng vào buổi tối, tăng dần.
-- Sữa rửa mặt cho da dầu.
-Theo dõi: - Tái khám sau 1 tuần để đánh giá đáp ứng thuốc.
-
-9. Tiên lượng
-- Tiên lượng tốt nếu tuân thủ điều trị.
-
-10. Phòng bệnh
-- Không nặn mụn.
-- Làm sạch da sau khi ra mồ hôi.
-
-Kết quả AI là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Bác sĩ chịu trách nhiệm kết luận.$n$,
-        'Nhiều nhân mụn đầu đen vùng mũi, sẩn viêm hai má, da tiết nhiều dầu.', '["Dùng sữa rửa mặt cho da dầu.","Bôi thuốc mỏng vào buổi tối, tăng dần."]', 'Nhân mụn đầu đen và sẩn viêm vùng mũi, má.')
-) AS r(id, encounter_id, code, diagnosis, notes, reasoning, instructions, description)
-JOIN encounters e ON e.id = r.encounter_id
-JOIN appointments a ON a.id = e.appointment_id
-JOIN (VALUES ('pp-user-3-self', 'Trần Quốc Bảo', '2001-01-30', 'male', '0987 654 321'),
-             ('pp-user-4-self', 'Hoàng Ngọc Linh', '1997-11-05', 'female', '0903 112 233'),
-             ('pp-user-6-self', 'Đặng Minh Khôi', '2004-07-19', 'male', '0868 246 810')) AS p(id, full_name, dob, gender, phone) ON p.id = a.patient_profile_id;
+-- id mềm tới lần khám ở database encounter (scripts/seed/encounter.sql tạo các lần khám này)
+UPDATE appointments a SET encounter_id = v.encounter_id
+FROM (VALUES ('seed-appt-self-face', 'seed-enc-self-face'), ('seed-appt-self-tay', 'seed-enc-self-tay'), ('seed-appt-spouse-mat', 'seed-enc-spouse-mat'),
+             ('seed-appt-parent-face', 'seed-enc-parent-face'), ('seed2-appt-bao-done', 'seed2-enc-bao'), ('seed2-appt-linh-done', 'seed2-enc-linh'),
+             ('seed2-appt-mai-exam', 'seed2-enc-mai'), ('seed2-appt-khoi-done', 'seed2-enc-khoi')) AS v(id, encounter_id)
+WHERE a.id = v.id;
 
 COMMIT;

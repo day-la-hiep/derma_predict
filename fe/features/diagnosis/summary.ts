@@ -1,5 +1,6 @@
 import type { DiagnosisInput, Lesion, Tri } from "./types";
 import type { StepId } from "./constants";
+import { describeTestParameters } from "./constants";
 
 const join = (items: (string | false | undefined)[]) => items.filter(Boolean).join(", ");
 
@@ -43,7 +44,7 @@ export function summarizeDiagnosisInput(input: DiagnosisInput, label: Label): Re
       triText("Người xung quanh bị tương tự", h.contact),
     ].filter(Boolean),
     tests: input.tests.filter((t) => t.name).map((t) =>
-      [label(t.name), t.result.toLowerCase(), t.value && `${t.value}${t.unit ? ` ${t.unit}` : ""}`, ...(t.findings ?? []).map(label)].filter(Boolean).join(" ")),
+      [label(t.name), t.result.toLowerCase(), ...describeTestParameters(t), ...(t.findings ?? []).map(label)].filter(Boolean).join(" ")),
     notes: input.impression.trim() ? [input.impression.trim()] : [],
   };
 }

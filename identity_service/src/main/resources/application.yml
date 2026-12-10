@@ -29,5 +29,4 @@ derma:
     access-token-minutes: 10080  # 7 ngày; FE chưa tự refresh nên token ngắn sẽ bị out sớm
     refresh-token-days: 30
   internal-api-key: ${INTERNAL_API_KEY:derma-internal-key-change-in-production}
-  clinical-url: ${CLINICAL_URL:http://localhost:3053}
-  conversation-url: ${CONVERSATION_URL:http://localhost:3052}
+  encounter-url: ${ENCOUNTER_URL:http://localhost:3056}

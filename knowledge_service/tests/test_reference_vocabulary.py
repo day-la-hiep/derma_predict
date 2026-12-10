@@ -43,7 +43,7 @@ class CheckIdsTest(unittest.TestCase):
 class VocabularyApiTest(unittest.TestCase):
     def test_lists_controlled_terms_by_kind_and_aspect(self) -> None:
         from app.controller.deps import get_document_graph_service
-        from app.controller.vocabulary_controller import router as vocabulary_router
+        from app.controller.clinical_term_controller import router as vocabulary_router
         from app.pipeline.standard_graph.schema import Vocabulary
 
         values = Vocabulary.model_validate({"version": "t", "terms": [
@@ -56,7 +56,7 @@ class VocabularyApiTest(unittest.TestCase):
                 return values
 
         app = FastAPI()
-        app.include_router(vocabulary_router, prefix="/api/v1")
+        app.include_router(vocabulary_router)
         app.dependency_overrides[require_doctor_or_admin] = lambda: {}
         app.dependency_overrides[get_document_graph_service] = Service
         http = TestClient(app)

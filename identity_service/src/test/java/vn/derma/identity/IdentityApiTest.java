@@ -29,8 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import vn.derma.identity.client.ClinicalClient;
-import vn.derma.identity.client.ConversationClient;
+import vn.derma.identity.client.EncounterClient;
 import vn.derma.identity.dto.PatientProfileDtos.ProfileFactOutput;
 
 @SpringBootTest
@@ -44,9 +43,7 @@ class IdentityApiTest {
     @MockitoBean
     StringRedisTemplate redis;
     @MockitoBean
-    ClinicalClient clinical;
-    @MockitoBean
-    ConversationClient conversation;
+    EncounterClient clinical;
 
     final Set<String> refreshKeys = new HashSet<>();
 
@@ -58,7 +55,6 @@ class IdentityApiTest {
         org.mockito.Mockito.doAnswer(i -> refreshKeys.add(i.getArgument(0))).when(ops).set(anyString(), anyString(), org.mockito.ArgumentMatchers.any(Duration.class));
         when(redis.delete(anyString())).thenAnswer(i -> refreshKeys.remove((String) i.getArgument(0)));
         when(clinical.hasPatientData(anyString())).thenReturn(false);
-        when(conversation.hasPatientData(anyString())).thenReturn(false);
     }
 
     ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, String token, Object body) throws Exception {

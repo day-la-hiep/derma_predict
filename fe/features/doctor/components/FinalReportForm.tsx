@@ -1,18 +1,14 @@
 "use client";
 
 import { CitationButton } from "@/features/citation";
-import { useState } from "react";
-import { ChevronDown, RotateCcw, Sparkles, X } from "lucide-react";
+import { RotateCcw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { FACT_TYPE_CONFIG, URGENCY_CONFIG, URGENCY_ORDER } from "../constants";
-import { describeFactContext, isAbsentFact } from "../factContext";
 import type { FactDraft, FinalizeInput, PatientProfile, ReportSections, ReportSourceLinks } from "../types";
-import { FactSources } from "./FactSources";
-import { OriginBadge } from "./FinalReportBadges";
 import { newReportSections, serializeReportSections } from "../report";
 
 export const EMPTY_FINALIZE: FinalizeInput = {
@@ -24,13 +20,16 @@ export const EMPTY_FINALIZE: FinalizeInput = {
   urgency: "monitor",
   instructions: [""],
   facts: [],
-  images: [],
 };
 
 /** Ba trường bắt buộc của kết luận: nhận định, cơ sở nhận định, mô tả của bác sĩ */
-export function isFinalizeComplete(v: FinalizeInput): boolean {
-  return Boolean(v.diagnosis.trim() && v.reasoning.trim() && v.description.trim()
-    && (!v.reportSections || v.reportSections.examination.trim()));
+/** Trường bắt buộc còn trống; chốt thủ công chỉ cần đủ các trường này, không cần chạy AI. */
+export function missingFinalizeFields(v: FinalizeInput): string[] {
+  return [
+    !v.diagnosis.trim() && "Chẩn đoán",
+    !v.reasoning.trim() && "Biện luận / cơ sở nhận định",
+    (v.reportSections ? !v.reportSections.examination.trim() : !v.description.trim()) && "Mô tả khám",
+  ].filter((field): field is string => Boolean(field));
 }
 
 function Label({ children, hint, required }: { children: React.ReactNode; hint?: string; required?: boolean }) {
@@ -49,21 +48,18 @@ function Label({ children, hint, required }: { children: React.ReactNode; hint?:
   );
 }
 
-// dữ kiện AI ghi nhận: chỉ xem, giữ nguyên hoặc bỏ (bỏ rồi vẫn khôi phục được trước khi lưu)
+// dữ kiện lâu dài từ hồ sơ: giữ nguyên hoặc bỏ (bỏ rồi vẫn khôi phục được trước khi lưu)
 function FactRow({ fact, onToggle }: { fact: FactDraft; onToggle: () => void }) {
-  const [showSources, setShowSources] = useState(false);
   const removed = Boolean(fact.removed);
   return (
     <li className={cn("space-y-1.5 py-3 transition-opacity", removed && "opacity-50")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={cn("text-sm text-foreground", removed && "line-through")}>
-            <span className="font-medium">{isAbsentFact(fact) ? "Không có " : ""}{fact.label}</span>
+            <span className="font-medium">{fact.label}</span>
             <span className="ml-2 text-xs text-muted-foreground">{FACT_TYPE_CONFIG[fact.factType]?.label ?? fact.factType}</span>
-            {fact.original?.origin === "ai_inferred" && <OriginBadge origin="ai_inferred" className="ml-2" />}
           </p>
           {fact.detail && <p className="text-xs text-muted-foreground">{fact.detail}</p>}
-          {describeFactContext(fact) && <p className="text-xs text-muted-foreground">{describeFactContext(fact)}</p>}
         </div>
         <Button
           type="button"
@@ -77,17 +73,6 @@ function FactRow({ fact, onToggle }: { fact: FactDraft; onToggle: () => void }) 
           {removed ? "Giữ lại" : "Bỏ"}
         </Button>
       </div>
-      {fact.sources.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setShowSources((v) => !v)}
-          className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
-        >
-          Nguồn ({fact.sources.length})
-          <ChevronDown className={cn("size-3 transition-transform", showSources && "rotate-180")} />
-        </button>
-      )}
-      {showSources && <FactSources sources={fact.sources} compact />}
     </li>
   );
 }

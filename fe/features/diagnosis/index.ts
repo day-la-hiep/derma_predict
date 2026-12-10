@@ -13,7 +13,7 @@ export { VocabTags, VocabPicker, ChipMulti, ChipSingle, TriState } from "./compo
 export { CitedText } from "./components/CitedText";
 export { CnnModelSelect, MethodRankings, ScoreBreakdown } from "./components/ScoreViews";
 
-export { TestResultFields } from "./components/TestResultFields";
+export { TestParameterRows, TestResultFields } from "./components/TestResultFields";
 
 export { ReportInstructions } from "./components/ReportInstructions";
 

@@ -76,15 +76,13 @@ async def main():
             print("Chưa ghi DB. Dùng --apply để chuyển dữ liệu.")
             return
         async with engine.begin() as conn:
-            for column in ("long_term_facts", "clinical_facts"):
-                await conn.execute(text(f"ALTER TABLE patient_profiles ADD COLUMN IF NOT EXISTS {column} TEXT NOT NULL DEFAULT '[]'"))
-            for pid, (long_term, clinical) in converted.items():
-                existing = (await conn.execute(text("SELECT long_term_facts, clinical_facts FROM patient_profiles WHERE id=:id FOR UPDATE"), {"id": pid})).one()
-                for column, old, incoming in zip(("long_term_facts", "clinical_facts"), existing, (long_term, clinical)):
-                    merged = {fact["id"]: fact for fact in incoming}
-                    merged.update({fact["id"]: fact for fact in json.loads(old)})
-                    await conn.execute(text(f"UPDATE patient_profiles SET {column}=:value WHERE id=:id"),
-                                       {"id": pid, "value": json.dumps(list(merged.values()), ensure_ascii=False)})
+            # dữ kiện tổn thương/triệu chứng không còn cột lưu (identity V7), chỉ ghi dị ứng, tiền sử, thuốc
+            for pid, (long_term, _clinical) in converted.items():
+                old = (await conn.execute(text("SELECT long_term_facts FROM patient_profiles WHERE id=:id FOR UPDATE"), {"id": pid})).scalar_one()
+                merged = {fact["id"]: fact for fact in long_term}
+                merged.update({fact["id"]: fact for fact in json.loads(old)})
+                await conn.execute(text("UPDATE patient_profiles SET long_term_facts=:value WHERE id=:id"),
+                                   {"id": pid, "value": json.dumps(list(merged.values()), ensure_ascii=False)})
         print("Đã chuyển dữ liệu; giữ nguyên Neo4j và báo cáo clinical.")
     finally:
         await engine.dispose()

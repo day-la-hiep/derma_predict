@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EMPTY_FINALIZE, FinalReportForm, isFinalizeComplete, newReportSections, serializeReportSections } from "@/features/doctor";
+import { EMPTY_FINALIZE, FinalReportForm, missingFinalizeFields, newReportSections, serializeReportSections } from "@/features/doctor";
 import type { ExamReportDraft } from "@/features/diagnosis";
 import type { FinalizeInput, ReportSections } from "@/features/doctor";
 import { useDoctorAppointment, useEncounterDraft, useFinalizeEncounter } from "../hooks";
@@ -43,20 +43,11 @@ function Form({ encounterId, draft, onDone, generated, sourceSections, reportSta
 
 
   useImperativeHandle(draftRef, () => ({ getDraft: () => ({ value, diagnosisCode: code }) }));
-
-  const toggleImage = (fileId: string) => {
-    onEdited?.();
-    setValue((p) => ({
-      ...p,
-      images: p.images.some((i) => i.fileId === fileId)
-        ? p.images.filter((i) => i.fileId !== fileId)
-        : [...p.images, { fileId, bodySite: "", description: "", confirmedLabel: null }],
-    }));
-  };
+  const missing = [...missingFinalizeFields(value), ...(code ? [] : ["Mã chẩn đoán"])];
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (reportStale || finalize.isPending || !isFinalizeComplete(value) || !code) return;
+    if (finalize.isPending || missing.length) return;
     finalize.mutate(
       { body: value, diagnosisCode: code },
       {
@@ -89,54 +80,13 @@ function Form({ encounterId, draft, onDone, generated, sourceSections, reportSta
           </Select>
         </section>
           )} />
-        {draft.images.length > 0 && (
-          <section className="space-y-2">
-            <div className="text-xs font-semibold">Ảnh bệnh (chọn để gắn vào kết luận)</div>
-            <div className="flex flex-wrap gap-3">
-              {draft.images.map((img) => {
-                const picked = value.images.find((i) => i.fileId === img.fileId);
-                return (
-                  <div key={img.fileId} className="w-40 space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => toggleImage(img.fileId)}
-                      className={`overflow-hidden rounded-lg border ${picked ? "border-brand ring-2 ring-brand" : "border-border"}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {img.url && <img src={img.url} alt={img.fileName} className="size-40 object-cover" />}
-                    </button>
-                    <div className="text-[10px] text-muted-foreground">
-                      CNN gợi ý: {img.topK[0] ? `${img.topK[0].labelName} (${Math.round(img.topK[0].score * 100)}%)` : "—"}
-                    </div>
-                    {picked && (
-                      <Select
-                        value={picked.confirmedLabel ?? ""}
-                        onValueChange={(v) => {
-                          onEdited?.(); setValue((p) => ({ ...p, images: p.images.map((i) => (i.fileId === img.fileId ? { ...i, confirmedLabel: v } : i)) })); }
-                        }
-                      >
-                        <SelectTrigger size="sm" className="h-7 text-[11px]" aria-label="Nhãn xác nhận">
-                          <SelectValue placeholder="Nhãn xác nhận" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {draft.diagnosisOptions.map((o) => (
-                            <SelectItem key={o.code} value={o.code}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
       </div>
-      {reportStale && <p role="alert" className="px-6 py-2 text-xs text-warning">Thông số hoặc bệnh đã chọn đã thay đổi. Hãy dự đoán và tạo lại báo cáo trước khi hoàn thành.</p>}
-      <div className="flex justify-end border-t border-border px-6 py-3.5">
-        <Button type="submit" variant="brand" disabled={reportStale || !isFinalizeComplete(value) || !code || finalize.isPending}>
+      {reportStale && appliedReport && <p role="status" className="px-6 py-2 text-xs text-warning">Dữ kiện khám đã đổi sau khi AI soạn báo cáo. Kiểm tra lại các mục có nhãn AI; có thể sửa tay rồi hoàn thành, không bắt buộc tạo lại.</p>}
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-6 py-3.5">
+        {missing.length > 0 && <p role="status" className="mr-auto text-xs text-muted-foreground">
+          Còn thiếu: {missing.join(", ")}.{missing.includes("Mô tả khám") && sourceSections && " Mô tả khám lấy từ tổn thương, triệu chứng hoặc dấu hiệu ở phần Ghi nhận thăm khám."}
+        </p>}
+        <Button type="submit" variant="brand" disabled={missing.length > 0 || finalize.isPending}>
           {finalize.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
           Hoàn thành buổi khám
         </Button>
@@ -161,7 +111,7 @@ export function EncounterFinalizeDialog({ encounterId, onClose }: { encounterId:
         <DialogHeader className="border-b border-border px-6 py-4 text-left">
           <DialogTitle className="font-serif text-xl">Kết luận</DialogTitle>
           <DialogDescription className="text-xs">
-            Chẩn đoán, biện luận và mô tả khám là bắt buộc. Khi lưu, hệ thống đọc mô tả và chuyển thành dữ kiện; mọi dữ kiện (giữ nguyên và mới) đều ở trạng thái đã xác nhận, dữ kiện bị bỏ không được đưa vào báo cáo. Phiếu đã lưu không sửa được.
+            Chẩn đoán, biện luận, mô tả khám và mã chẩn đoán là bắt buộc; không cần chạy gợi ý AI. Dữ kiện dài hạn bị bỏ không đưa vào báo cáo. Phiếu đã lưu không sửa được.
           </DialogDescription>
         </DialogHeader>
         {isLoading ? (

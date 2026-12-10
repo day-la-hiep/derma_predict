@@ -71,8 +71,7 @@ export interface ApiMessageMetadata {
 export interface ApiChatMessage {
   id: string;
   conversation_id: string;
-  /** `MessageSender` (`core/app/common/constant.py`) */
-  sender: "patient" | "ai" | "doctor";
+  role: "patient" | "ai";
   content: string;
   status: MessageStatus;
   metadata?: ApiMessageMetadata | null;
@@ -110,8 +109,7 @@ export function toConversation(a: ApiConversation): Conversation {
 }
 
 export function toChatMessage(a: ApiChatMessage): ChatMessage {
-  const role: ChatRole =
-    a.sender === "patient" ? "user" : a.sender === "doctor" ? "doctor" : "assistant";
+  const role: ChatRole = a.role === "patient" ? "user" : "assistant";
   const meta = a.metadata ?? undefined;
 
   const reasoning: ReasoningStep[] | undefined = meta?.reasoning

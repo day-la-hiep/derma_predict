@@ -5,12 +5,12 @@ import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import vn.derma.identity.controller.InternalController.ProfileDetail;
-import vn.derma.identity.controller.InternalController.ProfileRef;
-import vn.derma.identity.controller.InternalController.UserRef;
+import vn.derma.identity.dto.AuthDtos.UserRef;
 import vn.derma.identity.dto.AuthDtos.UserSummaryOutput;
 import vn.derma.identity.dto.Gender;
 import vn.derma.identity.dto.PatientProfileDtos.PatientProfileOutput;
+import vn.derma.identity.dto.PatientProfileDtos.ProfileDetail;
+import vn.derma.identity.dto.PatientProfileDtos.ProfileRef;
 import vn.derma.identity.dto.PatientProfileDtos.ProfileFactOutput;
 import vn.derma.identity.entity.PatientProfile;
 import vn.derma.identity.entity.User;

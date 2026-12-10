@@ -31,7 +31,7 @@ class DiagnosisPipelineTest(unittest.TestCase):
     def test_test_result_keeps_test_identity_and_not_generic_finding(self):
         data = empty_form(DiagnosisInput)
         data["tests"] = [{"id": "sample", "name": "Test:tzanck", "result": "tế bào tiêu gai",
-                          "specimen": "", "site": "", "date": "", "value": "", "unit": "", "description": "ghi chú"}]
+                          "specimen": "", "site": "", "date": "", "parameters": [], "description": "ghi chú"}]
         result = build_prediction_input(DiagnosisInput.model_validate(data))
         self.assertEqual(result.tests[0].test_id, "Test:tzanck")
         self.assertEqual(result.tests[0].result, "tế bào tiêu gai")

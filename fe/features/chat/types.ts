@@ -1,4 +1,4 @@
-export type ChatRole = "user" | "assistant" | "doctor";
+export type ChatRole = "user" | "assistant";
 
 export type MessageStatus =
   | "pending"

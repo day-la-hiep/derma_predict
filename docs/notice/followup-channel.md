@@ -13,7 +13,7 @@ Từ 2026-12-07, hệ thống không còn chat bác sĩ ↔ bệnh nhân sau kh�
 
 Không chạy migration xoá dữ liệu. Các hội thoại `doctor_followup`, tin nhắn, bảng `video_calls` và cột kênh cũ vẫn được giữ trong DB nhưng không xuất hiện trên UI. `consultation_sessions`, `pre_consultation_reports` cũng là dữ liệu cũ, không được khôi phục thành flow mới.
 
-Endpoint `has-data` của consultation vẫn tính kênh lịch sử để identity không cho xoá hồ sơ đang được dữ liệu cũ tham chiếu. Muốn bỏ bảng/cột cần kiểm dữ liệu và duyệt riêng; không sửa các migration đã chạy.
+Cập nhật 10/12/2026: conversation V6 đã bỏ các cột kênh cũ (`kind`, `doctor_id`, `encounter_id`, `followup_until`, `patient_profile_id`, `video_call_id`, `consultation_session_id`) và endpoint `has-data`. Bảng `video_calls`, `consultation_sessions` vẫn còn nhưng không còn cột nào trỏ tới.
 
 ## Flow khám sau khi bỏ đợt bệnh
 

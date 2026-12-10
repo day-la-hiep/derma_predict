@@ -10,10 +10,9 @@ Code: `ai_service/app/flows/chat.py` (node `qa`), prompt `ai_service/app/prompt/
 - Lịch sử hội thoại vẫn nằm trong checkpoint LangGraph (`ChatState` chỉ còn `messages`). Model thấy tối đa `HISTORY_MESSAGES = 8` tin gần nhất.
 
 ## Điểm cần lưu ý
-- **Hội thoại cũ vẫn giữ `patient_profile_id`** (không xoá dữ liệu), nhưng không code nào đọc nữa. Chỉ kênh theo dõi (`doctor_followup`) còn ghi cột này.
-- **`/internal/patients/{id}/has-data` chỉ tính kênh theo dõi**: chat AI không còn chặn xoá hồ sơ.
+- **conversation V6 (10/12/2026) bỏ hẳn cột kênh cũ:** `kind`, `patient_profile_id`, `doctor_id`, `encounter_id`, `followup_until` của hội thoại và `video_call_id`, `consultation_session_id` của tin nhắn; `messages.sender` đổi thành `role` (`patient` | `ai`). Endpoint `/internal/patients/{id}/has-data` và `/internal/messages` của conversation đã xoá; identity chỉ hỏi encounter trước khi xoá hồ sơ.
 - Checkpoint cũ còn các khoá `diag` / `route`. Graph mới bỏ qua các khoá này và vẫn đọc được `messages` (đã thử với `InMemorySaver`).
 - Token stream ra FE là văn bản thô của model. Bản cuối trong `message.done` khác bản stream: mã `[E#]` không có trong danh sách đã bị bỏ, và có thêm nguồn cùng câu miễn trừ.
-- **Phía bác sĩ / lịch hẹn vẫn dùng fact.** `POST /internal/extract-facts-from-description` vẫn còn: clinical gọi khi bác sĩ chốt kết luận và khi bệnh nhân đặt lịch. Graph bệnh nhân trong knowledge vẫn nhận fact từ clinical.
+- **Phía bác sĩ chỉ còn dữ kiện dài hạn của hồ sơ.** `POST /internal/extract-facts-from-description` đã xoá (10/12/2026). Graph bệnh nhân đã bỏ từ 08/12/2026; dữ kiện nằm ở `patient_profiles` của identity.
 - Từ 2026-12-07 đã bỏ `ClinicalEpisode`, `AiHypothesis` và endpoint `clinical /internal/episodes/apply-turn` khỏi code/UI. Bảng và cột lịch sử giữ nguyên để không mất dữ liệu cũ; xem `clinical-facts.md`.
 - Đã xoá `ai_service/evaluation/` và `ai_service/data/evaluation/` (phần git theo dõi), vì cả hai chỉ chấm ca chẩn đoán. Dữ liệu testset chưa theo dõi git (`ai_service/data/evaluation/v3/testset/`, ~61 MB) vẫn nằm trên máy. `.gitignore` của thư mục đó được giữ lại để dữ liệu (giấy phép không cho đưa lên repo) không bị commit nhầm.

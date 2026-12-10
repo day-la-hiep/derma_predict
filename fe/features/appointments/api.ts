@@ -1,5 +1,5 @@
 import { adaptDraft, adaptFinalReport, adaptPatient, errorMessage, toFinalizeBody } from "@/features/doctor";
-import type { ClinicalFact, FinalizeInput, FinalReport } from "@/features/doctor";
+import type { FinalizeInput, FinalReport, LongTermFact } from "@/features/doctor";
 import { api } from "@/services/client";
 import type { DiagnosisInput } from "@/features/diagnosis";
 import type {
@@ -9,9 +9,9 @@ import type {
   DoctorAppointment,
   DoctorAppointmentDetail,
   EncounterDraft,
-  ExamDraft,
+  ClinicalNotesDraft,
   ExamReportOutput,
-  ImagePrediction,
+  StoredImage,
 } from "./types";
 
 export { errorMessage };
@@ -39,30 +39,8 @@ function adaptAppointment(r: any): Appointment {
   };
 }
 
-function adaptFact(f: any): ClinicalFact {
-  return {
-    id: f.id,
-    templateLabel: f.template_label,
-    factType: f.fact_type,
-    detail: f.detail ?? "",
-    present: f.present ?? true,
-    siteText: f.site_text ?? null,
-    onsetText: f.onset_text ?? null,
-    onsetAt: f.onset_at ?? null,
-    origin: f.origin === "image" ? "image" : "text",
-    verifiedAt: f.verified_at ?? null,
-    createdAt: f.created_at,
-    updatedAt: f.updated_at ?? null,
-  };
-}
-
-function adaptImages(list: any[] | undefined): ImagePrediction[] {
-  return (list ?? []).map((p) => ({
-    fileId: p.file_id,
-    url: p.file?.url ?? null,
-    fileName: p.file?.file_name ?? "",
-    topK: (p.top_k ?? []).map((t: any) => ({ label: t.label, labelName: t.label_name, score: t.score })),
-  }));
+function adaptFact(f: any): LongTermFact {
+  return { id: f.id, templateLabel: f.template_label, factType: f.fact_type, detail: f.detail ?? "", verifiedAt: f.verified_at ?? null };
 }
 
 function adaptDoctorItem(r: any): DoctorAppointment {
@@ -72,17 +50,23 @@ function adaptDoctorItem(r: any): DoctorAppointment {
 function adaptDetail(r: any): DoctorAppointmentDetail {
   return {
     ...adaptDoctorItem(r),
-    facts: (r.facts ?? []).map(adaptFact),
-    intakeFacts: (r.intake_facts ?? []).map((f: any) => ({
-      factType: f.fact_type,
-      templateLabel: f.template_label,
-      detail: f.detail ?? "",
-      siteText: f.site_text ?? "",
-      onsetText: f.onset_text ?? "",
-    })),
-    intakeDisclaimer: r.intake_disclaimer ?? "",
     longTermFacts: (r.long_term_facts ?? []).map(adaptFact),
+    images: (r.images ?? []).map((i: any) => ({ id: i.id, fileName: i.file_name ?? "", url: i.url })),
   };
+}
+
+function adaptExamImage(i: any): StoredImage {
+  return { id: i.id, fileName: i.file_name || i.file?.file_name || "", url: i.file?.url ?? "" };
+}
+
+function adaptNotes(r: any): ClinicalNotesDraft {
+  return { clinicalNotes: r.clinical_notes ?? null, reportOutput: r.report_output ?? null, updatedAt: r.updated_at ?? null, images: (r.images ?? []).map(adaptExamImage) };
+}
+
+function imageForm(file: File): FormData {
+  const form = new FormData();
+  form.append("file", file);
+  return form;
 }
 
 const enc = encodeURIComponent;
@@ -138,17 +122,25 @@ export const appointmentApi = {
       ...adaptDraft(r),
       encounterId: r.encounter_id,
       appointmentId: r.appointment_id,
-      images: adaptImages(r.images),
       diagnosisOptions: r.diagnosis_options ?? [],
     };
   },
-  async examDraft(encounterId: string): Promise<ExamDraft> {
-    const r = await unwrap<any>(api.get(`/doctor/encounters/${enc(encounterId)}/exam-draft`));
-    return { examInput: r.exam_input ?? null, reportOutput: r.report_output ?? null, updatedAt: r.updated_at ?? null };
+  async clinicalNotes(encounterId: string): Promise<ClinicalNotesDraft> {
+    return adaptNotes(await unwrap<any>(api.get(`/doctor/encounters/${enc(encounterId)}/clinical-notes`)));
   },
-  async saveExamDraft(encounterId: string, examInput: DiagnosisInput, reportOutput: ExamReportOutput): Promise<ExamDraft> {
-    const r = await unwrap<any>(api.put(`/doctor/encounters/${enc(encounterId)}/exam-draft`, { exam_input: examInput, report_output: reportOutput }));
-    return { examInput: r.exam_input ?? null, reportOutput: r.report_output ?? null, updatedAt: r.updated_at ?? null };
+  async saveClinicalNotes(encounterId: string, clinicalNotes: DiagnosisInput, reportOutput: ExamReportOutput): Promise<ClinicalNotesDraft> {
+    return adaptNotes(await unwrap<any>(api.put(`/doctor/encounters/${enc(encounterId)}/clinical-notes`, { clinical_notes: clinicalNotes, report_output: reportOutput })));
+  },
+  async addExamImage(encounterId: string, file: File): Promise<StoredImage> {
+    const r = await unwrap<any>(api.post(`/doctor/encounters/${enc(encounterId)}/images`, imageForm(file), { headers: { "Content-Type": undefined }, timeout: 60000 }));
+    return adaptExamImage({ ...r, file_name: file.name });
+  },
+  async removeExamImage(encounterId: string, imageId: string): Promise<void> {
+    await api.delete(`/doctor/encounters/${enc(encounterId)}/images/${enc(imageId)}`);
+  },
+  async addAppointmentImage(appointmentId: string, file: File): Promise<StoredImage> {
+    const r = await unwrap<any>(api.post(`/appointments/${enc(appointmentId)}/images`, imageForm(file), { headers: { "Content-Type": undefined }, timeout: 60000 }));
+    return { id: r.id, fileName: r.file_name ?? file.name, url: r.url };
   },
   async finalizeEncounter(encounterId: string, body: FinalizeInput, diagnosisCode: string): Promise<FinalReport> {
     const r = await unwrap<any>(

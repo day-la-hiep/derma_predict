@@ -1,6 +1,6 @@
 #!/bin/sh
 # Xoá dữ liệu người dùng rồi nạp lại seed demo:
-#   - Postgres: toàn bộ bảng của database identity, consultation, clinical
+#   - Postgres: toàn bộ bảng của database identity, consultation, clinical, encounter
 #   - Qdrant:   dọn các điểm ca bệnh từ phiên bản cũ nếu collection còn tồn tại
 #   - Postgres ai: checkpoint hội thoại và bộ nhớ bệnh nhân của agent (schema langgraph)
 #   - MinIO:    ảnh đính kèm tin nhắn (bucket derma-attachments)
@@ -8,9 +8,10 @@
 #   - identity:      tài khoản + 4 hồ sơ (identity_service/.../db/seed/V2__seed_demo.sql, là migration Flyway nên không sửa nội dung),
 #                    lễ tân + doctor-2 (db/seed/V4__seed_receptionist_doctor.sql), bác sĩ thứ ba + 7 bệnh nhân (scripts/seed/identity_booking.sql)
 #   - consultation:  scripts/seed/consultation.sql  (hội thoại AI và tin nhắn; database của conversation_service)
-#   - clinical:      scripts/seed/clinical.sql      (lịch hẹn đủ trạng thái, lần khám, báo cáo kết luận)
+#   - clinical:      scripts/seed/clinical.sql      (lịch hẹn đủ trạng thái)
 #                    scripts/seed/clinical_booking.sql (lịch theo ca tính từ hôm nay: đủ trạng thái cho lễ tân, bác sĩ, hồ sơ bệnh nhân)
-#   - identity:      dữ kiện mẫu scripts/seed/patient_facts.json ghi vào patient_profiles (long_term_facts, clinical_facts)
+#   - encounter:     scripts/seed/encounter.sql     (lần khám, nháp tổn thương / xét nghiệm, phiếu kết luận; khớp appointments.encounter_id)
+#   - identity:      dữ kiện mẫu scripts/seed/patient_facts.json ghi vào patient_profiles (long_term_facts)
 # Giữ nguyên schema, flyway_schema_history, bảng tài liệu trong database knowledge, chunk sách trong Qdrant, đồ thị sách/DermO trong Neo4j, bucket sách (derma-documents, derma-books).
 # Cần `make infra` và các service đã chạy Flyway ít nhất một lần.
 # Dùng: ./scripts/reseed-user-data.sh [--yes]   (--yes bỏ bước hỏi xác nhận)
@@ -29,18 +30,18 @@ fi
 
 
 if [ "$1" != "--yes" ]; then
-  printf "Sẽ XOÁ toàn bộ dữ liệu người dùng: database identity/consultation/clinical, bộ nhớ và checkpoint của agent (database ai), ca bệnh cũ trong Qdrant (%s), ảnh đính kèm trong MinIO; rồi nạp lại seed. Tiếp tục? [y/N] " "$QDRANT_COLLECTION"
+  printf "Sẽ XOÁ toàn bộ dữ liệu người dùng: database identity/consultation/clinical/encounter, bộ nhớ và checkpoint của agent (database ai), ca bệnh cũ trong Qdrant (%s), ảnh đính kèm trong MinIO; rồi nạp lại seed. Tiếp tục? [y/N] " "$QDRANT_COLLECTION"
   read -r answer
   [ "$answer" = "y" ] || { echo "Đã huỷ."; exit 1; }
 fi
 
 # dừng sớm nếu database chưa được service tạo bảng (Flyway chưa chạy)
-for db in identity consultation clinical; do
+for db in identity consultation clinical encounter; do
   docker exec "$CONTAINER" psql -U postgres -d "$db" -tAc "SELECT 1 FROM flyway_schema_history LIMIT 1" | grep -q 1 \
     || { echo "database $db chưa có flyway_schema_history: chạy service tương ứng một lần trước."; exit 1; }
 done
 
-for db in identity consultation clinical; do
+for db in identity consultation clinical encounter; do
   tables=$(docker exec "$CONTAINER" psql -U postgres -d "$db" -tAc \
     "SELECT string_agg(quote_ident(tablename), ',') FROM pg_tables WHERE schemaname='public' AND tablename <> 'flyway_schema_history'")
   echo "==> truncate $db: $tables"
@@ -60,6 +61,8 @@ docker exec -i "$CONTAINER" psql -U postgres -d consultation -v ON_ERROR_STOP=1 
 echo "==> nạp seed clinical"
 docker exec -i "$CONTAINER" psql -U postgres -d clinical -v ON_ERROR_STOP=1 < scripts/seed/clinical.sql
 docker exec -i "$CONTAINER" psql -U postgres -d clinical -v ON_ERROR_STOP=1 < scripts/seed/clinical_booking.sql
+echo "==> nạp seed encounter"
+docker exec -i "$CONTAINER" psql -U postgres -d encounter -v ON_ERROR_STOP=1 < scripts/seed/encounter.sql
 
 # Qdrant cũ: xoá điểm nếu collection còn tồn tại. Bộ lọc luôn đúng vì mọi điểm đều có case_id khác "__none__".
 echo "==> Qdrant: xoá điểm trong $QDRANT_COLLECTION"

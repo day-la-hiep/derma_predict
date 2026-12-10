@@ -103,6 +103,17 @@ export interface History {
   family: string;
 }
 
+export type TestFlag = "" | "low" | "high" | "abnormal";
+
+/** Một chỉ số của xét nghiệm; `flag` do bác sĩ đánh dấu so với khoảng tham chiếu, rỗng = bình thường */
+export interface TestParameter {
+  name: string;
+  value: string;
+  unit: string;
+  referenceRange: string;
+  flag: TestFlag;
+}
+
 export interface TestRow {
   id: string;
   name: string;
@@ -110,10 +121,9 @@ export interface TestRow {
   site: string;
   date: string;
   result: string;
-  value: string;
-  unit: string;
   description: string;
   findings: string[];
+  parameters: TestParameter[];
 }
 
 export interface DiagnosisInput {

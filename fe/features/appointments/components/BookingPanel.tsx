@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { vi } from "date-fns/locale";
-import { CalendarDays, Check, Loader2, Search } from "lucide-react";
+import { CalendarDays, Check, ImagePlus, Loader2, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -410,6 +410,18 @@ function Field({
   );
 }
 
+function PhotoThumb({ file }: { file: File }) {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (image.current) image.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  // ảnh chưa gửi chỉ nằm trong trình duyệt
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={image} alt={file.name} className="size-20 rounded-md border border-border object-cover" />;
+}
+
 export function BookingPanel({
   profiles,
   onCancel,
@@ -431,6 +443,8 @@ export function BookingPanel({
   const [description, setDescription] = useState("");
   const [onset, setOnset] = useState("");
   const [allergy, setAllergy] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState("");
   const { data: doctors = [], isLoading } = useDoctors();
   const book = useBookAppointment();
 
@@ -681,6 +695,30 @@ export function BookingPanel({
               />
             </Field>
           </div>
+          <Field label={`Ảnh vùng da (không bắt buộc, ${photos.length}/3)`} hint="Ảnh rõ, đủ sáng giúp bác sĩ xem trước. JPEG, PNG hoặc WebP, tối đa 10 MB mỗi ảnh. Chỉ bác sĩ khám cho bạn xem được.">
+            <div className="flex flex-wrap items-start gap-2">
+              {photos.map((photo, index) => (
+                <div key={`${photo.name}-${index}`} className="relative">
+                  <PhotoThumb file={photo} />
+                  <button type="button" aria-label={`Bỏ ảnh ${photo.name}`} className="absolute right-1 top-1 rounded-full bg-background/90 p-0.5" onClick={() => setPhotos(photos.filter((_, i) => i !== index))}><X className="size-3.5" /></button>
+                </div>
+              ))}
+              {photos.length < 3 && (
+                <label className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border text-[11px] text-muted-foreground hover:border-brand/60">
+                  <ImagePlus className="size-4" />Thêm ảnh
+                  <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Thêm ảnh vùng da" onChange={(e) => {
+                    const added = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    if (photos.length + added.length > 3 || added.some((f) => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 10 * 1024 * 1024)) {
+                      setPhotoError("Tối đa 3 ảnh JPEG, PNG hoặc WebP, mỗi ảnh không quá 10 MB."); return;
+                    }
+                    setPhotoError(""); setPhotos([...photos, ...added]);
+                  }} />
+                </label>
+              )}
+            </div>
+            {photoError && <p role="alert" className="text-xs text-destructive">{photoError}</p>}
+          </Field>
           </fieldset>
           <div className="flex justify-between">
             <Button variant="ghost" onClick={() => setStep(1)}>
@@ -697,6 +735,7 @@ export function BookingPanel({
                     doctorId: doctor.id,
                     scheduledAt: slot.start,
                     reason,
+                    photos,
                   },
                   {
                     onSuccess: onBooked,

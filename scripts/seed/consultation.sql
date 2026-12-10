@@ -1,18 +1,18 @@
 -- Dữ liệu mẫu database consultation (không phải migration Flyway nên sửa tự do). Nạp bởi scripts/reseed-user-data.sh sau khi đã TRUNCATE.
--- Id cố định tiền tố `seed-` để clinical.sql và patient_facts.json tham chiếu tin nhắn nguồn của dữ kiện.
+-- Id cố định tiền tố `seed-`.
 -- Mốc thời gian tính theo now() nên dữ liệu luôn "mới" khi demo.
 
--- Hội thoại AI của user-1: chat AI không gắn hồ sơ (V4), hồ sơ chỉ chọn khi đặt lịch; kênh theo dõi sau khám đã bỏ nên không seed doctor_followup
-INSERT INTO conversations (id, user_id, patient_profile_id, title, model, created_at, updated_at, kind, encounter_id, doctor_id, followup_until) VALUES
-    ('seed-conv-self-face', 'user-1', NULL, 'Đỏ da hai bên má', 'gemma-4-26b', now() - interval '47 days', now() - interval '47 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-self-tay',  'user-1', NULL, 'Ngứa mảng da ở khuỷu tay', 'gemma-4-26b', now() - interval '22 days', now() - interval '22 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-self-chan', 'user-1', NULL, 'Ngứa rát ở cẳng chân', 'gemma-4-26b', now() - interval '2 days', now() - interval '2 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-spouse-mat', 'user-1', NULL, 'Mụn ở vùng cằm và hai má', 'gemma-4-26b', now() - interval '12 days', now() - interval '12 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-spouse-chan', 'user-1', NULL, 'Da cẳng chân khô nứt', 'gemma-4-26b', now() - interval '1 day', now() - interval '1 day', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-child-tay', 'user-1', NULL, 'Con bị nổi mẩn ở cánh tay', 'gemma-4-26b', now() - interval '3 days', now() - interval '3 days', 'ai_chat', NULL, NULL, NULL),
-    ('seed-conv-parent-face', 'user-1', NULL, 'Mẹ bị đỏ rát ở mặt', 'gemma-4-26b', now() - interval '4 days', now() - interval '4 days', 'ai_chat', NULL, NULL, NULL);
+-- Hội thoại AI của user-1: chat AI không gắn hồ sơ, hồ sơ chỉ chọn khi đặt lịch
+INSERT INTO conversations (id, user_id, title, model, created_at, updated_at) VALUES
+    ('seed-conv-self-face', 'user-1', 'Đỏ da hai bên má', 'gemma-4-26b', now() - interval '47 days', now() - interval '47 days'),
+    ('seed-conv-self-tay', 'user-1', 'Ngứa mảng da ở khuỷu tay', 'gemma-4-26b', now() - interval '22 days', now() - interval '22 days'),
+    ('seed-conv-self-chan', 'user-1', 'Ngứa rát ở cẳng chân', 'gemma-4-26b', now() - interval '2 days', now() - interval '2 days'),
+    ('seed-conv-spouse-mat', 'user-1', 'Mụn ở vùng cằm và hai má', 'gemma-4-26b', now() - interval '12 days', now() - interval '12 days'),
+    ('seed-conv-spouse-chan', 'user-1', 'Da cẳng chân khô nứt', 'gemma-4-26b', now() - interval '1 day', now() - interval '1 day'),
+    ('seed-conv-child-tay', 'user-1', 'Con bị nổi mẩn ở cánh tay', 'gemma-4-26b', now() - interval '3 days', now() - interval '3 days'),
+    ('seed-conv-parent-face', 'user-1', 'Mẹ bị đỏ rát ở mặt', 'gemma-4-26b', now() - interval '4 days', now() - interval '4 days');
 
-INSERT INTO messages (id, conversation_id, sender, message_type, content, status, created_at) VALUES
+INSERT INTO messages (id, conversation_id, role, message_type, content, status, created_at) VALUES
     -- đỏ mặt (bản thân, đã khám cách đây 45 ngày)
     ('seed-msg-face-1', 'seed-conv-self-face', 'patient', 'text', 'Mấy tuần nay hai bên má tôi hay đỏ, nhất là khi ra nắng hoặc ăn đồ cay.', 'done', now() - interval '47 days'),
     ('seed-msg-face-2', 'seed-conv-self-face', 'ai', 'text', 'Bạn có thấy rát, nóng hoặc có mụn nhỏ kèm theo không? Triệu chứng kéo dài bao lâu rồi?', 'done', now() - interval '47 days' + interval '1 minute'),

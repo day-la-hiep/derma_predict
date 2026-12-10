@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Optional;
 
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -26,13 +25,12 @@ public class IdentityClient {
     }
 
     public record ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone,
-            java.util.List<ProfileFact> longTermFacts, java.util.List<vn.derma.clinical.model.PatientFact> clinicalFacts) {
+            java.util.List<ProfileFact> longTermFacts) {
         public ProfileDetail {
             longTermFacts = longTermFacts == null ? java.util.List.of() : longTermFacts;
-            clinicalFacts = clinicalFacts == null ? java.util.List.of() : clinicalFacts;
         }
         public ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone) {
-            this(id, userId, fullName, dob, gender, relationship, phone, java.util.List.of(), java.util.List.of());
+            this(id, userId, fullName, dob, gender, relationship, phone, java.util.List.of());
         }
     }
 

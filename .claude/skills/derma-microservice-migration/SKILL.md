@@ -38,7 +38,8 @@ flow demo chạy được và dễ giải thích; không saga, service mesh, tra
 | gateway (Spring) | 3050 | — (proxy theo prefix, CORS, JWT thô; SSE/WebSocket pass-through) |
 | identity (Spring) | 3051 | `User`(→Doctor, Admin), `PatientProfile` |
 | conversation (Spring, tên cũ consultation) | 3052 | `Conversation`(→Message, MessageFile), `StoredFile`; phiên tư vấn, video call, báo cáo tiền tư vấn đã bỏ (V5) |
-| clinical (Spring) | 3053 | `ClinicalEpisode`, `ClinicalFact`, `Appointment`(→Encounter), `FinalReport` |
+| clinical (Spring) | 3053 | `Appointment` (giữ id mềm `encounter_id`), `ClinicShift` (ca khám, số suất) |
+| encounter (Spring) | 3056 | `Encounter`(→`ExamLesion`, `TestResult`, `FinalReport`→`PatientImage`): một repository `EncounterRepository`, mọi ghi đi qua root |
 | knowledge (Python) | 3054 | `Document`(→Stage, Override), `GraphSchema` |
 | ai (Python) | 3055 | không aggregate; DB riêng `ai` chỉ chứa schema `langgraph` (memory dài hạn + checkpoint hội thoại) |
 
@@ -81,7 +82,7 @@ Mỗi service có migration khởi tạo **viết tay và đọc lại**; không
 
 ## Dữ liệu và hạ tầng
 
-- Một Postgres, 5 database (`identity`, `consultation`, `clinical`, `knowledge`, `ai`), script init tạo (conversation_service dùng database `consultation`, giữ tên cũ); mỗi service Alembic riêng, tên bảng giữ nguyên.
+- Một Postgres, 6 database (`identity`, `consultation`, `clinical`, `encounter`, `knowledge`, `ai`), script init tạo (conversation_service dùng database `consultation`, giữ tên cũ); mỗi service Alembic riêng, tên bảng giữ nguyên.
 - Chỉ migrate dữ liệu **sách giáo khoa + Qdrant** (knowledge: `pg_dump` bảng document/graph, giữ key MinIO `document/<id>/` và payload Qdrant `document_id`, kiểm `make reindex-qdrant dry=1`, so số point). Còn lại seed tối thiểu (user-1, bác sĩ, admin).
 - Không `DROP`/`docker compose down -v`/xoá bucket khi chưa hỏi. Không đổi tên route/stage đã chốt (`/documents/{id}/toc`, stage `toc`).
 - Mỗi service: `pyproject.toml` (Spring: `pom.xml`), `deps.py`, Alembic (Spring: Flyway), `Dockerfile`, cổng riêng; thêm `make <service>`. CNN 44MB chỉ vào image `agent`.
@@ -90,7 +91,7 @@ Mỗi service có migration khởi tạo **viết tay và đọc lại**; không
 
 ```
 services/
-  shared/  gateway/  identity/  conversation/  clinical/  knowledge/  ai/
+  shared/  gateway/  identity/  conversation/  clinical/  encounter/  knowledge/  ai/
 ```
 
 Khuôn một service Python (`<tên>_service/`; service Spring xem mục Ngôn ngữ):
@@ -114,7 +115,7 @@ main.py  migrations/  alembic.ini  Dockerfile  pyproject.toml  tests/
 | Service | Ngôn ngữ |
 |---|---|
 | gateway | Spring Boot (Spring Cloud Gateway) |
-| identity, conversation, clinical | Spring Boot |
+| identity, conversation, clinical, encounter | Spring Boot |
 | knowledge, ai | Python |
 
 - **Viết thẳng bằng Java**, lấy `archive/core/` làm đặc tả; không dựng bản Python trung gian. `archive/core/` nguyên vẹn và vẫn phục vụ cho tới khi gateway trỏ sang service mới (strangler); sau đó vẫn giữ lại làm bản tham chiếu. Làm `identity` trước, `conversation` (rủi ro cao nhất: SSE, AMQP, Redis, WebSocket) sau.
@@ -128,7 +129,7 @@ main.py  migrations/  alembic.ini  Dockerfile  pyproject.toml  tests/
 ```
 <tên>_service/
   src/main/java/vn/derma/<tên>/
-    controller/   (= api)  <TàiNguyên>Controller
+    controller/   (= api)  <Entity>Controller: mỗi controller một entity chính, gồm cả endpoint `/internal/**` của entity đó (không có InternalController)
     service/               <TàiNguyên>Service
     repository/            <TàiNguyên>Repository  (Spring Data JPA)
     entity/  dto/ (record)  config/
@@ -139,7 +140,7 @@ main.py  migrations/  alembic.ini  Dockerfile  pyproject.toml  tests/
 - **Bẫy đã gặp (Spring Boot 4 / Jackson 3):** `RestClient.Builder` chỉ có bean khi thêm `spring-boot-starter-restclient` (test mock client sẽ che lỗi này: luôn có một test nạp context với client thật); record/`Optional` không phân biệt "không gửi" với "gửi null" (Jackson 3 gán `Optional.empty` cho trường vắng), PATCH cần xoá trường bằng null thì dùng class + setter ghi nhận có gửi; file `application.yml` trong `src/test/resources` che hẳn file chính, dùng `application.properties` cho test; sau khi xoá/đổi file resource phải `./mvnw clean`.
 - **Bẫy tích hợp đã gặp:** `HttpClient` của JDK mặc định thử nâng lên h2c và làm **mất body POST** khi gọi server Python (uvicorn) → ép HTTP/1.1 cho mọi `RestClient` gọi service khác (`common/Http11.java`); Jackson 3 coi trường `boolean` nguyên thuỷ trong record là bắt buộc (400 khi FE không gửi) → dùng `Boolean`; test mock client che lỗi khởi động/mạng → luôn chạy thử thật một lần giữa hai service.
 - **Java ít wrapper:** gọi Spring Data JPA thẳng, không bọc thêm lớp DAO; DTO dùng `record`; Lombok: `@AllArgsConstructor` thay constructor tiêm dependency (class chỉ có field `private final`), `@Slf4j` thay logger; entity giữ field public; MapStruct (`mapper/`, `defaultComponentModel=spring`) cho phần ghép entity → DTO, trường dẫn xuất tính ở service rồi truyền vào mapper; tên trùng giữa hai nguồn phải chỉ rõ `source`; không tầng ngoài `controller → service → repository`. Tên phương thức là động từ camelCase (`getPatientProfileByUserId`).
-- Dev: `make identity|conversation|clinical|gateway` (chạy Spring) cạnh `make knowledge|ai`.
+- Dev: `make identity|conversation|clinical|encounter|gateway` (chạy Spring) cạnh `make knowledge|ai`.
 
 ## Viết code dễ đọc, hạn chế wrapper
 

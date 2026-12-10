@@ -20,7 +20,7 @@ Hợp đồng liên service: `contracts/README.md`. Quy ước làm việc: skil
   `CONSULTATION_URL` thì phải đổi tên, không thì service gọi về mặc định `localhost:3052`.
 
 - **Id mềm, không FK chéo service.** `patient_profile_id`, `doctor_id`, `message_id`... chỉ là chuỗi. Xoá/đổi ở service này
-  không tự lan sang service kia; identity hỏi `has-data` của conversation và clinical trước khi cho xoá hồ sơ.
+  không tự lan sang service kia; identity hỏi `has-data` của encounter trước khi cho xoá hồ sơ (conversation không còn endpoint này từ 10/12/2026).
 - Báo cáo chỉ lưu tại clinical; đã bỏ đồng bộ case/graph bệnh nhân sang knowledge. Dữ kiện dài hạn lưu tại identity (xem `patient-fact-graph.md`).
 
 - **Route `/patient-profiles/{id}/final-reports` thuộc clinical**, phần còn lại của `/patient-profiles` thuộc identity; `/doctor/encounters/**` thuộc clinical. Gateway xếp route clinical trước.

@@ -1,4 +1,4 @@
-import type { DiagnosisCandidate, DiagnosisInput, DrugRow, Lesion, MotorSensoryRow, NerveRow, SignRow, TestRow } from "./types";
+import type { DiagnosisCandidate, DiagnosisInput, DrugRow, Lesion, MotorSensoryRow, NerveRow, SignRow, TestFlag, TestParameter, TestRow } from "./types";
 
 // Chỉ lựa chọn giao diện (giới, đơn vị, kết quả…). Thuật ngữ y khoa lấy từ Controlled Vocabulary qua useVocabulary
 export const OPTIONS = {
@@ -56,7 +56,18 @@ export const newSign = (): SignRow => ({ id: id(), name: "", result: "", sensati
 export const newNerve = (): NerveRow => ({ id: id(), nerve: "", side: "", enlarged: "unknown", tender: "unknown" });
 export const newMotorSensory = (): MotorSensoryRow => ({ id: id(), site: "", result: "" });
 export const newDrug = (): DrugRow => ({ id: id(), name: "", duration: "" });
-export const newTest = (): TestRow => ({ id: id(), name: "", specimen: "", site: "", date: "", result: "", value: "", unit: "", description: "", findings: [] });
+export const newTest = (): TestRow => ({ id: id(), name: "", specimen: "", site: "", date: "", result: "", description: "", findings: [], parameters: [] });
+export const newTestParameter = (): TestParameter => ({ name: "", value: "", unit: "", referenceRange: "", flag: "" });
+
+export const TEST_FLAG_LABELS: Record<TestFlag, string> = { "": "Bình thường", low: "Thấp", high: "Cao", abnormal: "Bất thường" };
+
+// "Bạch cầu 12.5 G/L (tham chiếu 4-10, cao)"
+export function describeTestParameters(test: TestRow): string[] {
+  return (test.parameters ?? []).filter((p) => p.name || p.value).map((p) => {
+    const note = [p.referenceRange && `tham chiếu ${p.referenceRange}`, p.flag && TEST_FLAG_LABELS[p.flag].toLowerCase()].filter(Boolean).join(", ");
+    return [p.name, p.value, p.unit].filter(Boolean).join(" ") + (note ? ` (${note})` : "");
+  });
+}
 
 export const newDiagnosisInput = (): DiagnosisInput => ({
   patient: { age: "", ageUnit: "năm", sex: "", occupation: "", region: "", states: [] },

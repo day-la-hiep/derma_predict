@@ -12,7 +12,7 @@ import type { DiagnosisInput, Extent, GeneralExam, History, Lesion, PatientInfo,
 import { useVocabulary } from "../vocabulary";
 import { ChipMulti, ChipSingle, Field, RowList, SuggestInput, TriState, VocabPicker, VocabTags, patchRow } from "./fields";
 
-import { TestResultFields } from "./TestResultFields";
+import { TestParameterRows, TestResultFields } from "./TestResultFields";
 
 const grid2 = "grid gap-4 sm:grid-cols-2";
 
@@ -377,11 +377,8 @@ export function TestsStep({ value, onChange }: { value: TestRow[]; onChange: (v:
               <SuggestInput value={r.specimen} onChange={(v) => set({ specimen: v })} options={OPTIONS.specimens} placeholder="Bệnh phẩm" aria-label="Bệnh phẩm" />
               <DateInput value={r.date} onChange={(value) => set({ date: value })} inputClassName="h-9 font-mono" aria-label="Ngày làm" />
             </div>
-            <div className="grid gap-2 @lg:grid-cols-[1fr_7rem_6rem]">
-              <VocabPicker value={r.site} onChange={(v) => set({ site: v })} options={vocab.options("sites")} placeholder="Vị trí lấy mẫu" aria-label="Vị trí lấy mẫu" />
-              <Input value={r.value} onChange={(e) => set({ value: e.target.value })} placeholder="Giá trị" className="h-9 font-mono tabular-nums" />
-              <Input value={r.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="Đơn vị" className="h-9" />
-            </div>
+            <VocabPicker value={r.site} onChange={(v) => set({ site: v })} options={vocab.options("sites")} placeholder="Vị trí lấy mẫu" aria-label="Vị trí lấy mẫu" />
+            <TestParameterRows value={r.parameters ?? []} onChange={(parameters) => set({ parameters })} />
             <TestResultFields value={r} onChange={set} />
           </div>
         );

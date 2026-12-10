@@ -133,6 +133,14 @@ class History(FormModel):
     contactWho: str
     family: str
 
+class TestParameter(FormModel):
+    name: str
+    value: str
+    unit: str
+    referenceRange: str
+    flag: Literal["", "low", "high", "abnormal"]
+
+
 class TestRow(FormModel):
     id: str
     name: str
@@ -140,10 +148,9 @@ class TestRow(FormModel):
     site: str
     date: str
     result: str
-    value: str
-    unit: str
     description: str
     findings: list[str] = Field(default_factory=list)  # ID TestFinding
+    parameters: list[TestParameter] = Field(default_factory=list)
 
 
 class DiagnosisReportInput(FormModel):

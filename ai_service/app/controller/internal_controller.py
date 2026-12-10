@@ -7,9 +7,7 @@ from derma_shared.errors import ForbiddenError
 from derma_shared.log import request_id_var
 from fastapi import APIRouter, Depends, Header, status
 
-from app.dto.description_facts import DescriptionFactsRequest
 from app.dto.turn_request import TurnRequest
-from app.flows.description_facts import extract_facts_from_description as extract_description_facts
 from app.turn import handle_turn
 from app.config.settings import settings
 
@@ -72,10 +70,3 @@ async def create_turn(body: TurnRequest) -> dict[str, bool]:
 @router.post("/turns/{message_id}/cancel")
 async def cancel_turn_by_message(message_id: str) -> dict[str, bool]:
     return {"cancelled": cancel_turn(message_id)}
-
-
-@router.post("/extract-facts-from-description")
-async def extract_facts_from_description(body: DescriptionFactsRequest) -> dict[str, dict[str, list[dict[str, str]]]]:
-    """Giữ speaker để phân biệt lời bệnh nhân kể với ghi nhận sau khám của bác sĩ."""
-    known = [{"fact_type": k.fact_type, "template_label": k.label, "detail": k.detail} for k in body.known_facts]
-    return {"data": {"facts": await extract_description_facts(body.description, known, speaker=body.speaker)}}
