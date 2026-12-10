@@ -13,13 +13,13 @@ public interface MessageRepository extends JpaRepository<Message, String> {
     List<Message> findByConversationIdOrderByCreatedAtAsc(String conversationId);
 
     /** Lượt AI đang chạy hoặc đang chờ người dùng trả lời `ask_user`: thay cho khoá Redis `active_turn` của core. */
-    boolean existsByConversationIdAndSenderAndStatusIn(String conversationId, String sender, Collection<String> statuses);
+    boolean existsByConversationIdAndRoleAndStatusIn(String conversationId, String role, Collection<String> statuses);
 
     Optional<Message> findFirstByConversationIdOrderByCreatedAtDesc(String conversationId);
 
-    List<Message> findBySenderAndStatusInAndCreatedAtBefore(String sender, Collection<String> statuses, java.time.Instant before);
+    List<Message> findByRoleAndStatusInAndCreatedAtBefore(String role, Collection<String> statuses, java.time.Instant before);
 
-    Optional<Message> findFirstByConversationIdAndSenderAndStatusOrderByCreatedAtDesc(String conversationId, String sender, String status);
+    Optional<Message> findFirstByConversationIdAndRoleAndStatusOrderByCreatedAtDesc(String conversationId, String role, String status);
 
-    Optional<Message> findFirstByConversationIdAndSenderAndStatusInOrderByCreatedAtDesc(String conversationId, String sender, Collection<String> statuses);
+    Optional<Message> findFirstByConversationIdAndRoleAndStatusInOrderByCreatedAtDesc(String conversationId, String role, Collection<String> statuses);
 }

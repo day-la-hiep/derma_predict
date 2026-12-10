@@ -68,20 +68,27 @@ def merge_edge_properties(existing: dict | None, properties: dict, evidence: lis
     if old.get("polarity") and properties.get("polarity") and old["polarity"] != properties["polarity"]:
         raise ValueError(f"Cạnh đã có trong graph với polarity khác: {old['polarity']} ≠ {properties['polarity']}")
     pairs = list(zip(old.get("sach", []), old.get("trang_goc", []), old.get("doan_trich", []), strict=True))
+    # cạnh nạp trước khi lưu chunk_id để trống; Neo4j không nhận null trong mảng
+    chunk_ids = list(old.get("chunk_id") or [""] * len(pairs))
     for item in evidence:
         pair = (item["title"], item["original_page"], get_cited_text(item))
         if pair not in pairs:
             pairs.append(pair)
+            chunk_ids.append(item.get("chunk_id") or "")
+        else:
+            index = pairs.index(pair)
+            chunk_ids[index] = chunk_ids[index] or item.get("chunk_id") or ""
     merged = {**old, **properties}
     # tần suất / phác đồ từ lần nạp trước / sách khác không bị bản mới ghi đè
     for field in LIST_EDGE_FIELDS:
         values = merge_texts(old.get(field), properties.get(field))
         if values:
             merged[field] = values
-    # graph business lưu chứng cứ thành ba mảng song song
+    # graph business lưu chứng cứ thành bốn mảng song song
     merged["sach"] = [title for title, _, _ in pairs]
     merged["trang_goc"] = [page for _, page, _ in pairs]
     merged["doan_trich"] = [quote for _, _, quote in pairs]
+    merged["chunk_id"] = chunk_ids
     return merged
 
 

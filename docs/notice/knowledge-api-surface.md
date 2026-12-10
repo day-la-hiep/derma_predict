@@ -10,12 +10,12 @@ Rà soát ngày 08/12/2026 dựa trên nơi gọi trong FE, ai, clinical, identi
 | `GET /api/v1/vocabulary/common/search` | Form dùng `/vocabulary/terms`, không dùng common search | Module reader/search `common_vocabulary.py`, DTO `CommonTerm` |
 | `POST /api/v1/vocabulary/terms/{term_id}/definitions` | Không có client gọi đường ghi định nghĩa riêng | `DocumentGraphService.add_value_definition`; giữ định nghĩa đã lưu và schema `ValueDefinition` |
 | `GET /internal/graph/vocabulary` | Consumer prompt v3 đã bỏ; form hiện dùng Controlled Vocabulary, dự đoán dùng graph match/resolve | `list_vocabulary`, hằng `_PROMPT_ROLES` |
-| `POST /internal/search/filtered` | Agent hỏi đáp hiện dùng semantic/BM25/graph, không gọi nhánh lọc pool cũ | `FilteredSearchInput`, `RetrievalService.filtered/fetch`, `RetrievalCorpus.id_key`, Qdrant `retrieve_payloads/scroll_payloads` không còn nơi dùng |
+| `POST /internal/search/filtered` | Agent hỏi đáp hiện dùng semantic/BM25, không gọi nhánh lọc pool cũ | `FilteredSearchInput`, `RetrievalService.filtered/fetch`, `RetrievalCorpus.id_key`, Qdrant `retrieve_payloads/scroll_payloads` không còn nơi dùng |
 | `GET /api/v1/admin/documents/documents/{document_id}/outline` | UI chỉ upload outline rồi xem cây mục lục qua `/toc` | `DocumentService.get_outline`; giữ `PUT /outline` và `OutlineOutput` |
 
 ## Những phần cần giữ dù FE không gọi trực tiếp
 
-- Semantic, BM25 và graph search: AI hỏi đáp/tra tài liệu và sinh bản nháp báo cáo.
+- Semantic và BM25 search: AI hỏi đáp/tra tài liệu và sinh bản nháp báo cáo.
 - Match presentations, expand diseases, resolve values: màn dự đoán và sinh báo cáo của bác sĩ.
 - CRUD tài liệu, settings, stage run/cancel/approve/reapply, page/image, toc, upload outline, chunk/figure/export và 5 route graph tài liệu: frontend quản trị gọi trực tiếp hoặc qua hàm API động.
 - Reference loader/search và builder vẫn được reconciliation/CLI dùng. Common catalog cũ chỉ giữ dữ liệu để đối chiếu; đã bỏ API, reader và script builder không có consumer.
@@ -38,4 +38,4 @@ Có test OpenAPI kiểm các route đã bỏ không còn công bố, `PUT /outli
 
 Đã bỏ router `internal_case_api`, `internal_patient_fact_api`, diseases-by-names, service journey/fact, chuẩn hoá fact và onset, repository unmapped cùng DTO case/fact. Clinical/identity không còn client knowledge. Xem [lưu trữ dữ kiện bệnh nhân](patient-fact-graph.md) về dữ liệu chuyển sang hồ sơ và báo cáo.
 
-Controller HTTP nằm trong `knowledge_service/app/controller/`, module dùng hậu tố `_controller.py`; dependency và exception handler nằm cùng package. URL endpoint giữ nguyên.
+Controller HTTP nằm trong `knowledge_service/app/controller/`, module dùng hậu tố `_controller.py`; dependency và exception handler nằm cùng package. URL endpoint giữ nguyên. Phần truy xuất chia theo entity chính, mỗi file gồm cả endpoint công khai lẫn `/internal/**` và tự ghi đủ đường dẫn (include không prefix): `chunk_controller.py` (đoạn tri thức: trích dẫn, tìm vector/BM25), `disease_controller.py` (xếp hạng, mở rộng bệnh), `clinical_term_controller.py` (bộ thuật ngữ, kết quả xét nghiệm, chuẩn hoá giá trị). Pipeline sách vẫn ở `document_controller.py`, `document_graph_controller.py`.

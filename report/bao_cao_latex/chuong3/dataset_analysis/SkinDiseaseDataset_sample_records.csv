@@ -1,0 +1,6 @@
+image_id,label,split
+20SebNevus0216,Benign_tumors,test
+tinea-versicolor-145,Tinea,train
+acne-cystic-124,Acne,train
+seborrheic-keratosis-irritated-96,Seborrh_Keratoses,train
+basal-cell-carcinoma-lid-1,SkinCancer,train

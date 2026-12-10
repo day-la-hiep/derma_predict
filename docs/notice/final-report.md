@@ -7,7 +7,7 @@ Form dự đoán giữ nguyên. Form kết luận đi theo cùng thứ tự vớ
 - Hành chính và lý do đến khám hiển thị từ hồ sơ/lịch hẹn, không bắt nhập lại; tiền sử, dị ứng và thuốc được điền sẵn để đối chiếu. Các mục chuyên môn cho phép sửa.
 - `reportSections` là state frontend. Khi tạo báo cáo, `toExamReport` điền các mục từ form dự đoán và kết quả AI; khi bác sĩ sửa, `serializeReportSections` dựng lại `notes`, `description`, `instructions` từ cùng một nguồn. Backend vẫn nhận hợp đồng chốt cũ, không thêm bảng/cột.
 - `notes` giữ đủ 10 mục và tài liệu tham khảo. `description` chỉ giữ dữ kiện đã nhập/ghi nhận và xét nghiệm đã có; xét nghiệm **đề nghị** chỉ nằm trong báo cáo, không đưa vào mô tả quan sát để AI trích như kết quả đã có.
-- Trước khi chốt phải có chẩn đoán, biện luận, mô tả khám và mã chẩn đoán. Chỉnh thông số dự đoán sau khi sinh báo cáo vẫn yêu cầu tạo lại bản nháp.
+- Trước khi chốt chỉ cần đủ chẩn đoán, biện luận, mô tả khám và mã chẩn đoán; **không bắt buộc chạy dự đoán hay tạo báo cáo AI** (từ 10/12/2026, chốt thủ công được). Mô tả khám tự điền từ phần Ghi nhận thăm khám (tổn thương, triệu chứng, dấu hiệu), nên phải nhập ít nhất một mục ở đó. Đổi dữ kiện sau khi AI soạn báo cáo chỉ hiện cảnh báo kiểm tra lại các mục có nhãn AI, không chặn nút hoàn thành. Nút bị khoá thì dòng "Còn thiếu: ..." cạnh nút liệt kê trường còn trống.
 - Màn khám mới gộp tiếp nhận và thăm khám trên một trang; đã bỏ các tab Hồ sơ/Dữ kiện lần khám và không nhúng màn Chẩn đoán cũ. `ClinicalExamFields` là form riêng, dùng chung API dự đoán/sinh báo cáo và các primitive nhập thuật ngữ.
 - Tuổi, giới, lý do đến khám, dị ứng, tiền sử và thuốc từ hồ sơ là dữ liệu nguồn cố định. Phiếu kết luận tự theo dữ kiện đang nhập; các mục nguồn (1–6, trừ xét nghiệm đề nghị) không sửa lần thứ hai ở cột kết luận. Bác sĩ vẫn sửa được phần chuyên môn AI sinh (7–10).
 - Bản nháp không tự giữ dữ kiện tổn thương lịch sử của hồ sơ vào lần khám mới; chỉ mang dữ kiện dài hạn làm nguồn. Dữ kiện lần khám mới được trích từ mô tả hiện tại khi chốt. Thay đổi này không xoá dữ liệu cũ.
@@ -16,7 +16,7 @@ Form dự đoán giữ nguyên. Form kết luận đi theo cùng thứ tự vớ
 
 ## Đổi tên `finalize_reports` → `final_reports` (2026-12-08)
 
-- Tên cũ là động từ (`finalize`), nay đổi sang danh từ ở mọi lớp: bảng `final_reports`, cột `patient_images.final_report_id`, entity `FinalReport`, route `/doctor/final-reports`, `/patient-profiles/{id}/final-reports`, type FE `FinalReport`. Hành động chốt vẫn là động từ: `POST /doctor/encounters/{id}/finalize`, `finalize-draft`, `FinalizeController`.
+- Tên cũ là động từ (`finalize`), nay đổi sang danh từ ở mọi lớp: bảng `final_reports`, cột `patient_images.final_report_id`, entity `FinalReport`, route `/doctor/final-reports`, `/patient-profiles/{id}/final-reports`, type FE `FinalReport`. Hành động chốt vẫn là động từ: `POST /doctor/encounters/{id}/finalize`, `finalize-draft`; controller là `FinalReportController` (đọc) và `EncounterController` (nháp, chốt) ở `encounter_service` từ 2026-12-10, xem `appointments-encounters.md`.
 - **DB đã triển khai phải chạy Flyway của clinical** (`V11__rename_finalize_reports.sql`, tự chạy khi clinical khởi động). Migration chỉ `RENAME` bảng, cột, constraint, index nên giữ nguyên dữ liệu; không sửa V1/V3 (vẫn ghi tên cũ).
 - Clinical bản mới chạy trên DB chưa migrate sẽ lỗi `ddl-auto: validate` (không thấy bảng `final_reports`). Gateway và FE phải cập nhật cùng lúc vì route cũ `/finalize-reports` không còn.
 - Collection Qdrant cũ `derma_finalize_reports` giữ nguyên tên (code không còn ghi vào; `scripts/reseed-user-data.sh` vẫn dọn theo tên cũ). Các ghi chú lịch sử và `contracts/openapi.core.json` (sinh từ `archive/core/`) vẫn dùng tên cũ.
@@ -30,14 +30,11 @@ Form dự đoán giữ nguyên. Form kết luận đi theo cùng thứ tự vớ
 - Mở lại nháp: phần tiếp nhận (tuổi, giới, lý do, tiền sử, dị ứng, thuốc) luôn lấy từ hồ sơ/lịch hẹn hiện tại, không lấy từ nháp. Ảnh và kết quả dự đoán không lưu trong nháp. Lần khám đã đóng thì `PUT exam-draft` trả 409.
 - Migration `V12__final_report_draft.sql` chỉ thêm cột (`status` mặc định `final`) và nới check, không đổi dữ liệu cũ.
 
-## Chốt theo lần khám (hiện tại): mô tả của bác sĩ → dữ kiện
-- **Dữ kiện AI chỉ xoá hoặc giữ.** Form "Kết luận" liệt kê dữ kiện hiện hành đọc từ graph theo dõi (knowledge); bác sĩ bỏ bớt hoặc để nguyên, không sửa/thêm tay. `facts` gửi lên = các dữ kiện được giữ (`source_fact_id` = id cạnh trong graph); dữ kiện vắng mặt chép vào `snapshot.removed_facts`. **Chốt không ghi ngược vào graph** (không xoá, không sửa, không đánh dấu xác nhận ở đó): graph chỉ phản ánh điều người bệnh nói với AI, nên fact bác sĩ đã bỏ vẫn hiện ở lần khám sau.
-- **Bắt buộc 3 trường:** `diagnosis` (nhận định), `reasoning` (cơ sở nhận định), `description` (mô tả của bác sĩ, văn bản tự do về điều khám thấy) cộng `diagnosis_code`. Thiếu thì 422 trước khi gọi ai.
-- **Mô tả → dữ kiện lúc chốt.** Clinical gọi `POST ai /internal/extract-facts-from-description` **trước transaction** (không giữ kết nối DB lúc gọi LLM) với các dữ kiện đã giữ làm `known_facts`. Dữ kiện mới (kèm `site_text`/`onset_text` khi bác sĩ viết rõ vị trí, thời điểm; ai không suy ra): origin `doctor_observed`; trùng khoá (loại + nhãn, không phân biệt hoa thường) với một dữ kiện đã giữ thì lấy `detail` từ mô tả và origin `doctor_corrected`.
-- **Xác nhận chỉ có ở snapshot:** mọi dữ kiện trong `snapshot.clinical_facts` là dữ kiện bác sĩ đã xem và chốt (origin cho biết giữ nguyên, sửa hay bác sĩ tự quan sát); graph không có `verified_*` nên màn bác sĩ hiện "Chưa xác nhận" cho tới khi chốt. Graph không đọc được thì chốt trả 502 và không lưu gì (giống khi ai lỗi).
-- **Ai lỗi → 502 "Chưa chuyển được mô tả thành dữ kiện, vui lòng thử lại."** và **không chốt gì** (không tạo báo cáo, lần khám/lịch/đợt giữ nguyên); bác sĩ bấm lại được. Đây là chủ ý: chốt thiếu dữ kiện còn tệ hơn phải thử lại.
-- **Lưu mô tả:** `snapshot.assessment.description` (JSON, không migration; báo cáo cũ là null).
-- **Điểm dễ nhầm:** mô tả nhắc lại dữ kiện bác sĩ vừa bỏ thì dữ kiện đó được tạo lại như dữ kiện mới (clinical flush việc xoá trước khi thêm để không vướng chỉ mục duy nhất). Dữ kiện LLM trả về loại không hợp lệ bị bỏ và ghi log. Chưa kiểm chứng với LLM thật: chất lượng nhãn/`detail` phụ thuộc model.
+## Chốt theo lần khám (hiện tại, encounter_service)
+- **Chốt không gọi AI.** Bước "mô tả của bác sĩ → dữ kiện" (gọi ai `extract-facts-from-description`, origin `doctor_observed`/`doctor_corrected`, ai lỗi → 502) đã bỏ cùng graph bệnh nhân từ 08/12/2026; endpoint `extract-facts-from-description` cũng đã xoá khỏi ai (10/12/2026).
+- **Dữ kiện chỉ xoá hoặc giữ.** Form chốt chỉ liệt kê dữ kiện dài hạn đọc từ hồ sơ ở identity (`long_term_facts`: dị ứng, tiền sử, thuốc; `clinical_facts` và dữ kiện AI trích lúc đặt lịch đã bỏ ngày 10/12/2026). Form chốt không còn chọn ảnh đính kèm; `facts` gửi lên là các dòng bác sĩ giữ. Encounter chỉ kiểm tra (không trùng loại + nhãn, `source_fact_id` còn tồn tại trong `long_term_facts`, dữ kiện có nguồn phải thuộc nhóm dài hạn) rồi ghép dị ứng / tiền sử vào `snapshot.patient_profile`. **Không ghi ngược dữ kiện sang identity**, nên dòng bác sĩ bỏ vẫn hiện ở lần khám sau.
+- **Bắt buộc:** `diagnosis`, `reasoning`, `description` (mô tả tự do của bác sĩ), `diagnosis_code`, `urgency`; thiếu thì 422. `description` lưu nguyên văn trong `snapshot.assessment.description` (báo cáo cũ là null).
+- **Lỗi khi chốt:** đọc hồ sơ ở identity lỗi hoặc clinical `complete` lỗi → 502, không lưu gì; bác sĩ bấm lại được. Thứ tự gọi xem `appointments-encounters.md`.
 
 ## Đồng bộ đồ thị bệnh nhân
 
@@ -70,7 +67,7 @@ Tóm tắt mặc định tối đa 120 từ, chia Bệnh cảnh / Diễn biến�
 - Phiếu kết luận đánh dấu `Sparkles + AI` ở ô có nội dung từ bản gợi ý AI; sau khi bác sĩ sửa, nhãn thành `AI · đã sửa`. Ô lấy từ tiếp nhận/thăm khám và ô chỉ nhập tay không có nhãn AI. Nhãn theo nguồn gốc bản nháp, không có nghĩa đã xác nhận tính đúng.
 - Nút Lưu nháp lưu đồng thời `exam_input` và `report_output` trên cùng dòng final_reports của lần khám. Output gồm phiếu đang điền (kể cả chưa đủ trường bắt buộc), mã chẩn đoán, bản AI ban đầu để đối chiếu nhãn, yêu cầu tạo báo cáo, bệnh đã chọn, kết quả dự đoán và cờ bản nháp đã cũ. Mở lại ưu tiên phần bác sĩ đã sửa, không ghi đè bằng bản AI ban đầu.
 - `V13__final_report_output_draft.sql` chỉ thêm cột nullable, nháp cũ vẫn đọc được. Client cũ chỉ gửi exam_input không xóa report_output đã có. Nháp vẫn không xuất hiện trong danh sách báo cáo đã chốt và không thể ghi sau khi lần khám đóng.
-- Đây là lưu thủ công khi bấm Lưu nháp. Ảnh mới chọn để dự đoán vẫn là File trong trình duyệt, chưa được upload/lưu cùng nháp; ảnh nguồn đã có fileId được giữ trong phiếu. Thay đổi sau khi bấm lưu vẫn hiện là chưa lưu, kể cả khi request trước vừa hoàn tất.
+- Đây là lưu thủ công khi bấm Lưu nháp. **Ảnh khám thì không chờ Lưu nháp** (từ 10/12/2026): chọn ảnh là upload ngay vào lần khám (`patient_images`, gắn `encounter_id`), xoá cũng gọi API ngay. Phiếu kết luận hiện ảnh của lần khám nên không cần chọn lại ảnh lúc chốt. Tải lại trang thì FE lấy lại ảnh từ link tạm của MinIO để gửi CNN (MinIO trả CORS cho localhost).
 
 ### Chọn bệnh và nguồn đối chiếu
 

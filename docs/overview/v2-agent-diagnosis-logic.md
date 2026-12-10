@@ -136,11 +136,11 @@ Gọi model chính (stream token), prompt `ANSWER_FOUND` hoặc `ANSWER_NONE`, n
 - **Vấn đề:** tra sách bằng một cách tìm thì bỏ sót: embedding tệ với tên thuốc / mã, BM25 tệ với câu diễn đạt tự nhiên và khác ngôn ngữ.
 - **Cơ chế (`run_hybrid`):**
   1. **Trích thực thể** bằng LLM (`extract_entities`): bệnh/triệu chứng/thuốc, tên Anh chuẩn + tên Việt.
-  2. Ba nhánh **song song**, mỗi nhánh lấy 20 chunk: **semantic** (embedding câu hỏi, dense trên Qdrant), **BM25** (câu hỏi cộng tên Anh + Việt của thực thể, sparse trên Qdrant), **graph** (knowledge `/search/graph`: chunk mà cạnh `DOC` của các thực thể trỏ tới; rỗng nếu không có thực thể y khoa).
-  3. Trộn **RRF** (`k=60`), khử trùng theo `chunk_id`, giữ 20 ứng viên; chunk do graph đề xuất gắn `via_graph=true`.
+  2. Hai nhánh **song song**, mỗi nhánh lấy 20 chunk: **semantic** (embedding câu hỏi, dense trên Qdrant), **BM25** (câu hỏi cộng tên Anh + Việt của thực thể, sparse trên Qdrant).
+  3. Trộn **RRF** (`k=60`), khử trùng theo `chunk_id`, giữ 20 ứng viên.
   4. **Rerank** (`qwen3-reranker-8b`, mỗi đoạn cắt 3000 ký tự), trả `top_k` (≤10). Không rerank được thì giữ thứ tự RRF và `ranked_by="rrf"`.
   5. Nhánh nào lỗi chỉ thêm ghi chú vào `notes`, các nhánh còn lại vẫn trả kết quả.
-- **Dùng gì:** `pipeline.py`, `fusion.py`, `corpus.py`; knowledge `/search/semantic`, `/search/bm25`, `/search/graph`.
+- **Dùng gì:** `pipeline.py`, `fusion.py`, `corpus.py`; knowledge `/search/semantic`, `/search/bm25`.
 - **Hạn chế:** thêm một lần gọi LLM (trích thực thể) cho mỗi lần tra; lỗi thì BM25 dùng query gốc (có ghi chú). Dense bỏ qua collection lệch số chiều với embedding hiện tại. Nhánh graph phụ thuộc đồ thị sách đã duyệt và độ phủ từ điển khớp nút. Điểm `score` là độ liên quan, không phải xác suất chẩn đoán. Docstring của tool (prompt cho LLM) hiện chỉ nói "ngữ nghĩa + từ khoá", chưa nhắc nhánh graph.
 
 ### 6.2 `semantic_search`, `keyword_search`
@@ -160,7 +160,7 @@ Chỉ một nhánh (embedding hoặc BM25) khi agent biết chính xác loại c
 
 ### 6.5 `search_finalize_report`
 - **Vấn đề:** đối chiếu với ca thực tế đã được bác sĩ chốt, kèm lập luận và hướng xử trí.
-- **Cơ chế:** `run_hybrid` trên corpus báo cáo (semantic + BM25 + rerank; **không có nhánh graph** vì `graph_search` chỉ chạy cho corpus sách). Mỗi ca trả chẩn đoán, dữ kiện, mô tả của bác sĩ, lập luận, dặn dò, ảnh (URL ký). Tối đa 5 ca. Kết quả thành E# ("ca bệnh thực tế"). Văn bản đánh chỉ mục đã bỏ họ tên và số điện thoại.
+- **Cơ chế:** `run_hybrid` trên corpus báo cáo (semantic + BM25 + rerank). Mỗi ca trả chẩn đoán, dữ kiện, mô tả của bác sĩ, lập luận, dặn dò, ảnh (URL ký). Tối đa 5 ca. Kết quả thành E# ("ca bệnh thực tế"). Văn bản đánh chỉ mục đã bỏ họ tên và số điện thoại.
 - **Dùng gì:** Qdrant `derma_finalize_reports`; bật/tắt bằng `AGENT_FINALIZE_REPORT_SEARCH_ENABLED`.
 - **Hạn chế:** kho chỉ gồm ca đã chốt nên nhỏ và lệch theo bệnh viện; ca là ý kiến một bác sĩ nhưng được tính như bằng chứng. Ca chưa chốt hoặc chốt lỗi (knowledge lỗi lúc nạp) thì không có trong kho cho tới khi reindex.
 
@@ -173,10 +173,9 @@ Mở rộng từ fact của chính người bệnh (cơ chế ở mục 8.3). �
 
 - **Vấn đề:** ảnh cho thông tin mà lời kể không có; nhưng ảnh không được ép kết luận, và không được tác động ngược lên lời kể.
 - **Cơ chế:** tối đa 3 ảnh, tải từ MinIO. `image_cnn` (CNN top-5 mỗi ảnh, chạy trong thread vì torch đồng bộ) và `image_vision` (model đa phương thức, ảnh thu về JPEG ≤1024px, trả 4 mục: hình thái, phân bố, giả thuyết, dấu hiệu lưu ý) chạy song song; `image_done` gom vào `ctx.image_result`. Làn ảnh dùng `SkinImageState` **không có `messages`/`facts`** nên không thấy lời người bệnh; làn chữ không thấy ảnh. Tại `label_evidence`: nhãn CNN và mô tả thành **H#**; `cross_check` so nhãn CNN (gộp theo bệnh, lấy top 3) và mô tả với giả thuyết của làn chữ qua bảng alias, ghi một hint "trùng / chỉ ảnh gợi ý / chỉ mô tả gợi ý". Kết quả CNN theo từng ảnh (`storage_key`, nhãn, điểm) gửi về clinical để gắn đợt bệnh.
-- **Dùng gì:** CNN AdaptiveCNN v5 (22 lớp, `Unknown_Normal` là một lớp), `AGENT_VISION_MODEL`, subgraph LangGraph để hai làn không chặn nhau.
+- **Dùng gì:** CNN AdaptiveCNN v5 (22 lớp, `Unknown_Normal` là một lớp), subgraph LangGraph để hai làn không chặn nhau.
 - **Hạn chế:**
   - Lỗi từng bước chỉ `logger.warning` rồi bỏ qua (thiếu checkpoint, ảnh hỏng, vision lỗi); lượt vẫn chạy không có ảnh.
-  - `AGENT_VISION_MODEL` mặc định rỗng nên mặc định chỉ có CNN.
   - CNN phân loại **tập đóng 22 lớp**: bệnh ngoài tập vẫn bị gán nhãn gần nhất; độ tin cậy không phải xác suất lâm sàng. Chưa cắt vùng tổn thương trước khi cho CNN (`docs/pending/`).
   - `cross_check` dựa bảng alias viết tay: tên bệnh ngoài bảng chỉ so theo chuỗi; không có giả thuyết từ làn chữ thì không so.
   - `plan` và `choose_tools` vòng đầu không thấy ảnh; `label_evidence` chờ làn ảnh nên lượt chậm đúng phần vision dài hơn. Lượt mà `plan` không có truy vấn vẫn chờ làn ảnh xong nhưng kết quả không được dùng.

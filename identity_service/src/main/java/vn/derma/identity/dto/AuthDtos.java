@@ -35,4 +35,8 @@ public final class AuthDtos {
 
     public record TokenPairOutput(String accessToken, String refreshToken, String tokenType, UserSummaryOutput user) {
     }
+
+    /** Tên và vai trò của tài khoản cho service khác. */
+    public record UserRef(String id, String fullName, String role) {
+    }
 }

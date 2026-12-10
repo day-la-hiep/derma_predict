@@ -154,7 +154,7 @@ class ConversationApiTest {
 
         JsonNode messages = data(call(get("/api/v1/conversations/" + ids[0] + "/messages"), token("u-create"), null).andExpect(status().isOk()));
         assertEquals(2, messages.size());
-        assertEquals("patient", messages.get(0).get("sender").asText());
+        assertEquals("patient", messages.get(0).get("role").asText());
         assertEquals("queued", messages.get(1).get("status").asText());
         call(get("/api/v1/conversations"), token("u-create"), null).andExpect(jsonPath("$.data[0].patient_profile_id").doesNotExist())
                 .andExpect(jsonPath("$.data[0].model").value("gemini-3.5-flash"));
@@ -232,17 +232,12 @@ class ConversationApiTest {
     }
 
     @Test
-    void internalEndpointsServeAiAndIdentity() throws Exception {
+    void internalConversationServesAi() throws Exception {
         String[] ids = createConversation("u-int", "Da tôi ngứa");
         finishTurn(ids[1]);
         JsonNode info = data(internal(get("/internal/conversations/" + ids[0]), null));
         // ai chỉ nhận cấu hình model, không có gì về người dùng / hồ sơ
         assertEquals(List.of("image_model", "model"), sortedFieldNames(info));
-        JsonNode history = data(internal(get("/internal/conversations/" + ids[0] + "/history"), null));
-        assertEquals(List.of("patient", "Da tôi ngứa", "text"), List.of(history.get(0).get("sender").asText(), history.get(0).get("content").asText(), history.get(0).get("message_type").asText()));
-        assertEquals("ai", history.get(1).get("sender").asText());
-        // Chat AI không gắn hồ sơ nên không chặn xoá hồ sơ.
-        assertEquals(false, data(internal(get("/internal/patients/pp-u-int/has-data"), null)).get("has_data").asBoolean());
         internal(get("/internal/conversations/khong-co"), null).andExpect(status().isNotFound());
     }
 
@@ -295,34 +290,6 @@ class ConversationApiTest {
         List<String> names = new java.util.ArrayList<>(node.propertyNames());
         java.util.Collections.sort(names);
         return names;
-    }
-
-    @Autowired
-    vn.derma.conversation.repository.ConversationRepository conversations;
-
-    @Test
-    void historicalFollowupCannotBeReadOrReusedAsAiChat() throws Exception {
-        var channel = new vn.derma.conversation.entity.Conversation();
-        channel.userId = "u-archived";
-        channel.patientProfileId = "pp-archived";
-        channel.doctorId = "d-archived";
-        channel.encounterId = "enc-archived";
-        channel.kind = "doctor_followup";
-        channel.model = "gemini-3.5-flash";
-        conversations.save(channel);
-        assertTrue(data(internal(get("/internal/patients/pp-archived/has-data"), null)).get("has_data").asBoolean());
-        String patient = token(channel.userId);
-        call(get("/api/v1/conversations"), patient, null).andExpect(jsonPath("$.data.length()").value(0));
-        for (String access : List.of(patient, token(channel.doctorId, "doctor"))) {
-            call(get("/api/v1/conversations/" + channel.id + "/messages"), access, null).andExpect(status().isNotFound());
-            call(get("/api/v1/conversations/" + channel.id + "/stream"), access, null).andExpect(status().isNotFound());
-            call(post("/api/v1/conversations/" + channel.id + "/messages"), access,
-                    Map.of("client_message_id", "archived", "content", "Không gửi vào kênh cũ"))
-                    .andExpect(status().isNotFound());
-        }
-        call(post("/api/v1/conversations/" + channel.id + "/cancel"), patient, null).andExpect(status().isNotFound());
-        call(patch("/api/v1/conversations/" + channel.id + "/model"), patient, Map.of("model", channel.model)).andExpect(status().isNotFound());
-        verify(ai, never()).startTurn(any());
     }
 
     @Autowired

@@ -28,7 +28,12 @@ node_modules/
 derma_hospital/
 
 # PDF assets
-
+# sách có bản quyền để ở gốc repo
+/*.pdf
+# thử nghiệm: chứa sách, bài báo và dữ liệu tải về
+/experiments/
+# file build của báo cáo
+/report/bao_cao_latex/out/
 
 # Thư mục tạm ở gốc repo
 /tmp/

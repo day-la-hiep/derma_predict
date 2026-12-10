@@ -18,7 +18,6 @@ class PatientComponent(BaseModel):
     fact_id: str
     role: PresentationRole
     text: str = Field(min_length=1, max_length=120)
-    text_en: str = Field(default="", max_length=120)
     present: bool
     source_ref: str
     source: Literal["text", "image"] = "text"
@@ -34,7 +33,6 @@ class PatientPresentation(BaseModel):
 class ValueQuery(BaseModel):
     role: PresentationRole
     text: str = Field(min_length=1, max_length=120)
-    text_en: str = Field(default="", max_length=120)
 
 
 class ResolveValuesInput(BaseModel):

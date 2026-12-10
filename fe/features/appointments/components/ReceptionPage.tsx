@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Loader2, LogIn, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { compareQueue, formatClock, queueNumbers, shiftRange, shortCode } from "../constants";
+import { cn, formatDate } from "@/lib/utils";
+import { compareQueue, formatClock, queueNumbers, shiftRange } from "../constants";
 import { useReceptionAction, useReceptionAppointments } from "../hooks";
 import type { AppointmentStatus, DoctorAppointment } from "../types";
 import { StatusBadge } from "./StatusBadge";
@@ -49,12 +50,11 @@ function Detail({ a, queueNo, busy, onAction }: { a: DoctorAppointment; queueNo?
     <div className="flex flex-col gap-4">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-muted-foreground">{shortCode(a.id)}</span>
           <StatusBadge status={a.status} />
         </div>
         <h2 className="font-serif text-xl font-bold text-foreground">{a.patient.fullName}</h2>
         <p className="text-xs text-muted-foreground">
-          {a.patient.gender === "female" ? "Nữ" : "Nam"} · {a.patient.dob}
+          {a.patient.gender === "female" ? "Nữ" : "Nam"} · {formatDate(a.patient.dob)}
           {years !== null && ` (${years} tuổi)`}
           {a.patient.phone ? ` · ${a.patient.phone}` : ""}
         </p>
@@ -122,7 +122,7 @@ export function ReceptionPage() {
     if (filter !== "all" && a.status !== filter) return false;
     if (doctor !== ALL_DOCTORS && a.doctorName !== doctor) return false;
     if (!q) return true;
-    return `${a.patient.fullName} ${a.patient.phone ?? ""} ${shortCode(a.id)}`.toLowerCase().includes(q);
+    return `${a.patient.fullName} ${a.patient.phone ?? ""}`.toLowerCase().includes(q);
   });
   const selected = shown.find((a) => a.id === selectedId) ?? shown[0] ?? null;
   const count = (...s: AppointmentStatus[]) => list.filter((a) => s.includes(a.status)).length;
@@ -140,12 +140,11 @@ export function ReceptionPage() {
           <Button size="iconSm" variant="ghost" onClick={() => shift(-1)} aria-label="Ngày trước">
             <ChevronLeft className="size-4" />
           </Button>
-          <Input
-            type="date"
+          <DateInput
             value={day}
-            onChange={(e) => {
-              if (!e.target.value) return;
-              setDay(e.target.value);
+            onChange={(value) => {
+              if (!value) return;
+              setDay(value);
               setSelectedId(null);
             }}
             className="w-40"
@@ -168,7 +167,7 @@ export function ReceptionPage() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-60 flex-1">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-outline" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm mã hẹn, họ tên, số điện thoại" className="pl-8" aria-label="Tìm lịch hẹn" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm họ tên, số điện thoại" className="pl-8" aria-label="Tìm lịch hẹn" />
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Bác sĩ</span>
@@ -243,7 +242,6 @@ export function ReceptionPage() {
                           {queue.has(a.id) && (
                             <span className="rounded-md bg-brand px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-brand-foreground">STT {queue.get(a.id)}</span>
                           )}
-                          <span className="font-mono text-[11px] text-muted-foreground">{shortCode(a.id)}</span>
                           <StatusBadge status={a.status} />
                         </div>
                         <p className="truncate text-sm font-semibold text-foreground">{a.patient.fullName}</p>

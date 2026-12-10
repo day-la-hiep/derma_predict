@@ -1,0 +1,6 @@
+image_id,label,lesion_id,dx_type,age,sex,localization,split
+ISIC_0033272,MEL,HAM_0007180,histo,65.0,male,face,unspecified
+ISIC_0031923,NV,HAM_0007195,histo,40.0,female,lower extremity,unspecified
+ISIC_0030583,BKL,HAM_0000465,consensus,35.0,female,trunk,unspecified
+ISIC_0031351,BCC,HAM_0006274,histo,75.0,male,chest,unspecified
+ISIC_0031506,AKIEC,HAM_0006902,histo,70.0,male,hand,unspecified

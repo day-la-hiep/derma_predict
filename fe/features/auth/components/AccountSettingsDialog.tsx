@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GENDER_LABELS } from "@/features/patient-profile/constants";
 import type { Gender } from "@/features/patient-profile/types";
@@ -96,7 +97,7 @@ export function AccountSettingsDialog({
                 <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required maxLength={255} />
               </Field>
               <Field label="Ngày sinh">
-                <Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} required max={new Date().toISOString().slice(0, 10)} />
+                <DateInput value={dob} onChange={setDob} required max={new Date().toISOString().slice(0, 10)} />
               </Field>
               <Field label="Giới tính">
                 <Select value={gender} onValueChange={(v) => setGender(v as Gender)}>

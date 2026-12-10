@@ -7,7 +7,7 @@ from derma_shared.settings import settings
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.controller.citation_controller import router
+from app.controller.chunk_controller import router
 from app.controller.deps import get_document_repository
 from app.controller.exception_handler import register_exception_handlers
 from app.services.file_store_service import FileStoreService
@@ -47,7 +47,7 @@ class CitationApiTest(unittest.TestCase):
         self.repo = FakeRepo()
         app = FastAPI()
         register_exception_handlers(app)
-        app.include_router(router, prefix="/api/v1")
+        app.include_router(router)
         app.dependency_overrides[get_document_repository] = lambda: self.repo
         self.c = TestClient(app)
         self.doctor = {"Authorization": f"Bearer {create_access_token('doc-1', 'doctor')}"}

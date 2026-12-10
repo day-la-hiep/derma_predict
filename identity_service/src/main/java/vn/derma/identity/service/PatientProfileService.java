@@ -2,15 +2,13 @@ package vn.derma.identity.service;
 
 import lombok.AllArgsConstructor;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import vn.derma.identity.client.ClinicalClient;
+import vn.derma.identity.client.EncounterClient;
 
-import vn.derma.identity.client.ConversationClient;
 import vn.derma.identity.common.AppException;
 import vn.derma.identity.dto.PatientProfileDtos.CreatePatientProfileInput;
 import vn.derma.identity.dto.PatientProfileDtos.PatientProfileOutput;
@@ -28,9 +26,8 @@ public class PatientProfileService {
     private static final int MAX_PHONE_LENGTH = 32;
 
     private final PatientProfileRepository profiles;
-    private final ClinicalClient clinical;
+    private final EncounterClient encounters;
     private final tools.jackson.databind.ObjectMapper json;
-    private final ConversationClient conversation;
     private final IdentityMapper mapper;
 
     public List<PatientProfileOutput> list(String userId) {
@@ -80,8 +77,8 @@ public class PatientProfileService {
         if (profiles.countByUserId(userId) <= 1) {
             throw AppException.conflict("Không thể xoá hồ sơ cuối cùng của tài khoản.");
         }
-        if (conversation.hasPatientData(profileId) || clinical.hasPatientData(profileId)) {
-            throw AppException.conflict("Hồ sơ đã có hội thoại hoặc báo cáo kết luận nên không thể xoá.");
+        if (encounters.hasPatientData(profileId)) {
+            throw AppException.conflict("Hồ sơ đã có lần khám nên không thể xoá.");
         }
         profiles.delete(profile);
     }
@@ -105,11 +102,9 @@ public class PatientProfileService {
         return json.readValue(profile.longTermFacts, new tools.jackson.core.type.TypeReference<List<ProfileFactOutput>>() {});
     }
 
-    public vn.derma.identity.controller.InternalController.ProfileDetail describe(PatientProfile p) {
-        List<Map<String, Object>> clinicalFacts = json.readValue(p.clinicalFacts,
-                new tools.jackson.core.type.TypeReference<List<Map<String, Object>>>() {});
-        return new vn.derma.identity.controller.InternalController.ProfileDetail(p.id, p.userId, p.fullName,
-                p.dob.toString(), p.gender, p.relationship, p.phone, facts(p), clinicalFacts);
+    public vn.derma.identity.dto.PatientProfileDtos.ProfileDetail describe(PatientProfile p) {
+        return new vn.derma.identity.dto.PatientProfileDtos.ProfileDetail(p.id, p.userId, p.fullName,
+                p.dob.toString(), p.gender, p.relationship, p.phone, facts(p));
     }
 
     private List<ProfileFactOutput> replaceFacts(PatientProfile profile,

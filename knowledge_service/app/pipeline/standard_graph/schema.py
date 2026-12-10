@@ -130,10 +130,12 @@ class ValueDefinition(StrictModel):
 
 
 class Term(StrictModel):
+    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True, allow_inf_nan=False)  # bộ cũ còn trường `organ` đã bỏ
+
     id: str = Field(min_length=1)
     kind: str
     name_vi: str = Field(min_length=1)
-    name_en: str = Field(min_length=1)
+    name_en: str = ""  # bộ lập từ giáo trình tiếng Việt không có tên tiếng Anh
     synonyms: list[str] = Field(default_factory=list)
     source: str = Field(min_length=1)
     # Nhãn đã tra trong nguồn chuẩn ({"HPO": "Papule"}) và mã tìm được; build_graph_values điền, loader ghi lên node
@@ -141,7 +143,6 @@ class Term(StrictModel):
     standard_ids: list[str] = Field(default_factory=list)
     parent: str | None = None
     aspect: str | None = None  # chỉ Descriptor: màu, hình dạng, phân bố, bề mặt, bờ…
-    organ: str | None = None  # chỉ SystemicFinding: thận, tim mạch, phổi… để gom biểu hiện nội tạng theo cơ quan
     definition_en: str | None = None
     definition_vi: str | None = None
     definitions: list[ValueDefinition] = Field(default_factory=list)
@@ -151,8 +152,9 @@ class Term(StrictModel):
 class DiseaseValue(StrictModel):
     id: str
     name_vi: str
-    name_en: str
+    name_en: str = ""
     disease_kind: str
+    source: str = ""  # các giáo trình có tri thức trích cho bệnh này
     synonyms: list[str] = Field(default_factory=list)
     standard_ids: list[str] = Field(default_factory=list)
     icd10_source: str | None = None

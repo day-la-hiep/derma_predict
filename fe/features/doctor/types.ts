@@ -20,20 +20,6 @@ export interface PatientProfile {
 export type Urgency = "emergency" | "few_days" | "monitor";
 export type FactOrigin = "patient_reported" | "ai_inferred" | "doctor_observed" | "doctor_corrected";
 
-export interface SnapshotFile {
-  fileName: string;
-  contentType: string | null;
-  url: string | null;
-}
-
-export interface SnapshotMessage {
-  id: string;
-  sender: "patient" | "ai" | "doctor";
-  content: string;
-  createdAt: string | null;
-  files: SnapshotFile[];
-}
-
 /** Bản chụp bất biến của phiếu bác sĩ đã chốt (cột `final_reports.snapshot`) */
 export interface FinalReportSnapshot {
   patientProfile: Omit<PatientProfile, "id">;
@@ -75,18 +61,11 @@ export interface FactDraft {
   /** bác sĩ đã bỏ dữ kiện AI này; không gửi lên khi chốt (có thể khôi phục trước khi lưu) */
   removed?: boolean;
   key: string;
-  /** fact trích từ hội thoại mà dòng này dựa vào; null = bác sĩ tự ghi */
+  /** dữ kiện lâu dài trong hồ sơ mà dòng này dựa vào; null = bác sĩ tự ghi */
   sourceFactId: string | null;
   factType: ClinicalFactType;
   label: string;
   detail: string;
-  /** chỉ để hiển thị: lấy từ graph theo dõi của dữ kiện nguồn, server tự giữ khi chốt */
-  siteText?: string | null;
-  onsetText?: string | null;
-  present?: boolean;
-  /** giá trị gốc để biết bác sĩ đã sửa hay chưa (tính origin hiển thị) */
-  original: { label: string; detail: string; factType: ClinicalFactType; origin: FactOrigin } | null;
-  sources: SnapshotMessage[];
 }
 
 /** Gợi ý tổng hợp từ graph bệnh nhân và graph da liễu; chỉ tham khảo, không phải chẩn đoán */
@@ -115,12 +94,11 @@ export interface FinalizeInput {
   notes: string;
   isReferenceCase: boolean;
   reasoning: string;
-  /** mô tả của bác sĩ về lần khám; hệ thống đọc và chuyển thành dữ kiện đã xác nhận khi chốt */
+  /** mô tả của bác sĩ về lần khám, lưu vào snapshot phiếu */
   description: string;
   urgency: Urgency;
   instructions: string[];
   facts: FactDraft[];
-  images: { fileId: string; bodySite: string; description: string; confirmedLabel: string | null }[];
 }
 
 /* ────────── Clinical Facts ────────── */
@@ -134,35 +112,11 @@ export type ClinicalFactType =
   | "image_finding"
   | "other";
 
-export interface ClinicalFact {
+/** Dị ứng, tiền sử, thuốc đang dùng do bệnh nhân khai ở hồ sơ */
+export interface LongTermFact {
   id: string;
   templateLabel: string;
   factType: ClinicalFactType;
   detail: string;
-  /** false = người bệnh nói không có ("không ngứa") */
-  present?: boolean;
-  /** vị trí (tổn thương) và khởi phát lấy từ graph theo dõi */
-  siteText?: string | null;
-  onsetText?: string | null;
-  onsetAt?: string | null;
-  /** bác sĩ xác nhận lúc chốt; null = AI ghi, chưa kiểm chứng */
   verifiedAt: string | null;
-  createdAt: string;
-  updatedAt: string | null;
-  sourceMessageIds?: string[];
-  sourceMessages?: SnapshotMessage[];
-  /** image = chỉ model ảnh nhìn thấy, người bệnh chưa kể */
-  origin?: "text" | "image";
-}
-
-/* ────────── Chat Message (read-only cho bác sĩ) ────────── */
-
-export interface DoctorViewMessage {
-  id: string;
-  conversationId?: string;
-  sender: "patient" | "ai" | "doctor";
-  content: string;
-  messageType: string;
-  createdAt: string;
-  attachments?: { id: string; name: string; url?: string; contentType?: string }[];
 }

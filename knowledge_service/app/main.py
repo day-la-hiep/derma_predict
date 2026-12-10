@@ -14,13 +14,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from app.controller.deps import close_clients, get_rabbitmq_client
-from app.controller.citation_controller import router as citation_router
+from app.controller.chunk_controller import router as chunk_router
+from app.controller.clinical_term_controller import router as clinical_term_router
+from app.controller.disease_controller import router as disease_router
 from app.controller.document_controller import router as document_router
 from app.controller.document_graph_controller import router as document_graph_router
 from app.controller.exception_handler import register_exception_handlers
-from app.controller.internal_controller import router as internal_router
-from app.controller.internal_graph_controller import router as internal_graph_router
-from app.controller.vocabulary_controller import router as vocabulary_router
 from app.config.settings import log_startup_infra, settings
 
 
@@ -42,10 +41,10 @@ app.add_middleware(
 )
 app.include_router(document_router, prefix=settings.API_V1_PREFIX)
 app.include_router(document_graph_router, prefix=settings.API_V1_PREFIX)
-app.include_router(citation_router, prefix=settings.API_V1_PREFIX)
-app.include_router(vocabulary_router, prefix=settings.API_V1_PREFIX)
-app.include_router(internal_router)
-app.include_router(internal_graph_router)
+# router theo entity tự ghi đủ đường dẫn vì có cả endpoint công khai (/api/v1) lẫn nội bộ (/internal)
+app.include_router(chunk_router)
+app.include_router(disease_router)
+app.include_router(clinical_term_router)
 
 if __name__ == "__main__":
     uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=False, loop="asyncio")

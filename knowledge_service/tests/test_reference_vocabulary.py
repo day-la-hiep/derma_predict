@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from app.controller.deps import require_doctor_or_admin
 from app.pipeline.standard_graph.reference import build_reference_index, search_reference
-from app.services.book_graph_reconciliation import find_reference_candidates
 
 
 def row(row_id: str, kinds: list[str], label_en: str, label_vi: str | None = None, **fields) -> dict:
@@ -30,17 +29,6 @@ class SearchTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in search_reference(INDEX, ROWS, "BodySite", "da mặt")], ["SNOMEDCT:73897004"])
         self.assertEqual(search_reference(INDEX, ROWS, "Drug", "da mặt"), [])
 
-    def test_ilds_ranks_first_for_lesions_and_other_sources_remain(self) -> None:
-        rows = [*ROWS, row("ILDS:papule", ["Lesion"], "Papule")]
-        index = build_reference_index(rows)
-        self.assertEqual(search_reference(index, rows, "Lesion", "Papule", limit=1)[0]["id"], "ILDS:papule")
-        group = {"kind": "Lesion", "texts": ["sẩn"], "term_en": "Papule"}
-        candidates = find_reference_candidates(group, (rows, index))
-        self.assertEqual(candidates[0]["id"], "ILDS:papule")
-        self.assertIn("HP:0200034", [c["id"] for c in candidates])  # 2026-12-08: bỏ khoá ILDS, nguồn khác vẫn được đưa
-        self.assertEqual(search_reference(index, rows, "BodySite", "móng", limit=1)[0]["id"], "SNOMEDCT:1")
-        self.assertEqual(find_reference_candidates(group, ([], {})), [])
-
 
 class CheckIdsTest(unittest.TestCase):
     def test_reports_ids_outside_controlled_vocabulary(self) -> None:
@@ -55,7 +43,7 @@ class CheckIdsTest(unittest.TestCase):
 class VocabularyApiTest(unittest.TestCase):
     def test_lists_controlled_terms_by_kind_and_aspect(self) -> None:
         from app.controller.deps import get_document_graph_service
-        from app.controller.vocabulary_controller import router as vocabulary_router
+        from app.controller.clinical_term_controller import router as vocabulary_router
         from app.pipeline.standard_graph.schema import Vocabulary
 
         values = Vocabulary.model_validate({"version": "t", "terms": [
@@ -68,7 +56,7 @@ class VocabularyApiTest(unittest.TestCase):
                 return values
 
         app = FastAPI()
-        app.include_router(vocabulary_router, prefix="/api/v1")
+        app.include_router(vocabulary_router)
         app.dependency_overrides[require_doctor_or_admin] = lambda: {}
         app.dependency_overrides[get_document_graph_service] = Service
         http = TestClient(app)

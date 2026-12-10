@@ -17,15 +17,11 @@ public class Message {
     public String id;
     @Column(name = "conversation_id", nullable = false)
     public String conversationId;
-    /** patient | ai | doctor */
+    /** patient | ai */
     @Column(nullable = false)
-    public String sender;
+    public String role;
     @Column(name = "message_type", nullable = false)
     public String messageType = "text";
-    @Column(name = "video_call_id")
-    public String videoCallId;
-    @Column(name = "consultation_session_id")
-    public String consultationSessionId;
     @Column(nullable = false)
     public String content = "";
     /** pending | queued | streaming | done */

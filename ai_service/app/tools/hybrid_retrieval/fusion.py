@@ -13,10 +13,10 @@ def rrf(*rankings: list[str]) -> dict[str, float]:
 
 
 def merge_by_id(
-    semantic: list[dict[str, Any]], bm25: list[dict[str, Any]], graph: list[dict[str, Any]], limit: int
+    semantic: list[dict[str, Any]], bm25: list[dict[str, Any]], limit: int
 ) -> list[dict[str, Any]]:
-    """Payload của ba nhánh, khử trùng theo `chunk_id`, xếp theo điểm RRF giảm dần, lấy `limit` đầu."""
-    legs = [semantic, bm25, graph]
+    """Payload của hai nhánh, khử trùng theo `chunk_id`, xếp theo điểm RRF giảm dần, lấy `limit` đầu."""
+    legs = [semantic, bm25]
     payload_by_id: dict[str, dict[str, Any]] = {}
     rankings: list[list[str]] = []
     for leg in legs:

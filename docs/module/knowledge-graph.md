@@ -8,7 +8,7 @@ PrimeKG/DermO (Neo4j cũ `:7687`) không còn trong luồng runtime; chỉ hai s
 - **Nút giá trị (atom):** `Disease`, `Lesion`, `Color`, `Configuration`, `Distribution`, `BodySite`, `Symptom`, `ClinicalSign`, `SystemicFinding`, `Pathogen`, `Drug`, `Test`, `CareLevel`… Mỗi giá trị một nút, `id` dạng `<Loại>:<slug>`; triệu chứng khớp HPO dùng mã `HP:…` làm id. Bệnh có id `disease:<concept_id>`.
 - **Nút mẫu (pattern):** `Presentation` (mẫu biểu hiện), `Context`, `CriteriaSet`, `Contrast`, `TriggerPattern`, `TestInterpretation`.
 - **Cạnh chính của luồng tiền chẩn đoán:** `Disease -HAS_PRESENTATION-> Presentation`; `Presentation -LESION|COLOR|CONFIGURATION|SITE|DISTRIBUTION|WITH_SYMPTOM-> giá trị`; `BodySite -PART_OF-> BodySite`; `Presentation -IN_CONTEXT-> Context`. Danh mục đầy đủ và kiểu hai đầu: `RELATIONS` trong `schema.py`.
-- **Căn cứ trên cạnh:** ba mảng song song `sach`, `trang_goc`, `doan_trich`; id căn cứ băm từ ba giá trị. Một cạnh tích luỹ nhiều căn cứ.
+- **Căn cứ trên cạnh:** bốn mảng song song `sach`, `trang_goc`, `doan_trich`, `chunk_id`; id căn cứ băm từ ba giá trị đầu. Một cạnh tích luỹ nhiều căn cứ.
 - **Ràng buộc:** `id` duy nhất theo từng nhãn (`ATOM_TYPES | PATTERNS`), không theo tiền tố nhãn.
 
 ## 2. Bộ giá trị (chuẩn hoá thuật ngữ)
@@ -34,9 +34,8 @@ Mỗi giá trị có `name_vi`, `name_en`, `synonyms`. Tra tên khớp nguyên d
 
 | Route | Việc |
 |---|---|
-| `match-presentations` | Đối chiếu nhóm biểu hiện của người bệnh với `Presentation`; vị trí khớp qua cây `PART_OF`; trả tối đa 3 bệnh kèm dữ kiện khớp, phần thiếu và căn cứ |
+| `rank-diseases` | Đối chiếu nhóm biểu hiện của người bệnh với `Presentation`; vị trí khớp qua cây `PART_OF`; trả tối đa 3 bệnh kèm dữ kiện khớp, phần thiếu và căn cứ |
 | `expand-diseases` | Mọi mẫu biểu hiện của bệnh ứng viên, để chọn câu hỏi phân biệt |
 | `resolve-values`, `vocabulary` | Chuẩn hoá dữ kiện bệnh nhân về id giá trị |
-| `/internal/search/graph` | Nhánh đồ thị của tra đoạn sách: tên → nút → câu trích → chunk chứa nguyên văn. **Hiện trả rỗng** vì còn lọc nhãn `graph*` cũ, xem [hybrid-graph-leg.md](../notice/hybrid-graph-leg.md) |
 
 Quy tắc khớp và các điểm dễ nhầm: [graph-patient-prediction.md](../notice/graph-patient-prediction.md). Hiện chỉ chốc, ghẻ và lang ben có `Presentation`.

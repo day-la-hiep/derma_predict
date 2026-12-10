@@ -1,191 +1,252 @@
-% Chương 1
-\chapter[\MakeUppercase{Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
+% CHUONG 1 - BAN VIET LAI
+% Luu y: giu cac BibTeX key da co trong ban thao goc.
+% Can doi chieu lai ten mo hinh, so lop va pham vi trien khai voi code thuc te.
+
+\chapter[\MakeUppercase{Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da}
 \label{ch:chuong1}
 
-\section{Đặt vấn đề và phạm vi bài toán}
+Chương này trình bày bối cảnh, đặc điểm và phạm vi của bài toán hỗ trợ tiền chẩn đoán bệnh da liễu. Trên cơ sở phân tích những hạn chế của các nghiên cứu và giải pháp hiện nay, chương xác định các yêu cầu đối với hệ thống. Tiếp theo, chương trình bày kiến trúc hệ thống, giới thiệu các công nghệ phát triển ứng dụng và các kỹ thuật trí tuệ nhân tạo được sử dụng.
 
-\tightchildheading
-\subsection{Đặt vấn đề}
+\section{Đặt vấn đề}
+\label{sec:dat-van-de}
 
-\textbf{Bối cảnh.} Da liễu gồm nhiều nhóm bệnh với biểu hiện đa dạng. Phần lớn tổn thương quan sát được bằng mắt hoặc ghi lại bằng ảnh. Người bệnh khó tiếp cận bác sĩ chuyên khoa nên thường tìm thông tin trên internet trước khi khám.
+\subsection{Hạn chế của các hệ thống hiện nay}
+\label{subsec:han-che-nghien-cuu}
 
-\textbf{Khó khăn thực tế.}
-\begin{itemize}
-  \item \textbf{Người bệnh:} mô tả đời thường không khớp thuật ngữ y khoa (lệch từ vựng); nhầm giữa các bệnh có hình thái tương tự; đọc nguồn thông tin chưa kiểm chứng; có nguy cơ tự điều trị sai.
-  \item \textbf{Bác sĩ:} phải hỏi lại bệnh sử từ đầu ở mỗi buổi khám vì bệnh sử chưa được chuẩn hóa.
-\end{itemize}
+VietSkin cho phép gửi ảnh và trao đổi với bác sĩ qua tin nhắn hoặc cuộc gọi video~\cite{vietskin}. First Derm tiếp nhận ảnh cùng mô tả triệu chứng, sau đó chuyển ca cho bác sĩ phản hồi bằng văn bản~\cite{firstderm}.
 
-\textbf{Nhu cầu.} Cần một công cụ hỗ trợ tiền chẩn đoán với bốn yêu cầu:
-\begin{itemize}
-  \item Nhận mô tả bằng văn bản và ảnh chụp vùng da.
-  \item Trả thông tin tham khảo kèm nguồn trích dẫn.
-  \item Hỏi lại để bổ sung bệnh sử khi thông tin thiếu.
-  \item Không chẩn đoán xác định, không kê đơn, và khuyến nghị gặp bác sĩ khi có dấu hiệu cần thăm khám.
-\end{itemize}
+Chất lượng tư vấn phụ thuộc vào ảnh và dữ kiện người bệnh cung cấp. Ảnh thiếu rõ nét hoặc mô tả chưa đầy đủ có thể khiến bác sĩ cần hỏi thêm trước khi đánh giá. Một số trường hợp vẫn cần khám trực tiếp hoặc xét nghiệm để bác sĩ đưa ra kết luận~\cite{firstderm}.
 
-\subsection{Đối tượng và chức năng}
+Một hướng khác là dùng AI để phân tích ảnh. SkinVision tập trung đánh giá nguy cơ ung thư da từ ảnh tổn thương~\cite{skinvision}. Với các mô hình phân loại ảnh nói chung, tập huấn luyện cũng giới hạn các lớp mà mô hình có thể dự đoán. Kết quả từ ảnh cần được xem xét cùng triệu chứng, thời gian khởi phát và diễn tiến bệnh.
 
-Đề tài giải quyết bước \textbf{tiền chẩn đoán} bệnh da liễu cho ba nhóm người dùng:
-\begin{itemize}
-  \item \textbf{Bệnh nhân:} chat với chatbot bằng văn bản và ảnh; gửi yêu cầu tư vấn tới bác sĩ qua nhắn tin hoặc cuộc gọi video; quản lý nhiều hồ sơ bệnh nhân trong một tài khoản.
-  \item \textbf{Bác sĩ:} nhận ca tư vấn; xem báo cáo tiền tư vấn tổng hợp từ hội thoại với chatbot; trao đổi với bệnh nhân; chốt báo cáo kết luận. Ca đã chốt được lưu làm dữ liệu tham khảo cho chatbot.
-  \item \textbf{Quản trị viên:} số hóa giáo trình PDF thành kho tri thức, duyệt từng bước; cấu hình lược đồ đồ thị tri thức.
-\end{itemize}
+Với nhu cầu tra cứu thông tin, câu trả lời do mô hình ngôn ngữ tạo ra cần có căn cứ để người đọc kiểm tra. Truy xuất tăng cường sinh văn bản (RAG) cung cấp các đoạn tài liệu liên quan cho quá trình tổng hợp phản hồi~\cite{lewis2020rag}. Chất lượng câu trả lời vẫn phụ thuộc vào nguồn tài liệu và nội dung được truy xuất. 
 
-Về kỹ thuật, hệ thống gồm bốn thành phần:
-\begin{itemize}
-  \item Mạng CNN đa tỷ lệ phân loại ảnh tổn thương theo 22 lớp bệnh.
-  \item Truy xuất tài liệu theo ba cách: ngữ nghĩa, từ khóa, hỗn hợp.
-  \item Truy vấn đồ thị tri thức gồm PrimeKG, ontology DermO và quan hệ trích từ giáo trình.
-  \item Tác nhân (agent) gọi các công cụ trên để lập luận và hỏi lại khi thiếu thông tin.
-\end{itemize}
+Từ các giới hạn trên, đề tài kết hợp phân tích ảnh với hội thoại thu thập dữ kiện và tra cứu tài liệu có nguồn. Kết quả AI là gợi ý tham khảo, không phải chẩn đoán y khoa.
 
-\subsection{Giới hạn}
+\subsection{Nhu cầu và định hướng giải quyết}
+\label{subsec:nhu-cau-dinh-huong}
 
-\begin{itemize}
-  \item Kết quả của hệ thống \textbf{không phải chẩn đoán y khoa}. Hệ thống không kê đơn thuốc.
-  \item CNN chỉ phân loại trong 22 lớp của tập huấn luyện. Đầu ra là giả thuyết kèm độ tin cậy.
-  \item Kho tri thức nạp từ giáo trình và hướng dẫn chẩn đoán điều trị. Bác sĩ chuyên khoa chưa thẩm định các guideline. Đồ thị quan hệ trích từ sách còn thưa.
-  \item Chức năng đặt lịch khám nằm ngoài phạm vi.
-  \item Đồ án ở mức nguyên mẫu: chưa tối ưu hiệu năng, chưa đánh giá lâm sàng trên bệnh nhân thực, chưa triển khai ở môi trường vận hành.
-\end{itemize}
+Từ những phân tích trên, bài toán đặt ra hai nhu cầu sử dụng chính. Thứ nhất là hỗ trợ người dùng hỏi đáp và tra cứu thông tin da liễu bằng ngôn ngữ tự nhiên, trong đó câu trả lời cần được đối chiếu với tài liệu y khoa và tri thức có thể truy vết. Thứ hai là hỗ trợ đánh giá sơ bộ một trường hợp cụ thể dựa trên dữ liệu lâm sàng do người bệnh hoặc bác sĩ nhập vào hệ thống. Dữ liệu này có thể bao gồm hình ảnh tổn thương, đặc điểm hình thái, vị trí và phân bố, triệu chứng, bệnh sử, thông số đo lường và kết quả xét nghiệm.
 
-\section{Đề xuất giải pháp}
+Hai nhu cầu trên có thể sử dụng chung các thành phần tri thức nhưng không bắt buộc dùng chung một quy trình tương tác. Với chức năng hội thoại, người dùng nhập câu hỏi hoặc mô tả bằng ngôn ngữ tự nhiên; tác nhân hội thoại phân tích yêu cầu và gọi các công cụ cần thiết. Với chức năng tiền chẩn đoán, người dùng có thể nhập trực tiếp các trường dữ liệu lâm sàng và gửi yêu cầu đánh giá mà không cần duy trì hội thoại nhiều lượt. Hệ thống chuẩn hóa dữ liệu, phân tích ảnh nếu có, truy vấn đồ thị và truy xuất tài liệu phù hợp với loại dữ liệu đầu vào.
 
-\tightchildheading
-\subsection{Ý tưởng tổng thể}
-
-Hệ thống không để mô hình ngôn ngữ lớn (LLM) trả lời trực tiếp. Một \textbf{tác nhân hội thoại} gọi các nguồn tri thức có thể kiểm chứng, sau đó tổng hợp câu trả lời từ kết quả trả về. Bảng~\ref{tab:giai-phap} ghép từng khó khăn với thành phần xử lý.
-
-\begin{table}[H]
-\centering
-\caption{Khó khăn và thành phần xử lý tương ứng}
-\label{tab:giai-phap}
-\small
-\begin{tabular}{|p{4.2cm}|p{4.3cm}|p{5.2cm}|}
-\hline
-\textbf{Khó khăn} & \textbf{Thành phần} & \textbf{Vai trò} \\ \hline
-Khó mô tả bằng ngôn ngữ y khoa; nhầm các bệnh tương tự & CNN đa tỷ lệ (AdaptiveCNN) & Phân loại ảnh tổn thương, trả giả thuyết bệnh kèm độ tin cậy \\ \hline
-Thông tin chưa kiểm chứng & Truy xuất tăng cường sinh văn bản (RAG) trên giáo trình đã số hóa & Trả đoạn trích kèm sách, mục, số trang \\ \hline
-Lệch từ vựng giữa mô tả đời thường và thuật ngữ y khoa & Đồ thị tri thức (PrimeKG, DermO) & Chuẩn hóa thuật ngữ; gợi ý bệnh ứng viên và câu hỏi phân biệt \\ \hline
-Bệnh sử thiếu, chưa chuẩn hóa & Tác nhân hội thoại (LangGraph) & Hỏi bổ sung; trích dữ kiện lâm sàng \\ \hline
-Bác sĩ hỏi lại bệnh sử từ đầu & Báo cáo tiền tư vấn; kênh tư vấn trực tiếp & Chuyển nội dung hội thoại cho bác sĩ; chat và video \\ \hline
-\end{tabular}
-\end{table}
-
-\subsection{Đặc điểm của giải pháp}
-
-\begin{itemize}
-  \item \textbf{Đa phương thức:} văn bản và ảnh trong cùng một hội thoại.
-  \item \textbf{Có nguồn:} câu trả lời dựa trên đoạn giáo trình và quan hệ trong đồ thị, không chỉ dựa vào kiến thức nội tại của LLM.
-  \item \textbf{Lập luận hiển thị:} công cụ đã gọi và bước suy luận được hiển thị, lưu cùng tin nhắn.
-  \item \textbf{Có người duyệt:} người duyệt xác nhận nội dung kho tri thức. Bác sĩ đưa ra kết luận cuối.
-  \item \textbf{Tách tiến trình:} LLM và số hóa tài liệu chạy ở worker riêng, giao diện nhận kết quả qua SSE.
-\end{itemize}
+Định hướng của đề tài là xây dựng hệ thống kết hợp Multi-scale CNN, Knowledge Graph và RAG. CNN đảm nhận phân loại ảnh trong phạm vi 22 lớp đã xác định; KG biểu diễn các thực thể và quan hệ lâm sàng; RAG truy xuất bằng chứng từ giáo trình và tài liệu chuyên ngành. LLM Agent được sử dụng cho chức năng hội thoại, khai thác thông tin và điều phối công cụ khi cần. Đầu ra của hệ thống là thông tin tham khảo hoặc gợi ý bệnh lý cần được xem xét, không phải chẩn đoán xác định và không thay thế đánh giá của bác sĩ chuyên khoa.
 
 \section{Kiến trúc hệ thống}
-\label{sec:kien-truc-he-thong}
 
-\tightchildheading
-\subsection{Kiến trúc tổng quan}
+\subsection{Kiến trúc vi dịch vụ}
 
+Kiến trúc vi dịch vụ tổ chức hệ thống thành các dịch vụ theo từng nhóm nghiệp vụ. Mỗi dịch vụ đảm nhiệm chức năng và quản lý dữ liệu thuộc phạm vi của mình. Giao diện web gửi yêu cầu qua API Gateway, sau đó Gateway định tuyến đến dịch vụ tương ứng. Kiến trúc tổng thể của hệ thống được trình bày tại Hình~\ref{fig:kien_truc_tong_the} trong Chương~\ref{ch:chuong2}.
+
+Hệ thống gồm năm dịch vụ nghiệp vụ. Dịch vụ định danh quản lý tài khoản và hồ sơ bệnh nhân. Dịch vụ tư vấn quản lý hội thoại và trao đổi với bác sĩ. Dịch vụ lâm sàng quản lý thông tin và báo cáo của ca bệnh. Dịch vụ tri thức quản lý tài liệu, đồ thị và truy xuất. Dịch vụ AI điều phối tác nhân hội thoại và các mô hình. Mỗi dịch vụ sử dụng một cơ sở dữ liệu PostgreSQL riêng. Các dịch vụ trao đổi dữ liệu qua API nội bộ và tham chiếu dữ liệu do dịch vụ khác quản lý bằng mã định danh.
+
+Lý do lựa chọn:
 \begin{itemize}
-  \item \textbf{Giao diện web (Next.js):} khu chat của bệnh nhân, khu làm việc của bác sĩ, khu quản trị.
-  \item \textbf{Core API (FastAPI):} xác thực, nghiệp vụ, ghi cơ sở dữ liệu, chuyển sự kiện thời gian thực (SSE) về giao diện. Core không gọi LLM nên yêu cầu HTTP trả về ngay.
-  \item \textbf{Agent Worker:} tiến trình riêng, nhận yêu cầu qua RabbitMQ, chạy tác nhân LangGraph, phát từng bước lập luận lên Redis.
-  \item \textbf{Ingest Worker:} chạy pipeline số hóa giáo trình gồm đọc chữ, dựng cây mục từ dàn ý soạn sẵn, cắt đoạn, nạp vector. Người duyệt xác nhận từng bước.
-  \item \textbf{Lưu trữ:} PostgreSQL (dữ liệu nghiệp vụ), Qdrant (vector), Neo4j (đồ thị), MinIO (ảnh, tệp tài liệu), Redis và RabbitMQ (sự kiện, hàng đợi).
+  \item Phân chia nghiệp vụ: Mỗi dịch vụ tập trung vào một nhóm chức năng, giúp xác định nơi xử lý và lưu trữ dữ liệu.
+  \item Lựa chọn công nghệ: Các dịch vụ định danh, tư vấn và lâm sàng dùng Spring Boot. Dịch vụ tri thức và AI dùng Python để tích hợp các thư viện xử lý tài liệu và mô hình AI.
+  \item Triển khai theo dịch vụ: Mỗi dịch vụ có thể được khởi động và theo dõi nhật ký riêng trong môi trường phát triển.
 \end{itemize}
 
-\subsection{Luồng xử lý một lượt tư vấn}
+\subsection{Xử lý bất đồng bộ và truyền sự kiện}
 
-\begin{enumerate}
-  \item Bệnh nhân gửi mô tả hoặc ảnh. Core lưu tin nhắn và đẩy yêu cầu sang Agent Worker.
-  \item Tác nhân lọc ý định. Câu chào hỏi và câu ngoài phạm vi được trả lời ngay.
-  \item Với câu hỏi y khoa, tác nhân lập kế hoạch và gọi công cụ: CNN phân loại ảnh, truy xuất giáo trình, truy vấn đồ thị tri thức.
-  \item Khi thiếu bệnh sử, tác nhân đặt câu hỏi bổ sung và chờ bệnh nhân trả lời.
-  \item Câu trả lời kèm nguồn và cảnh báo giới hạn y khoa được stream về giao diện cùng các bước lập luận.
-  \item Khi cần khám chuyên sâu, bệnh nhân gửi yêu cầu tư vấn. Hệ thống tổng hợp báo cáo tiền tư vấn cho bác sĩ. Sau buổi tư vấn, bác sĩ chốt báo cáo kết luận và ca được nạp vào kho tri thức.
-\end{enumerate}
+Hệ thống kết hợp giao tiếp HTTP giữa các dịch vụ với xử lý bất đồng bộ cho những tác vụ có thời gian thực hiện dài. Trong lượt hội thoại, dịch vụ tư vấn gửi yêu cầu đến dịch vụ AI qua API nội bộ. Dịch vụ AI xử lý lượt hội thoại, gọi các công cụ cần thiết và gửi kết quả về dịch vụ tư vấn. Các sự kiện tiến trình được lưu trong Redis Stream và chuyển đến giao diện qua Server-Sent Events (SSE).
+
+Đối với số hóa tài liệu, dịch vụ tri thức ghi nhận yêu cầu chạy một bước và đưa thông điệp vào RabbitMQ. Tiến trình xử lý nền nhận thông điệp, thực hiện bước đó và cập nhật trạng thái. Người quản trị theo dõi kết quả và duyệt trước khi chạy bước tiếp theo.
+
+Lý do lựa chọn:
+\begin{itemize}
+  \item Theo dõi tiến trình: Các sự kiện được chuyển đến giao diện trong khi lượt hội thoại đang xử lý.
+  \item Tách tác vụ số hóa: Hàng đợi cho phép tiến trình nền thực hiện việc đọc và xử lý tài liệu sau khi API tiếp nhận yêu cầu.
+  \item Trao đổi giữa các dịch vụ: API nội bộ cho phép dịch vụ gọi trực tiếp chức năng thuộc phạm vi của dịch vụ khác.
+\end{itemize}
 
 \section{Các công nghệ phát triển ứng dụng}
+\label{sec:cong-nghe-phat-trien}
 
-Hệ thống gồm các khối công nghệ sau. Mỗi khối đảm nhận một vai trò riêng.
+\subsection{Giao diện và máy chủ nghiệp vụ}
+\label{subsec:frontend-backend}
+
+\subsubsection*{a. Spring Framework và Spring Boot}
+
+Spring Framework là nền tảng phát triển ứng dụng Java. Nhóm dùng Spring Boot để xây dựng các dịch vụ định danh, tư vấn và lâm sàng. Spring Cloud Gateway định tuyến yêu cầu từ giao diện đến dịch vụ tương ứng.
+
+Lý do lựa chọn:
+\begin{itemize}
+  \item Quản lý thành phần: Spring quản lý vòng đời của các thành phần và cung cấp phụ thuộc thông qua cơ chế tiêm phụ thuộc (Dependency Injection). Nhờ đó, lớp API có thể gọi lớp nghiệp vụ qua phụ thuộc được khai báo và thay thế phụ thuộc khi kiểm thử.
+  \item Cấu hình theo dịch vụ: Spring Boot cung cấp cấu hình mặc định cho các thư viện web và truy cập dữ liệu. Mỗi dịch vụ khai báo cổng và kết nối cơ sở dữ liệu riêng.
+  \item Định tuyến tập trung: Spring Cloud Gateway cung cấp một điểm truy cập cho giao diện. Quy tắc định tuyến xác định dịch vụ nhận yêu cầu dựa trên đường dẫn API.
+\end{itemize}
+
+\subsubsection*{b. React và Next.js}
+
+React là thư viện JavaScript để xây dựng giao diện theo thành phần. Next.js là framework trên nền React, cung cấp cấu trúc định tuyến và bố cục trang cho ứng dụng web.
+
+Lý do lựa chọn:
+\begin{itemize}
+  \item Tái sử dụng thành phần: Nhóm tổ chức giao diện theo các thành phần như biểu mẫu, hộp thoại và bảng dữ liệu. Các màn hình có thể dùng lại những thành phần chung để giữ cách hiển thị nhất quán.
+  \item Tổ chức màn hình: Next.js cho phép nhóm các trang và bố cục theo chức năng, gồm hội thoại của bệnh nhân, khu làm việc của bác sĩ và quản lý tài liệu.
+\end{itemize}
+
+\subsubsection*{c. FastAPI}
+
+FastAPI là framework Python để xây dựng API. Nhóm dùng FastAPI cho các dịch vụ tri thức và AI. Các dịch vụ này cung cấp API truy xuất tài liệu, truy vấn đồ thị và tiếp nhận lượt hội thoại.
+
+Lý do lựa chọn:
+\begin{itemize}
+  \item Tích hợp thư viện Python: Dịch vụ có thể sử dụng trực tiếp các thư viện xử lý tài liệu, mô hình phân loại ảnh và tác nhân hội thoại.
+  \item Kiểm tra dữ liệu đầu vào: Kiểu dữ liệu khai báo trong API giúp kiểm tra cấu trúc yêu cầu trao đổi giữa các dịch vụ.
+\end{itemize}
+
+\subsection{Các hệ quản trị và lưu trữ dữ liệu}
+\label{subsec:databases-storage}
+
+Hệ thống sử dụng nhiều mô hình lưu trữ dữ liệu khác nhau (Polyglot Persistence) nhằm đáp ứng các yêu cầu về quản lý dữ liệu nghiệp vụ, truy xuất ngữ nghĩa, biểu diễn tri thức y khoa và lưu trữ dữ liệu phi cấu trúc.
+
+\subsubsection{PostgreSQL}
+
+PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ đối tượng (Object-Relational Database Management System -- ORDBMS) mã nguồn mở, hỗ trợ các tiêu chuẩn SQL, cơ chế quản lý giao dịch và nhiều kiểu dữ liệu mở rộng như JSONB, XML và mảng.
+
+Lý do lựa chọn:
 
 \begin{itemize}
-  \item \textbf{Giao diện web (Next.js, React):} hiển thị khu chat của bệnh nhân, khu làm việc của bác sĩ và khu quản trị. Giao diện nhận câu trả lời của chatbot theo thời gian thực qua Server-Sent Events (SSE).
-  \item \textbf{Máy chủ nghiệp vụ (FastAPI):} xác thực người dùng bằng JWT, phân quyền theo vai trò, xử lý nghiệp vụ và ghi cơ sở dữ liệu. Máy chủ không gọi LLM mà chuyển yêu cầu sang hàng đợi.
-  \item \textbf{Hàng đợi và kênh sự kiện (RabbitMQ, Redis):} RabbitMQ chuyển yêu cầu từ máy chủ sang các tiến trình xử lý nặng. Redis phát sự kiện thời gian thực về giao diện.
-  \item \textbf{Tiến trình xử lý nặng (Worker):} Agent Worker chạy tác nhân hội thoại. Ingest Worker chạy pipeline số hóa giáo trình. Cả hai chạy tách khỏi máy chủ nghiệp vụ.
-  \item \textbf{Cơ sở dữ liệu quan hệ (PostgreSQL):} lưu người dùng, hồ sơ, hội thoại, ca tư vấn, báo cáo, tài liệu, cùng trạng thái hội thoại và bộ nhớ dài hạn của agent.
-  \item \textbf{Cơ sở dữ liệu vector (Qdrant):} lưu vector của các đoạn giáo trình để tìm kiếm theo ngữ nghĩa và từ khóa.
-  \item \textbf{Cơ sở dữ liệu đồ thị (Neo4j):} lưu đồ thị tri thức bệnh -- triệu chứng -- thuốc và đồ thị hành trình bệnh nhân.
-  \item \textbf{Lưu trữ đối tượng (MinIO):} lưu ảnh đính kèm và các tệp của tài liệu (PDF gốc, văn bản từng trang, mục lục, các đoạn).
-  \item \textbf{Tư vấn video (WebRTC):} truyền hình và tiếng trực tiếp giữa bệnh nhân và bác sĩ; máy chủ chỉ chuyển tiếp thông tin báo hiệu.
-  \item \textbf{Triển khai (Docker Compose):} dựng toàn bộ hạ tầng trên bằng một lệnh.
+    \item Tính toàn vẹn và nhất quán dữ liệu: PostgreSQL hỗ trợ giao dịch ACID, các ràng buộc khóa chính, khóa ngoại và kiểm tra dữ liệu, phù hợp với những nghiệp vụ có nhiều thực thể liên quan.
+
+    \item Hỗ trợ truy cập đồng thời: Cơ chế kiểm soát đồng thời đa phiên bản (MVCC) cho phép nhiều giao dịch truy cập dữ liệu mà vẫn duy trì tính nhất quán.
+
+    \item Linh hoạt trong lưu trữ: Kiểu dữ liệu JSONB cho phép kết hợp dữ liệu quan hệ với dữ liệu bán cấu trúc, phù hợp với các báo cáo và kết quả xử lý AI.
+
+    \item Khả năng tối ưu truy vấn: Hỗ trợ nhiều loại chỉ mục như B-tree, GIN và GiST, đáp ứng các nhu cầu tìm kiếm và truy xuất dữ liệu khác nhau.
 \end{itemize}
+
+Trong hệ thống, PostgreSQL được sử dụng để quản lý tài khoản, hồ sơ bệnh nhân, thông tin bác sĩ, hội thoại, lịch hẹn, ca tư vấn và báo cáo tiền chẩn đoán.
+
+
+\subsubsection{Qdrant}
+
+Qdrant là hệ quản trị cơ sở dữ liệu vector mã nguồn mở, được thiết kế phục vụ các bài toán tìm kiếm tương đồng. Dữ liệu được tổ chức thành các tập hợp (Collection), trong đó mỗi điểm dữ liệu bao gồm định danh, vector và các thuộc tính mô tả (Payload).
+
+Lý do lựa chọn:
+
+\begin{itemize}
+    \item Tìm kiếm theo ngữ nghĩa: Cho phép truy xuất dữ liệu dựa trên độ tương đồng giữa các vector embedding, hạn chế sự phụ thuộc vào cách diễn đạt của truy vấn.
+
+    \item Hiệu quả truy xuất: Sử dụng chỉ mục HNSW để tìm kiếm láng giềng gần đúng trong không gian vector nhiều chiều, giúp giảm chi phí tính toán.
+
+    \item Hỗ trợ tìm kiếm hỗn hợp: Cho phép kết hợp vector dày (Dense Vector) và vector thưa (Sparse Vector), phục vụ đồng thời tìm kiếm ngữ nghĩa và từ khóa.
+
+    \item Lọc và truy vết dữ liệu: Hỗ trợ lưu trữ và lọc theo Payload, giúp giới hạn phạm vi tìm kiếm và xác định nguồn tài liệu của kết quả truy xuất.
+\end{itemize}
+
+Trong hệ thống, Qdrant được sử dụng để lập chỉ mục các đoạn văn bản từ giáo trình y khoa, phục vụ truy xuất tài liệu trong RAG và tìm kiếm các thuật ngữ y khoa tương đồng.
+
+
+\subsubsection{Neo4j}
+
+Neo4j là hệ quản trị cơ sở dữ liệu đồ thị dựa trên mô hình đồ thị thuộc tính (Property Graph). Dữ liệu được biểu diễn thông qua các nút (Node), quan hệ (Relationship) và thuộc tính (Property), phù hợp với các bài toán cần khai thác mối liên hệ giữa nhiều thực thể.
+
+Lý do lựa chọn:
+
+\begin{itemize}
+    \item Biểu diễn tri thức có cấu trúc: Cho phép mô hình hóa trực tiếp các thực thể y khoa và những quan hệ giữa bệnh, triệu chứng, hình thái tổn thương và các đặc điểm lâm sàng.
+
+    \item Khả năng truy vấn quan hệ: Ngôn ngữ Cypher hỗ trợ truy vấn theo mẫu đồ thị và đường đi giữa các thực thể, phục vụ đối chiếu biểu hiện và tìm kiếm bệnh ứng viên.
+
+    \item Tính linh hoạt: Cho phép bổ sung các loại nút, quan hệ và thuộc tính khi mở rộng phạm vi tri thức y khoa.
+
+    \item Đảm bảo tính nhất quán và truy vết: Hỗ trợ giao dịch ACID, ràng buộc dữ liệu và lưu thông tin nguồn tham chiếu gắn với các quan hệ tri thức.
+\end{itemize}
+
+Trong hệ thống, Neo4j được sử dụng để lưu trữ đồ thị tri thức da liễu, biểu diễn các mẫu biểu hiện lâm sàng và quan hệ bệnh lý, phục vụ tra cứu và hỗ trợ tiền chẩn đoán.
+
+
+\subsubsection{Redis}
+
+Redis là hệ thống lưu trữ cấu trúc dữ liệu trong bộ nhớ (In-memory Data Store), thường được sử dụng làm cơ sở dữ liệu key-value, bộ nhớ đệm và nền tảng trao đổi thông điệp. Redis hỗ trợ nhiều cấu trúc dữ liệu như String, Hash, List, Set và Stream.
+
+Lý do lựa chọn:
+
+\begin{itemize}
+    \item Tốc độ truy xuất cao: Các thao tác đọc và ghi chủ yếu được thực hiện trên bộ nhớ RAM, giúp giảm độ trễ trong quá trình xử lý dữ liệu.
+
+    \item Hỗ trợ cơ chế Publish/Subscribe: Cho phép truyền sự kiện giữa các thành phần độc lập mà không yêu cầu kết nối trực tiếp giữa bên phát và bên nhận.
+
+    \item Quản lý dữ liệu tạm thời: Hỗ trợ thiết lập thời gian tồn tại (TTL) cho các khóa dữ liệu, phù hợp với bộ nhớ đệm và trạng thái ngắn hạn.
+
+    \item Đa dạng cấu trúc dữ liệu: Cung cấp nhiều kiểu dữ liệu phục vụ các bài toán quản lý trạng thái, bộ đếm và trao đổi thông tin.
+\end{itemize}
+
+Trong hệ thống, Redis được sử dụng làm kênh truyền sự kiện giữa các tiến trình xử lý AI và máy chủ nghiệp vụ. Các sự kiện được chuyển tiếp đến giao diện người dùng thông qua Server-Sent Events (SSE).
+
+
+\subsubsection{MinIO}
+
+MinIO là hệ thống lưu trữ đối tượng (Object Storage) tương thích với giao diện Amazon S3. Dữ liệu được lưu dưới dạng các đối tượng có định danh riêng và được tổ chức trong các vùng chứa (Bucket), phù hợp với hình ảnh, tài liệu và các loại dữ liệu phi cấu trúc.
+
+Lý do lựa chọn:
+
+\begin{itemize}
+    \item Phù hợp với dữ liệu phi cấu trúc: Hỗ trợ lưu trữ hình ảnh tổn thương da, giáo trình PDF và các tệp đính kèm trong hệ thống.
+
+    \item Tách biệt dữ liệu tệp và dữ liệu nghiệp vụ: Nội dung tệp được lưu trong MinIO, trong khi thông tin quản lý và định danh tệp được lưu trong PostgreSQL.
+
+    \item Khả năng tích hợp: Giao diện tương thích Amazon S3 cho phép sử dụng các thư viện khách phổ biến, hạn chế sự phụ thuộc vào một giải pháp lưu trữ cụ thể.
+
+    \item Kiểm soát quyền truy cập: Hỗ trợ chính sách truy cập đối tượng và cơ chế URL có thời hạn (Presigned URL), phục vụ quản lý quyền tải lên và tải xuống dữ liệu.
+\end{itemize}
+
+Trong hệ thống, MinIO được sử dụng để lưu trữ hình ảnh tổn thương, tệp đính kèm trong hội thoại, giáo trình PDF và các tệp trung gian được tạo ra trong quá trình số hóa tài liệu.
+
+\subsection{Triển khai hệ thống}
+\label{subsec:deployment}
+
+Docker Compose khai báo cấu hình vùng chứa, mạng và ổ lưu trữ của hệ thống. Nhóm chọn Docker Compose vì có thể khởi chạy cùng một cấu hình hạ tầng trên các máy phát triển và kiểm thử. Dữ liệu của các thành phần lưu trữ nằm trên volume để có thể sử dụng lại sau khi khởi động vùng chứa.
 
 \section{Các kỹ thuật và mô hình trí tuệ nhân tạo}
+\label{sec:ky-thuat-ai}
 
-\tightchildheading
-\subsection{Phân loại ảnh da liễu bằng CNN}
+\subsection{Phân loại ảnh da liễu bằng mạng CNN đa tỷ lệ}
+\label{subsec:adaptive-cnn}
 
-\textbf{AdaptiveCNN} xây dựng trên ResNet-18, thêm hai cơ chế: tích chập đa kernel (AMKC) lấy đặc trưng ở nhiều phạm vi không gian. Mô hình huấn luyện bằng PyTorch, đầu ra gồm 22 lớp bệnh và độ tin cậy. Agent gọi mô hình như một công cụ; kết quả là giả thuyết hỗ trợ. Chi tiết ở Chương~\ref{ch:chuong3}.
+Mạng nơ-ron tích chập (Convolutional Neural Network -- CNN) trích xuất đặc trưng không gian từ ảnh qua các tầng tích chập. Đối với ảnh tổn thương da, các đặc trưng có thể gồm màu sắc, bề mặt và đường viền. Tổn thương có kích thước và hình thái khác nhau, nên đề tài khảo sát việc kết hợp đặc trưng ở nhiều phạm vi không gian.
+
+Nhóm xây dựng AdaptiveCNN trên mạng nền ResNet-18~\cite{he2016resnet}. Mô hình bổ sung mô-đun tích chập đa kernel thích nghi (Adaptive Multi-Kernel Convolution -- AMKC) trước tầng đầu của ResNet-18. Các nhánh kernel $3\times3$ và $5\times5$ xử lý ảnh ở hai phạm vi để tạo đặc trưng đa tỷ lệ.
+
+Mô hình tích hợp trong hệ thống phân loại ảnh theo 22 lớp của tập huấn luyện. Nhóm so sánh AdaptiveCNN với ResNet-18 cơ sở và các mô hình khác trong Chương~\ref{ch:chuong3}. Kết quả phân loại chỉ là gợi ý hỗ trợ, không phải chẩn đoán y khoa.
 
 \subsection{Truy xuất tăng cường sinh văn bản (RAG)}
-\begin{itemize}
-  \item \textbf{Số hóa giáo trình:} Mistral OCR nhận dạng chữ trên các trang PDF. Cây mục của mỗi giáo trình được soạn sẵn thành dàn ý rồi neo vào văn bản theo dòng tiêu đề. Hệ thống chia văn bản theo cây mục rồi lập chỉ mục. Người duyệt kiểm tra kết quả từng bước.
-  \item \textbf{Tìm kiếm ngữ nghĩa:} mô hình embedding đổi mỗi đoạn thành vector, lưu vào Qdrant; câu hỏi được so khớp theo độ tương đồng vector.
-  \item \textbf{Tìm kiếm từ khóa:} BM25 trên vector sparse. Tiền xử lý tiếng Việt gồm tách từ ghép (underthesea), loại stopword, thêm token bỏ dấu. Cách này khớp đúng tên thuốc và thuật ngữ.
-  \item \textbf{Tìm kiếm hỗn hợp và xếp hạng lại:} dịch vụ AI gộp kết quả ngữ nghĩa, từ khóa và đồ thị. Mô hình xếp hạng lại mặc định là \texttt{mongodb/rerank-2.5-lite}. Kết quả đi kèm tên sách, mục và số trang.
-\end{itemize}
+\label{subsec:rag}
 
-Chi tiết ở Chương~\ref{ch:chuong4}.
+Truy xuất tăng cường sinh văn bản (Retrieval-Augmented Generation -- RAG) kết hợp mô hình ngôn ngữ với nguồn tài liệu bên ngoài. Hệ thống tìm các đoạn liên quan đến câu hỏi, sau đó đưa nội dung tìm được vào ngữ cảnh để mô hình tổng hợp phản hồi~\cite{lewis2020rag}.
 
-\subsection{Đồ thị tri thức}
-\begin{itemize}
-  \item \textbf{Lược đồ:} Neo4j nối bệnh với các mẫu biểu hiện. Mỗi mẫu liên kết với hình thái, vị trí và các thành phần lâm sàng khác theo bộ thuật ngữ chuẩn.
-  \item \textbf{Trích quan hệ từ giáo trình:} LLM đề xuất quan hệ và câu trích. Hệ thống kiểm tra cấu trúc và ánh xạ thực thể. Người duyệt xử lý những thuật ngữ chưa khớp. Mỗi cạnh trích từ sách giữ tài liệu, trang và câu trích.
-  \item \textbf{Truy vấn:} dịch vụ tri thức dùng đồ thị để tìm câu trích phục vụ tra đoạn sách và đối chiếu biểu hiện nhằm gợi ý bệnh ứng viên.
-\end{itemize}
+Trong đề tài, giáo trình được số hóa, chia đoạn theo cấu trúc mục lục và lập chỉ mục. Người duyệt kiểm tra kết quả của các bước số hóa. Mỗi đoạn lưu thông tin nguồn để hỗ trợ truy vết tài liệu và số trang.
+
+Khi nhận truy vấn, hệ thống kết hợp tìm kiếm ngữ nghĩa với tìm kiếm từ khóa, sau đó hợp nhất và xếp hạng lại kết quả. Tác nhân hội thoại dùng các đoạn được chọn để tổng hợp câu trả lời kèm nguồn tham chiếu. Quá trình xây dựng và truy xuất kho tài liệu được trình bày ở Chương~\ref{ch:chuong4}.
+
+\subsection{Đồ thị tri thức (Knowledge Graph)}
+\label{subsec:knowledge-graph}
+
+Đồ thị tri thức biểu diễn các thực thể bằng nút và mối liên hệ giữa chúng bằng cạnh. Trong đề tài, đồ thị tổ chức thông tin về bệnh, mẫu biểu hiện và các đặc điểm như hình thái, triệu chứng và vị trí tổn thương.
+
+Bệnh được liên kết với các mẫu biểu hiện. Mỗi mẫu liên kết với các đặc điểm tương ứng, cho phép hệ thống đối chiếu dữ kiện người bệnh cung cấp để tìm bệnh ứng viên. Các thuật ngữ được chuẩn hóa nhằm liên kết những cách diễn đạt với khái niệm trong đồ thị.
+
+Hệ thống có thể trích xuất quan hệ từ giáo trình và lưu nguồn tài liệu, trang cùng câu trích. Người duyệt kiểm tra những nội dung cần xác nhận. Chương~\ref{ch:chuong4} trình bày lược đồ, quá trình xây dựng và truy vấn đồ thị.
 
 \subsection{Tác nhân hội thoại dựa trên LLM}
-\begin{itemize}
-  \item \textbf{LLM và gọi công cụ (tool calling):} truy cập qua OpenRouter, mặc định Gemma; đổi được mô hình theo từng hội thoại. Mô hình chọn công cụ cần gọi và tổng hợp kết quả thành câu trả lời.
-  \item \textbf{LangGraph:} biểu diễn luồng xử lý thành máy trạng thái (lọc ý định, lập luận, gọi công cụ). \texttt{interrupt()} dừng luồng để chờ bệnh nhân trả lời; checkpoint cho phép tiếp tục hội thoại.
-  \item \textbf{Bộ nhớ dài hạn:} lưu thông tin theo hồ sơ bệnh nhân, dùng lại giữa các hội thoại.
-  \item \textbf{Mô hình đa phương thức (tùy chọn):} MedGemma mô tả ảnh, bổ sung cho CNN.
-  \item \textbf{Tổng hợp lâm sàng:} LLM trích dữ kiện bệnh nhân từ hội thoại và sinh báo cáo tiền tư vấn.
-\end{itemize}
+\label{subsec:llm-agent}
 
-Chi tiết ở Chương~\ref{ch:chuong5}.
+Tác nhân hội thoại sử dụng mô hình ngôn ngữ lớn (Large Language Model -- LLM) để xử lý yêu cầu bằng ngôn ngữ tự nhiên và điều phối công cụ. Các công cụ hỗ trợ phân loại ảnh, truy xuất tài liệu và truy vấn đồ thị tri thức.
 
-\subsection{Các mô hình sử dụng trong hệ thống}
-\label{sec:cac-mo-hinh}
+Luồng hội thoại được tổ chức bằng LangGraph. Trong một lượt, hệ thống tiếp nhận yêu cầu, thu thập dữ kiện và gọi các công cụ phù hợp. Khi cần thêm thông tin, tác nhân đặt câu hỏi và tiếp tục xử lý sau khi người dùng trả lời. Kết quả công cụ được dùng để tổng hợp phản hồi.
 
-Hệ thống dùng sáu mô hình, mỗi mô hình đảm nhận một vai trò riêng (bảng~\ref{tab:cac-mo-hinh}). Chỉ AdaptiveCNN chạy trong Agent Worker. Các LLM, embedding và reranker được gọi qua OpenRouter; MedGemma chạy cục bộ qua Ollama.
-
-\begin{table}[H]
-\centering
-\caption{Các mô hình sử dụng trong hệ thống}
-\label{tab:cac-mo-hinh}
-\small
-\begin{tabular}{|p{3.9cm}|p{5.1cm}|p{2.9cm}|p{2.3cm}|}
-\hline
-\textbf{Mô hình} & \textbf{Vai trò} & \textbf{Cách chạy} & \textbf{Chi tiết} \\ \hline
-AdaptiveCNN (ResNet-18, AMKC) & Phân loại ảnh tổn thương thành 22 lớp bệnh, kèm độ tin cậy & Trong Agent Worker (PyTorch) & Chương~\ref{ch:chuong3} \\ \hline
-Gemma 4 26B A4B & LLM chính: tác nhân hội thoại, trích quan hệ từ giáo trình, trích dữ kiện lâm sàng và sinh báo cáo tiền tư vấn. Mô hình hỗn hợp chuyên gia, 26 tỷ tham số, khoảng 4 tỷ tham số kích hoạt mỗi lượt & OpenRouter; đổi được theo từng hội thoại (thêm DeepSeek V4 Pro và V4 Flash) & Chương~\ref{ch:chuong4} và~\ref{ch:chuong5} \\ \hline
-Gemma 3 12B & Lọc ý định ở đầu mỗi lượt: chào hỏi, câu ngoài phạm vi, câu hỏi y khoa & OpenRouter & Chương~\ref{ch:chuong5} \\ \hline
-Qwen3-Embedding-8B & Mã hóa đoạn giáo trình và câu hỏi thành vector dense 4096 chiều & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
-MongoDB Rerank 2.5 Lite & Xếp hạng lại kết quả truy xuất. Khi lỗi, hệ thống dùng thứ tự gộp RRF & OpenRouter & Chương~\ref{ch:chuong4} \\ \hline
-MedGemma 4B (tùy chọn) & Mô tả ảnh tổn thương bằng lời, bổ sung cho kết quả CNN & Cục bộ qua Ollama & Chương~\ref{ch:chuong5} \\ \hline
-\end{tabular}
-\end{table}
-
-Đầu ra của các mô hình là gợi ý hỗ trợ, không phải chẩn đoán y khoa.
+Thông tin từ hội thoại có thể được tổng hợp thành báo cáo tiền tư vấn cho bác sĩ. Kết quả của tác nhân là thông tin tham khảo, không phải chẩn đoán y khoa. Thiết kế và luồng xử lý được trình bày ở Chương~\ref{ch:chuong5}.
 
 \section{Kết luận}
+\label{sec:ket-luan-chuong1}
 
-Chương này trình bày bài toán tiền chẩn đoán bệnh da liễu. Người bệnh lệch từ vựng và nhầm các bệnh tương tự; bác sĩ phải hỏi lại bệnh sử. Hệ thống cần nhận văn bản và ảnh, trả thông tin có nguồn, hỏi bổ sung bệnh sử và giữ giới hạn y khoa.
+Chương này đã trình bày bối cảnh và đặc điểm của bài toán hỗ trợ tiền chẩn đoán bệnh da liễu. Việc đánh giá bệnh cần xem xét nhiều nguồn thông tin như hình ảnh tổn thương, hình thái, vị trí, triệu chứng, bệnh sử, thông số đo lường và kết quả xét nghiệm khi có chỉ định. Các dữ liệu này có thể được cung cấp dưới dạng văn bản tự do hoặc trường thông tin có cấu trúc, do đó cần có cơ chế tiếp nhận và chuẩn hóa phù hợp.
 
-Phạm vi gồm ba nhóm người dùng: bệnh nhân, bác sĩ, quản trị viên. Giải pháp là một tác nhân hội thoại gọi CNN, RAG và đồ thị tri thức, có người duyệt ở các bước số hóa và bác sĩ kết luận cuối. Hệ thống dùng Next.js, FastAPI, PostgreSQL, Qdrant, Neo4j, RabbitMQ, Redis, MinIO và WebRTC. Các chương sau trình bày chi tiết từng thành phần AI.
+Chương cũng phân tích khả năng và giới hạn của các hướng tiếp cận gồm CNN, LLM, RAG và Knowledge Graph. CNN hỗ trợ phân loại ảnh trong phạm vi lớp đã huấn luyện; RAG truy xuất bằng chứng từ tài liệu; KG biểu diễn quan hệ lâm sàng có cấu trúc; LLM Agent hỗ trợ hỏi đáp và điều phối công cụ. Không thành phần nào trong số này, khi sử dụng riêng lẻ, có thể thay thế toàn bộ quá trình đánh giá chuyên môn.
+
+Trên cơ sở đó, đề tài đề xuất hệ thống gồm hai phương thức sử dụng: trợ lý hội thoại phục vụ hỏi đáp và tra cứu thông tin da liễu; chức năng hỗ trợ tiền chẩn đoán dựa trên dữ liệu lâm sàng do bệnh nhân hoặc bác sĩ nhập trực tiếp. Hệ thống sử dụng AdaptiveCNN, RAG và Knowledge Graph làm các thành phần xử lý tri thức, kết hợp với tác nhân hội thoại và các dịch vụ ứng dụng. Kết quả được xác định là thông tin hỗ trợ, không phải chẩn đoán xác định và không thay thế kết luận của bác sĩ chuyên khoa.
+
+Các chương tiếp theo trình bày chi tiết quá trình xây dựng mô hình phân loại ảnh, xây dựng kho tài liệu và đồ thị tri thức, thiết kế tác nhân hội thoại, tích hợp hệ thống và đánh giá các chức năng đã triển khai.

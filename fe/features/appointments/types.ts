@@ -1,4 +1,4 @@
-import type { ClinicalFact, FinalizeDraft, PatientProfile } from "@/features/doctor";
+import type { FinalizeDraft, LongTermFact, PatientProfile } from "@/features/doctor";
 
 export type AppointmentStatus = "requested" | "confirmed" | "checked_in" | "in_progress" | "done" | "cancelled" | "no_show";
 
@@ -16,15 +16,6 @@ export interface Slot {
   label: string;
   past: boolean;
   fullDoctorIds: string[];
-}
-
-/** Dữ kiện AI trích từ mô tả lúc đặt lịch: lời kể chưa xác minh, chỉ bác sĩ thấy */
-export interface IntakeFact {
-  factType: string;
-  templateLabel: string;
-  detail: string;
-  siteText: string;
-  onsetText: string;
 }
 
 export interface Appointment {
@@ -46,23 +37,23 @@ export interface Appointment {
 
 
 
-export interface ImagePrediction {
-  fileId: string;
-  url: string | null;
-  fileName: string;
-  topK: { label: string; labelName: string; score: number }[];
-}
 
 
 export interface DoctorAppointment extends Appointment {
   patient: PatientProfile;
 }
 
+/** Ảnh đã lưu ở MinIO; `url` là link tạm, hết hạn sau vài giờ. */
+export interface StoredImage {
+  id: string;
+  fileName: string;
+  url: string;
+}
+
 export interface DoctorAppointmentDetail extends DoctorAppointment {
-  facts: ClinicalFact[];
-  intakeFacts: IntakeFact[];
-  intakeDisclaimer: string;
-  longTermFacts: ClinicalFact[];
+  longTermFacts: LongTermFact[];
+  /** Ảnh bệnh nhân gửi kèm khi đặt lịch. */
+  images: StoredImage[];
 }
 
 export interface DiagnosisOption {
@@ -73,7 +64,6 @@ export interface DiagnosisOption {
 export interface EncounterDraft extends FinalizeDraft {
   encounterId: string;
   appointmentId: string;
-  images: ImagePrediction[];
   diagnosisOptions: DiagnosisOption[];
 }
 
@@ -92,8 +82,10 @@ export interface ExamReportOutput {
   prediction: import("@/features/diagnosis").DiagnosisResult | null;
 }
 
-export interface ExamDraft {
+export interface ClinicalNotesDraft {
   reportOutput: ExamReportOutput | null;
-  examInput: import("@/features/diagnosis").DiagnosisInput | null;
+  clinicalNotes: import("@/features/diagnosis").DiagnosisInput | null;
   updatedAt: string | null;
+  /** Ảnh tổn thương bác sĩ đã lưu vào lần khám. */
+  images: StoredImage[];
 }

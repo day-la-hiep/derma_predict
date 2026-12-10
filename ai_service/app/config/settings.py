@@ -43,9 +43,6 @@ class Settings(SharedSettings):
     GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     GEMINI_API_KEY: str = ""
     DEEPSEEK_API_KEY: str = ""
-    LOCAL_LLM_BASE_URL: str = "http://localhost:11434/v1"
-    LOCAL_LLM_API_KEY: str = "local"
-    LOCAL_LLM_TIMEOUT: float = 300.0
     SKIN_CNN_MODEL_DIR: str = str(
         _REPO_ROOT / "ml" / "model" / "model_output"
     )
@@ -57,8 +54,6 @@ class Settings(SharedSettings):
         "efficientnet-b0": "EfficientNetB0_best.pth",
         "densenet121": "DenseNet121_best.pth",
     }
-    AGENT_VISION_MODEL: str = ""
-    AGENT_VISION_TIMEOUT: float = 120.0
 
 
 settings = Settings()

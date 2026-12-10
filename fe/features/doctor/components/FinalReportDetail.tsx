@@ -1,11 +1,10 @@
 "use client";
 
-import { ClipboardList, History, Printer, TriangleAlert } from "lucide-react";
+import { ClipboardList, Printer, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/hint";
-import { useProfileFinalReports } from "../hooks";
 import type { FinalReportItem, PatientProfile } from "../types";
-import { FinalReportCard, ReferenceBadge, formatDate } from "./FinalReportCard";
+import { ReferenceBadge, formatDate } from "./FinalReportCard";
 import { UrgencyBadge } from "./FinalReportBadges";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -122,30 +121,8 @@ function LegacyReport({ report }: { report: FinalReportItem }) {
   );
 }
 
-function OtherReports({ report }: { report: FinalReportItem }) {
-  const { data: history, isLoading } = useProfileFinalReports(report.patient.id);
-  const others = (history ?? []).filter((r) => r.id !== report.id);
-  return (
-    <section className="print:hidden">
-      <SectionTitle>
-        <Hint side="right" content="Toàn bộ báo cáo kết luận khác của bệnh nhân này, kể cả do bác sĩ khác ghi.">
-          <span className="inline-flex w-fit items-center gap-1.5">
-            <History className="size-3" /> Các lần khám khác <span>{others.length}</span>
-          </span>
-        </Hint>
-      </SectionTitle>
-      {isLoading ? (
-        <p className="text-xs text-muted-foreground">Đang tải…</p>
-      ) : others.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Chưa có lần khám nào khác</p>
-      ) : (
-        <ul className="space-y-2">{others.map((r) => <FinalReportCard key={r.id} report={r} />)}</ul>
-      )}
-    </section>
-  );
-}
-
-export function FinalReportDetail({ report }: { report: FinalReportItem | null }) {
+// window.print() in cả trang, nên phiếu cũ xem trong lịch sử không có nút in
+export function FinalReportDetail({ report, printable = true }: { report: FinalReportItem | null; printable?: boolean }) {
   if (!report) {
     return (
       <div className="flex h-full items-center justify-center rounded-2xl border border-border text-muted-foreground">
@@ -170,14 +147,16 @@ export function FinalReportDetail({ report }: { report: FinalReportItem | null }
             <p className="font-mono text-[10px] uppercase tracking-widest text-brand">Phiếu kết luận</p>
             <h2 className="mt-1 font-serif text-xl font-semibold text-foreground">Báo cáo khám & điều trị</h2>
           </div>
-          <div className="flex shrink-0 gap-2 print:hidden">
-            <Hint side="bottom" content="In phiếu hoặc lưu thành PDF bằng hộp thoại in của trình duyệt.">
-              <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-1.5">
-                <Printer className="size-3.5" /> Xuất PDF
-              </Button>
-            </Hint>
+          {printable && (
+            <div className="flex shrink-0 gap-2 print:hidden">
+              <Hint side="bottom" content="In phiếu hoặc lưu thành PDF bằng hộp thoại in của trình duyệt.">
+                <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-1.5">
+                  <Printer className="size-3.5" /> Xuất PDF
+                </Button>
+              </Hint>
 
-          </div>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {patient.allergies && (
@@ -197,7 +176,6 @@ export function FinalReportDetail({ report }: { report: FinalReportItem | null }
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 print:overflow-visible">
         <div className="space-y-6">
           {sections.length ? <StructuredReport report={report} sections={sections} /> : <LegacyReport report={report} />}
-          <OtherReports report={report} />
         </div>
       </div>
     </div>

@@ -29,8 +29,8 @@ def get_openrouter_provider() -> dict[str, Any] | None:
 def create_chat_model(model: str, temperature: float) -> BaseChatModel:
     if ":" not in model:
         raise ValueError(
-            f'model="{model}" thiếu tiền tố provider (openrouter, gemini, openai, deepseek, '
-            f'local; vd "openrouter:{model}") — xem agent/common/llm.py.'
+            f'model="{model}" thiếu tiền tố provider (openrouter, gemini, openai, deepseek; '
+            f'vd "openrouter:{model}") — xem agent/common/llm.py.'
         )
     provider = model.split(":", 1)[0]
 
@@ -72,18 +72,6 @@ def create_chat_model(model: str, temperature: float) -> BaseChatModel:
             api_key=settings.OPENAI_API_KEY,
         )
 
-    if provider == "local":
-        # "local:medgemma:4b" -> tên model "medgemma:4b" (Ollama/vLLM). `model_provider` truyền rõ nên
-        # `init_chat_model` không cắt tiếp dấu ":" trong tên.
-        return init_chat_model(
-            model.split(":", 1)[1],
-            model_provider="openai",
-            temperature=temperature,
-            base_url=settings.LOCAL_LLM_BASE_URL,
-            api_key=settings.LOCAL_LLM_API_KEY,
-            timeout=settings.LOCAL_LLM_TIMEOUT,
-        )
-
     if provider == "deepseek":
         # `reasoning`/`extra_body` tắt "thinking mode": model reasoning-hybrid của
         # DeepSeek (R1/V3.x trở lên) mặc định BẬT thinking, xung đột với tool_choice ép
@@ -98,4 +86,4 @@ def create_chat_model(model: str, temperature: float) -> BaseChatModel:
             extra_body={"thinking": {"type": "disabled"}},
         )
 
-    raise ValueError(f'provider "{provider}" không hỗ trợ (openrouter, gemini, openai, local, deepseek).')
+    raise ValueError(f'provider "{provider}" không hỗ trợ (openrouter, gemini, openai, deepseek).')

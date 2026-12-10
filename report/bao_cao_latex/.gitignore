@@ -17,4 +17,4 @@
 *.vrb
 
 # Build output (nếu không muốn commit PDF)
-# *.pdf
+# *.pdfout/

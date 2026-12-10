@@ -19,7 +19,7 @@ import vn.derma.identity.entity.User;
 import vn.derma.identity.repository.DoctorRepository;
 import vn.derma.identity.repository.UserRepository;
 
-/** Danh sách bác sĩ để bệnh nhân chọn khi đặt lịch (mọi người đã đăng nhập đều xem được). */
+/** Entity chính: Doctor. Danh sách bác sĩ để bệnh nhân chọn khi đặt lịch (mọi người đã đăng nhập đều xem được). */
 @RestController
 @RequestMapping("/api/v1/doctors")
 @AllArgsConstructor

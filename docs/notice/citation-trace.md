@@ -1,6 +1,6 @@
 # [Lưu ý] Trích dẫn gợi ý AI truy vết được
 
-Nút trích dẫn ở gợi ý AI của bác sĩ mở được tài liệu gốc và đoạn sách được trích. Code: `ai_service` (`book_result`, `label_tool_evidence`), `knowledge_service/app/controller/citation_controller.py`, hợp đồng ở `contracts/README.md` mục 8.
+Nút trích dẫn ở gợi ý AI của bác sĩ mở được tài liệu gốc và đoạn sách được trích. Code: `ai_service` (`book_result`, `label_tool_evidence`), `knowledge_service/app/controller/chunk_controller.py`, hợp đồng ở `contracts/README.md` mục 8.
 
 ## Điểm cần lưu ý
 

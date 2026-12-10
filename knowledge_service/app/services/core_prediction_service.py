@@ -62,65 +62,6 @@ _EVIDENCE = "[i IN range(0, size(coalesce({rel}.doan_trich, [])) - 1) | {{title:
 _PRESENT = "coalesce({rel}.polarity, 'present') = 'present'"
 
 
-_NON_WORD = re.compile(r"[^\w]+")
-_OCR_FIX = str.maketrans({"ƣ": "ư", "Ƣ": "Ư"})
-
-
-def squash(text: str) -> str:
-    # So nguyên văn câu trích với chunk: bỏ dấu câu, khoảng trắng và lỗi OCR "ƣ" của sách (cùng cách với label bên AI)
-    fixed = text.translate(_OCR_FIX)
-    words = _NON_WORD.sub(" ", fixed).split()
-    return " ".join(words).lower()
-
-
-def has_name(names: list[str | None], wanted: set[str]) -> bool:
-    for name in names:
-        if name and normalize_name(name) in wanted:
-            return True
-    return False
-
-
-def normalize_names(names: list[str]) -> set[str]:
-    return {normalize_name(name) for name in names if name and name.strip()}
-
-
-async def get_quotes_for_names(neo: Neo4jClient, names: list[str], limit: int) -> list[str]:
-    """Tên thực thể (Việt/Anh) → node graph cùng tên/đồng nghĩa → đoạn trích trên các cạnh tri thức chạm node đó, nhiều node chung trước."""
-    wanted = normalize_names(names)
-    if not wanted:
-        return []
-    nodes = await neo.run(
-        "MATCH (n) WHERE any(l IN labels(n) WHERE l STARTS WITH 'graph') "
-        "RETURN n.id AS id, [n.name, n.name_en] + coalesce(n.synonyms, []) AS names"
-    )
-    node_ids = [node["id"] for node in nodes if has_name(node["names"], wanted)]
-    if not node_ids:
-        return []
-    rows = await neo.run(
-        """
-        MATCH (n)-[r]-(m) WHERE n.id IN $ids AND r.doan_trich IS NOT NULL AND any(l IN labels(m) WHERE l STARTS WITH 'graph')
-        UNWIND r.doan_trich AS quote
-        RETURN quote, count(DISTINCT n) AS weight ORDER BY weight DESC, quote LIMIT $lim
-        """,
-        ids=node_ids, lim=limit,
-    )
-    return [row["quote"] for row in rows]
-
-
-def find_quote_chunks(quotes: list[str], hits: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
-    """Mỗi câu trích lấy chunk đầu tiên trong kết quả tra của nó chứa nguyên văn câu đó; câu nằm vắt qua hai chunk thì bỏ."""
-    chunk_by_id: dict[str, dict[str, Any]] = {}
-    for quote, payloads in zip(quotes, hits, strict=True):
-        squashed_quote = squash(quote)
-        if not squashed_quote:
-            continue
-        for payload in payloads:
-            if squashed_quote in squash(str(payload.get("text") or "")):
-                chunk_by_id.setdefault(str(payload.get("chunk_id")), payload)
-                break
-    return list(chunk_by_id.values())
-
-
 def get_evidence_id(item: dict[str, Any]) -> str:
     # Chứng cứ không có id riêng trong graph business: băm (sách, trang, đoạn trích) để hai cạnh cùng trích một đoạn so được với nhau
     return "ev:" + hashlib.sha1(f"{item['title']}|{item['page']}|{item['quote']}".encode()).hexdigest()[:16]
@@ -134,16 +75,16 @@ def is_citable_evidence(item: dict[str, Any]) -> bool:
     return bool(item.get("title")) and bool(item.get("quote")) and (item.get("page") or 0) > 0
 
 
-async def match_presentations(neo: Neo4jClient, presentations: list[PatientPresentation],
+async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientPresentation],
                               findings: list[PatientComponent] | None = None,
                               tests: list[PatientTestResult] | None = None) -> CorePrediction:
     findings = findings or []
     if not presentations and not findings:
         return CorePrediction(candidates=[])
-    pattern_rows = await load_pattern_rows(neo)
-    path_rows = await load_path_rows(neo)
-    values: list[dict[str, Any]] = [*path_rows]
-    for row in pattern_rows:
+    presentation_rows = await load_presentation_rows(neo)
+    link_rows = await load_link_rows(neo)
+    values: list[dict[str, Any]] = [*link_rows]
+    for row in presentation_rows:
         for component in row["components"]:
             component["evidence_ids"] = [get_evidence_id(evidence) for evidence in component["evidence"]]
             values.append(component)
@@ -153,7 +94,7 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
     site_ancestors = {row["id"]: row["ancestors"] for row in site_rows}
     disease_rows = await neo.run("MATCH (d:Disease)-[:IS_A*1..]->(a:Disease) RETURN d.id AS id, collect(DISTINCT a.id) AS ancestors")
     disease_ancestors = {row["id"]: row["ancestors"] for row in disease_rows}
-    weights = get_specificity_weights(pattern_rows, path_rows)
+    weights = get_specificity_weights(presentation_rows, link_rows)
 
     # (dữ kiện, nhóm tổn thương hoặc None, các id node có thể là nó)
     facts: list[tuple[PatientComponent, str | None, list[str]]] = []
@@ -166,7 +107,7 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
     names: dict[str, str] = {}
     best_patterns: dict[str, PresentationMatch] = {}
     matches: dict[str, dict[tuple[str, str, str], GraphMatch]] = defaultdict(dict)
-    for row in pattern_rows:
+    for row in presentation_rows:
         disease_id = row["disease_id"]
         names[disease_id] = row["name"]
         evidences = [to_book_evidence(evidence) for evidence in row["evidence"] if is_citable_evidence(evidence)]
@@ -184,7 +125,7 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
                 add_match(matches[disease_id], component, group, "presentation", part, weights,
                           graph_presentation_id=row["presentation_id"], agrees=component.present)
 
-    for row in path_rows:
+    for row in link_rows:
         names.setdefault(row["disease_id"], row["name"])
         edge_present = row["polarity"] == "present"
         for component, group, ids in facts:
@@ -206,7 +147,7 @@ async def match_presentations(neo: Neo4jClient, presentations: list[PatientPrese
     return CorePrediction(candidates=sorted(candidates, key=rank_candidate)[:TOP_K], warnings=warnings)
 
 
-async def load_pattern_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
+async def load_presentation_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
     return await neo.run(
         f"""
         MATCH (d:Disease)-[h:HAS_PRESENTATION]->(p:Presentation)
@@ -224,7 +165,7 @@ async def load_pattern_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
     )
 
 
-async def load_path_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
+async def load_link_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
     existing = {row["type"] for row in await neo.run("CALL db.relationshipTypes() YIELD relationshipType AS type RETURN type")}
     rows: list[dict[str, Any]] = []
     for path, pattern in _PATHS.items():
@@ -373,7 +314,7 @@ async def resolve_values(neo: Neo4jClient, body: ResolveValuesInput) -> Resolved
     name_by_id = {row["id"]: row["name"] for row in rows}
     items: list[ResolvedValue] = []
     for query in body.items:
-        graph_id = find_node(query.role, (query.text, query.text_en), index)
+        graph_id = find_node(query.role, (query.text,), index)
         items.append(ResolvedValue(role=query.role, text=query.text, graph_id=graph_id, name=name_by_id.get(graph_id or "")))
     return ResolvedValues(items=items)
 
@@ -381,7 +322,7 @@ async def resolve_values(neo: Neo4jClient, body: ResolveValuesInput) -> Resolved
 def get_node_ids(component: PatientComponent, index: dict[tuple[str, int, str], set[str]],
                  site_ancestors: dict[str, list[str]] | None = None) -> list[str]:
     """Các id node có thể là dữ kiện: id đã chuẩn hoá ở intake, id tra theo chữ, kèm vị trí cha theo PART_OF."""
-    found = find_node(component.role, (component.text, component.text_en), index)
+    found = find_node(component.role, (component.text,), index)
     node_ids: list[str] = []
     for node_id in (component.graph_id, found):
         if not node_id:
@@ -456,16 +397,16 @@ def match_graph_presentation(
     )
 
 
-def get_specificity_weights(pattern_rows: list[dict[str, Any]], path_rows: list[dict[str, Any]]) -> dict[str, float]:
+def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: list[dict[str, Any]]) -> dict[str, float]:
     """IDF = ln(P(d|v)/P(d)) khi prior đều: node có ở mọi bệnh thì 0, "sẩn phù" nặng hơn "ngứa"."""
-    diseases_by_value: dict[str, set[str]] = defaultdict(set)
-    for row in pattern_rows:
+    diseases_by_feature: dict[str, set[str]] = defaultdict(set)
+    for row in presentation_rows:
         for component in row["components"]:
-            diseases_by_value[component["id"]].add(row["disease_id"])
-    for row in path_rows:
-        diseases_by_value[row["id"]].add(row["disease_id"])
-    disease_count = len({row["disease_id"] for row in [*pattern_rows, *path_rows]})
-    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_value.items()}
+            diseases_by_feature[component["id"]].add(row["disease_id"])
+    for row in link_rows:
+        diseases_by_feature[row["id"]].add(row["disease_id"])
+    disease_count = len({row["disease_id"] for row in [*presentation_rows, *link_rows]})
+    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_feature.items()}
 
 
 def rank_pattern(match: PresentationMatch, weights: dict[str, float]) -> tuple[float, bool, int]:

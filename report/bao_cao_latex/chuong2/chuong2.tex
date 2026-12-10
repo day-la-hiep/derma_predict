@@ -1,6 +1,8 @@
 % Chương 2
-\chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Phân tích và thiết kế hệ thống hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
+\chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
 \label{ch:chuong2}
+
+Chương này trình bày phân tích yêu cầu và thiết kế của hệ thống hỗ trợ tiền chẩn đoán bệnh da liễu. Chương xác định bốn tác nhân, năm use case chính và các lớp thực thể. Chương mô tả kiến trúc microservice và luồng xử lý cho từng use case.
 
 % TODO: chỉ có khung mục. Chương này mô tả thiết kế theo kiến trúc microservice bám sát hiện trạng code (gồm 6 service: gateway, identity, consultation, clinical, knowledge, ai).
 % Nội dung bản cũ lưu ở chuong2/luu_tru/chuong2_noi_dung_cu.tex (không được nạp vào main.tex).
@@ -82,8 +84,8 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 \hline
 \textbf{Use case} & Hỏi đáp với chatbot tiền chẩn đoán \\ \hline
 \textbf{Tác nhân} & Bệnh nhân, Hệ thống AI \\ \hline
-\textbf{Tiền điều kiện} & Bệnh nhân đã đăng nhập và có hồ sơ bệnh nhân. \\ \hline
-\textbf{Hậu điều kiện} & Tin nhắn và kết quả tiền chẩn đoán được lưu; các dữ kiện lâm sàng (\textit{clinical facts}) được trích xuất sang hệ thống lâm sàng. \\ \hline
+\textbf{Tiền điều kiện} & Bệnh nhân đã đăng nhập. Không cần chọn hồ sơ bệnh nhân. \\ \hline
+\textbf{Hậu điều kiện} & Tin nhắn và câu trả lời được lưu trong hội thoại của tài khoản. \\ \hline
 \textbf{Kịch bản chính} &
 \begin{enumerate}[nosep,leftmargin=*]
   \item Bệnh nhân mở giao diện chat, chọn model LLM (mặc định Gemma 4 26B) và model CNN (mặc định EfficientNet-B0).
@@ -96,18 +98,13 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 \end{enumerate} \\
 &
 \begin{enumerate}[nosep,leftmargin=*,start=5]
-  \item Tác nhân AI gọi mô hình CNN để phân loại ảnh, trả về top-5 nhãn kèm \% tin cậy (ví dụ: Acne 82\%, Rosacea 9\%).
-  \item Tác nhân AI gọi công cụ tìm kiếm ngữ nghĩa và tra cứu đồ thị tri thức để đối chiếu guideline y khoa.
+  \item Tác nhân AI gọi mô hình CNN để phân loại ảnh, giữ ba nhãn có xác suất cao nhất.
+  \item Tác nhân AI viết lại câu hỏi theo hội thoại rồi tra đoạn giáo trình liên quan.
 \end{enumerate} \\
 &
 \begin{enumerate}[nosep,leftmargin=*,start=7]
-  \item Tác nhân AI tự động bóc tách các dữ kiện lâm sàng (vị trí: mặt; thời gian: 3 ngày; triệu chứng: ngứa; mức độ: đỏ).
-  \item Tác nhân AI stream câu trả lời về giao diện theo thời gian thực (SSE): giải thích tham khảo, khuyến cáo mức độ cấp bách, hướng xử trí.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=9]
-  \item Kết thúc lượt, hệ thống ghi nhận dữ kiện lâm sàng vào hồ sơ bệnh nhân.
-  \item Bệnh nhân xem kết quả tiền chẩn đoán mang tính tham khảo cùng khuyến cáo mức độ cấp bách.
+  \item Tác nhân AI stream câu trả lời về giao diện theo thời gian thực (SSE), kèm nguồn tham khảo.
+  \item Bệnh nhân đọc câu trả lời và có thể hỏi tiếp trong cùng hội thoại.
 \end{enumerate} \\ \hline
 \textbf{Ngoại lệ} &
 \begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
@@ -119,10 +116,10 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 \end{itemize} \\
 &
 \begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[8.] LLM hoặc dịch vụ tri thức lỗi.
+  \item[7.] LLM hoặc dịch vụ tri thức lỗi.
   \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[8.1] Agent trả thông báo lỗi, tin nhắn assistant chuyển trạng thái \texttt{done} với nội dung lỗi.
-    \item[8.2] Bệnh nhân có thể gửi lại tin nhắn.
+    \item[7.1] Agent trả thông báo lỗi, tin nhắn assistant chuyển trạng thái \texttt{done} với nội dung lỗi.
+    \item[7.2] Bệnh nhân có thể gửi lại tin nhắn.
   \end{itemize}
 \end{itemize} \\ \hline
 \end{longtable}
@@ -474,16 +471,14 @@ Kiến trúc tổng thể của hệ thống gồm tầng Client (giao diện Ne
 
   \node[data, minimum width=3.8cm] (postgres) at (2.3,7.5)
     {\textbf{PostgreSQL}\\{\scriptsize identity · consultation}\\{\scriptsize clinical · knowledge}\\{\scriptsize ai (checkpoint)}};
-  \node[infra, minimum width=2.1cm] (redis) at (5.43,7.5)
+  \node[infra, minimum width=2.1cm] (redis) at (5.67,7.5)
     {\textbf{Redis}\\{\scriptsize token, stream}};
-  \node[infra, minimum width=2.1cm] (minio) at (7.71,7.5)
+  \node[infra, minimum width=2.1cm] (minio) at (8.61,7.5)
     {\textbf{MinIO}\\{\scriptsize ảnh, PDF}};
-  \node[infra, minimum width=2.1cm] (qdrant) at (9.99,7.5)
+  \node[infra, minimum width=2.1cm] (qdrant) at (11.55,7.5)
     {\textbf{Qdrant}\\{\scriptsize vector}};
-  \node[infra, minimum width=2.1cm] (neo4j) at (12.27,7.5)
+  \node[infra, minimum width=2.1cm] (neo4j) at (14.49,7.5)
     {\textbf{Neo4j}\\{\scriptsize đồ thị}};
-  \node[infra, minimum width=2.1cm] (rabbit) at (14.55,7.5)
-    {\textbf{RabbitMQ}\\{\scriptsize pipeline sách}};
 
   % ---------- liên kết ----------
   \draw[link] (client.south) -- (gateway.north)
@@ -580,14 +575,21 @@ Các dịch vụ nghiệp vụ trao đổi nội bộ thông qua hai cơ chế c
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_client_dat_lich_kham.jpg}
+  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/client_uc3.jpg}
   \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (client)}
   \label{fig:uml_class_appointment_client}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_clinical_service_dat_lich_kham.jpg}
+  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/identity_uc3.jpg}
+  \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (\dbname{identity\_service})}
+  \label{fig:uml_class_clinical_service}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/clinical_uc3.jpg}
   \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (\dbname{clinical\_service})}
   \label{fig:uml_class_clinical_service}
 \end{figure}
@@ -816,4 +818,4 @@ Biểu đồ tuần tự mô tả các bước phối hợp giữa Bác sĩ, Cli
 
 Chương này phân tích yêu cầu và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh da liễu: bốn tác nhân, năm use case chính và biểu đồ lớp thực thể bốn nhóm miền. Trong nội bộ một service, các lớp liên kết bằng khoá ngoại; giữa các service, liên kết bằng id mềm nên toàn vẹn dữ liệu do tầng ứng dụng bảo đảm.
 
-Kiến trúc gồm sáu service, gateway định tuyến tại cổng 3040, giao tiếp đồng bộ qua REST nội bộ, bất đồng bộ qua RabbitMQ và Redis Stream. Trình tự tác nhân, use case, lớp thực thể, lược đồ dữ liệu và luồng xử lý giúp truy vết mỗi chức năng tới một bảng và một luồng cụ thể. Số đo hiệu năng và độ chính xác thuộc phần cài đặt và đánh giá.
+Kiến trúc gồm sáu service, gateway định tuyến tại cổng 3040, giao tiếp đồng bộ qua REST nội bộ, phát sự kiện qua Redis Stream. Trình tự tác nhân, use case, lớp thực thể, lược đồ dữ liệu và luồng xử lý giúp truy vết mỗi chức năng tới một bảng và một luồng cụ thể. Số đo hiệu năng và độ chính xác thuộc phần cài đặt và đánh giá.

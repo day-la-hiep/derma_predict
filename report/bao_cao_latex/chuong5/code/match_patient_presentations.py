@@ -1,4 +1,4 @@
-async def match_presentations(neo: Neo4jClient, presentations: list[PatientPresentation]) -> CorePrediction:
+async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientPresentation]) -> CorePrediction:
     # ...
     best_by_disease: dict[str, DiseaseCandidate] = {}
     for presentation in presentations:

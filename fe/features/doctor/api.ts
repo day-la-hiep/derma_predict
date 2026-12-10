@@ -5,15 +5,12 @@ import { api } from "@/services/client";
 import type {
   ClinicalFactType,
   FinalReportItem,
-  DoctorViewMessage,
-  FactOrigin,
   FinalizeDraft,
   FinalizeInput,
   FinalReport,
   FinalReportSnapshot,
   PatientProfile,
   ProfileRelationship,
-  SnapshotMessage,
   Urgency,
 } from "./types";
 
@@ -53,24 +50,6 @@ export function adaptPatient(raw: any): PatientProfile {
     allergies: raw?.allergies ?? "",
     medicalHistory: raw?.medicalHistory ?? raw?.medical_history ?? "",
   };
-}
-
-function adaptSnapshotMessage(raw: any): SnapshotMessage {
-  return {
-    id: raw?.id ?? "",
-    sender: raw?.sender ?? "patient",
-    content: raw?.content ?? "",
-    createdAt: raw?.created_at ?? null,
-    files: (raw?.files ?? []).map((f: any) => ({
-      fileName: f.file_name ?? "",
-      contentType: f.content_type ?? null,
-      url: f.url ?? null,
-    })),
-  };
-}
-
-function adaptSources(provenances: any[] | undefined): SnapshotMessage[] {
-  return (provenances ?? []).map((p) => adaptSnapshotMessage(p.message));
 }
 
 function adaptSnapshot(raw: any): FinalReportSnapshot | null {
@@ -138,11 +117,6 @@ export function adaptDraft(raw: any): FinalizeDraft {
         factType,
         label: f.label ?? "",
         detail: f.detail ?? "",
-        siteText: f.site_text ?? null,
-        onsetText: f.onset_text ?? null,
-        present: f.present ?? true,
-        original: { label: f.label ?? "", detail: f.detail ?? "", factType, origin: f.origin as FactOrigin },
-        sources: adaptSources(f.provenances),
       };
     }),
   };
@@ -165,58 +139,24 @@ export function toFinalizeBody(body: FinalizeInput) {
         label: f.label.trim(),
         detail: f.detail.trim(),
       })),
-    images: (body.images ?? []).map((img) => ({
-      file_id: img.fileId,
-      body_site: img.bodySite,
-      description: img.description,
-      confirmed_label: img.confirmedLabel,
-    })),
+    // các mục phiếu kết luận lưu thành cột riêng ở encounter service
+    report_sections: body.reportSections && {
+      summary: body.reportSections.summary,
+      stage: body.reportSections.stage,
+      complications: body.reportSections.complications,
+      differential: body.reportSections.differential,
+      suggested_tests: body.reportSections.suggestedTests,
+      local_treatment: body.reportSections.localTreatment,
+      systemic_treatment: body.reportSections.systemicTreatment,
+      surgical_treatment: body.reportSections.surgicalTreatment,
+      follow_up: body.reportSections.followUp,
+      prognosis: body.reportSections.prognosis,
+      prevention: body.reportSections.prevention,
+    },
   };
 }
 
 export const doctorApi = {
-  /** Lấy lịch sử tin nhắn của cuộc hội thoại */
-  async getMessages(conversationId: string): Promise<DoctorViewMessage[]> {
-    const raw = await unwrap<unknown[]>(
-      api.get(`/conversations/${encodeURIComponent(conversationId)}/messages`)
-    );
-    return raw.map((m) => doctorApi.adaptRoomMessage(m, conversationId));
-  },
-
-  /** Chuyển 1 `MessageOutput` (snake_case, từ REST hoặc event room) sang kiểu hiển thị của bác sĩ */
-  adaptRoomMessage(raw: unknown, fallbackConversationId: string): DoctorViewMessage {
-    const m = raw as {
-      id: string;
-      conversation_id?: string;
-      sender: "patient" | "ai" | "doctor";
-      content?: string;
-      created_at?: string;
-      metadata?: {
-        message_type?: string | null;
-        attached_files?: Array<{
-          storage_key: string;
-          file_name: string;
-          content_type?: string | null;
-          url?: string | null;
-        }> | null;
-      } | null;
-    };
-    return {
-      id: m.id,
-      conversationId: m.conversation_id ?? fallbackConversationId,
-      sender: m.sender,
-      messageType: m.metadata?.message_type ?? "text",
-      content: m.content ?? "",
-      createdAt: m.created_at ?? new Date().toISOString(),
-      attachments: m.metadata?.attached_files?.map((f) => ({
-        id: f.storage_key,
-        name: f.file_name,
-        url: f.url ?? undefined,
-        contentType: f.content_type ?? undefined,
-      })),
-    };
-  },
-
   /** Lịch sử khám: báo cáo kết luận do chính bác sĩ đang đăng nhập chốt */
   async listMyFinalReports(q: string): Promise<FinalReportItem[]> {
     if (USE_MOCK) return [];

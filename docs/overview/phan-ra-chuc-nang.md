@@ -39,7 +39,7 @@ Cấp 1 số `n` tương ứng module `Mn` trong [requirements.md](requirements.
 |  | 2.6 Điều phối agent | 2.6.1 Lọc intent | Tin chào hỏi, cảm ơn, hỏi về trợ lý hoặc ngoài phạm vi da liễu được trả lời luôn, không đi qua vòng lập luận tiền chẩn đoán. |
 |  |  | 2.6.2 Chọn phiên bản graph tiền chẩn đoán | v1 (ReAct + middleware, có hỏi lại) hoặc v2 (hai làn chữ / ảnh, bằng chứng gắn mã bằng code), chọn bằng cấu hình. |
 |  |  | 2.6.3 Trích dữ kiện bệnh nhân mỗi lượt (v2) | Giữ dữ kiện đã biết qua các lượt để không tra lại điều đã tra; chưa lưu bền thành clinical fact. |
-|  |  | 2.6.4 Mô tả ảnh bằng model multimodal | Tuỳ chọn, bổ sung cho CNN: mô tả hình thái / phân bố tổn thương, chỉ là giả thuyết. |
+|  |  | 2.6.4 Mô tả ảnh bằng model multimodal | Đã gỡ khỏi code (2026-12-09), chỉ còn CNN. |
 | **3. Tư vấn với bác sĩ** | 3.1 Yêu cầu tư vấn | 3.1.1 Gửi yêu cầu tư vấn | Từ một hội thoại, bệnh nhân gửi yêu cầu kèm lý do; hệ thống tạo phiên tư vấn ở trạng thái chờ và chèn tin mốc vào luồng chat. |
 |  |  | 3.1.2 Tiếp tục hỏi chatbot khi chờ | Trong lúc chưa có bác sĩ nhận, bệnh nhân vẫn hỏi chatbot bình thường trong cùng hội thoại. |
 |  |  | 3.1.3 Huỷ yêu cầu | Bệnh nhân huỷ yêu cầu khi chưa có bác sĩ nhận. |

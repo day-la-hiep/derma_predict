@@ -60,7 +60,6 @@ function shiftStartOf(scheduledAt: string): string {
 }
 
 /** Mã ngắn để đọc với bệnh nhân / lễ tân; id đầy đủ là UUID */
-export const shortCode = (id: string) => `#${id.slice(0, 8).toUpperCase()}`;
 
 /** Hàng chờ: cùng ca thì ai check-in trước đứng trước; lịch chưa check-in xếp sau theo giờ đặt. */
 export function compareQueue(a: Appointment, b: Appointment): number {

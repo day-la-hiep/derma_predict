@@ -8,7 +8,6 @@ class ApiSurfaceTest(unittest.TestCase):
         self.assertEqual(set(app.openapi()["paths"]), {
             "/internal/turns",
             "/internal/turns/{message_id}/cancel",
-            "/internal/extract-facts-from-description",
             "/api/v1/doctor/diagnosis/predict",
             "/api/v1/doctor/diagnosis/report",
             "/api/v1/doctor/diagnosis/classify-images",

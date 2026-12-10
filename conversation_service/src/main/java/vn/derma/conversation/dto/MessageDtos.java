@@ -22,7 +22,7 @@ public final class MessageDtos {
     }
 
     /** `metadata` gộp `message_type`, `attached_files`, `video_call` và phần AI lưu (`reasoning`) như `MessageMetadataDto` của core. */
-    public record MessageOutput(String id, String conversationId, String sender, String content, String status,
+    public record MessageOutput(String id, String conversationId, String role, String content, String status,
             Map<String, Object> metadata, String createdAt) {
     }
 
@@ -33,12 +33,6 @@ public final class MessageDtos {
     public record TurnResultInput(@NotBlank String status, String content, List<Map<String, Object>> reasoning) {
     }
 
-    public record HistoryItem(String sender, String content, String messageType) {
-    }
-
-    /** Tin nhắn cho service khác (clinical chép `quote` làm nguồn của fact và snapshot báo cáo kết luận). */
-    public record MessageInfo(String id, String conversationId, String sender, String content, String createdAt, List<FileDto> files) {
-    }
 
     public record ConversationInfo(String model, String imageModel) {
     }

@@ -4,13 +4,11 @@ import logging
 from collections import defaultdict
 from pathlib import Path
 
-from derma_shared.disease_concepts import normalize_name
 
 from app.config.settings import settings
 from app.infra.llm_client import LLMClient, LLMError
 from app.pipeline.standard_graph.extract import TermIndex
 from app.pipeline.standard_graph.prompt import SUGGEST_PROMPT
-from app.pipeline.standard_graph.reference import load_reference, search_reference
 from app.pipeline.standard_graph.reconcile import (
     build_name_index, check_suggestion, collect_unresolved, fill_term_en_async, rank_lexical, rrf,
 )
@@ -20,18 +18,16 @@ logger = logging.getLogger(__name__)
 SEED = Path(__file__).resolve().parents[2] / "graph_seed"
 TERMS_COLLECTION = "derma_graph_terms"
 _SUGGEST_BATCH = 15
-_REFERENCE_CANDIDATES = 5
 _EMBED_BATCH = 256
 # Trường đề xuất LLM trả về và giá trị khi LLM bỏ trống.
-_SUGGESTION_DEFAULTS = (("action", "insufficient"), ("target", ""), ("code", ""), ("name_vi", ""), ("name_en", ""), ("aspect", ""), ("organ", ""),
-                        ("compose", []), ("reason", ""))
+_SUGGESTION_DEFAULTS = (("action", "insufficient"), ("target", ""), ("compose", []), ("reason", ""))
 
 
 def get_term_rows(values: Vocabulary) -> list[dict]:
     rows: list[dict] = []
     for term in values.terms:
         rows.append({"key": f"active|{term.id}", "id": term.id, "source": "active", "kinds": [term.kind], "name": term.name_vi,
-                     "synonyms": [term.name_en, *term.synonyms], "active": True,
+                     "synonyms": [name for name in (term.name_en, *term.synonyms) if name], "active": True,
                      "definitions": [d for d in [term.definition_vi, term.definition_en, *[item.text for item in term.definitions]] if d]})
     return rows
 
@@ -97,7 +93,6 @@ def suggest_terms(
     # Các lần lặp của cùng một cách gọi có thể dùng chung kết quả tra cứu.
     unmatched_groups = collect_unresolved(candidates, merge_translations=merge_translations)
 
-    reference = read_reference_or_empty()
     rows = {row["key"]: row for row in get_term_rows(values)}
     names_by_kind = build_name_index(list(rows.values()))
     # chỉ tra các điểm của bộ value hiện dùng, kể cả khi Qdrant còn điểm cũ
@@ -133,7 +128,6 @@ def suggest_terms(
                 "source": row["source"], "active": row["active"], "ambiguous": row.get("ambiguous", False),
                 "definitions": row.get("definitions", []),
             })
-        group["candidates"] += find_reference_candidates(group, reference)
 
     proposal_by_key = asyncio.run(propose_suggestions(llm, unmatched_groups))
     suggestions: list[dict] = []
@@ -147,43 +141,6 @@ def suggest_terms(
         item["error"] = check_suggestion(item, index)
         suggestions.append({**item, "accept": False})
     return suggestions
-
-
-def read_reference_or_empty() -> tuple[list[dict], dict]:
-    try:
-        return load_reference()
-    except FileNotFoundError as exc:
-        # thiếu Reference vẫn đề xuất được với value đang có, chỉ là không có mã chuẩn để chọn
-        logger.warning("Bỏ qua Reference Vocabulary khi đề xuất thuật ngữ: %s", exc)
-        return [], {}
-
-
-def find_reference_candidates(group: dict, reference: tuple[list[dict], dict]) -> list[dict]:
-    """Mục của nguồn chuẩn (SNOMED VN, HPO, ILDS…) cùng loại, để LLM và người duyệt gắn mã cho value mới."""
-    rows, index = reference
-    # tên tiếng Anh trước: bản dịch SNOMED VN lệch thuật ngữ da liễu ở vài chỗ ("sẩn" không ra Papule)
-    queries = list(dict.fromkeys(filter(None, [group["term_en"], *group["texts"][:2]])))
-    found: dict[str, dict] = {}
-    for text in queries:
-        for row in search_reference(index, rows, group["kind"], text, limit=_REFERENCE_CANDIDATES):
-            found.setdefault(row["id"], row)
-    # mục trùng tên với một cách gọi đứng trước mục gần đúng, kể cả khi nó tới từ truy vấn sau
-    query_keys = {normalize_name(text) for text in queries}
-    ranked = sorted(found.values(), key=lambda row: (
-        not query_keys & names_of_reference_row(row),
-        group["kind"] in ("Lesion", "Descriptor") and row["source"] != "ILDS",
-    ))
-    candidates = []
-    for row in ranked[:_REFERENCE_CANDIDATES]:
-        synonyms = [name for name in (row["label_vi"], *row["synonyms_en"]) if name][:4]
-        candidates.append({"id": row["id"], "name": row["label_en"] or row["label_vi"], "synonyms": synonyms,
-                           "source": row["source"], "active": False, "ambiguous": row["ambiguous"]})
-    return candidates
-
-
-def names_of_reference_row(row: dict) -> set[str]:
-    texts = [row["label_en"], row["label_vi"], *row["synonyms_en"], *row["synonyms_vi"]]
-    return {normalize_name(text) for text in texts if text}
 
 
 async def propose_suggestions(llm: LLMClient, groups: list[dict]) -> dict[str, dict]:

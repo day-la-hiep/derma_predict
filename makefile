@@ -1,9 +1,9 @@
 .PHONY: infra infra-down services-db services-up services-down services-build test \
-        identity conversation clinical gateway knowledge knowledge-worker knowledge-migrate ai frontend \
-        identity-test conversation-test clinical-test gateway-test knowledge-test ai-test shared-test \
+        identity conversation clinical encounter gateway knowledge knowledge-worker knowledge-migrate ai frontend \
+        identity-test conversation-test clinical-test encounter-test gateway-test knowledge-test ai-test shared-test \
         build-derma-ontology data-pack data-export data-restore reseed-users seed-booking
 
-# ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn) ----
+# ---- hạ tầng (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO) ----
 compose_env = $(if $(wildcard .env),--env-file .env)
 infra_compose = docker compose -f deploy/docker-compose.yml $(compose_env)
 
@@ -36,7 +36,7 @@ data-export:
 data-restore:
 	$(if $(VOL_PREFIX),VOL_PREFIX=$(VOL_PREFIX)) ./scripts/transfer-data.sh restore
 
-# ---- chạy từng service trực tiếp (mỗi lệnh một terminal): gateway :3040, identity :3051, conversation :3052, clinical :3053, knowledge :3054, ai :3055 ----
+# ---- chạy từng service trực tiếp (mỗi lệnh một terminal): gateway :3040, identity :3051, conversation :3052, clinical :3053, encounter :3056, knowledge :3054, ai :3055 ----
 gateway:
 	cd gateway_service && ./mvnw -q spring-boot:run
 
@@ -48,6 +48,9 @@ conversation:
 
 clinical:
 	cd clinical_service && ./mvnw -q spring-boot:run
+
+encounter:
+	cd encounter_service && ./mvnw -q spring-boot:run
 
 knowledge:
 	cd knowledge_service && uv run python -m app.main
@@ -71,7 +74,7 @@ frontend:
 build-derma-ontology:
 	cd knowledge_service && uv run python -m app.scripts.build_derma_ontology $(ARGS)
 
-# ---- chạy bằng Docker: 6 service + worker (OPENROUTER_API_KEY lấy từ .env ở gốc repo hoặc shell) ----
+# ---- chạy bằng Docker: 7 service + worker (OPENROUTER_API_KEY lấy từ .env ở gốc repo hoặc shell) ----
 services_compose = docker compose -f deploy/docker-compose.services.yml $(compose_env)
 
 services-build:
@@ -94,6 +97,9 @@ conversation-test:
 clinical-test:
 	cd clinical_service && ./mvnw -q -B clean test
 
+encounter-test:
+	cd encounter_service && ./mvnw -q -B clean test
+
 gateway-test:
 	cd gateway_service && ./mvnw -q -B clean test
 
@@ -106,5 +112,5 @@ ai-test:
 shared-test:
 	cd shared && uv run python -m unittest tests.test_shared
 
-# bốn service Spring + shared + ai (knowledge-test chạy riêng: còn 2 test graph_schema lỗi từ trước)
-test: identity-test conversation-test clinical-test gateway-test shared-test ai-test
+# năm service Spring + shared + ai (knowledge-test chạy riêng: còn 2 test graph_schema lỗi từ trước)
+test: identity-test conversation-test clinical-test encounter-test gateway-test shared-test ai-test

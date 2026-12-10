@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Hint, HintIcon } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { ReasonDialog } from "@/features/appointments/components/ReasonDialog";
@@ -145,7 +146,7 @@ function ProfileForm({ profile, onDone }: { profile: PatientProfile | null; onDo
           <Input value={form.full_name} onChange={(e) => set("full_name", e.target.value)} placeholder="Họ và tên" />
         </Field>
         <Field label="Ngày sinh">
-          <Input type="date" value={form.dob} onChange={(e) => set("dob", e.target.value)} />
+          <DateInput value={form.dob} onChange={(value) => set("dob", value)} />
         </Field>
         <Field label="Giới tính">
           <Select value={form.gender} onValueChange={(v) => set("gender", v as Gender)}>

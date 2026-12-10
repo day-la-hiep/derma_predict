@@ -9,9 +9,7 @@ import vn.derma.conversation.entity.Conversation;
 
 public interface ConversationRepository extends JpaRepository<Conversation, String> {
 
-    List<Conversation> findByUserIdAndKindOrderByCreatedAtDesc(String userId, String kind);
+    List<Conversation> findByUserIdOrderByCreatedAtDesc(String userId);
 
     Optional<Conversation> findByIdAndUserId(String id, String userId);
-
-    boolean existsByPatientProfileIdAndKind(String patientProfileId, String kind);
 }

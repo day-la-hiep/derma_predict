@@ -2,7 +2,6 @@ import logging
 from typing import Any
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
-from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
@@ -12,15 +11,12 @@ from langgraph.runtime import Runtime
 from app.common.evidence import EVIDENCE_CHARS, get_cited_ids, keep_known_cites
 from app.common.llm import get_model
 from app.common.messages import get_dialogue_history, message_text
-from app.config.settings import settings
 from app.context.agent_context import AgentContext
-from app.deps import get_attachment_store
 from app.middleware.tool_step_events import emit_tool_step
 from app.prompt.chat_prompt import ANSWER_SYSTEM, DISCLAIMER, REWRITE_SYSTEM
 from app.state.chat_state import ChatState
 from app.tools.hybrid_retrieval.pipeline import run_hybrid
 from app.tools.skin_image.analysis import predict_skin_image_labels
-from app.tools.skin_image.vision import VisionError, describe_skin_image
 
 logger = logging.getLogger(__name__)
 
@@ -31,15 +27,13 @@ CNN_TOP = 3
 IMAGE_MARKER = "\n\n[Ảnh đính kèm]"
 
 
-def build_chat_graph(
-    checkpointer: BaseCheckpointSaver[str] | None = None,
-) -> CompiledStateGraph[Any, AgentContext, Any, Any]:
+def build_chat_graph() -> CompiledStateGraph[Any, AgentContext, Any, Any]:
     graph = StateGraph(ChatState, context_schema=AgentContext)
     graph.add_node("qa", answer_question)
     graph.add_edge(START, "qa")
     graph.add_edge("qa", END)
-    # Bản RAM dùng cho test/debug và lúc import; `main.py` thay bằng Postgres khi khởi động.
-    return graph.compile(checkpointer=checkpointer or InMemorySaver())
+    # Bản RAM dùng cho test và lúc import; `main.py` thay bằng Postgres khi khởi động.
+    return graph.compile(checkpointer=InMemorySaver())
 
 
 async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
@@ -97,7 +91,7 @@ async def rewrite_query(history: list[AnyMessage], ctx: AgentContext) -> str:
 
 
 async def analyze_images(ctx: AgentContext) -> tuple[list[str], list[str]]:
-    """Dòng mô tả ảnh cho prompt và nhãn CNN top-1 từng ảnh (dùng làm câu tra khi người dùng chỉ gửi ảnh)."""
+    """Dòng kết quả CNN cho prompt và nhãn CNN top-1 từng ảnh (dùng làm câu tra khi người dùng chỉ gửi ảnh)."""
     lines: list[str] = []
     top_labels: list[str] = []
     for index, key in enumerate(ctx.image_keys, 1):
@@ -107,18 +101,6 @@ async def analyze_images(ctx: AgentContext) -> tuple[list[str], list[str]]:
             labels = ", ".join(f"{item['disease']} {item['confidence']:.0%}" for item in top)
             lines.append(f"- Ảnh {index}, máy phân loại: {labels}")
             top_labels.append(top[0]["disease"])
-        if not settings.AGENT_VISION_MODEL:
-            continue
-        image_bytes = await get_attachment_store().get_object_bytes(key)
-        if image_bytes is None:
-            logger.warning("không tải được ảnh %s để mô tả", key)
-            continue
-        try:
-            description = await describe_skin_image(image_bytes)
-        except VisionError as exc:
-            logger.warning("không mô tả được ảnh %s: %s", key, exc)
-            continue
-        lines.append(f"- Ảnh {index}, mô tả: {description}")
     return lines, top_labels
 
 

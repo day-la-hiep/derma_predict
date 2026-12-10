@@ -2,12 +2,15 @@ package vn.derma.clinical;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,7 +20,6 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
-import vn.derma.clinical.service.AppointmentService;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,7 +33,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -41,11 +44,9 @@ import com.nimbusds.jwt.SignedJWT;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import vn.derma.clinical.client.AiClient;
-import vn.derma.clinical.client.ConversationClient;
 import vn.derma.clinical.client.IdentityClient;
-import vn.derma.clinical.service.PatientFactService;
-import vn.derma.clinical.service.AttachmentStore;
+import vn.derma.clinical.client.EncounterClient;
+import vn.derma.clinical.service.ClinicalService;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -61,28 +62,19 @@ class AppointmentApiTest {
     @Autowired
     vn.derma.clinical.repository.AppointmentRepository appointments;
     @Autowired
-    AppointmentService service;
-    @MockitoBean
-    ConversationClient conversation;
+    ClinicalService service;
     @MockitoBean
     IdentityClient identity;
     @MockitoBean
-    AttachmentStore store;
+    EncounterClient encounters;
     @MockitoBean
-    PatientFactService patientFacts;
-    @MockitoBean
-    AiClient ai;
+    vn.derma.clinical.service.AttachmentStore store;
 
     @BeforeEach
     void setUp() {
-        reset(conversation, identity, store, patientFacts, ai);
-        PatientFactFixtures.stub(patientFacts);
-        when(conversation.getMessages(any())).thenAnswer(i -> {
-            Map<String, ConversationClient.MessageInfo> out = new HashMap<>();
-            ((Collection<String>) i.getArgument(0)).forEach(id -> out.put(id, new ConversationClient.MessageInfo(id, "c", "patient", "Ngứa về đêm", "2026-01-01T00:00:00Z", List.of())));
-            return out;
-        });
+        reset(identity, encounters, store);
         when(store.presignedUrl(anyString())).thenAnswer(i -> "http://minio/" + i.getArgument(0));
+        when(encounters.open(anyString(), anyString(), anyString())).thenAnswer(i -> "enc-" + i.getArgument(0));
         // hồ sơ pp-<user>; user "stranger" không sở hữu hồ sơ nào
         when(identity.resolveProfile(anyString(), any())).thenAnswer(i -> {
             String user = i.getArgument(0), profile = i.getArgument(1);
@@ -99,7 +91,9 @@ class AppointmentApiTest {
     }
 
     IdentityClient.ProfileDetail detail(String id) {
-        return new IdentityClient.ProfileDetail(id, id.substring(3), "Nguyễn Văn A", "2000-01-01", "male", "self", null);
+        // hồ sơ identity giữ dữ kiện: một triệu chứng theo tổn thương (có tin nguồn) và một dị ứng dài hạn
+        return new IdentityClient.ProfileDetail(id, id.substring(3), "Nguyễn Văn A", "2000-01-01", "male", "self", null,
+                List.of(new IdentityClient.ProfileFact("f-allergy", "allergy", "Penicillin", "phát ban", null)));
     }
 
     String token(String userId, String role) throws Exception {
@@ -110,7 +104,7 @@ class AppointmentApiTest {
         return jwt.serialize();
     }
 
-    ResultActions call(MockHttpServletRequestBuilder request, String bearer, Object body) throws Exception {
+    ResultActions call(AbstractMockHttpServletRequestBuilder<?> request, String bearer, Object body) throws Exception {
         request.header("Authorization", "Bearer " + bearer);
         if (body != null) {
             request.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
@@ -126,14 +120,17 @@ class AppointmentApiTest {
         return book(user, secondsFromNow, "doc-1");
     }
 
+    /** Ca mẫu do migration V15 tạo (bảng clinic_shifts): 4 ca, 5 suất mỗi bác sĩ. */
+    private static final List<java.time.LocalTime> SHIFT_STARTS = List.of(java.time.LocalTime.of(8, 0), java.time.LocalTime.of(10, 0),
+            java.time.LocalTime.of(13, 30), java.time.LocalTime.of(15, 30));
+    private static final int SHIFT_CAPACITY = 5;
     private static final java.util.concurrent.atomic.AtomicInteger NEXT_SLOT = new java.util.concurrent.atomic.AtomicInteger();
 
     /** Mỗi lần gọi một ca chưa dùng (từ ngày mai) để các test không tranh suất của cùng bác sĩ. */
     static Instant freshSlot() {
         int n = NEXT_SLOT.getAndIncrement();
-        List<java.time.LocalTime> starts = AppointmentService.SHIFT_STARTS;
-        return java.time.LocalDate.now(AppointmentService.CLINIC_ZONE).plusDays(1 + n / starts.size()).atTime(starts.get(n % starts.size()))
-                .atZone(AppointmentService.CLINIC_ZONE).toInstant();
+        return java.time.LocalDate.now(ClinicalService.CLINIC_ZONE).plusDays(1 + n / SHIFT_STARTS.size()).atTime(SHIFT_STARTS.get(n % SHIFT_STARTS.size()))
+                .atZone(ClinicalService.CLINIC_ZONE).toInstant();
     }
 
     /** `secondsFromNow` âm = giờ đã qua; dương = một ca mới chưa ai đặt. */
@@ -157,22 +154,14 @@ class AppointmentApiTest {
 
     @Test
     void patientBooksAndStartsEncounterWithoutClinicalEpisode() throws Exception {
-        when(ai.extractFactsFromDescription(anyString(), any(), org.mockito.ArgumentMatchers.eq("patient")))
-                .thenReturn(List.of(new AiClient.DescribedFact("lesion", "Mảng đỏ", "ngứa", "khuỷu tay", "3 ngày")));
         String user = "ap-nochat";
         JsonNode booked = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, 3600)).andExpect(status().isCreated()));
         String id = booked.get("id").asText();
         assertEquals("doc-1", booked.get("doctor_id").asText());
-        // màn bệnh nhân không có dữ kiện AI
-        assertEquals(null, booked.get("intake_facts"));
 
         String doctor = token("doc-1", "doctor");
         JsonNode detail = data(call(get("/api/v1/doctor/appointments/" + id), doctor, null).andExpect(status().isOk()));
-        for (int i = 0; i < 50 && detail.get("intake_facts").isEmpty(); i++) {
-            Thread.sleep(100); // AI trích ở luồng riêng sau khi commit
-            detail = data(call(get("/api/v1/doctor/appointments/" + id), doctor, null));
-        }
-        assertEquals("Mảng đỏ", detail.get("intake_facts").get(0).get("template_label").asText());
+        assertEquals(null, detail.get("intake_facts"));
         assertEquals(null, detail.get("episode"));
         // danh sách khi mọi lịch đều chưa gắn đợt
         call(get("/api/v1/appointments"), token(user, "patient"), null).andExpect(status().isOk());
@@ -185,11 +174,11 @@ class AppointmentApiTest {
 
     @Test
     void appointmentNotCheckedInByShiftEndBecomesNoShowAutomatically() throws Exception {
-        java.time.LocalDate yesterday = java.time.LocalDate.now(AppointmentService.CLINIC_ZONE).minusDays(1);
+        java.time.LocalDate yesterday = java.time.LocalDate.now(ClinicalService.CLINIC_ZONE).minusDays(1);
         vn.derma.clinical.entity.Appointment missed = new vn.derma.clinical.entity.Appointment();
         missed.patientProfileId = "pp-ap-miss";
         missed.doctorId = "doc-1";
-        missed.scheduledAt = yesterday.atTime(8, 0).atZone(AppointmentService.CLINIC_ZONE).toInstant();
+        missed.scheduledAt = yesterday.atTime(8, 0).atZone(ClinicalService.CLINIC_ZONE).toInstant();
         missed.createdAt = Instant.now();
         String missedId = appointments.save(missed).id;
         String upcoming = data(call(post("/api/v1/appointments"), token("ap-miss", "patient"), book("ap-miss", 3600))).get("id").asText();
@@ -236,12 +225,12 @@ class AppointmentApiTest {
         Map<String, Object> first = book(user, 3600, "doc-slot");
         Instant shift = Instant.parse((String) first.get("scheduled_at"));
         String lastId = "";
-        for (int i = 0; i < AppointmentService.SHIFT_CAPACITY; i++) {
+        for (int i = 0; i < SHIFT_CAPACITY; i++) {
             lastId = data(call(post("/api/v1/appointments"), bearer, first).andExpect(status().isCreated())).get("id").asText();
         }
-        String date = shift.atZone(AppointmentService.CLINIC_ZONE).toLocalDate().toString();
+        String date = shift.atZone(ClinicalService.CLINIC_ZONE).toLocalDate().toString();
         JsonNode slots = data(call(get("/api/v1/appointments/slots").param("date", date), bearer, null).andExpect(status().isOk()));
-        assertEquals(AppointmentService.SHIFT_STARTS.size(), slots.size());
+        assertEquals(SHIFT_STARTS.size(), slots.size());
         for (JsonNode slot : slots) {
             // chỉ bác sĩ này, đúng ca này là đủ suất; bác sĩ khác cùng ca vẫn còn
             boolean isShift = Instant.parse(slot.get("start").asText()).equals(shift);
@@ -283,13 +272,13 @@ class AppointmentApiTest {
     void profileUnavailableFailsLoudlyInsteadOfShowingARecordWithoutAllergies() throws Exception {
         String user = "ap-down";
         String id = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, 3600, "doc-down"))).get("id").asText();
-        org.mockito.Mockito.doThrow(vn.derma.clinical.common.AppException.badGateway("Chưa kết nối được dịch vụ hồ sơ")).when(patientFacts).longTermOf(any());
+        org.mockito.Mockito.doThrow(vn.derma.clinical.common.AppException.badGateway("Chưa kết nối được dịch vụ hồ sơ")).when(identity).getProfiles(any());
         call(get("/api/v1/doctor/appointments"), token("doc-down", "doctor"), null).andExpect(status().isBadGateway());
         call(get("/api/v1/doctor/appointments/" + id), token("doc-down", "doctor"), null).andExpect(status().isBadGateway());
     }
 
     @Test
-    void doctorSeesFactsAndCanRevertAndRestartSameEncounter() throws Exception {
+    void doctorSeesLongTermFactsAndCanRevertAndRestartSameEncounter() throws Exception {
         String user = "ap-doc";
         String id = data(call(post("/api/v1/appointments"), token(user, "patient"), book(user, 3600))).get("id").asText();
         String doctor = token("doc-1", "doctor");
@@ -298,14 +287,9 @@ class AppointmentApiTest {
         JsonNode confirmed = data(call(get("/api/v1/doctor/appointments/" + id), doctor, null).andExpect(status().isOk()));
         assertEquals("confirmed", confirmed.get("status").asText());
         assertEquals("BS doc-1", confirmed.get("doctor_name").asText());
-        assertEquals(1, confirmed.get("long_term_facts").size());
-        // dữ kiện theo tổn thương đọc từ graph (không phải bảng của clinical), kèm vị trí và tin nguồn theo `source_message_id`
-        JsonNode itch = confirmed.get("facts").get(0);
-        assertEquals(1, confirmed.get("facts").size());
-        assertEquals("Ngứa về đêm", itch.get("source_messages").get(0).get("content").asText());
-        assertEquals("khuỷu tay", itch.get("site_text").asText());
-        assertEquals(true, itch.get("present").asBoolean());
-        assertEquals(0, confirmed.get("long_term_facts").get(0).get("source_messages").size());
+        // dữ kiện lâu dài đọc từ hồ sơ identity
+        assertEquals("Penicillin", confirmed.get("long_term_facts").get(0).get("template_label").asText());
+        assertEquals(null, confirmed.get("facts"));
 
         // bác sĩ khác không đụng được lịch đã có người phụ trách
         call(post("/api/v1/doctor/appointments/" + id + "/cancel"), token("doc-2", "doctor"), Map.of("reason", "x")).andExpect(status().isForbidden());
@@ -324,9 +308,41 @@ class AppointmentApiTest {
         call(post("/api/v1/doctor/appointments/" + id + "/revert-start"), doctor, null).andExpect(status().isConflict());
         JsonNode restarted = data(call(post("/api/v1/doctor/appointments/" + id + "/start"), doctor, null).andExpect(status().isOk()));
         assertEquals(started.get("encounter_id").asText(), restarted.get("encounter_id").asText());
+        verify(encounters, times(1)).open(eq(id), eq("pp-" + user), eq("doc-1"));
+
         call(post("/api/v1/doctor/appointments/" + id + "/cancel"), doctor, Map.of("reason", "x")).andExpect(status().isConflict());
 
         call(get("/api/v1/doctor/appointments"), doctor, null).andExpect(status().isOk()).andExpect(jsonPath("$.data[?(@.id=='" + id + "')].status").value("in_progress"));
         call(get("/api/v1/doctor/appointments").param("status", "confirmed").param("start", "2000-01-01T00:00:00Z"), doctor, null).andExpect(status().isOk());
+
+        // encounter báo hoàn thành khi chốt; báo lại lần hai không lỗi
+        mvc.perform(post("/internal/appointments/" + id + "/complete")).andExpect(status().isForbidden());
+        mvc.perform(post("/internal/appointments/" + id + "/complete").header("X-Internal-Key", KEY)).andExpect(status().isOk());
+        mvc.perform(post("/internal/appointments/" + id + "/complete").header("X-Internal-Key", KEY)).andExpect(status().isOk());
+        call(get("/api/v1/appointments"), token(user, "patient"), null).andExpect(jsonPath("$.data[0].status").value("done"));
+    }
+
+    @Test
+    void patientSendsImagesBeforeTheExamAndOnlyTheAssignedDoctorSeesThem() throws Exception {
+        String user = "ap-img";
+        String patient = token(user, "patient");
+        String id = data(call(post("/api/v1/appointments"), patient, book(user, 3600))).get("id").asText();
+        String url = "/api/v1/appointments/" + id + "/images";
+        MockMultipartFile jpeg = new MockMultipartFile("file", "ma.jpg", "image/jpeg", new byte[] {1, 2, 3});
+
+        call(multipart(url).file(jpeg), token("stranger", "patient"), null).andExpect(status().isNotFound());
+        call(multipart(url).file(new MockMultipartFile("file", "a.pdf", "application/pdf", new byte[] {1})), patient, null).andExpect(status().isBadRequest());
+        call(multipart(url).file(jpeg), patient, null).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.url").value(org.hamcrest.Matchers.startsWith("http://minio/appointment/" + id + "/")));
+        call(multipart(url).file(jpeg), patient, null).andExpect(status().isCreated());
+        call(multipart(url).file(jpeg), patient, null).andExpect(status().isCreated());
+        call(multipart(url).file(jpeg), patient, null).andExpect(status().isUnprocessableEntity());
+
+        call(get("/api/v1/doctor/appointments/" + id), token("doc-1", "doctor"), null).andExpect(jsonPath("$.data.images.length()").value(3));
+        call(get("/api/v1/doctor/appointments/" + id), token("doc-khac", "doctor"), null).andExpect(status().isForbidden());
+        // bác sĩ đã bắt đầu khám thì bệnh nhân không gửi thêm
+        call(post("/api/v1/reception/appointments/" + id + "/check-in"), token("rec-1", "receptionist"), null).andExpect(status().isOk());
+        call(post("/api/v1/doctor/appointments/" + id + "/start"), token("doc-1", "doctor"), null).andExpect(status().isOk());
+        call(multipart(url).file(jpeg), patient, null).andExpect(status().isConflict());
     }
 }

@@ -67,7 +67,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | M2.12 | Lọc intent trước khi lập luận (chào hỏi / ngoài phạm vi trả lời luôn) | ✅ | `agent/graph/triage.py`, bật bằng `AGENT_TRIAGE_ENABLED` |
 | M2.13 | Chọn phiên bản graph tiền chẩn đoán v1 / v2 | ✅ | `AGENT_GRAPH_VERSION`; v2 có hai làn chữ / ảnh, chưa chạy qua Worker + API thật, xem [agent-graph-versions](../notice/agent-graph-versions.md) |
 | M2.14 | Trích dữ kiện bệnh nhân mỗi lượt (v2) | 🟡 | `diag.facts` trong checkpoint, chưa lưu bền vào `clinical_facts` ([persistent-clinical-facts](../pending/persistent-clinical-facts.md)) |
-| M2.15 | Mô tả ảnh bằng model multimodal bổ sung cho CNN | 🟡 | chỉ bật khi `AGENT_VISION_MODEL` không rỗng, xem [medgemma-image-description](../notice/medgemma-image-description.md) |
+| M2.15 | Mô tả ảnh bằng model multimodal bổ sung cho CNN | ⏸ | đã gỡ khỏi code ngày 2026-12-09, chỉ còn CNN |
 
 ### M3 — Tư vấn với bác sĩ
 
@@ -96,7 +96,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 |---|---|---|---|
 | M4.1 | Tải lên giáo trình PDF, số hoá theo mục lục, nạp Qdrant | ✅ | `/admin/documents`, các bước `ingest → toc → chunks → index`, có người duyệt, chạy ở `knowledge-worker` (`make knowledge-worker`) |
 | M4.2 | Tải lên guideline / tài liệu y khoa dạng khác | 🟡 | guideline hiện nạp bằng script (`data_ingest/`); pipeline chỉ nhận `type="book"` |
-| M4.3 | Chatbot tra cứu tài liệu đã nạp | ✅ | `hybrid_search` của ai_service: semantic + BM25 (Qdrant `derma_document_chunks_v4`) + nhánh graph, gộp RRF, rerank |
+| M4.3 | Chatbot tra cứu tài liệu đã nạp | ✅ | `hybrid_search` của ai_service: semantic + BM25 (Qdrant `derma_document_chunks_v4`), gộp RRF, rerank |
 | M4.4 | Phối hợp chatbot để làm giàu graph (gợi ý / bổ sung tri thức) | ⏸ | chưa chốt luồng — đề xuất ở [docs/pending/graph-enrichment.md](../pending/graph-enrichment.md) |
 | M4.5 | Quyền tải tài liệu dành cho bác sĩ | 🟡 | đã có `documents.uploaded_by_id` → `doctors`; `uploaded_by_id` vẫn FK tới `doctors` nhưng chưa được ghi (admin upload) |
 | M4.6 | Nạp lại Qdrant (đổi model embedding, mất collection) | ✅ | `make reindex-qdrant`, xem [qdrant-reindex](../notice/qdrant-reindex.md) |
@@ -108,8 +108,7 @@ Cách chia bám theo ranh giới trong code (service / API / FE feature / worker
 | M5.1 | Bộ giá trị chuẩn: 123 bệnh (85 có ICD-10), 382 giá trị (HPO, UBERON, ILDS, NCBI Taxonomy, DrugBank) | ✅ | `knowledge_service/graph_seed/` (`build_graph_values build`) |
 | M5.2 | Trích mẫu biểu hiện và quan hệ từ sách, nạp Neo4j kèm câu trích + trang | ✅ | tab Graph ở `/admin/documents/<id>` (worker, nạp tự động khi hợp lệ) hoặc CLI `standard_graph run-book` / `rebuild` |
 | M5.3 | Người duyệt xử lý thuật ngữ chưa khớp và mục lỗi | ✅ | Duyệt thuật ngữ / tab Lỗi, xem [document-graph-review](../notice/document-graph-review.md) |
-| M5.4 | Đối chiếu biểu hiện người bệnh để gợi ý bệnh ứng viên | 🟡 | `/internal/graph/match-presentations`, `expand-diseases`; mới chốc, ghẻ, lang ben có `Presentation` |
-| M5.5 | Nhánh đồ thị trong tra đoạn sách | 🟡 | `/internal/search/graph`; hiện trả rỗng do còn lọc nhãn `graph*` cũ ([hybrid-graph-leg](../notice/hybrid-graph-leg.md)) |
+| M5.4 | Đối chiếu biểu hiện người bệnh để gợi ý bệnh ứng viên | 🟡 | `/internal/graph/rank-diseases`, `expand-diseases`; mới chốc, ghẻ, lang ben có `Presentation` |
 | M5.6 | Chuẩn hoá dữ kiện bệnh nhân về id giá trị graph | ✅ | `/internal/graph/resolve-values`; chưa khớp thì vào `graph_unmapped_terms` |
 
 ### M6 — Ca bệnh & dữ liệu ảnh (CNN)

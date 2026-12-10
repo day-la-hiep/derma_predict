@@ -22,12 +22,14 @@ class DiagnosisReportTest(unittest.IsolatedAsyncioTestCase):
             fields = {name: [] if get_origin(field.annotation) is list else "" for name, field in MedicalRecord.model_fields.items()}
             record = MedicalRecord.model_validate({**fields, "definitive_diagnosis": "Bệnh A", "reasoning": "Khớp [E1, E9]."})
             with patch.object(client, "_post", AsyncMock(return_value=[{"disease_id": "Disease:b", "name": "Bệnh B"}])) as graph, \
-                    patch.object(client, "search_semantic", AsyncMock(return_value=[{"chunk_id": "c1", "document_title": "Sách", "text": "nguồn"}])), \
+                    patch("app.flows.report.run_hybrid", AsyncMock(return_value=[{"chunk_id": "c1", "title": "Sách", "section": "", "pages": "", "document_id": "d", "page_start": 1, "page_end": 1, "text": "nguồn"}])), \
+                    patch.object(client, "get_disease_sources", AsyncMock(return_value=[{"chunk_id": "c2", "document_title": "Sách", "document_id": "d", "page_start": 2, "page_end": 2, "text": "- Điều trị (thuốc A): câu trích"}])), \
                     patch("app.flows.report.get_model") as model:
                 model.return_value.with_structured_output.return_value.ainvoke = AsyncMock(return_value=record)
                 result = await generate_diagnosis_report(body, client)
             messages = model.return_value.with_structured_output.return_value.ainvoke.call_args.args[0]
             payload = json.loads(messages[1].content)
+            self.assertEqual([source["chunk_id"] for source in payload["sources"]], ["c1", "c2"])
             self.assertEqual(payload["doctor_instructions"], "Tập trung hướng dẫn chăm sóc tại nhà")
             self.assertNotIn("doctor_instructions", payload["form"])
             self.assertEqual(graph.call_args.args[1], {"disease_ids": ["Disease:b"]})

@@ -15,7 +15,7 @@ export const qk = {
   doctorList: ["appointments", "doctor"] as const,
   detail: (id: string) => ["appointments", "detail", id] as const,
   draft: (encounterId: string) => ["appointments", "draft", encounterId] as const,
-  examDraft: (encounterId: string) => ["appointments", "exam-draft", encounterId] as const,
+  clinicalNotes: (encounterId: string) => ["appointments", "clinical-notes", encounterId] as const,
 };
 
 function useRefresh() {
@@ -55,9 +55,23 @@ export function useMyAppointments() {
 export function useBookAppointment() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: appointmentApi.book,
-    onSuccess: () => {
+    // ảnh gửi sau khi đặt lịch thành công; ảnh lỗi không huỷ lịch đã giữ suất
+    mutationFn: async ({ photos, ...body }: Parameters<typeof appointmentApi.book>[0] & { photos: File[] }) => {
+      const booked = await appointmentApi.book(body);
+      let failed = 0;
+      for (const photo of photos) {
+        try {
+          await appointmentApi.addAppointmentImage(booked.id, photo);
+        } catch (e) {
+          console.warn("Không gửi được ảnh đặt lịch", photo.name, e);
+          failed += 1;
+        }
+      }
+      return { booked, failed };
+    },
+    onSuccess: ({ failed }) => {
       toast.success("Đã gửi yêu cầu đặt lịch");
+      if (failed) toast.error(`${failed} ảnh chưa gửi được. Bạn có thể mang ảnh đến buổi khám.`);
       refresh();
     },
     onError: (e) => {
@@ -110,13 +124,13 @@ export function useEncounterDraft(encounterId: string | null) {
   });
 }
 
-export function useExamDraft(encounterId: string | null) {
-  return useQuery({ queryKey: qk.examDraft(encounterId ?? ""), queryFn: () => appointmentApi.examDraft(encounterId!), enabled: !!encounterId, staleTime: 0, gcTime: 0 });
+export function useClinicalNotes(encounterId: string | null) {
+  return useQuery({ queryKey: qk.clinicalNotes(encounterId ?? ""), queryFn: () => appointmentApi.clinicalNotes(encounterId!), enabled: !!encounterId, staleTime: 0, gcTime: 0 });
 }
 
-export function useSaveExamDraft(encounterId: string) {
+export function useSaveClinicalNotes(encounterId: string) {
   return useMutation({
-    mutationFn: ({ input, output }: { input: DiagnosisInput; output: ExamReportOutput }) => appointmentApi.saveExamDraft(encounterId, input, output),
+    mutationFn: ({ input, output }: { input: DiagnosisInput; output: ExamReportOutput }) => appointmentApi.saveClinicalNotes(encounterId, input, output),
     onError: (e) => toast.error(errorMessage(e)),
   });
 }

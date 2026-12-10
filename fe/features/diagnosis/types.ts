@@ -103,6 +103,17 @@ export interface History {
   family: string;
 }
 
+export type TestFlag = "" | "low" | "high" | "abnormal";
+
+/** Một chỉ số của xét nghiệm; `flag` do bác sĩ đánh dấu so với khoảng tham chiếu, rỗng = bình thường */
+export interface TestParameter {
+  name: string;
+  value: string;
+  unit: string;
+  referenceRange: string;
+  flag: TestFlag;
+}
+
 export interface TestRow {
   id: string;
   name: string;
@@ -110,10 +121,9 @@ export interface TestRow {
   site: string;
   date: string;
   result: string;
-  value: string;
-  unit: string;
   description: string;
   findings: string[];
+  parameters: TestParameter[];
 }
 
 export interface DiagnosisInput {
@@ -144,16 +154,19 @@ export interface DiagnosisCandidate {
   disease_id?: string;
   explanation?: string;
   additionalInformation?: string[];
-  evidence?: { title: string; original_page: number; quote: string };
+  // null với bệnh chỉ do CNN đề xuất (graph chưa có mẫu khớp)
+  evidence?: { title: string; original_page: number; quote: string } | null;
   name: string;
-  // điểm tổng = graph_score + cnn.weight
+  // điểm tổng (0–1) = graph_weight + phần ảnh (cnn.weight, hoặc 1/K·0,5 khi CNN không có lớp cho bệnh)
   score: number;
   graph_score?: number;
+  // phần điểm tri thức trong điểm tổng: 0,5 · graph_score / graph_score cao nhất (1 · khi chưa có ảnh)
+  graph_weight?: number;
   // từng dữ kiện góp vào điểm graph: IDF dương khi khớp, âm khi trái tài liệu; cộng lại bằng graph_score
   score_parts?: { name: string; role: string; weight: number; evidence?: { title: string; original_page: number; quote: string } }[];
   // mã bệnh + bệnh cha, dùng để ghép với nhãn CNN
   graph_ids?: string[];
-  // nhãn CNN ứng với bệnh (softmax cao nhất qua các ảnh), weight = β·ln(p·K); null khi CNN không có lớp cho bệnh này
+  // nhãn CNN ứng với bệnh (softmax cao nhất qua các ảnh), weight = 0,5·p; null khi CNN không có lớp cho bệnh này
   cnn?: { label: string; confidence: number; weight: number } | null;
   confidence: "thấp" | "vừa";
   matched: string[];

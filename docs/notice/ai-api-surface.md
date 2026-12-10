@@ -8,7 +8,6 @@ Rà soát ngày 08/12/2026 từ router đã đăng ký trong `app/main.py`, DTO,
 |---|---|---|---|
 | `POST /internal/turns` | conversation `AiClient.startTurn` | `TurnRequest` + `TurnAttachment` → `start_turn` → `run_turn` → `handle_turn` → context + chat graph | HTTP 202; nội dung/bước xử lý qua Redis Stream và callback conversation |
 | `POST /internal/turns/{message_id}/cancel` | conversation `AiClient` khi dừng trả lời | path message ID → `cancel_turn` | `cancelled`; giữ nội dung đã stream khi huỷ |
-| `POST /internal/extract-facts-from-description` | clinical lúc đặt lịch/chốt báo cáo | `DescriptionFactsRequest` + `KnownFact` → `extract_facts_from_description` → LLM `DescribedFacts`/`DescribedFact` → lọc dữ kiện mới | loại, nhãn, chi tiết, vị trí, khởi phát; lỗi trích lúc chốt phải báo lỗi |
 | `POST /api/v1/doctor/diagnosis/predict` | FE `features/diagnosis/api.ts`, script kiểm flow | `DiagnosisInput` và schema form con → `run_diagnosis` → chuyển input graph, chuẩn hoá trường tự do (`ExtraFacts`), match/expand graph, tra sách, đối chiếu (`CandidateReviews`) | ứng viên, điểm, khớp/lệch/thiếu, giải thích, câu hỏi bổ sung, nguồn, bước chạy, cảnh báo, miễn trừ |
 | `POST /api/v1/doctor/diagnosis/report` | FE sau khi chọn bệnh | `DiagnosisReportInput` → `generate_diagnosis_report` → lấy lại bệnh từ graph, tra sách, LLM `MedicalRecord`, lọc citation | bệnh đã chọn, các phần báo cáo, nguồn và miễn trừ |
 | `POST /api/v1/doctor/diagnosis/classify-images` | FE khi có ảnh khám | multipart ảnh → kiểm định dạng/kích thước → `DiagnosisImage` → `classify_diagnosis_images` → CNN predictor | tên ảnh, top nhãn và confidence, cảnh báo từng ảnh |
@@ -34,7 +33,7 @@ Các luồng nằm chung trong `ai_service/app/flows/`:
 - `chat.py`: chat LangGraph, giữ streaming và checkpoint; hàm vào `build_chat_graph`, node `answer_question`.
 - `prediction.py`: dự đoán theo thông số khám; hàm vào `run_diagnosis`.
 - `report.py`: sinh báo cáo theo bệnh bác sĩ chọn; hàm vào `generate_diagnosis_report`.
-- `images.py`: phân loại ảnh khám; `description_facts.py`: trích dữ kiện từ mô tả.
+- `images.py`: phân loại ảnh khám.
 
 Trong ba file chính, import và hằng số ở đầu, hàm điều phối trước, hàm phụ trợ phía dưới. Format bằng Ruff với `line-length = 120` trong `ai_service/pyproject.toml`.
 

@@ -8,11 +8,9 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import vn.derma.conversation.dto.MessageDtos.ConversationInfo;
-import vn.derma.conversation.dto.MessageDtos.HistoryItem;
 import vn.derma.conversation.dto.ConversationDtos.ConversationOutput;
 import vn.derma.conversation.entity.Conversation;
 import vn.derma.conversation.dto.MessageDtos.FileDto;
-import vn.derma.conversation.dto.MessageDtos.MessageInfo;
 import vn.derma.conversation.dto.MessageDtos.MessageOutput;
 import vn.derma.conversation.entity.Message;
 import vn.derma.conversation.entity.StoredFile;
@@ -25,20 +23,12 @@ public interface ConversationMapper {
 
     @Mapping(target = "id", source = "message.id")
     @Mapping(target = "conversationId", source = "message.conversationId")
-    @Mapping(target = "sender", source = "message.sender")
+    @Mapping(target = "role", source = "message.role")
     @Mapping(target = "content", source = "message.content")
     @Mapping(target = "status", source = "message.status")
     @Mapping(target = "createdAt", source = "message.createdAt")
     @Mapping(target = "metadata", source = "metadata")
     MessageOutput toMessageOutput(Message message, Map<String, Object> metadata);
-
-    @Mapping(target = "id", source = "message.id")
-    @Mapping(target = "conversationId", source = "message.conversationId")
-    @Mapping(target = "sender", source = "message.sender")
-    @Mapping(target = "content", source = "message.content")
-    @Mapping(target = "createdAt", source = "message.createdAt")
-    @Mapping(target = "files", source = "files")
-    MessageInfo toMessageInfo(Message message, List<FileDto> files);
 
     @Mapping(target = "fileName", source = "file.fileName")
     @Mapping(target = "storageKey", source = "file.storageKey")
@@ -50,7 +40,6 @@ public interface ConversationMapper {
 
     ConversationInfo toConversationInfo(Conversation conversation);
 
-    HistoryItem toHistoryItem(Message message);
 
     default String toText(Instant value) {
         return value == null ? null : value.toString();

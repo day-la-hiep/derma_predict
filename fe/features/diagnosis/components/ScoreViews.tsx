@@ -22,17 +22,11 @@ export function CnnModelSelect({ value, onChange }: { value: string; onChange: (
   );
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  LESION: "thương tổn", COLOR: "màu", FEATURE: "đặc điểm", CONFIGURATION: "hình dạng", DISTRIBUTION: "phân bố", SITE: "vị trí",
-  WITH_SYMPTOM: "triệu chứng", HISTORY: "tiền sử", DRUG: "thuốc", EXPOSURE: "phơi nhiễm", TEST_FINDING: "xét nghiệm",
-};
-
-// điểm tổng = điểm tri thức + điểm ảnh; hai phần cùng đơn vị log-ratio so với đoán ngẫu nhiên nên cộng được
+// điểm tổng (0–1) = phần tri thức + phần ảnh, mỗi phần tối đa 0,5; chỉ có phần tri thức khi chưa có ảnh
 export function ScoreBreakdown({ c, hasImages }: { c: DiagnosisCandidate; hasImages: boolean }) {
-  const parts = c.score_parts ?? [];
   return (
     <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-card p-2 text-xs">
-      <Hint content="Điểm tri thức + điểm ảnh, dùng để xếp hạng. Không phải xác suất mắc bệnh.">
+      <Hint content="50% điểm tri thức chuẩn hoá (chia cho bệnh cao nhất) + 50% xác suất CNN, dùng để xếp hạng. Chưa có ảnh thì chỉ còn điểm tri thức chuẩn hoá. Không phải xác suất mắc bệnh.">
         <div>
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Điểm tổng</p>
           <p className="font-mono text-base font-semibold tabular-nums text-foreground">{c.score.toFixed(2)}</p>
@@ -42,30 +36,19 @@ export function ScoreBreakdown({ c, hasImages }: { c: DiagnosisCandidate; hasIma
         <div>
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Điểm tri thức</p>
           <p className="font-mono text-base font-semibold tabular-nums text-foreground">{(c.graph_score ?? c.score).toFixed(2)}</p>
+          {c.graph_weight !== undefined && <p className="text-muted-foreground">góp {c.graph_weight.toFixed(2)} vào điểm tổng</p>}
         </div>
       </Hint>
-      <Hint content="ln(p·K): p là softmax CNN của nhãn ứng với bệnh (cao nhất qua các ảnh, nhãn có thể là nhóm bệnh), K là số lớp. Bằng 0 khi CNN đoán ngang ngẫu nhiên hoặc không có lớp cho bệnh.">
+      <Hint content="Phần của CNN trong điểm tổng: 0,5 × xác suất softmax của nhãn ứng với bệnh (cao nhất qua các ảnh, nhãn có thể là nhóm bệnh). CNN không có lớp cho bệnh thì tính như đoán ngẫu nhiên (1/K).">
         <div>
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Điểm ảnh</p>
           {c.cnn ? (
-            <p><span className="font-mono text-base font-semibold tabular-nums text-foreground">{c.cnn.weight >= 0 ? "+" : ""}{c.cnn.weight.toFixed(2)}</span> <span className="text-muted-foreground">{c.cnn.label} · {(c.cnn.confidence * 100).toFixed(1)}%</span></p>
+            <p><span className="font-mono text-base font-semibold tabular-nums text-foreground">+{c.cnn.weight.toFixed(2)}</span> <span className="text-muted-foreground">{c.cnn.label} · {(c.cnn.confidence * 100).toFixed(1)}%</span></p>
           ) : (
             <p className="pt-1 text-muted-foreground">{hasImages ? "CNN không có lớp này" : "Chưa có ảnh"}</p>
           )}
         </div>
       </Hint>
-      {parts.length > 0 && (
-        <ul className="col-span-3 flex flex-col gap-0.5 border-t border-border pt-1.5">
-          {parts.map((part) => (
-            <li key={`${part.role}-${part.name}`} className="flex justify-between gap-2">
-              <div className="min-w-0 text-foreground">{part.name} <span className="text-muted-foreground">({ROLE_LABELS[part.role] ?? part.role})</span>
-                {part.evidence && <details className="mt-1 text-muted-foreground"><summary className="cursor-pointer">Nguồn · {part.evidence.title}, tr. {part.evidence.original_page}</summary><blockquote className="mt-1 border-l border-border pl-2">{part.evidence.quote}</blockquote></details>}
-              </div>
-              <span className="font-mono tabular-nums text-muted-foreground">{part.weight >= 0 ? "+" : ""}{part.weight.toFixed(2)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

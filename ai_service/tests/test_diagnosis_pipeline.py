@@ -31,7 +31,7 @@ class DiagnosisPipelineTest(unittest.TestCase):
     def test_test_result_keeps_test_identity_and_not_generic_finding(self):
         data = empty_form(DiagnosisInput)
         data["tests"] = [{"id": "sample", "name": "Test:tzanck", "result": "tế bào tiêu gai",
-                          "specimen": "", "site": "", "date": "", "value": "", "unit": "", "description": "ghi chú"}]
+                          "specimen": "", "site": "", "date": "", "parameters": [], "description": "ghi chú"}]
         result = build_prediction_input(DiagnosisInput.model_validate(data))
         self.assertEqual(result.tests[0].test_id, "Test:tzanck")
         self.assertEqual(result.tests[0].result, "tế bào tiêu gai")
@@ -85,18 +85,41 @@ class DiagnosisPipelineTest(unittest.TestCase):
         llm.assert_not_called()
         self.assertIn("không phải chẩn đoán y khoa", result["disclaimer"])
 
+    def test_cnn_and_graph_share_final_score_and_cnn_can_add_disease(self):
+        from app.dto.diagnosis import CnnScore
+        ev = {"id": "x", "document_id": "d", "title": "Sách", "original_page": 1, "quote": "q"}
+        graph = [{"disease_id": "Disease:a", "name": "Bệnh A", "score": 10.0, "matches": [], "evidence": ev},
+                 {"disease_id": "Disease:b", "name": "Bệnh B", "score": 8.0, "matches": [], "evidence": ev}]
+        cnn = [CnnScore(disease="Nhóm B", confidence=0.7, disease_ids=["Disease:b"]),
+               CnnScore(disease="Bệnh mới", confidence=0.2, disease_ids=["Disease:n"]),
+               CnnScore(disease="Nhóm A", confidence=0.1, disease_ids=["Disease:a"])]
+
+        async def post(path, body):
+            return {"candidates": graph} if path.endswith("rank-diseases") else {}
+
+        client = KnowledgeClient(httpx.AsyncClient())
+        with patch.object(client, "_post", AsyncMock(side_effect=post)), patch("app.flows.prediction.run_hybrid", AsyncMock(return_value=[])), \
+                patch("app.flows.prediction.normalize_extra_fields", AsyncMock(return_value={})), patch("app.flows.prediction.get_model") as llm:
+            llm.return_value.with_structured_output.return_value.ainvoke = AsyncMock(side_effect=ValueError("bỏ qua LLM"))
+            result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client, cnn))
+        ids = [c["disease_id"] for c in result["candidates"]]
+        # B: 0,5·0,8 + 0,5·0,7 = 0,75 > A: 0,5 + 0,05 = 0,55 > bệnh CNN đề xuất: 0,1
+        self.assertEqual(ids, ["Disease:b", "Disease:a", "Disease:n"])
+        self.assertAlmostEqual(result["candidates"][0]["score"], 0.75)
+        self.assertIsNone(result["candidates"][2]["evidence"])
+
     def test_review_keeps_only_known_citations(self):
         from app.dto.candidate_reviews import CandidateReview, CandidateReviews
         candidate = {"disease_id": "Disease:a", "name": "Bệnh A", "score": 1.0, "matches": [],
                      "evidence": {"id": "x", "document_id": "d", "title": "Sách", "original_page": 1, "quote": "q"}}
-        chunk = {"chunk_id": "c1", "document_title": "Sách", "text": "đoạn A"}
+        chunk = {"chunk_id": "c1", "title": "Sách", "section": "", "pages": "", "document_id": "d", "page_start": 1, "page_end": 1, "text": "đoạn A"}
 
         async def post(path, body):
-            return {"candidates": [candidate]} if path.endswith("match-presentations") else {}
+            return {"candidates": [candidate]} if path.endswith("rank-diseases") else {}
 
         review = CandidateReviews(candidates=[CandidateReview(disease_id="Disease:a", explanation="Khớp [E1] [E7]", additional_information=[])])
         client = KnowledgeClient(httpx.AsyncClient())
-        with patch.object(client, "_post", AsyncMock(side_effect=post)), patch.object(client, "search_semantic", AsyncMock(return_value=[chunk])), \
+        with patch.object(client, "_post", AsyncMock(side_effect=post)), patch("app.flows.prediction.run_hybrid", AsyncMock(return_value=[chunk])), \
                 patch("app.flows.prediction.normalize_extra_fields", AsyncMock(return_value={})), patch("app.flows.prediction.get_model") as llm:
             llm.return_value.with_structured_output.return_value.ainvoke = AsyncMock(return_value=review)
             result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client))
@@ -147,20 +170,34 @@ class DiagnosisPipelineTest(unittest.TestCase):
                 require_doctor(request)
 
 
-class ImageTermTest(unittest.TestCase):
-    def test_uniform_softmax_adds_nothing_and_unknown_class_is_neutral(self):
+class CnnBlendTest(unittest.TestCase):
+    def test_unknown_class_counts_as_random_guess(self):
         from app.dto.diagnosis import CnnScore
-        from app.flows.prediction import get_image_term
+        from app.flows.prediction import get_cnn_probability
         uniform = [CnnScore(disease=f"c{i}", confidence=0.25, disease_ids=[f"disease:{i}"]) for i in range(4)]
-        self.assertAlmostEqual(get_image_term(["disease:0"], uniform)[0], 0.0)
-        self.assertEqual(get_image_term(["disease:x"], uniform), (0.0, None))
+        self.assertEqual(get_cnn_probability(["disease:0"], uniform)[0], 0.25)
+        self.assertEqual(get_cnn_probability(["disease:x"], uniform), (0.25, None))
+        self.assertEqual(get_cnn_probability(["disease:0"], []), (0.0, None))
 
-    def test_confident_label_adds_and_tiny_label_is_floored(self):
+    def test_group_label_matches_child_disease(self):
         from app.dto.diagnosis import CnnScore
-        from app.flows.prediction import CNN_MIN_PROB, get_image_term
+        from app.flows.prediction import get_cnn_probability
         scores = [CnnScore(disease="group", confidence=0.9, disease_ids=["disease:a", "disease:b"]),
-                  CnnScore(disease="rare", confidence=0.0, disease_ids=["disease:c"])]
-        term, label = get_image_term(["disease:b"], scores)
-        self.assertGreater(term, 0)
-        self.assertEqual(label and label.disease, "group")
-        self.assertAlmostEqual(get_image_term(["disease:c"], scores)[0], math.log(CNN_MIN_PROB * 2))
+                  CnnScore(disease="rare", confidence=0.1, disease_ids=["disease:c"])]
+        p, label = get_cnn_probability(["disease:b"], scores)
+        self.assertEqual((p, label and label.disease), (0.9, "group"))
+
+    def test_blend_is_even_split_and_graph_only_without_image(self):
+        from app.flows.prediction import blend_scores
+        self.assertAlmostEqual(blend_scores(6.0, 0.8, 12.0, True), 0.5 * 0.5 + 0.5 * 0.8)
+        self.assertAlmostEqual(blend_scores(-3.0, 0.8, 12.0, True), 0.5 * 0.8)
+        self.assertAlmostEqual(blend_scores(6.0, 0.0, 12.0, False), 0.5)
+
+    def test_top_cnn_label_outside_graph_list_is_proposed(self):
+        from app.dto.diagnosis import CnnScore
+        from app.flows.prediction import get_unlisted_labels
+        scores = [CnnScore(disease="listed", confidence=0.5, disease_ids=["disease:a"]),
+                  CnnScore(disease="new", confidence=0.4, disease_ids=["disease:n"]),
+                  CnnScore(disease="tail", confidence=0.01, disease_ids=["disease:t"])]
+        out = get_unlisted_labels(scores, [["disease:a", "disease:parent"]])
+        self.assertEqual([label.disease for label in out], ["new", "tail"])

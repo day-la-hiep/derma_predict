@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DISCLAIMER } from "../constants";
+import { DISCLAIMER, describeTestParameters } from "../constants";
 import { CitationButton } from "@/features/citation";
 import { CitedText, toCitation } from "./CitedText";
 import type { DiagnosisInput, DiagnosisSource, MedicalRecord as Record_, Tri } from "../types";
@@ -93,7 +93,7 @@ export function MedicalRecord({ input, record, sources, label, patientName }: { 
 
       <Part title="6. Cận lâm sàng">
         <Row label="Đã có" value={input.tests.filter((t) => t.name).map((t) =>
-          join([label(t.name), t.result.toLowerCase(), t.value && `${t.value}${t.unit ? ` ${t.unit}` : ""}`, ...(t.findings ?? []).map(label), t.description]))} />
+          join([label(t.name), t.result.toLowerCase(), ...describeTestParameters(t), ...(t.findings ?? []).map(label), t.description]))} />
         <Row label="Đề nghị làm thêm" value={record.suggested_tests} sources={sources} />
       </Part>
 

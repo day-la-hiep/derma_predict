@@ -20,7 +20,6 @@ import vn.derma.conversation.common.AuthenticatedUser;
 import vn.derma.conversation.config.DermaProperties;
 import vn.derma.conversation.dto.MessageDtos.AttachedFile;
 import vn.derma.conversation.dto.MessageDtos.FileDto;
-import vn.derma.conversation.dto.MessageDtos.HistoryItem;
 import vn.derma.conversation.dto.MessageDtos.MessageOutput;
 import vn.derma.conversation.dto.MessageDtos.SendMessageInput;
 import vn.derma.conversation.dto.MessageDtos.SendMessageResult;
@@ -70,11 +69,11 @@ public class MessageService {
 
     public SendMessageResult send(String conversationId, AuthenticatedUser user, SendMessageInput input) {
         Conversation conversation = conversations.findById(conversationId).orElseThrow(() -> AppException.notFound("hội thoại"));
-        if (!"ai_chat".equals(conversation.kind) || !conversation.userId.equals(user.id())) {
+        if (!conversation.userId.equals(user.id())) {
             throw AppException.notFound("hội thoại");
         }
         List<StoredFile> attachments = resolveAttachments(input.attachedFiles());
-        if (messages.existsByConversationIdAndSenderAndStatusIn(conversationId, "ai", ACTIVE_TURN)) {
+        if (messages.existsByConversationIdAndRoleAndStatusIn(conversationId, "ai", ACTIVE_TURN)) {
             throw AppException.conflict("Trợ lý đang trả lời hoặc đang chờ bạn trả lời câu hỏi, vui lòng đợi.");
         }
         if (input.modelId() != null && properties.models().contains(input.modelId()) && !input.modelId().equals(conversation.model)) {
@@ -101,7 +100,7 @@ public class MessageService {
 
     public void cancel(String conversationId, String userId) {
         getOwned(conversationId, userId);
-        Optional<Message> active = messages.findFirstByConversationIdAndSenderAndStatusInOrderByCreatedAtDesc(conversationId, "ai", ACTIVE_TURN);
+        Optional<Message> active = messages.findFirstByConversationIdAndRoleAndStatusInOrderByCreatedAtDesc(conversationId, "ai", ACTIVE_TURN);
         if (active.isEmpty()) {
             return;
         }
@@ -133,21 +132,9 @@ public class MessageService {
 
     /** Lượt AI treo quá hạn (ai chết giữa chừng, không gửi kết quả về): đóng bằng câu báo lỗi để người dùng gửi được tin mới. Trả số tin đã đóng. */
     public int closeStaleTurns(java.time.Instant cutoff) {
-        List<Message> stale = messages.findBySenderAndStatusInAndCreatedAtBefore("ai", Set.of("queued", "streaming"), cutoff);
+        List<Message> stale = messages.findByRoleAndStatusInAndCreatedAtBefore("ai", Set.of("queued", "streaming"), cutoff);
         stale.forEach(m -> closeWithText(m, ERROR_TEXT));
         return stale.size();
-    }
-
-    /** Nội dung các tin theo id (id không tồn tại thì bỏ qua), kèm tệp đính kèm. */
-    public List<vn.derma.conversation.dto.MessageDtos.MessageInfo> describe(List<String> ids) {
-        List<Message> found = messages.findAllById(ids);
-        Map<String, List<StoredFile>> attached = attachedFilesOf(found);
-        return found.stream().map(m -> mapper.toMessageInfo(m, attached.getOrDefault(m.id, List.of()).stream().map(this::toFileDto).toList())).toList();
-    }
-
-    public List<HistoryItem> history(String conversationId) {
-        return messages.findByConversationIdOrderByCreatedAtAsc(conversationId).stream()
-                .map(mapper::toHistoryItem).toList();
     }
 
     public MessageOutput toOutput(Message m) {
@@ -164,13 +151,13 @@ public class MessageService {
     }
 
     private Conversation getOwned(String conversationId, String userId) {
-        return conversations.findByIdAndUserId(conversationId, userId).filter(c -> "ai_chat".equals(c.kind)).orElseThrow(() -> AppException.notFound("hội thoại"));
+        return conversations.findByIdAndUserId(conversationId, userId).orElseThrow(() -> AppException.notFound("hội thoại"));
     }
 
-    private Turn saveUserMessage(String conversationId, String sender, String content, List<StoredFile> attachments) {
+    private Turn saveUserMessage(String conversationId, String role, String content, List<StoredFile> attachments) {
         Message m = new Message();
         m.conversationId = conversationId;
-        m.sender = sender;
+        m.role = role;
         m.messageType = attachments.isEmpty() ? "text" : "attached";
         m.content = content;
         m.status = "done";
@@ -226,7 +213,7 @@ public class MessageService {
             Message user = saveUserMessage(conversationId, "patient", content, attachments).user();
             Message assistant = new Message();
             assistant.conversationId = conversationId;
-            assistant.sender = "ai";
+            assistant.role = "ai";
             assistant.status = "queued";
             assistant.metadata = "{\"reasoning\":[]}";
             return new Turn(user, messages.save(assistant), attachments);

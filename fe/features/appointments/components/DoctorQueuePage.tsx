@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { doctorPaths } from "@/features/doctor/routes";
 import { cn } from "@/lib/utils";
-import { compareQueue, currentShift, formatClock, inShift, queueNumbers, shiftRange, shiftsOf, shortCode } from "../constants";
+import { compareQueue, currentShift, formatClock, inShift, queueNumbers, shiftRange, shiftsOf } from "../constants";
 import { useAppointmentAction, useDoctorAppointments } from "../hooks";
 import type { DoctorAppointment } from "../types";
 import { toDateInput } from "./ReceptionPage";
@@ -48,7 +48,6 @@ function QueueRow({ a, queueNo, onOpen }: { a: DoctorAppointment; queueNo?: numb
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           {queueNo && <span className="rounded-md bg-brand px-1.5 py-0.5 font-mono font-semibold tabular-nums text-brand-foreground">STT {queueNo}</span>}
           {a.checkedInAt && <span className="font-mono tabular-nums text-muted-foreground">Check-in {formatClock(a.checkedInAt)}</span>}
-          <span className="font-mono text-muted-foreground">{shortCode(a.id)}</span>
           <StatusBadge status={a.status} />
           {p.allergies && (
             <span className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-1.5 py-0.5 font-medium text-destructive">
@@ -96,7 +95,7 @@ export function DoctorQueuePage() {
   const queue = queueNumbers(inThisShift);
   const q = query.trim().toLowerCase();
   const shown = inThisShift.filter(
-    (a) => (filter === "all" || a.status === filter) && (!q || `${a.patient.fullName} ${a.patient.phone ?? ""} ${shortCode(a.id)}`.toLowerCase().includes(q))
+    (a) => (filter === "all" || a.status === filter) && (!q || `${a.patient.fullName} ${a.patient.phone ?? ""}`.toLowerCase().includes(q))
   );
   const count = (s: Filter) => inThisShift.filter((a) => a.status === s).length;
   const dayLabel = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -134,7 +133,7 @@ export function DoctorQueuePage() {
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
         <div className="relative min-w-60 flex-1">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-outline" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm mã hẹn, họ tên, số điện thoại" className="pl-8" aria-label="Tìm bệnh nhân" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm họ tên, số điện thoại" className="pl-8" aria-label="Tìm bệnh nhân" />
         </div>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Lọc theo trạng thái">
           {FILTERS.map((f) => (

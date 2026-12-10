@@ -137,25 +137,21 @@ def build_payload(subject: dict | None, sections: list[dict], diseases: list[dic
     }
 
 
-SUGGEST_PROMPT = """Bạn giúp người duyệt mở rộng bộ value chuẩn của đồ thị tri thức da liễu. Mỗi mục trong `clusters` là một cụm cách gọi trong sách chưa khớp value nào: `kind` (loại), `texts` (cách gọi), `term_en` (tên tiếng Anh do bước trích ghi, có thể sai), `examples` (câu trích), `candidates`: ứng viên `active=true` là value đang có (tìm bằng tên gần giống và nghĩa gần giống); `active=false` là mục của nguồn chuẩn (SNOMED VN, HPO, UBERON, ILDS, DrugBank), chưa phải value.
+SUGGEST_PROMPT = """Bạn giúp người duyệt gắn cách gọi trong sách vào bộ thuật ngữ của đồ thị tri thức da liễu. Bộ thuật ngữ đã ĐÓNG: nó được lập từ ba giáo trình tiếng Việt và không nhận thêm thuật ngữ hay loại mới. Mỗi mục trong `clusters` là một cụm cách gọi chưa khớp thuật ngữ nào: `kind` (loại), `texts` (cách gọi), `term_en` (tên tiếng Anh do bước trích ghi, có thể sai), `examples` (câu trích), `candidates` (thuật ngữ đang có cùng loại, tìm bằng tên gần giống và nghĩa gần giống).
 
-Lesion/Descriptor là bộ đóng gồm nền ILDS và các mục giáo trình đã bổ sung: chỉ dùng value active trong bộ nền cùng nghĩa, tách thành các thành phần ILDS nếu đúng nghĩa, hoặc insufficient/reject; không new/specialize và không mượn mã HPO/SNOMED để mở rộng hai loại này. Giữ câu gốc khi chưa ánh xạ. Nguồn cho các loại còn lại: HPO cho Symptom/ClinicalSign/SystemicFinding; UBERON hoặc SNOMED_VN cho BodySite; DrugBank cho Drug; NCBI Taxonomy cho Pathogen. Disease dùng danh mục bệnh hiện có với mã MONDO/ICD. Nguồn không có khái niệm phù hợp thì đề xuất nội bộ chờ duyệt, không ép mapping và không tự bịa mã. Ưu tiên tái sử dụng value active cùng nghĩa; không tạo value mới chỉ vì khác nguồn. ILDS chưa có tên Việt: bản dịch là đề xuất, không phải bản dịch ILDS chính thức.
-
-Ranh giới loại: Symptom chỉ là cảm giác chủ quan ở da / niêm mạc, có hoặc không kèm tổn thương (ngứa, đau, rát); biểu hiện ở nơi khác (sốt, mệt mỏi, khó thở, đau khớp), dù người bệnh kể, là SystemicFinding. Cụm `kind` = "Symptom" mà là biểu hiện ngoài da thì "insufficient" với `reason` ghi sai loại, không tạo Symptom mới.
+Ranh giới loại: Symptom chỉ là cảm giác chủ quan ở da / niêm mạc, có hoặc không kèm tổn thương (ngứa, đau, rát); biểu hiện ở nơi khác (sốt, mệt mỏi, khó thở, đau khớp), dù người bệnh kể, là SystemicFinding. Cụm `kind` = "Symptom" mà là biểu hiện ngoài da thì "insufficient" với `reason` ghi sai loại.
 
 Đọc definitions của ứng viên cùng với câu trích trước khi chọn. Tên gần giống không đủ chứng minh cùng nghĩa; thiếu căn cứ hoặc xung đột định nghĩa thì insufficient.
 
 Với mỗi cụm chọn đúng MỘT `action`:
-- "synonym": cùng nghĩa với một value đang có (`active=true`) → `target` là id của ứng viên đó.
-- "new": khái niệm mới, đúng loại `kind` → `name_vi` (tên ngắn như sách Bộ Y tế), `name_en` (tên y khoa tiếng Anh chuẩn). Nếu một ứng viên `active=false` ĐÚNG nghĩa và không `ambiguous` → `code` là id của nó và `name_en` chép đúng `name` của nó; không có thì `code` rỗng. Riêng `kind` = "Descriptor" ghi thêm `aspect`, một trong: màu, hình dạng, phân bố, bề mặt, bờ, độ sâu, mật độ, chứa, độ bền, nền, khác. Riêng `kind` = "SystemicFinding" ghi thêm `organ`, một trong: toàn thân, cơ xương khớp, thận, tim mạch, phổi, thần kinh, tâm thần, tiêu hoá, gan, huyết học, hạch bạch huyết, mắt, khác.
-- "specialize": chỉ cho BodySite, vị trí chi tiết hơn một vị trí đang có (lòng bàn tay → bàn tay) → như "new" và `target` là id vị trí cha.
-- "compose": cụm thực ra ghép nhiều khái niệm đang có (sẩn màu đỏ = sẩn + đỏ) → `compose` = [{"kind": "...", "term": "<tên value đang có>"}, ...].
+- "synonym": cùng nghĩa với một ứng viên → `target` là id của ứng viên đó.
+- "compose": cụm thực ra ghép nhiều thuật ngữ đang có (sẩn màu đỏ = sẩn + đỏ) → `compose` = [{"kind": "...", "term": "<tên thuật ngữ đang có>"}, ...].
 - "reject": nhiễu, quá chung, sai loại, ngoài da liễu, hoặc chữ hỏng do OCR không đọc được ("cng", "t á") — không đoán nghĩa chữ hỏng.
-- "insufficient": có vẻ là thuật ngữ thật nhưng câu ví dụ chưa đủ để biết đúng nghĩa / đúng loại → để chờ, không tạo value.
+- "insufficient": không ứng viên nào đúng nghĩa, hoặc câu ví dụ chưa đủ để biết đúng nghĩa / đúng loại → để chờ, câu trích chưa được nạp.
 
-Quy tắc: chỉ chọn ứng viên khi ĐÚNG nghĩa, không chọn vì gần nghĩa (tăng sắc tố ≠ giảm sắc tố; khái niệm cha/con là khác nhau). Không chắc thì "new" không có code, hoặc "reject". `reason` một câu tiếng Việt.
+Quy tắc: chỉ chọn ứng viên khi ĐÚNG nghĩa, không chọn vì gần nghĩa (tăng sắc tố ≠ giảm sắc tố; khái niệm cha/con là khác nhau). `reason` một câu tiếng Việt.
 
-Trả về JSON: {"items": [{"key": "...", "action": "...", "target": "", "code": "", "name_vi": "", "name_en": "", "aspect": "", "organ": "", "compose": [], "reason": "..."}]}"""
+Trả về JSON: {"items": [{"key": "...", "action": "...", "target": "", "compose": [], "reason": "..."}]}"""
 
 
 TERM_EN_PROMPT = """Mỗi mục trong `terms` là một cách gọi tiếng Việt trong sách da liễu kèm `kind` (loại) và `example` (câu trích). Ghi `term_en` là tên y khoa tiếng Anh chuẩn ngắn nhất (ưu tiên nhãn ILDS cho hình thái/mô tả tổn thương, HPO cho triệu chứng/dấu hiệu/toàn thân, UBERON cho vị trí, INN cho thuốc, tên khoa học NCBI Taxonomy cho tác nhân), vd "vết trợt" → "Erosion", "lòng bàn tay" → "Palm".

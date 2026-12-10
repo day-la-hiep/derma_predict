@@ -115,7 +115,7 @@
           "Lesion:crust"
         ],
         "sites": [
-          "BodySite:mouth"
+          "BodySite:lip"
         ]
       }
     ],
@@ -153,7 +153,8 @@
       {
         "types": [
           "Lesion:nodule",
-          "Lesion:plaque"
+          "Lesion:plaque",
+          "Lesion:madarosis"
         ],
         "surfaces": [
           "Descriptor:induration"
@@ -165,10 +166,7 @@
     ],
     "symptoms": {
       "Symptom:dysaesthesia": "yes"
-    },
-    "systemic": [
-      "SystemicFinding:madarosis"
-    ]
+    }
   },
   {
     "id": "C08-viem-da-co-dia",
@@ -185,7 +183,7 @@
           "Descriptor:red"
         ],
         "sites": [
-          "BodySite:entire_cubital_fossa",
+          "BodySite:entire_skin_of_antecubital_fossa",
           "BodySite:popliteal_fossa_structure"
         ]
       }

@@ -73,4 +73,13 @@ public final class PatientProfileDtos {
             List<ProfileFactOutput> longTermFacts,
             String createdAt) {
     }
+
+    /** Hồ sơ rút gọn cho service khác xác định chủ sở hữu. */
+    public record ProfileRef(String id, String userId, String fullName) {
+    }
+
+    /** Hồ sơ đầy đủ cho service khác (danh sách ca của bác sĩ, lịch hẹn của người dùng). */
+    public record ProfileDetail(String id, String userId, String fullName, String dob, String gender, String relationship, String phone,
+            List<ProfileFactOutput> longTermFacts) {
+    }
 }

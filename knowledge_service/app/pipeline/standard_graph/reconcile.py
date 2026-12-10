@@ -2,7 +2,6 @@ import asyncio
 import difflib
 import json
 import logging
-import re
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -19,10 +18,8 @@ from app.pipeline.standard_graph.prompt import TERM_EN_PROMPT
 from app.pipeline.standard_graph.schema import EDGE_FIELDS, Chunk, Draft, Edge, Node
 
 logger = logging.getLogger(__name__)
-ORGANS = ("toàn thân", "cơ xương khớp", "thận", "tim mạch", "phổi", "thần kinh", "tâm thần", "tiêu hoá", "gan", "huyết học",
-          "hạch bạch huyết", "mắt", "khác")
-ASPECTS = ("màu", "hình dạng", "phân bố", "bề mặt", "bờ", "độ sâu", "mật độ", "chứa", "độ bền", "nền", "khác")
-ACTIONS = ("synonym", "new", "specialize", "compose", "reject", "insufficient")
+# Bộ thuật ngữ đã đóng (lập từ ba giáo trình tiếng Việt): cụm chưa khớp chỉ được gắn vào thuật ngữ có sẵn, không tạo mới
+ACTIONS = ("synonym", "compose", "reject", "insufficient")
 PART_RELATIONS = {kind: rel for rel, kind in PART_KINDS.items()}
 
 
@@ -151,37 +148,10 @@ def rrf(rankings: list[list[str]], k: int = 60) -> list[str]:
 def check_suggestion(item: dict, index: TermIndex) -> str:
     """Kiểm điều kiện của một đề xuất trước khi áp dụng."""
     action, kind = item.get("action"), item["kind"]
-    offered = {c["id"] for c in item.get("candidates", [])}
     if action not in ACTIONS:
         return f"action phải là một trong {ACTIONS}"
     if action == "synonym" and (item.get("target") not in index.terms or index.terms[item["target"]].kind != kind):
         return "synonym cần target là value đang có cùng loại"
-    if action in ("new", "specialize"):
-        if not str(item.get("name_vi", "")).strip() or not str(item.get("name_en", "")).strip():
-            return "value mới cần name_vi và name_en"
-        if item.get("code") and item["code"] not in offered:
-            return "code phải lấy từ danh sách candidates"
-        if item.get("code") and item["code"] in index.terms:
-            return f"code đã là value {index.terms[item['code']].kind} đang có, dùng synonym hoặc sửa kind"
-        code = None
-        for offered_code in item.get("candidates", []):
-            if offered_code["id"] == item.get("code"):
-                code = offered_code
-                break
-        if code and code.get("ambiguous"):
-            return f"mã {code['id']} mơ hồ (cùng tên với mã khác trong {code['source']}), bỏ code hoặc chọn mã khác"
-        # LLM hay gắn mã của khái niệm gần nghĩa (Papule kèm mã Skin plaque); tên phải khớp mã để không gắn nhầm
-        if code:
-            code_names = {normalize_name(name) for name in (code["name"], *code.get("synonyms", []))}
-            if normalize_name(item["name_en"]) not in code_names:
-                return f"name_en lệch với code ({code['name']})"
-    if action in ("new", "specialize") and kind == "Descriptor" and item.get("aspect") not in ASPECTS:
-        return f"Descriptor cần aspect một trong {ASPECTS}"
-    if action == "new" and kind == "SystemicFinding" and item.get("organ") not in ORGANS:
-        return f"SystemicFinding cần organ một trong {ORGANS}"
-    if action == "specialize" and (kind != "BodySite" or index.terms.get(item.get("target", "")) is None
-                                   or index.terms[item["target"]].kind != "BodySite"):
-        return "specialize chỉ dùng cho BodySite, target là vị trí cha đang có"
     if action == "compose":
         parts = item.get("compose") or []
         all_parts_known = all(len(index.lookup(part.get("kind", ""), part.get("term", ""))) == 1 for part in parts)
@@ -192,23 +162,17 @@ def check_suggestion(item: dict, index: TermIndex) -> str:
     return ""
 
 
-def slugify(text: str) -> str:
-    """Chuẩn hóa tên tiếng Anh để tạo phần tên của ID nội bộ."""
-    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
-
-
 def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermIndex,
                       *, keep_accents: bool = True) -> tuple[dict[str, list[str]], list[str]]:
     """Áp dụng các đề xuất đã được duyệt."""
-    term_by_id = {term["id"]: term for term in terms if "id" in term}
-    added_terms: dict[tuple[str, str], dict] = {}
+    term_by_id = {term["id"]: term for term in terms}
     compose: dict[str, list[str]] = {}
     errors: list[str] = []
     name_key = exact_key if keep_accents else normalize_name
     # mỗi tên (theo loại) chỉ thuộc một value: tên trùng làm lookup trả nhiều value và không khớp được nữa
     owners: dict[tuple[str, str], dict] = {}
     for term in terms:
-        for name in (term["name_vi"], term["name_en"], *term.get("synonyms", [])):
+        for name in filter(None, (term["name_vi"], term.get("name_en"), *term.get("synonyms", []))):
             owners.setdefault((term["kind"], name_key(name)), term)
     for item in suggestions:
         if not item.get("accept"):
@@ -217,41 +181,11 @@ def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermInd
         if error:
             errors.append(f"{item['key']}: {error}")
             continue
+        # chỉ thêm cách gọi trong sách; term_en do LLM dịch, không đưa vào bộ thuật ngữ
         names: list[str] = list(dict.fromkeys(item["texts"]))
-        if item.get("term_en") and item["term_en"] not in names:
-            names.append(item["term_en"])
 
         if item["action"] == "synonym":
             add_synonyms(term_by_id[item["target"]], names, name_key, owners)
-        elif item["action"] in ("new", "specialize"):
-            # Hai cụm cùng mã chuẩn hoặc cùng tên tiếng Anh là một value: gộp đồng nghĩa thay vì tạo trùng
-            identity_keys = [(item["kind"], normalize_name(item["name_en"]))]
-            if item.get("code"):
-                identity_keys.append((item["kind"], item["code"]))
-            term = None
-            for key in identity_keys:
-                if key in added_terms:
-                    term = added_terms[key]
-                    break
-            if term is None:
-                # tên mới (kể cả mục con khi specialize) trùng tên một value cùng loại đã có: là đồng nghĩa của value đó, không tạo value thứ hai
-                for name in (item["name_vi"], item["name_en"]):
-                    term = owners.get((item["kind"], name_key(name)))
-                    if term is not None:
-                        break
-            if term is None:
-                term = build_new_term(item)
-                if term["id"] in term_by_id:
-                    # ID sinh từ tên tiếng Anh đã thuộc value khác (khác hoa/thường, dấu câu): dùng lại value đó
-                    term = term_by_id[term["id"]]
-                else:
-                    terms.append(term)
-                    term_by_id[term["id"]] = term
-                    for name in (term["name_vi"], term["name_en"]):
-                        owners.setdefault((term["kind"], name_key(name)), term)
-            for key in identity_keys:
-                added_terms[key] = term
-            add_synonyms(term, names, name_key, owners)
         elif item["action"] == "compose":
             part_ids = [next(iter(index.lookup(part["kind"], part["term"]))) for part in item["compose"]]
             for text in item["texts"]:
@@ -260,7 +194,7 @@ def apply_suggestions(terms: list[dict], suggestions: list[dict], index: TermInd
 
 
 def add_synonyms(term: dict, names: list[str], name_key: Callable[[str], str], owners: dict[tuple[str, str], dict]) -> None:
-    known = {name_key(name) for name in (term["name_vi"], term["name_en"], *term.get("synonyms", []))}
+    known = {name_key(name) for name in filter(None, (term["name_vi"], term.get("name_en"), *term.get("synonyms", [])))}
     for name in names:
         key = name_key(name)
         if key in known:
@@ -268,50 +202,10 @@ def add_synonyms(term: dict, names: list[str], name_key: Callable[[str], str], o
         owner = owners.setdefault((term["kind"], key), term)
         if owner is not term:
             # thường là tên tiếng Anh chung ("nodule", "hand") của nhiều cụm: giữ ở value đầu tiên
-            logger.warning("Bỏ đồng nghĩa '%s' của %s: đã là tên của %s", name, term.get("id", term["name_en"]), owner.get("id", owner["name_en"]))
+            logger.warning("Bỏ đồng nghĩa '%s' của %s: đã là tên của %s", name, term["id"], owner["id"])
             continue
         term["synonyms"] = [*term.get("synonyms", []), name]
         known.add(key)
-
-
-def build_new_term(item: dict) -> dict:
-    term: dict = {"kind": item["kind"], "name_vi": item["name_vi"].strip(), "name_en": item["name_en"].strip(), "synonyms": [],
-                  "id": f"{item['kind']}:{slugify(item['name_en'].strip())}"}
-    reference = item.get("reference")
-    if reference:
-        term["standard_ids"] = [reference["id"]]
-        term["source"] = reference["source"]
-    term["evidence"] = build_evidence(term, reference)
-    if reference and reference.get("definition_en"):
-        term["definition_en"] = reference["definition_en"]
-    if item["action"] == "specialize":
-        term["parent"] = item["target"]
-    if item["kind"] == "Descriptor":
-        term["aspect"] = item["aspect"]
-    if item["kind"] == "SystemicFinding":
-        term["organ"] = item["organ"]
-    return term
-
-
-def build_evidence(term: dict, reference: dict | None) -> list[dict]:
-    """Trường nào khớp nguồn chuẩn thì ghi nguồn đó; còn lại là người duyệt tự quyết (expert_review)."""
-    expert = {"source": "expert_review"}
-    if reference is None:
-        return [{"field": field, **expert} for field in ("label_vi", "label_en", "alignment")]
-    cited = {"source": reference["source"], "ref": reference["id"]}
-    vi_from_source = bool(reference.get("label_vi")) and normalize_name(reference["label_vi"]) == normalize_name(term["name_vi"])
-    evidence = [
-        {"field": "label_en", **cited},
-        {"field": "label_vi", **(cited if vi_from_source else expert)},
-        # tương đương Anh–Việt chỉ có căn cứ khi nguồn có cả hai tên (SNOMED VN) và tên Việt dùng đúng tên nguồn
-        {"field": "alignment", **(cited if vi_from_source and "alignment" in reference.get("supports", []) else expert)},
-    ]
-    if reference.get("definition_en"):
-        evidence.append({"field": "definition_en", **cited})
-    elif reference["source"] == "ILDS":
-        # định nghĩa ILDS không chép (bản quyền): chỉ trỏ bảng và trang
-        evidence.append({"field": "definition_en", **cited, "locator": reference.get("locator", {})})
-    return evidence
 
 
 def split_composed(draft: Draft, compose: dict[str, list[str]], index: TermIndex, *, keep_accents: bool = True) -> Draft:

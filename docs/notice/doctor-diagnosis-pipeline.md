@@ -6,7 +6,7 @@ Pipeline nằm tại `ai_service/app/flows/prediction.py`: intake → graph_matc
 
 - ID Controlled Vocabulary được chuyển trực tiếp thành dữ kiện. Từng tổn thương giữ nhóm riêng; triệu chứng, tiền sử, thuốc là dữ kiện chung. `no` là âm tính; `unknown` bỏ qua.
 - Các trường bổ sung (người bệnh, kích thước, khám thần kinh, xét nghiệm…) được LLM chuẩn hoá và knowledge resolve lại từ vựng. Chỉ dữ kiện resolve được mới tham gia so khớp. Chuẩn hoá vẫn có thể sai về ngữ nghĩa; cần bác sĩ kiểm tra. Không diễn giải ô trống thành âm tính. Chuẩn hoá lỗi thì trả cảnh báo và dùng dữ kiện ID đã chọn.
-- Chỉ graph tạo ứng viên (qua cổng IDF); CNN chỉ xếp lại các bệnh đó rồi mới cắt top 3, công thức ở mục "Công thức điểm". Điểm không phải xác suất mắc bệnh. LLM không thay đổi danh sách hoặc điểm. Không có ứng viên thì không tự đoán thêm bệnh.
+- Ứng viên chính do graph tạo (qua cổng IDF); CNN ngang vai: chiếm nửa điểm tổng và đề xuất thêm bệnh (top 3 nhãn mà graph chưa có bệnh thuộc họ nhãn đó, không có mẫu khớp và không có câu trích). Rồi mới cắt top 3, công thức ở mục "Công thức điểm". Điểm không phải xác suất mắc bệnh. LLM không thay đổi danh sách hoặc điểm. Không có ứng viên thì không tự đoán thêm bệnh.
 - Gather mở rộng hồ sơ ứng viên trong graph và tra semantic tài liệu. Reflect giải thích, chỉ ra dữ kiện cần bổ sung. Bản đầu dùng một vòng đối chiếu, chưa khôi phục vòng gọi thêm tool của v3. Lỗi reflect thì còn kết quả graph và cảnh báo. Nội dung giải thích do LLM sinh; tên bệnh trong văn bản tự do chưa được kiểm bằng code.
 - Nhận định ban đầu của bác sĩ chỉ đưa cho bước đối chiếu, không làm dữ kiện tạo ứng viên. Trích dẫn hiển thị trên thẻ lấy trực tiếp từ kết quả graph.
 - Mọi kết quả là gợi ý hỗ trợ, không phải chẩn đoán y khoa. Chất lượng phụ thuộc độ phủ graph; trường chưa ánh xạ được không được tính điểm.
@@ -19,12 +19,12 @@ Theo yêu cầu người dùng, ảnh chỉ đi qua CNN: top 5 nhãn và softmax
 
 ## Công thức điểm (2026-12-09)
 
-`S(d) = S_graph(d) + β·ln(max(p, 0.01)·K)`
+`S(d) = 0.5·max(S_graph(d), 0)/max S_graph + 0.5·p(d)` (không có ảnh: chỉ phần graph chuẩn hoá, không nhân 0.5)
 
 - `S_graph = Σ IDF node khớp − Σ IDF node trái tài liệu + Σ ±IDF xét nghiệm`, `IDF = ln((D+1)/(df+1))` (đã bỏ `+1` cũ: node có ở mọi bệnh thì 0). Giải thích: với prior đều, IDF ≈ `ln(P(d|v)/P(d))`, tổng là log-odds kiểu naive Bayes (giả định độc lập). Node trái tài liệu = người bệnh có mà sách ghi không có, hoặc người bệnh phủ nhận mà mẫu của bệnh có; tính một lần, bỏ nếu node đó cũng đã khớp. Cổng vào `MIN_SPECIFICITY = 2.0`, tương đương ngưỡng 3.0 cũ.
-- Phần ảnh: p là softmax cao nhất của nhãn CNN có họ concept chứa mã bệnh hoặc bệnh cha; K = số lớp (độ dài `cnn_scores`, nên FE phải gửi đủ mọi lớp, không chỉ top 5). p = 1/K cho 0; CNN không có lớp cho bệnh, hoặc không có ảnh, cũng là 0. Chặn dưới p ở 0.01 để một ảnh không loại hẳn bệnh có căn cứ sách. β = `CNN_WEIGHT = 1.0` chưa chỉnh trên bộ ca có đáp án.
-- Knowledge trả tối đa `TOP_K = 10` bệnh đã qua cổng; AI cộng phần ảnh, sắp xếp ổn định (bằng điểm giữ thứ tự phân xử của knowledge), rồi cắt top 3. `graph_ranking` vẫn là thứ hạng chỉ theo `S_graph`.
-- Response: `score` = tổng, `graph_score` = S_graph, `cnn = {label, confidence, weight}`; `score_parts` có phần âm "(trái tài liệu)", cộng lại bằng `graph_score`. Công thức ở hai nơi phải khớp: `build_candidate` (knowledge) và `run_diagnosis` (AI).
+- Phần ảnh: p là softmax cao nhất của nhãn CNN có họ concept chứa mã bệnh hoặc bệnh cha; K = số lớp (độ dài `cnn_scores`, nên FE phải gửi đủ mọi lớp, không chỉ top 5). CNN không có lớp cho bệnh thì p = 1/K (đoán ngẫu nhiên). Bệnh chỉ do CNN đề xuất có phần graph bằng 0 và `evidence` null; điểm thang 0–1, không phải xác suất mắc bệnh. Hệ số 0.5/0.5 là lựa chọn thiết kế, chưa đánh giá.
+- Knowledge trả tối đa `TOP_K = 10` bệnh đã qua cổng; AI gộp điểm graph chuẩn hoá với p CNN (`GRAPH_SHARE = 0.5`, chưa hiệu chỉnh trên bộ ca có đáp án), sắp xếp ổn định (bằng điểm giữ thứ tự phân xử của knowledge), rồi cắt top 3. `graph_ranking` vẫn là thứ hạng chỉ theo `S_graph`.
+- Response: `score` = tổng, `graph_score` = S_graph, `graph_weight` = phần graph trong `score`, `cnn = {label, confidence, weight = 0.5·p}`; `score_parts` có phần âm "(trái tài liệu)", cộng lại bằng `graph_score`. Công thức ở hai nơi phải khớp: `build_candidate` (knowledge) và `run_diagnosis` (AI).
 
 **Hiển thị điểm từng ứng viên:** thẻ ứng viên hiện Điểm tổng, Điểm tri thức và Điểm ảnh.
 - Graph: `score_parts` liệt kê từng node giá trị khớp kèm trọng số IDF, mỗi node tính một lần. Tổng các phần bằng `score` (cùng công thức `build_candidate` của knowledge).

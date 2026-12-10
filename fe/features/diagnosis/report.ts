@@ -2,6 +2,7 @@ import { splitReportCitations } from "./reportCitations";
 import type { ReportSourceLinks } from "@/features/doctor";
 import { newReportSections, serializeReportSections } from "@/features/doctor";
 import type { DiagnosisInput, ExamReportDraft, GeneratedDiagnosisReport } from "./types";
+import { describeTestParameters } from "./constants";
 
 // Các mục 1–6 lấy từ thông tin tiếp nhận và dữ kiện khám, không phụ thuộc kết quả AI.
 export function deriveExamSections(input: DiagnosisInput, summary: Record<string, string[]>, label: (id: string) => string, patientName?: string) {
@@ -12,7 +13,7 @@ export function deriveExamSections(input: DiagnosisInput, summary: Record<string
     h.contact === "yes" ? `Người xung quanh bị tương tự${h.contactWho ? `: ${h.contactWho}` : ""}` : h.contact === "no" ? "Không có người xung quanh bị tương tự" : ""];
   const tests = input.tests.filter((test) => test.name).map((test) =>
     [label(test.name), test.specimen, test.site && label(test.site), test.date, test.result,
-      [test.value, test.unit].filter(Boolean).join(" "), test.description, ...(test.findings ?? []).map(label)].filter(Boolean).join(" · "));
+      ...describeTestParameters(test), test.description, ...(test.findings ?? []).map(label)].filter(Boolean).join(" · "));
   return {
     administration: [patientName, ...(summary.patient ?? [])].filter(Boolean).join(" · "),
     chiefComplaint: h.chiefComplaint,

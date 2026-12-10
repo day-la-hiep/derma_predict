@@ -5,7 +5,6 @@ import axios from "axios";
 import {
   Activity,
   ArrowRight,
-  CalendarDays,
   CircleAlert,
   Eye,
   EyeOff,
@@ -16,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { api, setAuthSession, type AuthArea } from "@/services/client";
+import { DateInput } from "@/components/ui/date-input";
 
 type AuthMode = "login" | "register";
 
@@ -340,23 +340,17 @@ export function AuthScreen({ onAuthenticated, allowRegister = true, area = "pati
                       className="block text-sm font-medium text-foreground"
                     >
                       Ngày sinh
-                      <span className="relative block">
-                        <CalendarDays
-                          className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <input
-                          id="auth-dob"
-                          name="dob"
-                          type="date"
-                          autoComplete="bday"
-                          required
-                          value={dob}
-                          onChange={(event) => setDob(event.target.value)}
-                          max={new Date().toISOString().slice(0, 10)}
-                          className={`${inputClassName} min-w-0 pl-10 pr-2`}
-                        />
-                      </span>
+                      <DateInput
+                        id="auth-dob"
+                        name="dob"
+                        autoComplete="bday"
+                        required
+                        value={dob}
+                        onChange={setDob}
+                        max={new Date().toISOString().slice(0, 10)}
+                        className="mt-1.5 block"
+                        inputClassName={`${inputClassName} mt-0 min-w-0`}
+                      />
                     </label>
                     <label
                       htmlFor="auth-gender"

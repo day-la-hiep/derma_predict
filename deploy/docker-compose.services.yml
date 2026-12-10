@@ -1,6 +1,6 @@
 name: derma-hospital
 
-# 6 service của kiến trúc microservice (các thư mục `<tên>_service/`), chạy cạnh hạ tầng của deploy/docker-compose.yml:
+# 7 service của kiến trúc microservice (các thư mục `<tên>_service/`), chạy cạnh hạ tầng của deploy/docker-compose.yml:
 #   make services-up                          # bật hạ tầng, tạo database còn thiếu, chạy các service
 # Gateway nghe cổng 3040; core cũ vẫn giữ 3050 tới khi nghiệm thu xong. Giá trị bí mật ghi như deploy/docker-compose.yml (chỉ dùng dev).
 
@@ -14,6 +14,7 @@ x-java-env: &java-env
   IDENTITY_URL: http://identity:3051
   CONVERSATION_URL: http://conversation:3052
   CLINICAL_URL: http://clinical:3053
+  ENCOUNTER_URL: http://encounter:3056
   KNOWLEDGE_URL: http://knowledge:3054
 
 x-python-env: &python-env
@@ -67,6 +68,15 @@ services:
     ports: ["3053:3053"]
     networks: [derma-net]
 
+  encounter:
+    build: { context: ../encounter_service, dockerfile: Dockerfile }
+    image: derma-encounter
+    environment:
+      <<: *java-env
+      DATABASE_URL: jdbc:postgresql://postgres:5432/encounter
+    ports: ["3056:3056"]
+    networks: [derma-net]
+
   knowledge:
     build: { context: .., dockerfile: knowledge_service/Dockerfile }
     image: derma-knowledge
@@ -105,6 +115,7 @@ services:
       IDENTITY_URL: http://identity:3051
       CONVERSATION_URL: http://conversation:3052
       CLINICAL_URL: http://clinical:3053
+      ENCOUNTER_URL: http://encounter:3056
       KNOWLEDGE_URL: http://knowledge:3054
       AI_URL: http://ai:3055
     ports: ["3040:3040"]
@@ -116,6 +127,9 @@ services:
         condition: service_started
         restart: true
       clinical:
+        condition: service_started
+        restart: true
+      encounter:
         condition: service_started
         restart: true
       knowledge:

@@ -35,7 +35,7 @@ File `.env` không có trong git. Tự tạo hoặc xin từ người trong nhó
 
 ## 3. Cài phụ thuộc và khởi tạo (lần đầu)
 
-**Bước 1. Hạ tầng** (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO, coturn):
+**Bước 1. Hạ tầng** (Postgres, Redis, RabbitMQ, Qdrant, Neo4j, MinIO):
 
 ```bash
 docker compose -f deploy/docker-compose.yml up -d
