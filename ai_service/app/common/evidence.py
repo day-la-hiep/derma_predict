@@ -1,8 +1,7 @@
 import re
 
-from app.tools.hybrid_retrieval.fusion import book_result
-
-EVIDENCE_CHARS = 1200
+# đủ cho trọn một chunk sách và cho đoạn gom nhiều câu trích từ graph
+EVIDENCE_CHARS = 3200
 # Model dẫn nguồn dạng [E1] hoặc [E1, E2].
 CITE = re.compile(r"\[(E\d+(?:\s*,\s*E\d+)*)\]")
 
@@ -20,8 +19,7 @@ def number_sources(chunk_lists: list[list[dict]]) -> list[dict]:
     sources: list[dict] = []
     seen: set[str] = set()
     for chunks in chunk_lists:
-        for payload in chunks:
-            item = book_result(payload)
+        for item in chunks:
             key = item["chunk_id"] or item["text"]
             if key in seen:
                 continue

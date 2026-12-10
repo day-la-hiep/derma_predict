@@ -2,7 +2,6 @@ import logging
 from typing import Any
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
-from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
@@ -28,15 +27,13 @@ CNN_TOP = 3
 IMAGE_MARKER = "\n\n[Ảnh đính kèm]"
 
 
-def build_chat_graph(
-    checkpointer: BaseCheckpointSaver[str] | None = None,
-) -> CompiledStateGraph[Any, AgentContext, Any, Any]:
+def build_chat_graph() -> CompiledStateGraph[Any, AgentContext, Any, Any]:
     graph = StateGraph(ChatState, context_schema=AgentContext)
     graph.add_node("qa", answer_question)
     graph.add_edge(START, "qa")
     graph.add_edge("qa", END)
-    # Bản RAM dùng cho test/debug và lúc import; `main.py` thay bằng Postgres khi khởi động.
-    return graph.compile(checkpointer=checkpointer or InMemorySaver())
+    # Bản RAM dùng cho test và lúc import; `main.py` thay bằng Postgres khi khởi động.
+    return graph.compile(checkpointer=InMemorySaver())
 
 
 async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> dict[str, Any]:

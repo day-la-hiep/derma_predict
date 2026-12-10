@@ -70,6 +70,15 @@ class QdrantVectorClient:
         return (await self.client.query_points(name, query=vector, using=using, query_filter=query_filter, limit=limit)).points
 
 
+    async def list_payloads(self, name: str, query_filter: Filter | None = None) -> list[dict[str, Any]]:
+        payloads: list[dict[str, Any]] = []
+        offset = None
+        while True:
+            points, offset = await self.client.scroll(name, scroll_filter=query_filter, limit=500, offset=offset, with_payload=True)
+            payloads += [p.payload for p in points if p.payload]
+            if offset is None:
+                return payloads
+
     async def has_sparse_vector(self, name: str, vector_name: str) -> bool:
         params = await self.get_collection_params(name)
         return params is not None and vector_name in (params.sparse_vectors or {})

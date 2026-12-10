@@ -161,7 +161,7 @@ Code: `app/scripts/standard_graph.py::rebuild`, `app/scripts/load_graph_vocabula
    - 123 nút `Disease` có `name` tiếng Việt, `name_en`, `disease_kind`, `synonyms`. `standard_ids` chứa mã ICD-10 nếu có; `icd10_source` và `icd10_match` chỉ có khi tra được mã.
    - cạnh cấu trúc mang `nguon`: `PART_OF` con → cha từ cột `parent` (`nguon='tu_vung'`, 47 cạnh), `IS_A` thể → bệnh khi cả hai trong scope (`nguon='bang_benh'`, 9 cạnh).
 2. **Xoá tri thức sách cũ:** node mẫu (`Presentation`, `Context`, `TriggerPattern`, `TestInterpretation`, `Treatment`, `CareAdvice`) và cạnh graph–graph có `doan_trich`. Node value, node bệnh, cây vị trí và graph bệnh nhân (`Patient`, `Pt*`) không bị chạm.
-3. **Publish mọi assertion đã nạp** của các sách: kiểm schema core, chặn chu trình `IS_A`/`PART_OF`; MERGE node theo `id`; MERGE cạnh theo (nguồn, quan hệ, đích), nối câu trích, tên sách, trang vào ba mảng `doan_trich` / `sach` / `trang_goc`, bỏ trùng.
+3. **Publish mọi assertion đã nạp** của các sách: kiểm schema core, chặn chu trình `IS_A`/`PART_OF`; MERGE node theo `id`; MERGE cạnh theo (nguồn, quan hệ, đích), nối câu trích, tên sách, trang vào bốn mảng `doan_trich` / `sach` / `trang_goc` / `chunk_id`, bỏ trùng.
 
 Cây vị trí được dùng ở hai chỗ: so khớp bệnh (vị trí người bệnh kể cụ thể hơn sách vẫn khớp, ví dụ "móng tay" khớp "ngón tay", "bàn tay", "chi trên") và graph bệnh nhân (nối tổn thương cũ qua quan hệ cha/con). Sau khi thêm value, chạy `uv run python -m app.scripts.renormalize_unmapped` để ghi bù các lời kể trong `graph_unmapped_terms` nay đã khớp (không gọi LLM). AI Service cache bộ value, nên cần khởi động lại để prompt intake thấy value mới.
 

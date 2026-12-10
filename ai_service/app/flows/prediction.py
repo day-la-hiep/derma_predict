@@ -22,6 +22,7 @@ from app.dto.candidate_reviews import CandidateReview, CandidateReviews
 from app.dto.diagnosis import CnnScore, DiagnosisInput
 from app.dto.normalized_facts import ExtraFacts
 from app.prompt.prediction_prompt import DISCLAIMER, NORMALIZE_SYSTEM, REVIEW_SYSTEM
+from app.tools.hybrid_retrieval.pipeline import run_hybrid
 
 logger = logging.getLogger(__name__)
 FEVER_THRESHOLD = 38.0
@@ -73,8 +74,8 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_sc
         profiles = await knowledge._post(
             "/internal/graph/expand-diseases", {"disease_ids": [c.disease_id for c in candidates]}
         )
-        chunks = await asyncio.gather(*(knowledge.search_semantic(c.name, 3) for c in candidates))
-        sources = number_sources(chunks)
+        found = await asyncio.gather(*(run_hybrid(c.name) for c in candidates))
+        sources = number_sources([chunks[:3] for chunks in found])
         source_ids = {source["id"] for source in sources}
         steps.extend(["gather", "label"])
         try:

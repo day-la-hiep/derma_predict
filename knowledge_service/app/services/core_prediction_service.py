@@ -81,10 +81,10 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
     findings = findings or []
     if not presentations and not findings:
         return CorePrediction(candidates=[])
-    pattern_rows = await load_pattern_rows(neo)
-    path_rows = await load_path_rows(neo)
-    values: list[dict[str, Any]] = [*path_rows]
-    for row in pattern_rows:
+    presentation_rows = await load_presentation_rows(neo)
+    link_rows = await load_link_rows(neo)
+    values: list[dict[str, Any]] = [*link_rows]
+    for row in presentation_rows:
         for component in row["components"]:
             component["evidence_ids"] = [get_evidence_id(evidence) for evidence in component["evidence"]]
             values.append(component)
@@ -94,7 +94,7 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
     site_ancestors = {row["id"]: row["ancestors"] for row in site_rows}
     disease_rows = await neo.run("MATCH (d:Disease)-[:IS_A*1..]->(a:Disease) RETURN d.id AS id, collect(DISTINCT a.id) AS ancestors")
     disease_ancestors = {row["id"]: row["ancestors"] for row in disease_rows}
-    weights = get_specificity_weights(pattern_rows, path_rows)
+    weights = get_specificity_weights(presentation_rows, link_rows)
 
     # (dữ kiện, nhóm tổn thương hoặc None, các id node có thể là nó)
     facts: list[tuple[PatientComponent, str | None, list[str]]] = []
@@ -107,7 +107,7 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
     names: dict[str, str] = {}
     best_patterns: dict[str, PresentationMatch] = {}
     matches: dict[str, dict[tuple[str, str, str], GraphMatch]] = defaultdict(dict)
-    for row in pattern_rows:
+    for row in presentation_rows:
         disease_id = row["disease_id"]
         names[disease_id] = row["name"]
         evidences = [to_book_evidence(evidence) for evidence in row["evidence"] if is_citable_evidence(evidence)]
@@ -125,7 +125,7 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
                 add_match(matches[disease_id], component, group, "presentation", part, weights,
                           graph_presentation_id=row["presentation_id"], agrees=component.present)
 
-    for row in path_rows:
+    for row in link_rows:
         names.setdefault(row["disease_id"], row["name"])
         edge_present = row["polarity"] == "present"
         for component, group, ids in facts:
@@ -147,7 +147,7 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
     return CorePrediction(candidates=sorted(candidates, key=rank_candidate)[:TOP_K], warnings=warnings)
 
 
-async def load_pattern_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
+async def load_presentation_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
     return await neo.run(
         f"""
         MATCH (d:Disease)-[h:HAS_PRESENTATION]->(p:Presentation)
@@ -165,7 +165,7 @@ async def load_pattern_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
     )
 
 
-async def load_path_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
+async def load_link_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
     existing = {row["type"] for row in await neo.run("CALL db.relationshipTypes() YIELD relationshipType AS type RETURN type")}
     rows: list[dict[str, Any]] = []
     for path, pattern in _PATHS.items():
@@ -397,16 +397,16 @@ def match_graph_presentation(
     )
 
 
-def get_specificity_weights(pattern_rows: list[dict[str, Any]], path_rows: list[dict[str, Any]]) -> dict[str, float]:
+def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: list[dict[str, Any]]) -> dict[str, float]:
     """IDF = ln(P(d|v)/P(d)) khi prior đều: node có ở mọi bệnh thì 0, "sẩn phù" nặng hơn "ngứa"."""
-    diseases_by_value: dict[str, set[str]] = defaultdict(set)
-    for row in pattern_rows:
+    diseases_by_feature: dict[str, set[str]] = defaultdict(set)
+    for row in presentation_rows:
         for component in row["components"]:
-            diseases_by_value[component["id"]].add(row["disease_id"])
-    for row in path_rows:
-        diseases_by_value[row["id"]].add(row["disease_id"])
-    disease_count = len({row["disease_id"] for row in [*pattern_rows, *path_rows]})
-    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_value.items()}
+            diseases_by_feature[component["id"]].add(row["disease_id"])
+    for row in link_rows:
+        diseases_by_feature[row["id"]].add(row["disease_id"])
+    disease_count = len({row["disease_id"] for row in [*presentation_rows, *link_rows]})
+    return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_feature.items()}
 
 
 def rank_pattern(match: PresentationMatch, weights: dict[str, float]) -> tuple[float, bool, int]:

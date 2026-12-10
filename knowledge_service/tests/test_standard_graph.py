@@ -45,6 +45,9 @@ class PublishBusinessTest(unittest.TestCase):
         merged = merge_edge_properties(old, {"polarity": "present"}, new)
         self.assertEqual((merged["sach"], merged["trang_goc"]), (["BYT", "Andrews"], [9, 3]))
         self.assertEqual(merge_edge_properties(None, {}, new[:1])["doan_trich"], ["dát đỏ"])
+        # nạp lại cùng câu trích thì điền chunk_id còn trống, mảng vẫn song song với câu trích
+        again = merge_edge_properties(old, {}, [{**new[0], "chunk_id": "d:c1"}, new[1]])
+        self.assertEqual(again["chunk_id"], ["d:c1", ""])
         # freq cũ dạng chuỗi đơn và freq mới khác nhau thì giữ cả hai
         self.assertEqual(merge_edge_properties({"freq": "hay gặp"}, {"freq": ["50%"]}, [])["freq"], ["hay gặp", "50%"])
         with self.assertRaisesRegex(ValueError, "polarity khác"):

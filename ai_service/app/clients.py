@@ -33,6 +33,11 @@ class KnowledgeClient:
         response.raise_for_status()
         return response.json()["data"]
 
+    async def get_disease_sources(self, disease_id: str) -> list[dict[str, Any]]:
+        response = await self._http.get(f"/internal/graph/diseases/{disease_id}/sources")
+        response.raise_for_status()
+        return response.json()["data"]
+
     async def search_semantic(self, query: str, limit: int) -> list[dict[str, Any]]:
         return await self._post("/internal/search/semantic", {"corpus": "document", "query": query, "limit": limit, "eq": {}})
 

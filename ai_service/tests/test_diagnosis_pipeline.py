@@ -98,7 +98,7 @@ class DiagnosisPipelineTest(unittest.TestCase):
             return {"candidates": graph} if path.endswith("rank-diseases") else {}
 
         client = KnowledgeClient(httpx.AsyncClient())
-        with patch.object(client, "_post", AsyncMock(side_effect=post)), patch.object(client, "search_semantic", AsyncMock(return_value=[])), \
+        with patch.object(client, "_post", AsyncMock(side_effect=post)), patch("app.flows.prediction.run_hybrid", AsyncMock(return_value=[])), \
                 patch("app.flows.prediction.normalize_extra_fields", AsyncMock(return_value={})), patch("app.flows.prediction.get_model") as llm:
             llm.return_value.with_structured_output.return_value.ainvoke = AsyncMock(side_effect=ValueError("bỏ qua LLM"))
             result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client, cnn))
@@ -112,14 +112,14 @@ class DiagnosisPipelineTest(unittest.TestCase):
         from app.dto.candidate_reviews import CandidateReview, CandidateReviews
         candidate = {"disease_id": "Disease:a", "name": "Bệnh A", "score": 1.0, "matches": [],
                      "evidence": {"id": "x", "document_id": "d", "title": "Sách", "original_page": 1, "quote": "q"}}
-        chunk = {"chunk_id": "c1", "document_title": "Sách", "text": "đoạn A"}
+        chunk = {"chunk_id": "c1", "title": "Sách", "section": "", "pages": "", "document_id": "d", "page_start": 1, "page_end": 1, "text": "đoạn A"}
 
         async def post(path, body):
             return {"candidates": [candidate]} if path.endswith("rank-diseases") else {}
 
         review = CandidateReviews(candidates=[CandidateReview(disease_id="Disease:a", explanation="Khớp [E1] [E7]", additional_information=[])])
         client = KnowledgeClient(httpx.AsyncClient())
-        with patch.object(client, "_post", AsyncMock(side_effect=post)), patch.object(client, "search_semantic", AsyncMock(return_value=[chunk])), \
+        with patch.object(client, "_post", AsyncMock(side_effect=post)), patch("app.flows.prediction.run_hybrid", AsyncMock(return_value=[chunk])), \
                 patch("app.flows.prediction.normalize_extra_fields", AsyncMock(return_value={})), patch("app.flows.prediction.get_model") as llm:
             llm.return_value.with_structured_output.return_value.ainvoke = AsyncMock(return_value=review)
             result = asyncio.run(run_diagnosis(DiagnosisInput.model_validate(empty_form(DiagnosisInput)), client))
