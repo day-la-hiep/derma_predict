@@ -6,10 +6,10 @@
     \PY{k}{if} \PY{n}{selected} \PY{o+ow}{is} \PY{k+kc}{None}\PY{p}{:}
         \PY{k}{raise} \PY{n+ne}{ValueError}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Bệnh đã chọn không còn trong đồ thị tri thức. Vui lòng dự đoán lại.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
     \PY{n}{name} \PY{o}{=} \PY{n}{selected}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{name}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
-    \PY{n}{chunks} \PY{o}{=} \PY{k}{await} \PY{n}{asyncio}\PY{o}{.}\PY{n}{gather}\PY{p}{(}
-        \PY{n}{knowledge}\PY{o}{.}\PY{n}{search\PYZus{}semantic}\PY{p}{(}\PY{n}{name}\PY{p}{,} \PY{l+m+mi}{4}\PY{p}{)}\PY{p}{,} \PY{n}{knowledge}\PY{o}{.}\PY{n}{search\PYZus{}semantic}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+si}{\PYZob{}}\PY{n}{name}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ điều trị tiên lượng phòng bệnh}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+m+mi}{4}\PY{p}{)}
-    \PY{p}{)}
-    \PY{n}{sources} \PY{o}{=} \PY{n}{number\PYZus{}sources}\PY{p}{(}\PY{n+nb}{list}\PY{p}{(}\PY{n}{chunks}\PY{p}{)}\PY{p}{)}
+    \PY{n}{found} \PY{o}{=} \PY{k}{await} \PY{n}{asyncio}\PY{o}{.}\PY{n}{gather}\PY{p}{(}\PY{n}{run\PYZus{}hybrid}\PY{p}{(}\PY{n}{name}\PY{p}{)}\PY{p}{,} \PY{n}{run\PYZus{}hybrid}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+si}{\PYZob{}}\PY{n}{name}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ điều trị tiên lượng phòng bệnh}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} đoạn graph đã gắn sẵn với bệnh (điều trị, chăm sóc, phân biệt, xét nghiệm): bù chỗ câu tra không trúng}
+    \PY{n}{graph\PYZus{}chunks} \PY{o}{=} \PY{k}{await} \PY{n}{knowledge}\PY{o}{.}\PY{n}{get\PYZus{}disease\PYZus{}sources}\PY{p}{(}\PY{n}{body}\PY{o}{.}\PY{n}{disease\PYZus{}id}\PY{p}{)}
+    \PY{n}{sources} \PY{o}{=} \PY{n}{number\PYZus{}sources}\PY{p}{(}\PY{p}{[}\PY{o}{*}\PY{p}{(}\PY{n}{chunks}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{4}\PY{p}{]} \PY{k}{for} \PY{n}{chunks} \PY{o+ow}{in} \PY{n}{found}\PY{p}{)}\PY{p}{,} \PY{p}{[}\PY{n}{book\PYZus{}result}\PY{p}{(}\PY{n}{chunk}\PY{p}{)} \PY{k}{for} \PY{n}{chunk} \PY{o+ow}{in} \PY{n}{graph\PYZus{}chunks}\PY{p}{]}\PY{p}{]}\PY{p}{)}
     \PY{c+c1}{\PYZsh{} ...}
     \PY{n}{record} \PY{o}{=} \PY{n}{keep\PYZus{}record\PYZus{}cites}\PY{p}{(}\PY{n}{result}\PY{p}{,} \PY{p}{\PYZob{}}\PY{n}{s}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{k}{for} \PY{n}{s} \PY{o+ow}{in} \PY{n}{sources}\PY{p}{\PYZcb{}}\PY{p}{)}
     \PY{c+c1}{\PYZsh{} Bác sĩ chọn bệnh nào thì báo cáo luôn giữ bệnh đó, kể cả khi LLM trả tên khác.}

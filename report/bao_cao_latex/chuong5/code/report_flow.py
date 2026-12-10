@@ -5,10 +5,10 @@ async def generate_diagnosis_report(body: DiagnosisReportInput, knowledge: Knowl
     if selected is None:
         raise ValueError("Bệnh đã chọn không còn trong đồ thị tri thức. Vui lòng dự đoán lại.")
     name = selected["name"]
-    chunks = await asyncio.gather(
-        knowledge.search_semantic(name, 4), knowledge.search_semantic(f"{name} điều trị tiên lượng phòng bệnh", 4)
-    )
-    sources = number_sources(list(chunks))
+    found = await asyncio.gather(run_hybrid(name), run_hybrid(f"{name} điều trị tiên lượng phòng bệnh"))
+    # đoạn graph đã gắn sẵn với bệnh (điều trị, chăm sóc, phân biệt, xét nghiệm): bù chỗ câu tra không trúng
+    graph_chunks = await knowledge.get_disease_sources(body.disease_id)
+    sources = number_sources([*(chunks[:4] for chunks in found), [book_result(chunk) for chunk in graph_chunks]])
     # ...
     record = keep_record_cites(result, {s["id"] for s in sources})
     # Bác sĩ chọn bệnh nào thì báo cáo luôn giữ bệnh đó, kể cả khi LLM trả tên khác.

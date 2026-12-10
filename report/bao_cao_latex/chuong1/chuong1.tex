@@ -117,7 +117,7 @@ Hệ thống gồm các khối công nghệ sau. Mỗi khối đảm nhận mộ
   \item \textbf{Máy chủ nghiệp vụ (FastAPI):} xác thực người dùng bằng JWT, phân quyền theo vai trò, xử lý nghiệp vụ và ghi cơ sở dữ liệu. Máy chủ không gọi LLM mà chuyển yêu cầu sang tiến trình xử lý riêng.
   \item \textbf{Kênh sự kiện (Redis):} Redis phát sự kiện thời gian thực về giao diện.
   \item \textbf{Tiến trình xử lý nặng (Worker):} Agent Worker chạy tác nhân hội thoại. Ingest Worker chạy pipeline số hóa giáo trình. Cả hai chạy tách khỏi máy chủ nghiệp vụ.
-  \item \textbf{Cơ sở dữ liệu quan hệ (PostgreSQL):} lưu người dùng, hồ sơ, hội thoại, ca tư vấn, báo cáo, tài liệu, cùng trạng thái hội thoại và bộ nhớ dài hạn của agent.
+  \item \textbf{Cơ sở dữ liệu quan hệ (PostgreSQL):} lưu người dùng, hồ sơ, hội thoại, ca tư vấn, báo cáo, tài liệu, cùng lịch sử hội thoại của chatbot.
   \item \textbf{Cơ sở dữ liệu vector (Qdrant):} lưu vector của các đoạn giáo trình để tìm kiếm theo ngữ nghĩa và từ khóa.
   \item \textbf{Cơ sở dữ liệu đồ thị (Neo4j):} lưu đồ thị tri thức bệnh -- triệu chứng -- thuốc và đồ thị hành trình bệnh nhân.
   \item \textbf{Lưu trữ đối tượng (MinIO):} lưu ảnh đính kèm và các tệp của tài liệu (PDF gốc, văn bản từng trang, mục lục, các đoạn).
@@ -151,10 +151,8 @@ Chi tiết ở Chương~\ref{ch:chuong4}.
 
 \subsection{Tác nhân hội thoại dựa trên LLM}
 \begin{itemize}
-  \item \textbf{LLM và gọi công cụ (tool calling):} truy cập qua OpenRouter, mặc định Gemma; đổi được mô hình theo từng hội thoại. Mô hình chọn công cụ cần gọi và tổng hợp kết quả thành câu trả lời.
-  \item \textbf{LangGraph:} biểu diễn luồng xử lý thành máy trạng thái (lọc ý định, lập luận, gọi công cụ). \texttt{interrupt()} dừng luồng để chờ bệnh nhân trả lời; checkpoint cho phép tiếp tục hội thoại.
-  \item \textbf{Bộ nhớ dài hạn:} lưu thông tin theo hồ sơ bệnh nhân, dùng lại giữa các hội thoại.
-  \item \textbf{Tổng hợp lâm sàng:} LLM trích dữ kiện bệnh nhân từ hội thoại và sinh báo cáo tiền tư vấn.
+  \item \textbf{LLM:} truy cập qua OpenRouter, mặc định Gemma; đổi được mô hình theo từng hội thoại.
+  \item \textbf{LangGraph:} chạy mỗi lượt chat và lưu lịch sử hội thoại bằng checkpoint.
 \end{itemize}
 
 Chi tiết ở Chương~\ref{ch:chuong5}.

@@ -4,7 +4,7 @@
 
 \section{Yêu cầu hệ thống}
 
-Hệ thống gồm giao diện Next.js, sáu service và các container hạ tầng. Bảng~\ref{tab:cong-cu} liệt kê công cụ cần cài; Bảng~\ref{tab:cong} liệt kê cổng mặc định.
+Hệ thống gồm giao diện Next.js, bảy service và các container hạ tầng. Bảng~\ref{tab:cong-cu} liệt kê công cụ cần cài; Bảng~\ref{tab:cong} liệt kê cổng mặc định.
 
 \begin{table}[H]
   \centering
@@ -14,7 +14,7 @@ Hệ thống gồm giao diện Next.js, sáu service và các container hạ t�
   \hline
   \textbf{Công cụ} & \textbf{Phiên bản} & \textbf{Vai trò} \\ \hline
   Docker Engine kèm Compose & Compose v2 & Chạy các container hạ tầng \\ \hline
-  JDK & 21 & Chạy bốn service Spring Boot \\ \hline
+  JDK & 21 & Chạy năm service Spring Boot \\ \hline
   Python, uv & Python 3.12 & Chạy hai service Python \\ \hline
   Node.js, pnpm & Node 20 trở lên, pnpm 11.9.0 & Chạy giao diện Next.js \\ \hline
   \end{tabular}
@@ -35,10 +35,12 @@ Toàn bộ thành phần chạy được trên một máy, không cần GPU. Má
   API Gateway & 3040 & Định tuyến \texttt{/api/v1/**} tới các service \\ \hline
   Identity Service & 3051 & Đăng ký, đăng nhập, hồ sơ \\ \hline
   Conversation Service & 3052 & Hội thoại AI, tin nhắn, tệp đính kèm \\ \hline
-  Clinical Service & 3053 & Lịch hẹn, lần khám, báo cáo kết luận \\ \hline
+  Clinical Service & 3053 & Lịch hẹn, tiếp nhận người bệnh \\ \hline
   Knowledge Service & 3054 & Truy xuất tri thức, xếp hạng bệnh \\ \hline
   AI Service & 3055 & Chatbot, gợi ý bệnh, soạn báo cáo, CNN \\ \hline
-  PostgreSQL & 5432 & Năm database nghiệp vụ \\ \hline
+  Encounter Service & 3056 & Lần khám, ảnh khám, báo cáo kết luận \\ \hline
+  PostgreSQL & 5432 & Sáu database của các service \\ \hline
+  RabbitMQ & 5672, 15672 & Hàng đợi bước số hóa giáo trình và giao diện quản trị \\ \hline
   Redis & 6379 & Token, cờ dừng pipeline, stream sự kiện \\ \hline
   Qdrant & 6333, 6334 & REST và gRPC \\ \hline
   Neo4j & 17475, 17688 & Neo4j Browser và giao thức Bolt \\ \hline
@@ -53,13 +55,13 @@ Các bước chạy theo thứ tự dưới đây, từ thư mục gốc của m
 
 \begin{itemize}
   \item \textbf{Cấu hình:} trong mỗi thư mục service, sao chép \texttt{.env.example} thành \texttt{.env} rồi điền khoá API, chuỗi kết nối database và khoá JWT. Khoá JWT và khoá nội bộ phải giống nhau giữa các service.
-  \item \textbf{Hạ tầng:} chạy \texttt{docker compose -f deploy/docker-compose.yml up -d --wait} để khởi động PostgreSQL, Redis, Qdrant, Neo4j và MinIO.
-  \item \textbf{Database:} tạo năm database \texttt{identity}, \texttt{consultation}, \texttt{clinical}, \texttt{knowledge}, \texttt{ai} trong PostgreSQL. Các service Spring tự tạo bảng bằng Flyway khi khởi động; Knowledge Service cần chạy \texttt{uv run alembic upgrade head} một lần.
+  \item \textbf{Hạ tầng:} chạy \texttt{docker compose -f deploy/docker-compose.yml up -d --wait} để khởi động PostgreSQL, Redis, RabbitMQ, Qdrant, Neo4j và MinIO.
+  \item \textbf{Database:} tạo sáu database \texttt{identity}, \texttt{consultation}, \texttt{clinical}, \texttt{encounter}, \texttt{knowledge}, \texttt{ai} trong PostgreSQL. Các service Spring tự tạo bảng bằng Flyway khi khởi động; Knowledge Service cần chạy \texttt{uv run alembic upgrade head} một lần.
   \item \textbf{Service:} mỗi service chạy ở một terminal, trong thư mục của nó. Service Spring chạy \texttt{./mvnw spring-boot:run}; service Python chạy \texttt{uv run python -m app.main}.
   \item \textbf{Giao diện:} trong thư mục \texttt{fe}, chạy \texttt{pnpm install} rồi \texttt{pnpm dev}, sau đó mở \texttt{http://localhost:3010}.
 \end{itemize}
 
-Sáu service cũng chạy được bằng một lệnh: \texttt{docker compose -f} \texttt{deploy/\allowbreak docker-compose.services.yml} \texttt{up -d --build}.
+Bảy service cũng chạy được bằng một lệnh: \texttt{docker compose -f} \texttt{deploy/\allowbreak docker-compose.services.yml} \texttt{up -d --build}.
 
 Sau khi khởi động, các container hạ tầng ở trạng thái \texttt{healthy} hoặc \texttt{running} (Hình~\ref{fig:tk-portainer}).
 
@@ -70,7 +72,7 @@ Sau khi khởi động, các container hạ tầng ở trạng thái \texttt{hea
   \label{fig:tk-portainer}
 \end{figure}
 
-Bốn service Spring trả trạng thái \texttt{UP}, hai service Python trả tài liệu API và giao diện trả mã 200 (Hình~\ref{fig:tk-terminal}).
+Năm service Spring trả trạng thái \texttt{UP}, hai service Python trả tài liệu API và giao diện trả mã 200 (Hình~\ref{fig:tk-terminal}).
 
 \begin{figure}[H]
   \centering

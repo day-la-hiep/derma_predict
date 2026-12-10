@@ -439,9 +439,7 @@ Mục không qua kiểm tra được gửi lại LLM một lượt, kèm thông 
 
 Sau đó hệ thống nạp dữ kiện bằng \texttt{MERGE} và gộp dẫn chứng vào cạnh (Mã nguồn~\ref{lst:c4-cypher-nap-giao-trinh}). Hệ thống không xóa gì nên chạy lại không sinh trùng.
 
-% Nguồn: knowledge_service/app/services/standard_graph_service.py:102-103
-% Nguồn: knowledge_service/app/services/standard_graph_service.py:110-113
-% Nguồn: knowledge_service/app/services/standard_graph_service.py:128-129
+% Nguồn: knowledge_service/app/services/standard_graph_service.py:109-110, 117, 120, 135-136
 % Các câu lệnh sinh cho Presentation và LESION, xuống dòng lại để trình bày.
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong4/code/cypher_nap_do_thi_giao_trinh}{Hợp nhất mẫu biểu hiện và cập nhật dẫn chứng trên cạnh}{lst:c4-cypher-nap-giao-trinh}
@@ -564,7 +562,7 @@ Ngoài mẫu biểu hiện, truy vấn xếp hạng còn đọc các đường �
 
 Hàm \texttt{rank\_disease\_candidates} bắt đầu bằng việc đọc toàn bộ mẫu biểu hiện của các bệnh, kèm thành phần và dẫn chứng (Mã nguồn~\ref{lst:c4-cypher-doc-mau}). Với cạnh \texttt{DESCRIPTOR}, khía cạnh của nút đích được đổi thành vai trò: màu thành \texttt{COLOR}, hình dạng thành \texttt{CONFIGURATION}, phân bố thành \texttt{DISTRIBUTION}, còn lại là \texttt{FEATURE}. Chỉ cạnh khẳng định được đọc.
 
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:19-20, 61-62, 150-165 (hàm load_pattern_rows, do rank_disease_candidates gọi).
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:19-20, 61-62, 150-165 (hàm load_presentation_rows, do rank_disease_candidates gọi).
 % Cypher thực thi sau khi điền biểu thức cố định đọc polarity và dẫn chứng; xuống dòng lại để trình bày.
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong4/code/cypher_doc_mau_bieu_hien}{Đọc mẫu biểu hiện, thành phần và dẫn chứng}{lst:c4-cypher-doc-mau}
@@ -581,7 +579,7 @@ Mẫu từ đoạn \texttt{c00004} có các thành phần \texttt{Lesion:macule}
 
 Đoạn đứng đầu sau RRF vẫn có thể chỉ đáp ứng một phần câu hỏi. Xếp hạng lại (\textit{reranking}) chấm lại các ứng viên theo truy vấn, chẳng hạn bằng mô hình \textit{cross-encoder} đọc truy vấn và đoạn cùng lúc. Chi phí cao nên bước này chỉ chạy trên tập ứng viên đã rút gọn.
 
-Trong hệ thống, dịch vụ AI chạy song song hai nhánh. RRF ($k=60$) gộp kết quả theo mã đoạn và giữ tối đa 20 đoạn. Bộ xếp hạng lại \texttt{mongodb/rerank-2.5-lite} qua OpenRouter chấm truy vấn gốc với văn bản kèm ngữ cảnh của từng đoạn, và chatbot lấy bốn đoạn đầu. Một nhánh lỗi hoặc trả rỗng thì dùng nhánh còn lại. Không lấy được điểm xếp hạng lại thì giữ thứ tự RRF. Mã nguồn~\ref{lst:c4-gop-xep-hang} là luồng chính, đã lược bớt các phần phụ.
+Trong hệ thống, dịch vụ AI chạy song song hai nhánh. RRF ($k=60$) gộp kết quả theo mã đoạn và giữ tối đa 20 đoạn. Bộ xếp hạng lại \texttt{mongodb/rerank-2.5-lite} qua OpenRouter chấm truy vấn gốc với văn bản kèm ngữ cảnh của từng đoạn. Chatbot và hai luồng của bác sĩ dùng chung luồng tìm này, mỗi luồng lấy số đoạn đầu theo nhu cầu. Một nhánh lỗi hoặc trả rỗng thì dùng nhánh còn lại. Không lấy được điểm xếp hạng lại thì giữ thứ tự RRF. Mã nguồn~\ref{lst:c4-gop-xep-hang} là luồng chính, đã lược bớt các phần phụ.
 
 % Nguồn: ai_service/app/tools/hybrid_retrieval/fusion.py:6-12
 % Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:97-116

@@ -1,5 +1,5 @@
 % Chương 2
-\chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Phân tích và thiết kế hệ thống hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
+\chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
 \label{ch:chuong2}
 
 % TODO: chỉ có khung mục. Chương này mô tả thiết kế theo kiến trúc microservice bám sát hiện trạng code (gồm 6 service: gateway, identity, consultation, clinical, knowledge, ai).
@@ -82,8 +82,8 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 \hline
 \textbf{Use case} & Hỏi đáp với chatbot tiền chẩn đoán \\ \hline
 \textbf{Tác nhân} & Bệnh nhân, Hệ thống AI \\ \hline
-\textbf{Tiền điều kiện} & Bệnh nhân đã đăng nhập và có hồ sơ bệnh nhân. \\ \hline
-\textbf{Hậu điều kiện} & Tin nhắn và kết quả tiền chẩn đoán được lưu; các dữ kiện lâm sàng (\textit{clinical facts}) được trích xuất sang hệ thống lâm sàng. \\ \hline
+\textbf{Tiền điều kiện} & Bệnh nhân đã đăng nhập. Không cần chọn hồ sơ bệnh nhân. \\ \hline
+\textbf{Hậu điều kiện} & Tin nhắn và câu trả lời được lưu trong hội thoại của tài khoản. \\ \hline
 \textbf{Kịch bản chính} &
 \begin{enumerate}[nosep,leftmargin=*]
   \item Bệnh nhân mở giao diện chat, chọn model LLM (mặc định Gemma 4 26B) và model CNN (mặc định EfficientNet-B0).
@@ -96,18 +96,13 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 \end{enumerate} \\
 &
 \begin{enumerate}[nosep,leftmargin=*,start=5]
-  \item Tác nhân AI gọi mô hình CNN để phân loại ảnh, trả về top-5 nhãn kèm \% tin cậy (ví dụ: Acne 82\%, Rosacea 9\%).
-  \item Tác nhân AI gọi công cụ tìm kiếm ngữ nghĩa và tra cứu đồ thị tri thức để đối chiếu guideline y khoa.
+  \item Tác nhân AI gọi mô hình CNN để phân loại ảnh, giữ ba nhãn có xác suất cao nhất.
+  \item Tác nhân AI viết lại câu hỏi theo hội thoại rồi tra đoạn giáo trình liên quan.
 \end{enumerate} \\
 &
 \begin{enumerate}[nosep,leftmargin=*,start=7]
-  \item Tác nhân AI tự động bóc tách các dữ kiện lâm sàng (vị trí: mặt; thời gian: 3 ngày; triệu chứng: ngứa; mức độ: đỏ).
-  \item Tác nhân AI stream câu trả lời về giao diện theo thời gian thực (SSE): giải thích tham khảo, khuyến cáo mức độ cấp bách, hướng xử trí.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=9]
-  \item Kết thúc lượt, hệ thống ghi nhận dữ kiện lâm sàng vào hồ sơ bệnh nhân.
-  \item Bệnh nhân xem kết quả tiền chẩn đoán mang tính tham khảo cùng khuyến cáo mức độ cấp bách.
+  \item Tác nhân AI stream câu trả lời về giao diện theo thời gian thực (SSE), kèm nguồn tham khảo.
+  \item Bệnh nhân đọc câu trả lời và có thể hỏi tiếp trong cùng hội thoại.
 \end{enumerate} \\ \hline
 \textbf{Ngoại lệ} &
 \begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
@@ -119,10 +114,10 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 \end{itemize} \\
 &
 \begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[8.] LLM hoặc dịch vụ tri thức lỗi.
+  \item[7.] LLM hoặc dịch vụ tri thức lỗi.
   \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[8.1] Agent trả thông báo lỗi, tin nhắn assistant chuyển trạng thái \texttt{done} với nội dung lỗi.
-    \item[8.2] Bệnh nhân có thể gửi lại tin nhắn.
+    \item[7.1] Agent trả thông báo lỗi, tin nhắn assistant chuyển trạng thái \texttt{done} với nội dung lỗi.
+    \item[7.2] Bệnh nhân có thể gửi lại tin nhắn.
   \end{itemize}
 \end{itemize} \\ \hline
 \end{longtable}

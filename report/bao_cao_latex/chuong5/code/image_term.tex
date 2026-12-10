@@ -20,6 +20,7 @@
         \PY{c+c1}{\PYZsh{} ...}
         \PY{n}{entries}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{p}{(}\PY{n}{placeholder}\PY{p}{,} \PY{n}{label}\PY{o}{.}\PY{n}{confidence}\PY{p}{,} \PY{n}{label}\PY{p}{)}\PY{p}{)}
     \PY{n}{blended} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{c}\PY{o}{.}\PY{n}{disease\PYZus{}id}\PY{p}{:} \PY{n}{blend\PYZus{}scores}\PY{p}{(}\PY{n}{c}\PY{o}{.}\PY{n}{score}\PY{p}{,} \PY{n}{p}\PY{p}{,} \PY{n}{max\PYZus{}graph}\PY{p}{,} \PY{n+nb}{bool}\PY{p}{(}\PY{n}{cnn\PYZus{}scores}\PY{p}{)}\PY{p}{)} \PY{k}{for} \PY{n}{c}\PY{p}{,} \PY{n}{p}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{entries}\PY{p}{\PYZcb{}}
+    \PY{c+c1}{\PYZsh{} sort ổn định: bằng điểm vẫn giữ thứ tự phân xử của knowledge}
     \PY{n}{entries}\PY{o}{.}\PY{n}{sort}\PY{p}{(}\PY{n}{key}\PY{o}{=}\PY{k}{lambda} \PY{n}{entry}\PY{p}{:} \PY{o}{\PYZhy{}}\PY{n}{blended}\PY{p}{[}\PY{n}{entry}\PY{p}{[}\PY{l+m+mi}{0}\PY{p}{]}\PY{o}{.}\PY{n}{disease\PYZus{}id}\PY{p}{]}\PY{p}{)}
     \PY{n}{candidates} \PY{o}{=} \PY{p}{[}\PY{n}{c} \PY{k}{for} \PY{n}{c}\PY{p}{,} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{\PYZus{}} \PY{o+ow}{in} \PY{n}{entries}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{3}\PY{p}{]}\PY{p}{]}
 \end{Verbatim}
