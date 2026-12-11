@@ -66,3 +66,10 @@ Luồng v3 mặc định là `intake → gather → label → reflect ⇄ tools 
 - AI giữ tên trường `lesion_id` và `site_text` trong hợp đồng. Nhóm hội thoại có cùng vị trí với đúng một nhóm ở hồ sơ mới có thể dùng lại ID. So trùng vị trí là heuristic; chi tiết chưa đủ để mở nhóm được giữ ở Postgres.
 - `make reseed-users` dành cho reset demo toàn bộ. Script xoá graph bệnh nhân theo nhãn và nạp fact mẫu trước khi reindex báo cáo. Các khái niệm và cạnh tri thức được giữ.
 - Runtime Knowledge dùng `NEO4J_URL` cho graph tri thức và graph bệnh nhân. Các route `/internal/kg/*` đã gỡ. Neo4j `:7687` còn giữ dữ liệu cũ cho hai script bảo trì `build_derma_ontology` và `build_disease_concepts`, chạy riêng với cấu hình `NEO4J_*`.
+
+## Điểm làm hụt so khớp (đo ngày 10/12/2026, chưa sửa)
+
+- **Từ ghép màu + tổn thương:** `Dát đỏ`, `Đỏ da` là node `Lesion` riêng. Form gửi tổn thương và màu `Đỏ` tách nhau nên không gặp các node này; trong 59 mẫu dùng chúng chỉ 4 mẫu có thêm `Descriptor` `Đỏ`.
+- **Không có phân cấp màu / tổn thương:** `Nâu sáng`, `Đỏ nâu` không khớp `Nâu`. Chỉ `BodySite` có `PART_OF`.
+- **Mẫu của thể bệnh không được tính:** truy vấn chỉ lấy `disease_kind = 'disease'`, nên mẫu của node `variant` (55 mẫu, gồm 18 mẫu lupus ban đỏ hệ thống) không góp điểm cho bệnh cha.
+- **Đã đo thử (giả lập trong bộ nhớ, SkinCon 370 ca):** tách từ ghép / sắc độ, tính mẫu thể bệnh cho bệnh cha, hoặc cả hai đều **không tăng** top-3, top-5 của graph. Sửa vì đúng nghiệp vụ thì được, đừng kỳ vọng tăng điểm. Top-1 đổi theo cách phân xử các bệnh bằng điểm.

@@ -1,0 +1,11 @@
+# Ca đánh giá từ ảnh atlas DermNet
+
+- Bộ mẫu tại `tmp/dermnet-test-8/` gồm 8 ca từ ảnh và chú thích riêng của ảnh. Đây là ca atlas, chưa phải bệnh án xác nhận bằng xét nghiệm; nhãn bệnh và các mô tả gán tay chưa được bác sĩ duyệt.
+- `form` theo `DiagnosisInput`; `graph_input` được sinh bằng `build_prediction_input` và theo `CorePredictionInput`. Ảnh, đáp án, nguồn và provenance nằm ngoài payload. Không gửi nguyên `case.json` vào endpoint dự đoán, không đưa đáp án vào `impression`, không tạo `cnn_scores` từ nhãn kỳ vọng.
+- Chuỗi chưa biết dùng `"unknown"`; danh sách/dictionary chưa biết dùng `[]`/`{}` kèm `unknown_fields`. Không đưa `"unknown"` vào danh sách ID vì adapter coi mỗi phần tử là một dữ kiện dương tính. `tests: []` nghĩa chưa có dữ liệu xét nghiệm, không có nghĩa xét nghiệm âm tính. Vết xước không đủ để khẳng định người bệnh ngứa.
+- `general.temperature = "unknown"` hợp lệ theo schema hiện tại. Adapter ghi warning rồi bỏ qua; không biến thành sốt hay không sốt. Các trường scalar chưa biết được bộ chuẩn hóa bỏ qua. `scale = "yes"` không được adapter đưa trực tiếp vào graph, nên ca có vảy còn điền ID `Lesion:scale` được chú thích ảnh xác nhận.
+- ID lấy từ Controlled Vocabulary đang hoạt động trên MinIO ngày 10/12/2026, không lấy ID màu/triệu chứng từ seed cũ. `vocabulary.used.json` chỉ lưu các ID đã dùng để truy vết.
+- Lupus dạng đĩa (`disease:19558_4706`) hiện là `variant`, chưa có `parent`; matcher lọc `disease_kind = disease` nên có giới hạn đánh giá chính xác subtype. Không tự đổi đáp án thành lupus hệ thống. Vảy nến thể mảng và lichen phẳng phì đại được đối chiếu ở nhãn bệnh rộng hơn, có đánh dấu `broader_graph_label`.
+- Ảnh nhóm bọng nước là **bullous pemphigoid** (`disease:19082`), khác pemphigus (`disease:6594`). Tên Việt của node đầu hiện dễ gây hiểu nhầm ("bọng nước dạng pemphigus"); bộ ca giữ nguyên ID và ghi rõ tên nguồn tiếng Anh, không sửa vocabulary.
+- Giữ nguyên ảnh và watermark, kèm attribution/URL nguồn. Quyền dùng ảnh cho test AI chưa xác minh; không coi giấy phép ảnh giáo dục là chấp thuận tự động cho dataset AI. Nguồn điều khoản: <https://dermnetnz.org/terms> và <https://dermnetnz.org/image-licence>.
+- Bộ này chưa chạy đo độ chính xác graph/CNN. Kết quả AI chỉ hỗ trợ tham khảo, không phải chẩn đoán y khoa.

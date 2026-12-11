@@ -12,7 +12,7 @@
 #                    scripts/seed/clinical_booking.sql (lịch theo ca tính từ hôm nay: đủ trạng thái cho lễ tân, bác sĩ, hồ sơ bệnh nhân)
 #   - encounter:     scripts/seed/encounter.sql     (lần khám, nháp tổn thương / xét nghiệm, phiếu kết luận; khớp appointments.encounter_id)
 #   - identity:      dữ kiện mẫu scripts/seed/patient_facts.json ghi vào patient_profiles (long_term_facts)
-# Giữ nguyên schema, flyway_schema_history, bảng tài liệu trong database knowledge, chunk sách trong Qdrant, đồ thị sách/DermO trong Neo4j, bucket sách (derma-documents, derma-books).
+# Giữ nguyên schema, flyway_schema_history, ca khám clinic_shifts (cấu hình do migration V15 nạp), bảng tài liệu trong database knowledge, chunk sách trong Qdrant, đồ thị sách/DermO trong Neo4j, bucket sách (derma-documents, derma-books).
 # Cần `make infra` và các service đã chạy Flyway ít nhất một lần.
 # Dùng: ./scripts/reseed-user-data.sh [--yes]   (--yes bỏ bước hỏi xác nhận)
 # Biến môi trường (có mặc định): POSTGRES_CONTAINER, QDRANT_URL, QDRANT_API_KEY (mặc định đọc từ knowledge_service/.env), QDRANT_FINAL_REPORT_COLLECTION, MINIO_ENDPOINT/MINIO_ACCESS_KEY/MINIO_SECRET_KEY/MINIO_BUCKET.
@@ -43,7 +43,7 @@ done
 
 for db in identity consultation clinical encounter; do
   tables=$(docker exec "$CONTAINER" psql -U postgres -d "$db" -tAc \
-    "SELECT string_agg(quote_ident(tablename), ',') FROM pg_tables WHERE schemaname='public' AND tablename <> 'flyway_schema_history'")
+    "SELECT string_agg(quote_ident(tablename), ',') FROM pg_tables WHERE schemaname='public' AND tablename NOT IN ('flyway_schema_history', 'clinic_shifts')")
   echo "==> truncate $db: $tables"
   docker exec "$CONTAINER" psql -U postgres -d "$db" -v ON_ERROR_STOP=1 -c "TRUNCATE $tables RESTART IDENTITY CASCADE"
 done
