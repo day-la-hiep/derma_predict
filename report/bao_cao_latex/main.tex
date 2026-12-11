@@ -101,9 +101,7 @@
 \setlength{\parindent}{1.27cm}
 \setlength{\parskip}{3pt plus 1pt}  % thu nhỏ khoảng cách giữa các đoạn
 % setspace đã tự dùng giãn dòng đơn cho bảng/hình nổi (table, figure) và chú thích; longtable và các khối còn lại cần khai báo thêm.
-% Bảng use case cần giãn dòng như văn bản nên đổi \tablespacing trước khi mở bảng.
-\newcommand{\tablespacing}{\singlespacing}
-\AtBeginEnvironment{longtable}{\tablespacing}
+% Giãn dòng và khoảng cách trong bảng được thống nhất tại report-spacing.tex.
 \AtBeginEnvironment{quote}{\singlespacing}
 \AtBeginEnvironment{quotation}{\singlespacing}
 \AtBeginEnvironment{thebibliography}{\singlespacing}

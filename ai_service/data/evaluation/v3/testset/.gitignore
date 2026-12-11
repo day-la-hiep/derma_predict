@@ -1,7 +1,0 @@
-# Chỉ theo dõi meta.json và 02_label_map.json. Các file khác chứa dữ liệu nguồn (SCIN, SkinCAP, CRAFT-MD)
-# hoặc bản dịch của chúng: giấy phép không cho đưa vào repo, dựng lại bằng `python -m evaluation.dataset.build`.
-*
-!.gitignore
-!meta.json
-!02_label_map.json
-!kg_groups.json

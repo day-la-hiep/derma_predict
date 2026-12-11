@@ -1,47 +1,51 @@
 % Chương 2
+% Biểu đồ use case dùng 75% chiều rộng trang; tuần tự UC4 được tăng chiều cao, giữ nguyên tỷ lệ ảnh.
 \chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
 \label{ch:chuong2}
 
-Chương này trình bày phân tích yêu cầu và thiết kế của hệ thống hỗ trợ tiền chẩn đoán bệnh da liễu. Chương xác định bốn tác nhân, năm use case chính và các lớp thực thể. Chương mô tả kiến trúc microservice và luồng xử lý cho từng use case.
+Chương này trình bày phân tích yêu cầu và thiết kế của hệ thống hỗ trợ tiền chẩn đoán bệnh da liễu. Chương xác định các tác nhân, liệt kê các use case và mô tả chi tiết bốn use case chính. Chương trình bày các lớp thực thể, kiến trúc microservice và luồng xử lý.
 
 % TODO: chỉ có khung mục. Chương này mô tả thiết kế theo kiến trúc microservice bám sát hiện trạng code (gồm 6 service: gateway, identity, consultation, clinical, knowledge, ai).
 % Nội dung bản cũ lưu ở chuong2/luu_tru/chuong2_noi_dung_cu.tex (không được nạp vào main.tex).
 
 \section{Phân tích yêu cầu}
 
-\subsection{Tác nhân và yêu cầu của hệ thống}
+\subsection{Xác định các tác nhân và chức năng}
 
-Trong hệ thống hỗ trợ tiền chẩn đoán và tư vấn bệnh da liễu, các tác nhân (actors) tham gia tương tác trực tiếp hoặc gián tiếp với hệ thống được xác định bao gồm: Người dùng, Bệnh nhân, Bác sĩ và Quản trị viên. Thông tin và vai trò của từng tác nhân được mô tả chi tiết trong Bảng~\ref{tab:tac-nhan}.
+Hệ thống được thiết kế để phục vụ sự tương tác của 4 tác nhân khác nhau, bao gồm cả người dùng trực tiếp và các hệ thống liên kết. Để làm rõ trách nhiệm và quyền hạn của từng tác nhân trong quy trình nghiệp vụ, danh sách chi tiết cùng các chức năng chính tương ứng được trình bày tại bảng sau:
 
-% Bảng tác nhân để \small + giãn dòng 1.2 để cả 4 hàng nằm gọn trong một trang, không bị tách đôi
-\begin{spacing}{1.2}
-\small
-\renewcommand{\arraystretch}{1.05}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.08\dimexpr\linewidth-6\tabcolsep\relax}|>{\raggedright\arraybackslash}p{0.18\dimexpr\linewidth-6\tabcolsep\relax}|>{\raggedright\arraybackslash}p{0.74\dimexpr\linewidth-6\tabcolsep\relax}|}
-\caption{Các tác nhân của hệ thống}\label{tab:tac-nhan}\\
+\begingroup
+% Tách từng hoạt động thành một hàng để bảng có thể tiếp tục trên trang sau.
+\newcommand{\actoractivity}[1]{\hangindent=1em\hangafter=1\noindent\makebox[1em][l]{--}#1}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.08\dimexpr\linewidth-6\tabcolsep-4\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{0.24\dimexpr\linewidth-6\tabcolsep-4\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{0.68\dimexpr\linewidth-6\tabcolsep-4\arrayrulewidth\relax}|}
+\caption{Tác nhân và các hoạt động chính của hệ thống}\label{tab:tac-nhan}\\
 \hline
-\textbf{STT} & \textbf{Tên tác nhân} & \textbf{Mô tả vai trò và yêu cầu tương tác} \\ \hline
-1 & Người dùng & Là người dùng hệ thống đã được đăng ký tài khoản và đăng nhập vào ứng dụng, có quyền quản lý tài khoản của mình và thực hiện đăng xuất. \\ \hline
-2 & Bệnh nhân & Là người sử dụng hệ thống để nhận hỗ trợ tiền chẩn đoán và trao đổi thông tin về bệnh da liễu:
-\begin{itemize}[leftmargin=*,nosep]
-  \item Hỏi đáp với chatbot, gửi hình ảnh tổn thương da và mô tả triệu chứng để nhận dự đoán và khuyến nghị sơ bộ.
-  \item Tra cứu thông tin bệnh lý từ cơ sở tri thức và đặt lịch khám với bác sĩ chuyên khoa.
-  \item Xem và quản lý hồ sơ bệnh án, lịch sử khám và các hình ảnh bệnh đã lưu trữ của bản thân hoặc người thân.
-  \item Trao đổi trực tiếp với bác sĩ thông qua kênh chat hoặc cuộc gọi video (video call). Trong trường hợp bác sĩ chưa tiếp nhận ngay, bệnh nhân tiếp tục trao đổi với chatbot.
-  \item Thông tin từ cuộc trò chuyện với chatbot được hệ thống tự động tổng hợp thành dữ kiện lâm sàng (\textit{clinical facts}) và báo cáo hỗ trợ bác sĩ trước khi tư vấn.
-\end{itemize} \\ \hline
-3 & Bác sĩ & Là người sử dụng hệ thống để tiếp nhận, thăm khám, tư vấn và quản lý thông tin bệnh nhân:
-\begin{itemize}[leftmargin=*,nosep]
-  \item Xem báo cáo tổng hợp tự động trước khi thực hiện thăm khám lâm sàng.
-  \item Xem các dữ kiện lâm sàng (\textit{clinical facts}), nguồn lập luận trích xuất từ Knowledge Base, lịch sử bệnh án và hồ sơ bệnh nhân.
-  \item Chỉnh sửa, cập nhật hồ sơ sau mỗi lượt khám; lưu trữ ca bệnh và hình ảnh đã được xác nhận để làm dữ liệu tham khảo và phục vụ phát triển mô hình CNN.
-  \item Trao đổi trực tiếp với bệnh nhân qua chat hoặc video call; truy xuất tin nhắn nguồn làm bằng chứng cho từng kết luận.
-  \item Trực quan hóa Đồ thị tri thức bệnh nhân (\textit{Patient Journey Knowledge Graph - PJKG}) liên quan.
-  \item Tải lên giáo trình, guideline và tài liệu y khoa để bổ sung vào Knowledge Base; phối hợp với trợ lý AI để tra cứu và làm giàu cơ sở tri thức.
-\end{itemize} \\ \hline
-4 & Quản trị viên & Quản lý người dùng, kiểm duyệt danh sách và thông tin bác sĩ, theo dõi và vận hành các pipeline dữ liệu của hệ thống. \\ \hline
+\textbf{STT} & \textbf{Tác nhân} & \textbf{Hoạt động chính} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Tác nhân} & \textbf{Hoạt động chính} \\ \hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+1 & \multirow[t]{2}{=}{Người dùng (User)} & \actoractivity{Đăng nhập, đăng xuất theo vai trò tài khoản.} \\*
+ &  & \actoractivity{Xem và cập nhật thông tin tài khoản.} \\ \hline
+2 & \multirow[t]{2}{=}{Bệnh nhân (Patient)} & \actoractivity{Đăng ký tài khoản.} \\*
+ &  & \actoractivity{Hỏi đáp với chatbot bằng văn bản hoặc ảnh.} \\
+ &  & \actoractivity{Quản lý hồ sơ bản thân, người thân; khai báo tiền sử, dị ứng và thuốc đang dùng.} \\
+ &  & \actoractivity{Chọn ca, bác sĩ và người khám để đặt lịch; gửi mô tả và ảnh nếu có.} \\
+ &  & \actoractivity{Xem lịch sử khám và phiếu kết luận.} \\ \hline
+3 & \multirow[t]{2}{=}{Lễ tân (Receptionist)} & \actoractivity{Tra cứu lịch hẹn, tìm bệnh nhân và lọc theo bác sĩ, trạng thái.} \\*
+ &  & \actoractivity{Đối chiếu thông tin bệnh nhân khi đến khám.} \\
+ &  & \actoractivity{Xác nhận check-in và xem số thứ tự trong ca.} \\ \hline
+4 & \multirow[t]{2}{=}{Bác sĩ (Doctor)} & \actoractivity{Xem lịch hẹn và hàng chờ trong ca.} \\*
+ &  & \actoractivity{Tiếp nhận bệnh nhân, xem hồ sơ, ảnh và lịch sử khám.} \\
+ &  & \actoractivity{Ghi nhận thăm khám, kết quả xét nghiệm và ảnh tổn thương.} \\
+ &  & \actoractivity{Tham khảo gợi ý bệnh, nguồn tài liệu và báo cáo do AI hỗ trợ.} \\
+ &  & \actoractivity{Lưu nháp dữ kiện khám và phiếu kết luận.} \\
+ &  & \actoractivity{Hoàn thiện chẩn đoán, hướng xử trí và lưu phiếu kết luận.} \\ \hline
 \end{longtable}
-\end{spacing}
+\endgroup
 
 \subsection{Biểu đồ use case tổng quan}
 
@@ -49,19 +53,59 @@ Dựa trên các tác nhân và yêu cầu nghiệp vụ đã xác định, bi�
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/usecase_tong_quan.jpg}
+% TODO: cập nhật sơ đồ tổng quan theo danh sách use case và bốn tác nhân hiện tại.
+  \includegraphics[width=.75\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/uc_tong_quan.jpg}
   \caption{Sơ đồ use case tổng quan của hệ thống}
   \label{fig:usecase_tong_quan}
 \end{figure}
 
-Hệ thống được chia thành các nhóm chức năng chính bao gồm:
-\begin{itemize}
-  \item \textbf{Hỏi đáp với chatbot tiền chẩn đoán:} người dùng trò chuyện với tác nhân AI, gửi ảnh tổn thương và nhận gợi ý phân loại sơ bộ.
-  \item \textbf{Đặt lịch hẹn và tiếp nhận lần khám:} bệnh nhân chọn bác sĩ, thời gian; bác sĩ xác nhận và mở lần khám.
-  \item \textbf{Tư vấn trực tiếp và gọi video với bác sĩ:} bác sĩ và bệnh nhân trao đổi trong kênh theo dõi, gọi video khi cần.
-  \item \textbf{Chốt báo cáo kết luận:} bác sĩ nhập nhận định, chốt báo cáo và mở kênh theo dõi sau khám.
-  \item \textbf{Số hóa giáo trình vào Knowledge Base:} quản trị viên tải PDF, duyệt mục lục và nạp tri thức vào kho vector và đồ thị.
-\end{itemize}
+\textbf{Mô tả use case:}
+
+Bảng~\ref{tab:danh-sach-use-case} liệt kê các use case thuộc phạm vi bốn tác nhân đã xác định. Các chức năng bao gồm quản lý tài khoản, hồ sơ, hỏi đáp, đặt lịch, tiếp nhận và khám bệnh.
+
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.32\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{0.68\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|}
+\caption{Danh sách các use case của hệ thống}\label{tab:danh-sach-use-case}\\
+\hline
+\textbf{Use case} & \textbf{Mô tả} \\ \hline
+\endfirsthead
+\hline
+\textbf{Use case} & \textbf{Mô tả} \\ \hline
+\endhead
+\hline
+\endfoot
+\endlastfoot
+Đăng ký & Cho phép bệnh nhân tạo tài khoản để sử dụng hệ thống. \\ \hline
+Đăng nhập & Cho phép người dùng truy cập các chức năng theo vai trò tài khoản. \\ \hline
+Đăng xuất & Cho phép người dùng kết thúc phiên đăng nhập. \\ \hline
+Quản lý thông tin tài khoản & Cho phép người dùng xem và cập nhật thông tin cá nhân. \\ \hline
+Quản lý hồ sơ người khám & Cho phép bệnh nhân thêm, xem, sửa và xóa hồ sơ bản thân hoặc người thân theo điều kiện của hệ thống. \\ \hline
+Khai báo thông tin sức khỏe & Cho phép bệnh nhân cập nhật tiền sử, dị ứng và thuốc đang dùng trong từng hồ sơ. \\ \hline
+Tạo cuộc trò chuyện & Cho phép bệnh nhân mở hội thoại mới với chatbot. \\ \hline
+Hỏi đáp với chatbot tiền chẩn đoán & Cho phép bệnh nhân gửi câu hỏi và nhận giải đáp da liễu. Kết quả chỉ mang tính tham khảo, không phải chẩn đoán y khoa. \\ \hline
+Gửi ảnh tổn thương trong hội thoại & Cho phép bệnh nhân đính kèm ảnh để chatbot hỗ trợ nhận định về tổn thương. \\ \hline
+Lựa chọn mô hình xử lý & Cho phép bệnh nhân chọn mô hình ngôn ngữ và mô hình phân loại ảnh cho lượt hỏi đáp. \\ \hline
+Xem lịch sử trò chuyện & Cho phép bệnh nhân xem lại hội thoại và tiếp tục trao đổi với chatbot. \\ \hline
+Dừng phản hồi của chatbot & Cho phép bệnh nhân dừng lượt trả lời đang chạy và giữ phần nội dung đã nhận. \\ \hline
+Xem nguồn tài liệu tham khảo & Cho phép bệnh nhân và bác sĩ xem đoạn trích hoặc mở tài liệu gốc từ nguồn được dẫn. \\ \hline
+Tra cứu ca khám và bác sĩ & Cho phép bệnh nhân xem các ca còn nhận đặt lịch và chọn bác sĩ còn suất. \\ \hline
+Đặt lịch khám & Cho phép bệnh nhân chọn hồ sơ, ca, bác sĩ và gửi lý do khám, ảnh đính kèm nếu có. \\ \hline
+Xem danh sách lịch hẹn & Cho phép bệnh nhân xem lịch của các hồ sơ thuộc tài khoản; bác sĩ xem lịch do mình phụ trách. \\ \hline
+Hủy lịch hẹn & Cho phép bệnh nhân hoặc bác sĩ hủy lịch chưa check-in và cung cấp lý do. \\ \hline
+Tra cứu lịch hẹn tại quầy & Cho phép lễ tân tìm lịch theo ngày, khoảng ngày, họ tên, số điện thoại, bác sĩ và trạng thái. \\ \hline
+Lễ tân check-in cho bệnh nhân & Cho phép lễ tân đối chiếu thông tin, xác nhận bệnh nhân đã đến và đưa vào hàng chờ. \\ \hline
+Xem hàng chờ khám & Cho phép bác sĩ xem bệnh nhân trong ca, trạng thái và thứ tự theo thời điểm check-in. \\ \hline
+Tiếp nhận khám & Cho phép bác sĩ chọn bệnh nhân đã check-in và mở lần khám. \\ \hline
+Hủy tiếp nhận khám & Cho phép bác sĩ đưa lần khám chưa chốt trở lại hàng chờ, giữ nguyên dữ liệu đã lưu. \\ \hline
+Xem hồ sơ và lịch sử khám & Cho phép bác sĩ xem thông tin người khám, lý do khám, tiền sử, ảnh đặt lịch và phiếu kết luận trước đây. \\ \hline
+Bác sĩ khám bệnh & Cho phép bác sĩ ghi nhận diễn biến, tổn thương, triệu chứng, dấu hiệu và kết quả xét nghiệm khi thăm khám. \\ \hline
+Quản lý ảnh trong lần khám & Cho phép bác sĩ thêm, xem và xóa ảnh tổn thương khi lần khám còn mở. \\ \hline
+Tham khảo gợi ý bệnh & Cho phép bác sĩ yêu cầu AI phân tích dữ kiện và ảnh, xem bệnh gợi ý cùng nguồn tham khảo. Kết quả không thay thế chẩn đoán của bác sĩ. \\ \hline
+Soạn báo cáo bằng AI & Cho phép bác sĩ chọn bệnh gợi ý và yêu cầu AI soạn nội dung báo cáo để kiểm tra, chỉnh sửa. \\ \hline
+Lưu nháp thăm khám & Cho phép bác sĩ lưu dữ kiện khám và phiếu kết luận đang soạn để tiếp tục làm việc. \\ \hline
+Hoàn thành buổi khám & Cho phép bác sĩ chốt chẩn đoán, mã chẩn đoán, biện luận và hướng xử trí; lưu phiếu kết luận và đóng lần khám. \\ \hline
+Xem phiếu kết luận & Cho phép bệnh nhân xem phiếu của hồ sơ thuộc tài khoản và bác sĩ xem kết quả các lần khám theo quyền truy cập. \\ \hline
+In phiếu kết luận & Cho phép bác sĩ in phiếu đã chốt hoặc lưu thành PDF qua hộp thoại in của trình duyệt. \\ \hline
+\end{longtable}
 
 \subsection{Use case chi tiết}
 
@@ -69,753 +113,336 @@ Hệ thống được chia thành các nhóm chức năng chính bao gồm:
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\linewidth,height=0.45\textheight,keepaspectratio]{chuong2/hinh/hoi_dap_chatbot.jpg}
+  \includegraphics[width=.75\linewidth,height=0.45\textheight,keepaspectratio]{chuong2/hinh/hoi_dap_chatbot.jpg}
   \caption{Sơ đồ use case chi tiết -- UC1: Hỏi đáp với chatbot tiền chẩn đoán}
   \label{fig:uc1}
 \end{figure}
 
-% bảng use case giãn dòng như văn bản: tắt giãn dòng đơn mặc định của longtable
-\renewcommand{\tablespacing}{}
-\begin{spacing}{1.5}
+% Mỗi bước và gạch đầu dòng là một hàng để bảng ngắt trang mà không đẩy cả khối dài.
+\begingroup
+\newcommand{\ucitem}[3]{\hangindent=#1\relax\hangafter=1\noindent\makebox[#1][l]{#2}#3}
 \setlength{\LTpre}{1pt}
 \setlength{\LTpost}{1pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.77\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{0.82\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|}
 \hline
 \textbf{Use case} & Hỏi đáp với chatbot tiền chẩn đoán \\ \hline
-\textbf{Tác nhân} & Bệnh nhân, Hệ thống AI \\ \hline
+\textbf{Tác nhân} & Bệnh nhân \\ \hline
+\endfirsthead
+\hline
+\multicolumn{2}{|l|}{\textit{UC1: Hỏi đáp với chatbot tiền chẩn đoán (tiếp)}} \\ \hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
 \textbf{Tiền điều kiện} & Bệnh nhân đã đăng nhập. Không cần chọn hồ sơ bệnh nhân. \\ \hline
 \textbf{Hậu điều kiện} & Tin nhắn và câu trả lời được lưu trong hội thoại của tài khoản. \\ \hline
-\textbf{Kịch bản chính} &
-\begin{enumerate}[nosep,leftmargin=*]
-  \item Bệnh nhân mở giao diện chat, chọn model LLM (mặc định Gemma 4 26B) và model CNN (mặc định EfficientNet-B0).
-  \item Bệnh nhân nhập mô tả: ``Da mặt nổi nhiều mụn đỏ, ngứa 3 ngày nay'' và đính kèm 1 ảnh tổn thương.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=3]
-  \item Hệ thống lưu tin nhắn người dùng (kèm \texttt{attached\_files}), tạo tin nhắn assistant (\texttt{status = queued}).
-  \item Hệ thống gửi yêu cầu lượt chạy sang tác nhân AI.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=5]
-  \item Tác nhân AI gọi mô hình CNN để phân loại ảnh, giữ ba nhãn có xác suất cao nhất.
-  \item Tác nhân AI viết lại câu hỏi theo hội thoại rồi tra đoạn giáo trình liên quan.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=7]
-  \item Tác nhân AI stream câu trả lời về giao diện theo thời gian thực (SSE), kèm nguồn tham khảo.
-  \item Bệnh nhân đọc câu trả lời và có thể hỏi tiếp trong cùng hội thoại.
-\end{enumerate} \\ \hline
-\textbf{Ngoại lệ} &
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[5.] Ảnh không tải được từ kho lưu trữ.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[5.1] Agent báo ``Không tìm thấy ảnh'', tiếp tục xử lý phần văn bản.
-    \item[5.2] Hệ thống vẫn stream câu trả lời dựa trên mô tả văn bản.
-  \end{itemize}
-\end{itemize} \\
-&
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[7.] LLM hoặc dịch vụ tri thức lỗi.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[7.1] Agent trả thông báo lỗi, tin nhắn assistant chuyển trạng thái \texttt{done} với nội dung lỗi.
-    \item[7.2] Bệnh nhân có thể gửi lại tin nhắn.
-  \end{itemize}
-\end{itemize} \\ \hline
+\textbf{Kịch bản chính} & \ucitem{1.6em}{1.}{Bệnh nhân ấn nút ``Thêm cuộc trò chuyện mới'' trên sidebar của hệ thống.} \\
+ & \ucitem{1.6em}{2.}{Hệ thống hiển thị giao diện trò chuyện với chatbot bao gồm:} \\*
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Danh sách hội thoại.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Khu vực hiển thị nội dung hội thoại.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Trường nhập nội dung câu hỏi.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Nút đính kèm hình ảnh.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Danh sách lựa chọn mô hình ngôn ngữ.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Danh sách lựa chọn mô hình phân loại hình ảnh.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Nút gửi tin nhắn.} \\
+ & \ucitem{1.6em}{3.}{Bệnh nhân lựa chọn mô hình xử lý hoặc sử dụng mô hình mặc định.} \\
+ & \ucitem{1.6em}{4.}{Hệ thống đổi mô hình xử lý theo ý muốn của bệnh nhân.} \\
+ & \ucitem{1.6em}{5.}{Bệnh nhân nhập nội dung câu hỏi, đính kèm hình ảnh tổn thương da nếu có và nhấn nút gửi tin nhắn.} \\
+ & \ucitem{1.6em}{6.}{Hệ thống phân tích thông tin bệnh nhân cung cấp, tra cứu tri thức y khoa liên quan và hiển thị câu trả lời theo thời gian thực. Câu trả lời bao gồm:} \\*
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Nội dung giải đáp câu hỏi của bệnh nhân.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Nhận định về hình ảnh tổn thương nếu có.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Nguồn tài liệu tham khảo nếu có.} \\
+ & \ucitem{1.6em}{7.}{Bệnh nhân đọc câu trả lời và có thể tiếp tục gửi câu hỏi trong hội thoại hiện tại.} \\
+\hline
+\textbf{Ngoại lệ} & \ucitem{2.3em}{6a.}{Hệ thống không thể phân tích hình ảnh.} \\*
+ & \ucitem{3em}{6a.1}{Hệ thống thông báo không thể phân tích hình ảnh và tiếp tục giải đáp dựa trên văn bản nếu có đủ thông tin.} \\
+ & \ucitem{2.3em}{6b.}{Hệ thống không thể truy xuất tri thức y khoa cần thiết.} \\*
+ & \ucitem{3em}{6b.1}{Hệ thống thông báo không đủ cơ sở để đưa ra nhận định đáng tin cậy.} \\
+ & \ucitem{2.3em}{6c.}{Hệ thống gặp lỗi trong quá trình tạo câu trả lời.} \\*
+ & \ucitem{3em}{6c.1}{Hệ thống hiển thị thông báo lỗi.} \\
+ & \ucitem{3em}{6c.2}{Bệnh nhân có thể gửi lại yêu cầu.} \\
 \end{longtable}
-\end{spacing}
 
-\subsubsection{UC2: Đặt lịch hẹn và tiếp nhận lần khám}
+\subsubsection{UC2: Đặt lịch khám}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\linewidth,height=0.45\textheight,keepaspectratio]{chuong2/hinh/dat_lich_hen.jpg}
-  \caption{Sơ đồ use case chi tiết -- UC2: Đặt lịch hẹn và tiếp nhận lần khám}
+  \includegraphics[width=.75\linewidth,height=0.45\textheight,keepaspectratio]{chuong2/hinh/dat_lich_hen.jpg}
+  \caption{Sơ đồ use case chi tiết -- UC2: Đặt lịch khám}
   \label{fig:uc2}
 \end{figure}
 
-\begin{spacing}{1.5}
 \setlength{\LTpre}{1pt}
 \setlength{\LTpost}{1pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.77\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{0.82\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|}
 \hline
-\textbf{Use case} & Đặt lịch hẹn và tiếp nhận lần khám \\ \hline
-\textbf{Tác nhân} & Bệnh nhân, Bác sĩ \\ \hline
-\textbf{Tiền điều kiện} & Bệnh nhân đã đăng nhập; đợt bệnh của hồ sơ đang mở, chưa quá hạn, đã có giả thuyết của AI và chưa có lịch hẹn còn hiệu lực; bác sĩ đã đăng nhập. \\ \hline
-\textbf{Hậu điều kiện} & Lịch hẹn (\texttt{Appointment}) được tạo và được bác sĩ xác nhận; lần khám (\texttt{Encounter}, trạng thái \texttt{open}) được tạo, đợt bệnh chuyển \texttt{in\_exam}, kênh trao đổi bác sĩ -- bệnh nhân được mở. \\ \hline
-\textbf{Kịch bản chính} &
-\begin{enumerate}[nosep,leftmargin=*]
-  \item Bệnh nhân Nguyễn Văn An bấm mục ``Lịch khám'' ở sidebar của giao diện.
-  \item Hệ thống hiện màn hình ``Lịch khám'' với 2 tab ``Đang theo dõi'' và ``Lịch hẹn''.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=3]
-  \item Tab ``Đang theo dõi'' hiện danh sách các vấn đề bệnh nhân đang gặp. Mỗi dòng hiện tên vùng da, thời gian cập nhật, tóm tắt dữ kiện và nút ``Đặt lịch''.
-  \item Bệnh nhân bấm ``Đặt lịch'' ở dòng vùng chân (ngứa rát kèm vài mảng đỏ ở cẳng chân).
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=5]
-  \item Hệ thống hiện hộp thoại ``Đặt lịch · Chân'' gồm ô chọn thời gian, ô lý do (không bắt buộc) và nút ``Gửi yêu cầu''.
-  \item Bệnh nhân chọn thời gian 08:00 ngày 26/11/2026, nhập lý do rồi bấm ``Gửi yêu cầu''.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=7]
-  \item Hệ thống kiểm tra điều kiện đặt lịch, tạo lịch hẹn ở trạng thái ``Chờ'', hiện thông báo ``Đã gửi yêu cầu đặt lịch''; dòng vùng chân đổi nút ``Đặt lịch'' thành trạng thái ``Chờ'', tab ``Lịch hẹn'' thêm dòng ``Chân · 26/11/2026 08:00'' kèm dòng phụ ``Chờ bác sĩ nhận'', trạng thái ``Chờ'' và nút ``Huỷ''.
-  \item Bác sĩ bấm mục ``Ca khám'' ở sidebar của giao diện.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=9]
-  \item Hệ thống hiện giao diện ``Ca khám'' gồm bộ lọc trạng thái, ô ``Tìm bệnh nhân'' và bảng các ca khám.
-  \item Bác sĩ xem danh sách ca khám, bấm nút ``Xác nhận lịch'' (dấu $\checkmark$) ở dòng của bệnh nhân Nguyễn Văn An.
-  \item Hệ thống đổi trạng thái ca khám thành ``Đã hẹn'' và gán bác sĩ cho lịch; phía bệnh nhân, dòng lịch hiện ``BS. Trần Thị Bình'' thay cho ``Chờ bác sĩ nhận''.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=12]
-  \item Bác sĩ bấm nút ``Bắt đầu khám'' (dấu $\blacktriangleright$): hệ thống đổi trạng thái thành ``Đang khám'' và mở kênh trao đổi bác sĩ -- bệnh nhân.
-  \item Hệ thống mở trang ``Chi tiết ca khám'' kèm bản tổng hợp tiền khám: dữ kiện lâm sàng, giả thuyết AI và bằng chứng trích từ chat, ảnh tổn thương kèm dự đoán CNN, lịch sử khám.
-  \item Bác sĩ trao đổi thêm với bệnh nhân ở khung ``Trao đổi với bệnh nhân'' và chuẩn bị buổi khám.
-\end{enumerate} \\ \hline
-\textbf{Ngoại lệ} &
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[7.] Không tạo được lịch hẹn: đợt bệnh đã có lịch hẹn còn hiệu lực, chưa đủ thông tin (chưa có giả thuyết AI), đợt bệnh đã quá hạn hoặc thời gian hẹn không ở tương lai.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[7.1] Hệ thống báo lỗi tương ứng, không tạo lịch hẹn.
-    \item[7.2] Bệnh nhân huỷ lịch hẹn cũ (nhập lý do) hoặc quay lại chat mô tả thêm triệu chứng rồi đặt lại với thời gian khác.
-  \end{itemize}
-\end{itemize} \\
-&
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[10.] Lịch đã được bác sĩ khác xác nhận trước đó.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[10.1] Hệ thống báo ``Chỉ xác nhận được lịch hẹn đang chờ.'', lịch đã biến khỏi bộ lọc ``Chờ xác nhận''.
-    \item[10.2] Bác sĩ tải lại danh sách ca khám (chỉ bác sĩ đã nhận mới thấy lịch này).
-  \end{itemize}
-\end{itemize} \\
-&
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[12.] Không bắt đầu khám được vì đợt bệnh không còn mở.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[12.1] Hệ thống báo ``Đợt bệnh không còn mở, hãy đổi sang đợt khác hoặc huỷ lịch.''
-    \item[12.2] Bác sĩ đổi lịch sang đợt khác của cùng hồ sơ (khối ``Bệnh nhân có vấn đề ở vùng khác\ldots'') hoặc huỷ lịch kèm lý do; nếu bệnh nhân không đến thì đánh dấu ``Bệnh nhân không đến''.
-  \end{itemize}
-\end{itemize} \\ \hline
+\textbf{Use case} & Đặt lịch khám \\ \hline
+\textbf{Tác nhân} & Bệnh nhân \\ \hline
+\endfirsthead
+\hline
+\multicolumn{2}{|l|}{\textit{UC2: Đặt lịch khám (tiếp)}} \\ \hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+\textbf{Tiền điều kiện} & Bệnh nhân đã đăng nhập và có hồ sơ người khám thuộc tài khoản. \\ \hline
+\textbf{Hậu điều kiện} & Lịch hẹn được lưu ở trạng thái ``Đã hẹn'', gắn với hồ sơ người khám, bác sĩ và ca khám đã chọn. Suất khám được giữ và ảnh đính kèm được lưu nếu gửi thành công. \\ \hline
+\textbf{Kịch bản chính} & \ucitem{1.6em}{1.}{Bệnh nhân ấn nút ``Đặt lịch khám'' trên sidebar của hệ thống.} \\
+ & \ucitem{1.6em}{2.}{Hệ thống hiển thị giao diện đặt lịch gồm ba bước: chọn ca khám, chọn bác sĩ và mô tả ban đầu.} \\
+ & \ucitem{1.6em}{3.}{Bệnh nhân chọn ngày và ca khám còn nhận đặt lịch.} \\
+ & \ucitem{1.6em}{4.}{Hệ thống hiển thị danh sách bác sĩ còn suất trong ca đã chọn.} \\
+ & \ucitem{1.6em}{5.}{Bệnh nhân chọn bác sĩ và chuyển sang bước mô tả ban đầu.} \\
+ & \ucitem{1.6em}{6.}{Hệ thống hiển thị các trường thông tin:} \\*
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Hồ sơ người khám.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Mô tả tình trạng da và lý do khám.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Triệu chứng thường gặp, thời gian xuất hiện, tiền sử dị ứng hoặc thuốc đang dùng nếu có.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Hình ảnh vùng da nếu có.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Nút ``Xác nhận đặt lịch''.} \\
+ & \ucitem{1.6em}{7.}{Bệnh nhân chọn hồ sơ, nhập mô tả tình trạng da, bổ sung thông tin hoặc hình ảnh nếu có và nhấn ``Xác nhận đặt lịch''.} \\
+ & \ucitem{1.6em}{8.}{Hệ thống kiểm tra thông tin, lưu lịch ở trạng thái ``Đã hẹn'' và giữ suất cho bác sĩ trong ca đã chọn. Hệ thống lưu ảnh đính kèm nếu có, thông báo đặt lịch thành công và chuyển sang màn hình hồ sơ.} \\
+\hline
+\textbf{Ngoại lệ} & \ucitem{2.3em}{8a.}{Thông tin đặt lịch không hợp lệ hoặc bác sĩ đã đủ suất trong ca đã chọn.} \\*
+ & \ucitem{3em}{8a.1}{Hệ thống hiển thị thông báo lỗi và không tạo lịch hẹn.} \\
+ & \ucitem{3em}{8a.2}{Bệnh nhân kiểm tra lại thông tin hoặc chọn bác sĩ, ca khám khác rồi gửi lại yêu cầu.} \\
+ & \ucitem{2.3em}{8b.}{Lịch hẹn đã được tạo nhưng một hoặc nhiều ảnh không gửi được.} \\*
+ & \ucitem{3em}{8b.1}{Hệ thống thông báo ảnh chưa gửi được và giữ nguyên lịch hẹn.} \\
+ & \ucitem{3em}{8b.2}{Bệnh nhân có thể mang ảnh đến buổi khám.} \\
 \end{longtable}
-\end{spacing}
 
-\subsubsection{UC3: Tư vấn trực tiếp và gọi video với bác sĩ}
+\subsubsection{UC3: Lễ tân check-in cho bệnh nhân}
+
+
+\setlength{\LTpre}{1pt}
+\setlength{\LTpost}{1pt}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\linewidth,height=0.45\textheight,keepaspectratio]{chuong2/hinh/tu_van_truc_tiep.jpg}
-  \caption{Sơ đồ use case chi tiết -- UC3: Tư vấn trực tiếp và gọi video với bác sĩ}
+  \includegraphics[width=.75\linewidth,height=.25\textheight,keepaspectratio]{chuong2/hinh/check_in_cho_benh_nhan.jpg}
+  \caption{Sơ đồ use case chi tiết -- UC3: Lễ tân check-in cho bệnh nhân}
   \label{fig:uc3}
 \end{figure}
 
-\begin{spacing}{1.5}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{0.82\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|}
+\hline
+\textbf{Use case} & Lễ tân check-in cho bệnh nhân \\ \hline
+\textbf{Tác nhân} & Lễ tân \\ \hline
+\endfirsthead
+\hline
+\multicolumn{2}{|l|}{\textit{UC3: Lễ tân check-in cho bệnh nhân (tiếp)}} \\ \hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+\textbf{Tiền điều kiện} & Lễ tân đã đăng nhập. Bệnh nhân đã đặt lịch khám và đến quầy tiếp nhận. Lịch hẹn ở trạng thái ``Đã hẹn'' và ca khám chưa kết thúc. \\ \hline
+\textbf{Hậu điều kiện} & Lịch hẹn chuyển sang ``Đã check-in''. Thời điểm check-in được lưu, bệnh nhân được đưa vào hàng chờ của bác sĩ phụ trách. \\ \hline
+\textbf{Kịch bản chính} & \ucitem{1.6em}{1.}{Lễ tân mở mục ``Tiếp nhận \& check-in'' trên sidebar của hệ thống.} \\
+ & \ucitem{1.6em}{2.}{Hệ thống hiển thị giao diện tiếp nhận bao gồm:} \\*
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Ngày tiếp nhận, mặc định là ngày hiện tại.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Danh sách lịch hẹn trong ngày.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Trường tìm kiếm theo họ tên hoặc số điện thoại.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Bộ lọc bác sĩ và trạng thái lịch hẹn.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Khu vực hiển thị thông tin lịch hẹn được chọn.} \\
+ & \ucitem{1.6em}{3.}{Lễ tân tìm kiếm và chọn lịch hẹn của bệnh nhân đến khám.} \\
+ & \ucitem{1.6em}{4.}{Hệ thống hiển thị thông tin để đối chiếu:} \\*
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Họ tên, ngày sinh, giới tính và số điện thoại nếu có.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Ca khám, bác sĩ phụ trách và trạng thái lịch hẹn.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Nút ``Xác nhận check-in'' nếu lịch đang ở trạng thái ``Đã hẹn''.} \\
+ & \ucitem{1.6em}{5.}{Lễ tân đối chiếu thông tin với bệnh nhân và nhấn nút ``Xác nhận check-in''.} \\
+ & \ucitem{1.6em}{6.}{Hệ thống kiểm tra trạng thái lịch hẹn và thời điểm kết thúc ca khám. Nếu hợp lệ, hệ thống lưu thời điểm check-in và chuyển lịch sang ``Đã check-in''.} \\
+ & \ucitem{1.6em}{7.}{Hệ thống thông báo ``Đã check-in'', cập nhật danh sách và hiển thị số thứ tự trong ca cùng thời điểm check-in. Bệnh nhân xuất hiện trong hàng chờ của bác sĩ phụ trách.} \\
+\hline
+\textbf{Ngoại lệ} & \ucitem{2.3em}{3a.}{Không tìm thấy lịch hẹn phù hợp.} \\*
+ & \ucitem{3em}{3a.1}{Hệ thống hiển thị danh sách trống theo điều kiện tìm kiếm.} \\
+ & \ucitem{3em}{3a.2}{Lễ tân kiểm tra lại ngày, thông tin bệnh nhân và các bộ lọc trước khi tìm lại.} \\
+ & \ucitem{2.3em}{6a.}{Lịch hẹn không còn ở trạng thái ``Đã hẹn'' tại thời điểm xác nhận.} \\*
+ & \ucitem{3em}{6a.1}{Hệ thống thông báo không thể check-in và không ghi nhận check-in mới.} \\
+ & \ucitem{3em}{6a.2}{Lễ tân tải lại danh sách và kiểm tra trạng thái lịch hẹn.} \\
+\end{longtable}
+
+\subsubsection{UC4: Bác sĩ khám bệnh}
+
+
 \setlength{\LTpre}{1pt}
 \setlength{\LTpost}{1pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.77\textwidth}|}
-\hline
-\textbf{Use case} & Tư vấn trực tiếp và gọi video với bác sĩ \\ \hline
-\textbf{Tác nhân} & Bệnh nhân, Bác sĩ \\ \hline
-\textbf{Tiền điều kiện} & Đã có cuộc hội thoại hoặc lần khám (\texttt{Encounter}) đang mở. \\ \hline
-\textbf{Hậu điều kiện} & Tin nhắn và cuộc gọi video được lưu; bác sĩ quan sát tổn thương trực tiếp. \\ \hline
-\textbf{Kịch bản chính} &
-\begin{enumerate}[nosep,leftmargin=*]
-  \item Bác sĩ và bệnh nhân trao đổi qua kênh chat: bác sĩ gửi ``Bạn có thể gửi ảnh vùng da tổn thương hiện tại không?''.
-  \item Bệnh nhân gửi thêm 1 hình ảnh tổn thương qua chat.
-  \item Bác sĩ khởi tạo cuộc gọi video (WebRTC); hệ thống tạo \texttt{VideoCall} (trạng thái \texttt{pending}).
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=4]
-  \item Bệnh nhân chấp nhận cuộc gọi; trạng thái chuyển \texttt{ongoing}, bắt đầu ghi nhận thời điểm.
-  \item Hai bên trao đổi video thời gian thực: bác sĩ quan sát trực tiếp tổn thương, yêu cầu bệnh nhân xoay camera.
-  \item Kết thúc cuộc gọi, trạng thái \texttt{ended}, ghi nhận thời điểm bắt đầu/kết thúc.
-\end{enumerate} \\ \hline
-\textbf{Ngoại lệ} &
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[3.] Kết nối video thất bại (mạng/firewall).
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[3.1] Hệ thống báo lỗi, hai bên tiếp tục trao đổi qua tin nhắn.
-    \item[3.2] Bác sĩ có thể thử gọi lại.
-  \end{itemize}
-\end{itemize} \\
-&
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[5.] Mất kết nối giữa chừng.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[5.1] Trạng thái cuộc gọi chuyển \texttt{ended}.
-    \item[5.2] Hai bên có thể gọi lại.
-  \end{itemize}
-\end{itemize} \\ \hline
-\end{longtable}
-\end{spacing}
-
-\subsubsection{UC4: Chốt báo cáo kết luận}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\linewidth,height=0.45\textheight,keepaspectratio]{chuong2/hinh/chot_bc.jpg}
-  \caption{Sơ đồ use case chi tiết -- UC4: Chốt báo cáo kết luận}
+  \includegraphics[width=.75\linewidth,height=.45\textheight,keepaspectratio]{chuong2/hinh/kham_benh.jpg}
+  \caption{Sơ đồ use case chi tiết -- UC4: Bác sĩ khám bệnh}
   \label{fig:uc4}
 \end{figure}
 
-\begin{spacing}{1.5}
-\setlength{\LTpre}{1pt}
-\setlength{\LTpost}{1pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.77\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|>{\raggedright\arraybackslash}p{0.82\dimexpr\linewidth-4\tabcolsep-3\arrayrulewidth\relax}|}
 \hline
-\textbf{Use case} & Chốt báo cáo kết luận \\ \hline
+\textbf{Use case} & Bác sĩ khám bệnh \\ \hline
 \textbf{Tác nhân} & Bác sĩ \\ \hline
-\textbf{Tiền điều kiện} & Bác sĩ đã thăm khám (\texttt{Encounter} đang mở). \\ \hline
-\textbf{Hậu điều kiện} & Báo cáo kết luận (\texttt{FinalReport}) được lưu và dữ kiện được đồng bộ vào đồ thị hành trình của bệnh nhân. \\ \hline
-\textbf{Kịch bản chính} &
-\begin{enumerate}[nosep,leftmargin=*]
-  \item Bác sĩ nhập nhận định: ``Viêm da cơ địa (Eczema) mức độ trung bình'', hướng điều trị, ghi chú.
-  \item Bác sĩ xác nhận các dữ kiện lâm sàng AI đề xuất (ngứa, đỏ, khô da) và điều chỉnh nếu cần.
-  \item Hệ thống trích xuất thêm dữ kiện mới từ mô tả bác sĩ.
-  \item Hệ thống lưu snapshot báo cáo kết luận (hồ sơ bệnh nhân, mức khẩn cấp, dữ kiện kèm nguồn trích dẫn).
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=5]
-  \item Hệ thống mở kênh theo dõi sau khám (\texttt{doctor\_followup}) với thời hạn 30 ngày.
-  \item Hệ thống đồng bộ dữ kiện của lần khám vào đồ thị hành trình của bệnh nhân.
-  \item \texttt{Encounter} chuyển trạng thái \texttt{closed}.
-\end{enumerate} \\ \hline
-\textbf{Ngoại lệ} &
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[3.] AI không trích xuất được dữ kiện.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[3.1] Bác sĩ vẫn chốt báo cáo với dữ kiện đã có.
-    \item[3.2] Hệ thống lưu báo cáo bình thường.
-  \end{itemize}
-\end{itemize} \\
-&
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[4.] Thiếu chẩn đoán khi đã có \texttt{Encounter}.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[4.1] Hệ thống báo lỗi.
-    \item[4.2] Bác sĩ bổ sung chẩn đoán, hệ thống lưu báo cáo.
-  \end{itemize}
-\end{itemize} \\ \hline
+\endfirsthead
+\hline
+\multicolumn{2}{|l|}{\textit{UC4: Bác sĩ khám bệnh (tiếp)}} \\ \hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+\textbf{Tiền điều kiện} & Bác sĩ đã đăng nhập. Bệnh nhân có lịch hẹn do bác sĩ phụ trách và đã được lễ tân check-in. \\ \hline
+\textbf{Hậu điều kiện} & Phiếu kết luận được lưu, lần khám được đóng và lịch hẹn chuyển sang ``Hoàn thành''. \\ \hline
+\textbf{Kịch bản chính} & \ucitem{1.6em}{1.}{Bác sĩ mở mục ``Khám bệnh trong ca'' trên sidebar của hệ thống.} \\
+ & \ucitem{1.6em}{2.}{Hệ thống hiển thị danh sách bệnh nhân trong ca, gồm thông tin người khám, trạng thái, thời điểm check-in và số thứ tự.} \\
+ & \ucitem{1.6em}{3.}{Bác sĩ chọn bệnh nhân đang chờ khám và nhấn nút ``Tiếp nhận khám''.} \\
+ & \ucitem{1.6em}{4.}{Hệ thống mở lần khám, chuyển lịch sang ``Đang khám'' và hiển thị giao diện khám bệnh bao gồm:} \\*
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Thông tin người khám, lý do đến khám, tiền sử, dị ứng và thuốc đang dùng.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Hình ảnh bệnh nhân gửi khi đặt lịch nếu có và lịch sử khám trước đây.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Khu vực ghi nhận thăm khám, bổ sung hình ảnh và kết quả xét nghiệm.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Chức năng hỗ trợ gợi ý bệnh và soạn báo cáo bằng AI.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Phiếu kết luận và các nút lưu nháp, hoàn thành buổi khám.} \\
+ & \ucitem{1.6em}{5.}{Bác sĩ xem thông tin tiếp nhận, hỏi bệnh và khám trực tiếp. Bác sĩ nhập diễn biến, tổn thương, triệu chứng, dấu hiệu và kết quả xét nghiệm nếu có; bổ sung ảnh tổn thương khi cần.} \\
+ & \ucitem{1.6em}{6.}{Nếu cần hỗ trợ, bác sĩ yêu cầu hệ thống gợi ý bệnh dựa trên dữ kiện thăm khám và hình ảnh đã chọn.} \\
+ & \ucitem{1.6em}{7.}{Hệ thống phân tích dữ kiện, tra cứu tri thức y khoa và hiển thị các bệnh gợi ý cùng nguồn tham khảo nếu có. Kết quả AI chỉ mang tính tham khảo, không phải chẩn đoán y khoa.} \\
+ & \ucitem{1.6em}{8.}{Bác sĩ có thể chọn bệnh gợi ý và yêu cầu hệ thống soạn báo cáo để tham khảo. Bác sĩ kiểm tra, chỉnh sửa hoặc tự nhập phiếu kết luận theo kết quả thăm khám.} \\
+ & \ucitem{1.6em}{9.}{Hệ thống hiển thị phiếu kết luận để bác sĩ hoàn thiện chẩn đoán, mã chẩn đoán, biện luận, mô tả khám và hướng xử trí. Bác sĩ có thể lưu nháp trong quá trình làm việc.} \\
+ & \ucitem{1.6em}{10.}{Bác sĩ kiểm tra nội dung và nhấn nút ``Hoàn thành buổi khám''.} \\
+ & \ucitem{1.6em}{11.}{Hệ thống kiểm tra thông tin bắt buộc, lưu phiếu kết luận, đóng lần khám và chuyển lịch hẹn sang ``Hoàn thành''.} \\*
+ & \ucitem{1.6em}{12.}{Hệ thống thông báo ``Đã lưu kết luận'' và hiển thị báo cáo đã chốt.} \\
+\hline
+\textbf{Ngoại lệ} & \ucitem{2.3em}{7a.}{Hệ thống không thể tạo gợi ý bệnh hoặc soạn báo cáo bằng AI ở bước 8.} \\*
+ & \ucitem{3em}{7a.1}{Hệ thống hiển thị thông báo lỗi và giữ dữ kiện bác sĩ đã nhập trên giao diện.} \\
+ & \ucitem{3em}{7a.2}{Bác sĩ có thể thử lại hoặc tiếp tục tự hoàn thiện phiếu kết luận theo kết quả thăm khám.} \\
+ & \ucitem{2.3em}{11a.}{Phiếu kết luận thiếu thông tin bắt buộc hoặc có dữ liệu không hợp lệ.} \\*
+ & \ucitem{3em}{11a.1}{Hệ thống thông báo nội dung cần bổ sung hoặc sửa và chưa hoàn thành buổi khám.} \\
+ & \ucitem{3em}{11a.2}{Bác sĩ cập nhật thông tin, kiểm tra lại và gửi yêu cầu hoàn thành buổi khám.} \\
 \end{longtable}
-\end{spacing}
+\endgroup
 
-\subsubsection{UC5: Số hóa giáo trình vào Knowledge Base}
+\subsection{Biểu đồ lớp toàn hệ thống}
+\label{sec:c2-lop-phan-tich}
+
+\subsubsection{Các lớp thực thể liên quan}
+% TODO: bổ sung biểu đồ lớp thực thể pha phân tích khi có ảnh mới.
+
+\subsubsection{Quan hệ giữa các thực thể}
+% TODO: mô tả quan hệ nghiệp vụ theo biểu đồ lớp pha phân tích.
+
+\subsection{Biểu đồ tuần tự}
+\label{sec:c2-bieu-do-tuan-tu}
+
+\subsubsection{Hỏi đáp với chatbot tiền chẩn đoán}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\linewidth,height=0.45\textheight,keepaspectratio]{chuong2/hinh/nap_kb.jpg}
-  \caption{Sơ đồ use case chi tiết -- UC5: Số hóa giáo trình vào Knowledge Base}
-  \label{fig:uc5}
+  \includegraphics[width=\linewidth,height=.84\textheight,keepaspectratio]{chuong2/hinh/tt_hoi_dap_AI.jpg}
+  \caption{Biểu đồ tuần tự UC1: Hỏi đáp với chatbot tiền chẩn đoán}
+  \label{fig:seq_chatbot}
 \end{figure}
 
-\begin{spacing}{1.5}
-\setlength{\LTpre}{1pt}
-\setlength{\LTpost}{1pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.77\textwidth}|}
-\hline
-\textbf{Use case} & Số hóa giáo trình vào Knowledge Base \\ \hline
-\textbf{Tác nhân} & Quản trị viên, Knowledge Worker \\ \hline
-\textbf{Tiền điều kiện} & Quản trị viên đã đăng nhập; có file PDF giáo trình. \\ \hline
-\textbf{Hậu điều kiện} & Tài liệu được trích xuất, phân đoạn và nạp vector vào Qdrant; có thể truy xuất qua RAG. \\ \hline
-\textbf{Kịch bản chính} &
-\begin{enumerate}[nosep,leftmargin=*]
-  \item Quản trị viên tải lên file PDF giáo trình da liễu (ví dụ ``Habif Clinical Dermatology.pdf'', 45 MB).
-  \item Hệ thống kiểm tra file PDF hợp lệ (bắt đầu bằng \texttt{\%PDF}, kích thước $\le$ 500 MB), tạo bản ghi \texttt{Document} và 4 bước (\texttt{ingest}, \texttt{toc}, \texttt{chunks}, \texttt{index}) ở trạng thái \texttt{not\_started}.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=3]
-  \item Knowledge Worker thực thi bước \textit{ingest}: trích xuất văn bản từng trang, lưu \texttt{pages.jsonl} vào MinIO.
-  \item Người duyệt xem kết quả, nhấn \texttt{approve}; bước chuyển \texttt{approved}.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=5]
-  \item Knowledge Worker thực thi bước \textit{toc}: AI nhận diện cấu trúc mục lục, trả về cây mục; người duyệt chỉnh sửa (\textit{override}) nếu cần, rồi \texttt{approve}.
-  \item Knowledge Worker thực thi bước \textit{chunks}: phân đoạn văn bản theo mục lục, lưu \texttt{chunks.jsonl}.
-\end{enumerate} \\
-&
-\begin{enumerate}[nosep,leftmargin=*,start=7]
-  \item Knowledge Worker thực thi bước \textit{index}: sinh vector nhúng (OpenRouter) và nạp vào Qdrant.
-  \item Tài liệu sẵn sàng phục vụ truy xuất ngữ nghĩa cho tác nhân AI.
-\end{enumerate} \\ \hline
-\textbf{Ngoại lệ} &
-\begin{itemize}[nosep,leftmargin=2.6em,labelwidth=2em,labelsep=0.5em,align=left]
-  \item[2.] File không phải PDF hoặc vượt 500 MB.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[2.1] Hệ thống từ chối upload, báo lỗi.
-    \item[2.2] Người dùng chọn file khác và tải lại.
-  \end{itemize}
-  \item[3.] Một bước thất bại.
-  \begin{itemize}[nosep,leftmargin=3em,labelwidth=2.4em,labelsep=0.4em,align=left]
-    \item[3.1] Trạng thái \texttt{failed}, thông báo lỗi hiển thị nguyên văn.
-    \item[3.2] Người duyệt sửa tham số và chạy lại.
-  \end{itemize}
-\end{itemize} \\ \hline
-\end{longtable}
-\end{spacing}
-\renewcommand{\tablespacing}{\singlespacing}
-\section{Thiết kế thực thể}
-
-\subsection{Các lớp thực thể liên quan}
-
-Để hiện thực hóa các yêu cầu nghiệp vụ của hệ thống, sơ đồ lớp tổng thể được thiết kế nhằm mô hình hóa đầy đủ các đối tượng thực thể và mối liên kết giữa chúng. Sơ đồ lớp tổng quan của hệ thống được biểu diễn trong Hình~\ref{fig:so_do_lop}.
-
-\begin{sidewaysfigure}[p]
-  \centering
-  \includegraphics[width=0.95\linewidth]{chuong2/hinh/so_do_lop.png}
-  \caption{Sơ đồ lớp thực thể của hệ thống}
-  \label{fig:so_do_lop}
-\end{sidewaysfigure}
-
-Các lớp thực thể chính trong hệ thống được phân chia thành các nhóm miền nghiệp vụ rõ rệt:
-\begin{itemize}
-  \item \textbf{Nhóm Người dùng và Hồ sơ (\texttt{User}, \texttt{PatientProfile}, \texttt{Doctor}, \texttt{Admin}):} Quản lý tài khoản đăng nhập, thông tin chuyên môn của bác sĩ, và cho phép một tài khoản quản lý nhiều hồ sơ bệnh nhân (bản thân và các thành viên trong gia đình).
-  \item \textbf{Nhóm Hội thoại và Tương tác (\texttt{Conversation}, \texttt{Message}, \texttt{MessageFile}, \texttt{VideoCall}):} Lưu trữ các phiên trao đổi tin nhắn giữa bệnh nhân, trợ lý AI và bác sĩ; ghi nhận các tập tin đính kèm và thông tin phiên gọi video trực tuyến.
-  \item \textbf{Nhóm Lâm sàng và Bệnh án (\texttt{Episode}, \texttt{Appointment}, \texttt{Encounter}, \texttt{ClinicalFact}, \texttt{ClinicalProvenance}, \texttt{FinalReport}, \texttt{PatientImage}):} Quản lý đợt tiến triển bệnh (\textit{Episode}), lịch hẹn và lần khám, lưu vết nguồn gốc dữ kiện trích xuất từ tin nhắn (\textit{Provenance}), cùng báo cáo kết luận chẩn đoán và hình ảnh y khoa đã được bác sĩ xác nhận.
-  \item \textbf{Nhóm Kho tri thức và Tài liệu (\texttt{Document}, \texttt{DocumentStage}, \texttt{DocumentOverride}, \texttt{File}):} Quản lý siêu dữ liệu tập tin lưu trữ trên MinIO, thông tin sách giáo trình y khoa, tiến trình thực thi qua từng bước của pipeline số hóa và các bản ghi can thiệp thủ công từ chuyên gia.
-\end{itemize}
-
-\subsection{Quan hệ giữa các lớp thực thể}
-
-Mối quan hệ giữa các lớp thực thể trong hệ thống phản ánh chặt chẽ quy trình nghiệp vụ khám chữa bệnh và bảo đảm tính toàn vẹn dữ liệu:
-
-\begin{itemize}
-  \item \textbf{Quan hệ \texttt{User} -- \texttt{PatientProfile} (1--$n$):} Một tài khoản người dùng có thể tạo và quản lý nhiều hồ sơ bệnh nhân khác nhau. 
-  \item \textbf{Quan hệ \texttt{Appointment} -- \texttt{Encounter} (1--1):} Bệnh nhân đặt lịch hẹn khám (\texttt{Appointment}) với một bác sĩ cụ thể.
-  \item \textbf{Quan hệ \texttt{Episode} -- \texttt{ClinicalFact} (1--$n$):} Một đợt bệnh biểu diễn một giai đoạn tổn thương da cụ thể, chứa nhiều dữ kiện lâm sàng (\texttt{ClinicalFact}).
-  \item \textbf{Quan hệ \texttt{ClinicalFact} -- \texttt{ClinicalProvenance} (1--$n$):} Mỗi dữ kiện lâm sàng có thể được ghi nhận từ nhiều nguồn khác nhau.
-  \item \textbf{Quan hệ \texttt{Message} -- \texttt{ClinicalProvenance} ($n$--1):} Mỗi dòng lưu vết trỏ tới tối đa một tin nhắn nguồn ở dịch vụ tư vấn, lưu dưới dạng id mềm và không ràng buộc khoá ngoại.
-  \item \textbf{Quan hệ \texttt{Encounter} -- \texttt{FinalReport} (1--1):} Khi kết thúc lần khám, bác sĩ chốt báo cáo kết luận (\texttt{FinalReport}) gắn với \texttt{Encounter}.
-  \item \textbf{Quan hệ \texttt{Document} -- \texttt{DocumentStage} (1--$n$):} Một tài liệu giáo trình (\texttt{Document}) sở hữu nhiều bước xử lý (\texttt{DocumentStage}). 
-  \item \textbf{Quan hệ \texttt{DocumentStage} -- \texttt{DocumentOverride} (1--1):} Mỗi bước có tối đa một bản ghi \texttt{DocumentOverride} lưu các can thiệp chỉnh sửa tay của chuyên gia.
-\end{itemize}
-
-\section{Thiết kế kiến trúc microservice}
-
-\subsection{Nguyên tắc phân rã}
-Hệ thống được phân rã dựa trên nguyên lý thiết kế hướng miền (Domain-Driven Design - DDD). Mỗi dịch vụ chịu trách nhiệm cho một miền nghiệp vụ độc lập, sở hữu cơ sở dữ liệu riêng biệt (Database-per-Service) nhằm đảm bảo tính độc lập về triển khai, bảo trì và khả năng mở rộng quy mô linh hoạt theo nhu cầu tải.
-
-\subsection{Danh sách service theo domain}
-Dựa trên phân tích nghiệp vụ khám chữa bệnh da liễu và các tác vụ trí tuệ nhân tạo, hệ thống được phân chia thành 6 dịch vụ chính:
-\begin{itemize}
-  \item \dbname{gateway\_service}: API Gateway, quản lý định tuyến lưu lượng và reverse proxy.
-  \item \dbname{identity\_service}: Quản lý tài khoản, phân quyền và hồ sơ bệnh nhân.
-  \item \dbname{consultation\_service}: Quản lý phiên hội thoại, tin nhắn và kênh theo dõi sau khám.
-  \item \dbname{clinical\_service}: Quản lý hồ sơ bệnh án, lịch hẹn, đợt bệnh và báo cáo kết luận.
-  \item \dbname{knowledge\_service}: Quản lý pipeline số hóa sách, vector database và đồ thị tri thức.
-  \item \dbname{ai\_service}: Quản lý tác nhân lập luận LangGraph, mô hình CNN và xử lý dữ kiện lâm sàng.
-\end{itemize}
-
-Mỗi dịch vụ sở hữu một lược đồ cơ sở dữ liệu riêng, không dùng chung bảng. Sơ đồ cơ sở dữ liệu của bốn dịch vụ có lưu trữ quan hệ được thể hiện trong Hình~\ref{fig:services_db}.
-
-\begin{sidewaysfigure}[p]
-  \centering
-  \includegraphics[width=0.95\linewidth]{chuong2/hinh/services_db.jpg}
-  \caption{Sơ đồ cơ sở dữ liệu theo từng dịch vụ trong kiến trúc microservice}
-  \label{fig:services_db}
-\end{sidewaysfigure}
 \clearpage
 
-\subsection{Kiến trúc tổng thể (Client, API Gateway, Server, Database)}
-Kiến trúc tổng thể của hệ thống gồm tầng Client (giao diện Next.js cho Bệnh nhân, Bác sĩ và Quản trị viên), tầng cổng kết nối API Gateway tiếp nhận các yêu cầu REST/SSE, tầng dịch vụ nghiệp vụ (Spring Boot và Python FastAPI/LangGraph) cùng tầng lưu trữ dữ liệu đa mô hình gồm PostgreSQL, Redis, MinIO, Qdrant và Neo4j. Bốn tầng này được thể hiện trong Hình~\ref{fig:kien_truc_tong_the}.
+\subsubsection{Đặt lịch khám}
 
 \begin{figure}[H]
   \centering
-  \begin{singlespace}
-  \begin{tikzpicture}[
-    font=\scriptsize,
-    >=Stealth,
-    tierbox/.style={rounded corners=2pt, align=center, inner sep=2pt, line width=1.3pt},
-    svc/.style={draw=teal!90!black, fill=teal!4, rounded corners=2pt, align=center,
-      minimum width=3.0cm, minimum height=0.8cm, inner sep=2pt, line width=1.1pt},
-    data/.style={draw=green!50!black, fill=green!7, rounded corners=2pt, align=center,
-      minimum height=1.6cm, inner sep=1pt, line width=1.1pt},
-    infra/.style={draw=black!60, fill=black!5, rounded corners=2pt, align=center,
-      minimum height=1.6cm, inner sep=1pt, line width=1pt},
-    frame/.style={draw=black!60, fill=black!3, rounded corners=3pt, line width=0.9pt},
-    link/.style={->, draw=black!85, line width=0.8pt},
-    external/.style={draw=black!70, dashed, fill=black!3, rounded corners=2pt, align=center,
-      inner sep=2pt, line width=1pt},
-    note/.style={font=\scriptsize, text=black!80, align=center}
-  ]
-
-  % ---------- tầng client ----------
-  \node[tierbox, draw=blue!75!black, fill=blue!4, minimum width=6.0cm, minimum height=0.8cm] (client) at (8.0,14.5)
-    {\textbf{Next.js}};
-
-  % ---------- tầng gateway ----------
-  \node[tierbox, draw=red!70!black, fill=red!4, minimum width=15.7cm, minimum height=0.8cm] (gateway) at (8.0,13.15)
-    {\textbf{gateway-service} (Spring Cloud Gateway)};
-
-  % ---------- tầng dịch vụ ----------
-  \draw[frame] (0.05,11.0) rectangle (15.95,12.4);
-
-  \node[svc] (identity) at (1.7,11.7) {\textbf{identity-service}};
-  \node[svc] (consultation) at (4.85,11.7) {\textbf{consultation-service}};
-  \node[svc] (clinical) at (8.0,11.7) {\textbf{clinical-service}};
-  \node[svc] (knowledge) at (11.15,11.7) {\textbf{knowledge-service}};
-  \node[svc] (ai) at (14.3,11.7) {\textbf{ai-service}};
-
-  % ---------- mô hình ngôn ngữ ngoài hệ thống ----------
-  \node[external, minimum width=3.2cm, minimum height=0.8cm] (llm) at (14.3,10.05)
-    {\textbf{LLM}\\\\{\scriptsize OpenRouter · Ollama}};
-
-  % ---------- tầng dữ liệu ----------
-  \draw[frame] (0.05,6.3) rectangle (15.95,9.05);
-  \node[note, anchor=west] at (0.3,8.82) {mỗi dịch vụ sở hữu một database riêng};
-
-  \node[data, minimum width=3.8cm] (postgres) at (2.3,7.5)
-    {\textbf{PostgreSQL}\\{\scriptsize identity · consultation}\\{\scriptsize clinical · knowledge}\\{\scriptsize ai (checkpoint)}};
-  \node[infra, minimum width=2.1cm] (redis) at (5.67,7.5)
-    {\textbf{Redis}\\{\scriptsize token, stream}};
-  \node[infra, minimum width=2.1cm] (minio) at (8.61,7.5)
-    {\textbf{MinIO}\\{\scriptsize ảnh, PDF}};
-  \node[infra, minimum width=2.1cm] (qdrant) at (11.55,7.5)
-    {\textbf{Qdrant}\\{\scriptsize vector}};
-  \node[infra, minimum width=2.1cm] (neo4j) at (14.49,7.5)
-    {\textbf{Neo4j}\\{\scriptsize đồ thị}};
-
-  % ---------- liên kết ----------
-  \draw[link] (client.south) -- (gateway.north)
-    node[midway, right=3pt, note] {HTTPS: REST \texttt{/api/v1/**}, SSE};
-  \foreach \s in {identity, consultation, clinical, knowledge}
-    \draw[link] (\s.north|-gateway.south) -- (\s.north);
-  \draw[link] (8.0,11.0) -- (8.0,9.05)
-    node[midway, left=3pt, note] {SQL · Redis · S3 · vector · graph};
-  \draw[link, dashed] (ai.south) -- (llm.north)
-    node[pos=0.58, right=3pt, note] {gọi LLM};
-
-\end{tikzpicture}
-  \end{singlespace}
-  \caption{Kiến trúc tổng thể của hệ thống theo bốn tầng: client, API Gateway, dịch vụ nghiệp vụ và lưu trữ dữ liệu}
-  \label{fig:kien_truc_tong_the}
+  \includegraphics[width=\linewidth,height=.84\textheight,keepaspectratio]{chuong2/hinh/tt_dat_lich_kham.jpg}
+  \caption{Biểu đồ tuần tự UC2: Đặt lịch khám}
+  \label{fig:seq_appointment}
 \end{figure}
 
+\clearpage
 
-\subsection{Giao tiếp giữa các dịch vụ}
-Các dịch vụ nghiệp vụ trao đổi nội bộ thông qua hai cơ chế chính:
-\begin{itemize}
-  \item \textbf{REST API nội bộ (\texttt{/internal/...}):} Sử dụng giao thức HTTP/1.1 kèm khóa xác thực bí mật chung (\texttt{X-Internal-Key}) để thực hiện các lời gọi đồng bộ giữa các service.
-  \item \textbf{Redis Stream:} Sử dụng kênh stream \texttt{conversation:events:\{id\}} để phát và phát lại (replay) các sự kiện xử lý thời gian thực từ Agent đến Client thông qua Server-Sent Events (SSE).
-\end{itemize}
-
-
-
-\section{Luồng xử lý các chức năng chính}
-
-\subsection{Hỏi đáp với chatbot tiền chẩn đoán}
-
-\subsubsection{Biểu đồ lớp chi tiết}
-
-\textbf{Thiết kế biểu đồ lớp chi tiết cho client (hỏi đáp chatbot):}
+\subsubsection{Lễ tân check-in cho bệnh nhân}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\linewidth,height=0.4\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_client_hoi_dap_chatbot.jpg}
-  \caption{Biểu đồ lớp chi tiết module hỏi đáp với chatbot (client)}
-  \label{fig:uml_class_chatbot_client}
+  \includegraphics[width=\linewidth,height=.84\textheight,keepaspectratio]{chuong2/hinh/tt_check_in.jpg}
+  \caption{Biểu đồ tuần tự UC3: Lễ tân check-in cho bệnh nhân}
+  \label{fig:seq_checkin}
 \end{figure}
+
+\clearpage
+
+\subsubsection{Bác sĩ khám bệnh}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_consultation_service_hoi_dap_chatbot.jpg}
-  \caption{Biểu đồ lớp chi tiết module hỏi đáp với chatbot (\dbname{consultation\_service})}
-  \label{fig:uml_class_chatbot_service}
+  \includegraphics[width=\linewidth,height=.90\textheight,keepaspectratio]{chuong2/hinh/tt_kham_benh.jpg}
+  \caption{Biểu đồ tuần tự UC4: Bác sĩ khám bệnh}
+  \label{fig:seq_exam}
 \end{figure}
 
-\begin{figure}[H]
-  \centering
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{chuong2/code/uc1_conversation_controller.png}\\[2pt]
-    {\small\ttfamily ConversationController}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{chuong2/code/uc1_message_service.png}\\[2pt]
-    {\small\ttfamily MessageService}
-  \end{minipage}
+\clearpage
 
-  \vspace{0.6em}
-  \begin{minipage}[t]{0.55\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.22\textheight,keepaspectratio]{chuong2/code/uc1_conversation_service.png}\\[2pt]
-    {\small\ttfamily ConversationService}
-  \end{minipage}
-  \caption{Mã nguồn các lớp controller và service (hỏi đáp chatbot)}
-  \label{fig:code_chatbot}
-\end{figure}
+\section{Thiết kế hệ thống}
+\label{sec:c2-thiet-ke-he-thong}
 
-\subsubsection{Biểu đồ tuần tự}
+Phần này trình bày thiết kế các lớp thực thể, kiến trúc microservice và cơ sở dữ liệu theo từng dịch vụ.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.6\linewidth,height=0.25\textheight,keepaspectratio]{chuong2/hinh/tt_client_hoi_dap_chatbot.jpg}
-  \caption{Biểu đồ tuần tự module hỏi đáp với chatbot (client)}
-  \label{fig:seq_chatbot_client}
-\end{figure}
+\subsection{Thiết kế biểu đồ lớp thực thể hệ thống}
+\label{sec:c2-lop-thuc-the-thiet-ke}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.7\linewidth,height=0.35\textheight,keepaspectratio]{chuong2/hinh/tt_consultation_service_hoi_dap_chatbot.jpg}
-  \caption{Biểu đồ tuần tự module hỏi đáp với chatbot (\dbname{consultation\_service})}
-  \label{fig:seq_chatbot_service}
-\end{figure}
+Biểu đồ lớp thực thể pha thiết kế xác định thuộc tính, kiểu dữ liệu, khóa định danh và quan hệ giữa các lớp.
 
-\subsection{Đặt lịch hẹn và tiếp nhận lần khám}
+% TODO: thêm biểu đồ lớp thực thể pha thiết kế khi có ảnh mới trong chuong2/hinh/.
 
-\subsubsection{Biểu đồ lớp chi tiết}
+\subsection{Thiết kế kiến trúc microservice}
+\label{sec:c2-kien-truc-microservice}
 
-\textbf{Thiết kế biểu đồ lớp chi tiết cho client (đặt lịch hẹn):}
+Hệ thống gồm API Gateway và sáu dịch vụ: định danh, hội thoại, lịch khám, lần khám, tri thức và AI. Mỗi dịch vụ quản lý dữ liệu thuộc phạm vi nghiệp vụ của mình.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/client_uc3.jpg}
-  \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (client)}
-  \label{fig:uml_class_appointment_client}
-\end{figure}
+% TODO: thêm biểu đồ kiến trúc microservice gồm gateway, identity, conversation, clinical, encounter, knowledge và ai.
+% Khi thêm hình, dùng lại label fig:kien_truc_tong_the vì Chương 1 đang tham chiếu nhãn này.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/identity_uc3.jpg}
-  \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (\dbname{identity\_service})}
-  \label{fig:uml_class_clinical_service}
-\end{figure}
+% Đánh số cấp thiết kế theo dàn ý, không thay đổi cách đánh số các UC trong mục 2.1.
+\begingroup
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/clinical_uc3.jpg}
-  \caption{Biểu đồ lớp chi tiết module đặt lịch hẹn và tiếp nhận lần khám (\dbname{clinical\_service})}
-  \label{fig:uml_class_clinical_service}
-\end{figure}
+\subsubsection{Thiết kế cơ sở dữ liệu theo từng dịch vụ}
+\label{sec:c2-csdl-theo-dich-vu}
 
-\begin{figure}[H]
-  \centering
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{chuong2/code/uc2_appointment_controller_1.png}\\[2pt]
-    {\small\ttfamily AppointmentController (1/2)}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{chuong2/code/uc2_appointment_controller_2.png}\\[2pt]
-    {\small\ttfamily AppointmentController (2/2)}
-  \end{minipage}
+Mỗi dịch vụ nghiệp vụ sử dụng cơ sở dữ liệu riêng. Dữ liệu giữa các dịch vụ liên kết bằng mã tham chiếu; API Gateway không lưu dữ liệu nghiệp vụ.
 
-  \vspace{0.6em}
-  \begin{minipage}[t]{0.6\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc2_appointment_service.png}\\[2pt]
-    {\small\ttfamily AppointmentService}
-  \end{minipage}
-  \caption{Mã nguồn các lớp controller và service (đặt lịch hẹn)}
-  \label{fig:code_appointment}
-\end{figure}
+\noindent\textbf{Dịch vụ định danh}\par
+% TODO: thêm biểu đồ cơ sở dữ liệu identity.
 
-\subsubsection{Biểu đồ tuần tự}
+\noindent\textbf{Dịch vụ hội thoại}\par
+% TODO: thêm biểu đồ cơ sở dữ liệu conversation (tên database hiện tại là consultation).
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/tt_client_dat_lich_kham.jpg}
-  \caption{Biểu đồ tuần tự module đặt lịch hẹn và tiếp nhận lần khám (client)}
-  \label{fig:seq_appointment_client}
-\end{figure}
+\noindent\textbf{Dịch vụ lịch khám}\par
+% TODO: thêm biểu đồ cơ sở dữ liệu clinical.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.9\linewidth,height=0.78\textheight,keepaspectratio]{chuong2/hinh/tt_clinical_service_dat_lich_kham.jpg}
-  \caption{Biểu đồ tuần tự module đặt lịch hẹn và tiếp nhận lần khám (\dbname{clinical\_service})}
-  \label{fig:seq_appointment_service}
-\end{figure}
+\noindent\textbf{Dịch vụ lần khám}\par
+% TODO: thêm biểu đồ cơ sở dữ liệu encounter.
 
-\subsection{Tư vấn trực tiếp và gọi video với bác sĩ}
+\noindent\textbf{Dịch vụ tri thức}\par
+% TODO: thêm biểu đồ cơ sở dữ liệu knowledge và các kho vector, đồ thị liên quan.
 
-\subsubsection{Biểu đồ lớp chi tiết}
+\noindent\textbf{Dịch vụ AI}\par
+% TODO: thêm biểu đồ lưu checkpoint hội thoại của dịch vụ AI.
 
-\textbf{Thiết kế biểu đồ lớp chi tiết cho client (tư vấn trực tiếp):}
+\subsubsection{Biểu đồ lớp pha thiết kế theo từng dịch vụ}
+\label{sec:c2-lop-thiet-ke-theo-dich-vu}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_client_bac_si_tu_van.jpg}
-  \caption{Biểu đồ lớp chi tiết module tư vấn trực tiếp và gọi video với bác sĩ (client)}
-  \label{fig:uml_class_doctor_consulting_client}
-\end{figure}
+Biểu đồ lớp pha thiết kế mô tả các thành phần xử lý và quan hệ giữa chúng trong phạm vi từng dịch vụ.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/chi_tiet_consultation_service_bac_si_tu_van.jpg}
-  \caption{Biểu đồ lớp chi tiết module tư vấn trực tiếp và gọi video với bác sĩ (\dbname{clinical\_service})}
-  \label{fig:uml_class_doctor_consulting_service}
-\end{figure}
+\noindent\textbf{API Gateway}\par
+% TODO: thêm biểu đồ lớp hoặc cấu hình định tuyến của gateway nếu cần trình bày.
 
-\begin{figure}[H]
-  \centering
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{chuong2/code/uc3_conversation_controller.png}\\[2pt]
-    {\small\ttfamily ConversationController}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{chuong2/code/uc3_message_service.png}\\[2pt]
-    {\small\ttfamily MessageService}
-  \end{minipage}
+\noindent\textbf{Dịch vụ định danh}\par
+% TODO: thêm biểu đồ lớp pha thiết kế của identity.
 
-  \vspace{0.6em}
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{chuong2/code/uc3_videocall_controller.png}\\[2pt]
-    {\small\ttfamily VideoCallController}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{chuong2/code/uc3_videocall_service.png}\\[2pt]
-    {\small\ttfamily VideoCallService}
-  \end{minipage}
-  \caption{Mã nguồn các lớp controller và service (tư vấn trực tiếp)}
-  \label{fig:code_doctor_consulting}
-\end{figure}
+\noindent\textbf{Dịch vụ hội thoại}\par
+% TODO: thêm biểu đồ lớp pha thiết kế của conversation.
 
-\subsubsection{Biểu đồ tuần tự}
+\noindent\textbf{Dịch vụ lịch khám}\par
+% TODO: thêm biểu đồ lớp pha thiết kế của clinical.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/tt_client_bac_si_tu_van.jpg}
-  \caption{Biểu đồ tuần tự module tư vấn trực tiếp và gọi video với bác sĩ (client)}
-  \label{fig:seq_doctor_consulting_client}
-\end{figure}
+\noindent\textbf{Dịch vụ lần khám}\par
+% TODO: thêm biểu đồ lớp pha thiết kế của encounter.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/tt_consultation_service_bac_si_tu_van.jpg}
-  \caption{Biểu đồ tuần tự module tư vấn trực tiếp và gọi video với bác sĩ (\dbname{clinical\_service})}
-  \label{fig:seq_doctor_consulting_service}
-\end{figure}
+\noindent\textbf{Dịch vụ tri thức}\par
+% TODO: thêm biểu đồ lớp pha thiết kế của knowledge.
 
-\subsection{Chốt báo cáo kết luận và nạp ca bệnh}
+\noindent\textbf{Dịch vụ AI}\par
+% TODO: thêm biểu đồ lớp pha thiết kế của ai.
 
-\subsubsection{Biểu đồ lớp chi tiết}
-
-\textbf{Thiết kế biểu đồ lớp chi tiết cho client (chốt kết luận):}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/client_uc5.jpg}
-  \caption{Biểu đồ lớp chi tiết module chốt báo cáo kết luận và nạp ca bệnh (client)}
-  \label{fig:uml_class_finalize_client}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/clinical_service_uc5.jpg}
-  \caption{Biểu đồ lớp chi tiết module chốt báo cáo kết luận và nạp ca bệnh (\dbname{clinical\_service})}
-  \label{fig:uml_class_finalize_service}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc4_finalize_controller.png}\\[2pt]
-    {\small\ttfamily FinalizeController}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc4_finalize_report_service.png}\\[2pt]
-    {\small\ttfamily FinalReportService}
-  \end{minipage}
-  \caption{Mã nguồn các lớp controller và service (chốt báo cáo kết luận)}
-  \label{fig:code_finalize}
-\end{figure}
-
-\subsubsection{Biểu đồ tuần tự}
-Biểu đồ tuần tự mô tả các bước phối hợp giữa Bác sĩ, Clinical Service, AI Service, Consultation Service và Knowledge Service khi hoàn tất một ca khám bệnh.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/tt_client_uc5.jpg}
-  \caption{Biểu đồ tuần tự module chốt báo cáo kết luận và nạp ca bệnh (client)}
-  \label{fig:seq_finalize_client}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong2/hinh/tt_clinical_service_uc5.jpg}
-  \caption{Biểu đồ tuần tự module chốt báo cáo kết luận và nạp ca bệnh (\dbname{clinical\_service})}
-  \label{fig:seq_finalize_service}
-\end{figure}
-
-\subsection{Số hóa giáo trình vào Knowledge Base}
-
-\subsubsection{Biểu đồ lớp chi tiết}
-
-\textbf{Thiết kế biểu đồ lớp chi tiết cho client (số hóa giáo trình):}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/client_so_hoa_giao_trinh.jpg}
-  \caption{Biểu đồ lớp chi tiết module số hóa giáo trình vào Knowledge Base (client)}
-  \label{fig:uml_class_so_hoa_client}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/knowledge_service_so_hoa_giao_trinh.jpg}
-  \caption{Biểu đồ lớp chi tiết module số hóa giáo trình vào Knowledge Base (\dbname{knowledge\_service})}
-  \label{fig:uml_class_so_hoa_service}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc5_document_controller.png}\\[2pt]
-    {\small\ttfamily DocumentController}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc5_document_service.png}\\[2pt]
-    {\small\ttfamily DocumentService}
-  \end{minipage}
-
-  \vspace{0.6em}
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc5_document_ingest_service.png}\\[2pt]
-    {\small\ttfamily DocumentIngestPipelineService}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{chuong2/code/uc5_file_store_service.png}\\[2pt]
-    {\small\ttfamily FileStoreService}
-  \end{minipage}
-  \caption{Mã nguồn các lớp controller và service (số hóa giáo trình)}
-  \label{fig:code_so_hoa}
-\end{figure}
-
-\subsubsection{Biểu đồ tuần tự}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/tt_client_so_hoa_gt.jpg}
-  \caption{Biểu đồ tuần tự module số hóa giáo trình vào Knowledge Base (client)}
-  \label{fig:seq_so_hoa_client}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth,height=0.55\textheight,keepaspectratio]{chuong2/hinh/tt_knowledge_service_so_hoa_gt.jpg}
-  \caption{Biểu đồ tuần tự module số hóa giáo trình vào Knowledge Base (\dbname{knowledge\_service})}
-  \label{fig:seq_so_hoa_service}
-\end{figure}
-
-\section{Kết luận}
-
-Chương này phân tích yêu cầu và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh da liễu: bốn tác nhân, năm use case chính và biểu đồ lớp thực thể bốn nhóm miền. Trong nội bộ một service, các lớp liên kết bằng khoá ngoại; giữa các service, liên kết bằng id mềm nên toàn vẹn dữ liệu do tầng ứng dụng bảo đảm.
-
-Kiến trúc gồm sáu service, gateway định tuyến tại cổng 3040, giao tiếp đồng bộ qua REST nội bộ, phát sự kiện qua Redis Stream. Trình tự tác nhân, use case, lớp thực thể, lược đồ dữ liệu và luồng xử lý giúp truy vết mỗi chức năng tới một bảng và một luồng cụ thể. Số đo hiệu năng và độ chính xác thuộc phần cài đặt và đánh giá.
+\endgroup
