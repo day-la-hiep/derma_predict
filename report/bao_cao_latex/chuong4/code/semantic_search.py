@@ -1,11 +1,11 @@
-# Qwen3-Embedding được huấn luyện với query dạng "Instruct: ...\nQuery: ..." (đoạn văn thì để nguyên)
-_QUERY_INSTRUCTION = "Given a Vietnamese or English dermatology question, retrieve relevant textbook passages that answer it"
-# ...
-def build_query(instruction: str, text: str) -> str:
-    return f"Instruct: {instruction}\nQuery: {text}"
+# Mẫu câu tra giáo trình; đoạn giáo trình khi lập chỉ mục để nguyên
+_QUERY_TEMPLATE = (
+    "Yêu cầu: Cho một câu hỏi da liễu bằng tiếng Việt, "
+    "hãy truy xuất các đoạn giáo trình liên quan có thể trả lời câu hỏi đó\nTruy vấn: {}"
+)
 # ...
     async def aembed_query(self, text: str) -> list[float]:
-        return await self.enqueue_text(build_query(_QUERY_INSTRUCTION, text))
+        return await self.enqueue_text(_QUERY_TEMPLATE.format(text))
 # ...
     async def dense(
         self, corpus: RetrievalCorpus, *, vector: list[float], limit: int, filter: RetrievalFilter | None = None

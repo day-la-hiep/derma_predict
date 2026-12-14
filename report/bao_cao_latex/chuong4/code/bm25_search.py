@@ -15,9 +15,6 @@ def encode_query(text: str, language: str = "mixed") -> SparseVector:
     ) -> list[ScoredPoint]:
         points: list[ScoredPoint] = []
         for name in corpus.collections():
-            if not await self._qdrant.has_sparse_vector(name, SPARSE_NAME):
-                logger.warning("[retrieval:%s] bỏ qua nhánh BM25 của collection %s: không có sparse vector %s", corpus.name, name, SPARSE_NAME)
-                continue
             points += await self._qdrant.search_sparse(
                 name, encode_query(query), using=SPARSE_NAME, limit=limit, query_filter=build_qdrant_filter(corpus.base_filter, filter)
             )

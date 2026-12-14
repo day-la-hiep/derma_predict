@@ -1,0 +1,37 @@
+% Lược đồ đồ thị, khớp knowledge_service/app/pipeline/standard_graph/schema.py
+\begin{tikzpicture}[
+  x=0.0143cm, y=-0.0143cm,
+  n/.style={draw=blue!55!black, fill=blue!4, rounded corners=3pt, align=center, inner sep=1pt, minimum height=9mm, font=\scriptsize},
+  e/.style={draw=black!75, semithick, -{Stealth[length=2mm]}},
+  d/.style={e, dashed},
+  l/.style={font=\fontsize{6.5}{8}\selectfont\ttfamily, inner sep=1.5pt, align=center}
+]
+  \node[n, minimum width=25mm] (test) at (95,58) {Test\\xét nghiệm};
+  \node[n, minimum width=25mm] (interp) at (95,168) {TestInterpretation\\diễn giải kết quả};
+  \node[n, minimum width=25mm] (drug) at (95,278) {Drug\\thuốc};
+  \node[n, minimum width=25mm] (advice) at (95,388) {CareAdvice\\lời khuyên};
+  \node[n, minimum width=23mm] (disease) at (395,278) {Disease\\bệnh};
+  \node[n, minimum width=21mm] (exposure) at (330,500) {Exposure\\phơi nhiễm};
+  \node[n, minimum width=25mm] (lesionof) at (785,58) {DiseaseLesion\\bệnh -- tổn thương};
+  \node[n, minimum width=20mm] (lesion) at (1045,58) {Lesion\\tổn thương};
+  \node[n, minimum width=25mm] (descriptor) at (785,168) {Descriptor\\đặc điểm};
+  \node[n, minimum width=25mm] (site) at (785,278) {BodySite\\vị trí};
+  \node[n, minimum width=25mm] (symptom) at (785,388) {Symptom\\triệu chứng};
+  \node[n, minimum width=25mm] (pathogen) at (785,500) {Pathogen\\tác nhân};
+
+  \draw[e] (interp) -- node[l, right] {OF\_TEST} (test);
+  \draw[e] (interp.east) -| node[l, above, pos=0.25] {INDICATES} ([xshift=-6mm]disease.north);
+  \draw[d] (disease.north) |- node[l, above, pos=0.72] {WORKUP} (test.east);
+  \draw[d] (advice.east) -| node[l, above, pos=0.22] {ADVISED\_FOR} ([xshift=-6mm]disease.south);
+  \draw[d] (drug) -- node[l, above] {TREATS} (disease);
+  \draw[d] ([xshift=4mm]disease.north) .. controls (430,185) and (500,185) .. (disease.north east);
+  \node[l] at (462,188) {DIFFERENTIAL\\\_OF};
+  \draw[e] (disease.south) -- node[l, left, pos=0.8] {TRIGGERED\_BY} (disease.south |- exposure.north);
+  \draw[e] ([xshift=6mm]disease.south) |- node[l, above, pos=0.75] {CAUSED\_BY} (pathogen.west);
+  \draw[e] (disease.east) -- (530,278) |- node[l, above, pos=0.75] {HAS\_LESION} (lesionof.west);
+  \draw[e] (530,168) -- node[l, above] {HAS\_DESCRIPTOR} (descriptor.west);
+  \draw[e] (disease.east) -- node[l, above, pos=0.7] {HAS\_SITE} (site.west);
+  \draw[e] (disease.east) -- (530,278) |- node[l, above, pos=0.75] {HAS\_SYMPTOM} (symptom.west);
+  \draw[e] (lesionof) -- node[l, above] {OF\_TYPE} (lesion);
+  \draw[e] (lesionof) -- node[l, right] {HAS\_DESCRIPTOR} (descriptor);
+\end{tikzpicture}

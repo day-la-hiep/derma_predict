@@ -56,11 +56,11 @@ Toàn bộ thành phần chạy được trên một máy, không cần GPU. Má
 Các bước chạy theo thứ tự dưới đây, từ thư mục gốc của mã nguồn.
 
 \begin{itemize}
-  \item \textbf{Cấu hình:} trong mỗi thư mục service, sao chép \texttt{.env.example} thành \texttt{.env} rồi điền khoá API, chuỗi kết nối database và khoá JWT. Khoá JWT và khoá nội bộ phải giống nhau giữa các service.
-  \item \textbf{Hạ tầng:} chạy \texttt{docker compose -f deploy/docker-compose.yml up -d --wait} để khởi động PostgreSQL, Redis, RabbitMQ, Qdrant, Neo4j và MinIO.
-  \item \textbf{Database:} tạo sáu database \texttt{identity}, \texttt{consultation}, \texttt{clinical}, \texttt{encounter}, \texttt{knowledge}, \texttt{ai} trong PostgreSQL. Các service Spring tự tạo bảng bằng Flyway khi khởi động; Knowledge Service cần chạy \texttt{uv run alembic upgrade head} một lần.
-  \item \textbf{Service:} mỗi service chạy ở một terminal, trong thư mục của nó. Service Spring chạy \texttt{./mvnw spring-boot:run}; service Python chạy \texttt{uv run python -m app.main}.
-  \item \textbf{Giao diện:} trong thư mục \texttt{fe}, chạy \texttt{pnpm install} rồi \texttt{pnpm dev}, sau đó mở \texttt{http://localhost:3010}.
+  \item Trước tiên, trong mỗi thư mục service, sao chép \texttt{.env.example} thành \texttt{.env} rồi điền khoá API, chuỗi kết nối database và khoá JWT. Khoá JWT và khoá nội bộ phải giống nhau giữa các service.
+  \item Tiếp theo, lệnh \texttt{docker compose -f deploy/docker-compose.yml up -d --wait} khởi động PostgreSQL, Redis, RabbitMQ, Qdrant, Neo4j và MinIO.
+  \item Sau đó, tạo sáu database \texttt{identity}, \texttt{consultation}, \texttt{clinical}, \texttt{encounter}, \texttt{knowledge}, \texttt{ai} trong PostgreSQL. Các service Spring tự tạo bảng bằng Flyway khi khởi động; Knowledge Service cần chạy \texttt{uv run alembic upgrade head} một lần.
+  \item Mỗi service chạy ở một terminal, trong thư mục của nó. Service Spring chạy \texttt{./mvnw spring-boot:run}; service Python chạy \texttt{uv run python -m app.main}.
+  \item Cuối cùng, trong thư mục \texttt{fe}, chạy \texttt{pnpm install} rồi \texttt{pnpm dev}, sau đó mở \texttt{http://localhost:3010}.
 \end{itemize}
 
 Bảy service cũng chạy được bằng một lệnh: \texttt{docker compose -f} \texttt{deploy/\allowbreak docker-compose.services.yml} \texttt{up -d --build}.

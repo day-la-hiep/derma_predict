@@ -26,11 +26,11 @@
 \usepackage{xcolor}
 \usepackage{fvextra}
 \input{pygstyle} % màu cú pháp do pygmentize sinh (xem chuong4/code/)
-\newcounter{code}[chapter]
-\renewcommand{\thecode}{\thechapter.\arabic{code}}
+% khung mã đánh số chung với hình
+\usepackage{capt-of}
 \newcommand{\codeblock}[3]{% #1 tệp .tex đã tô màu, #2 chú thích, #3 nhãn
-  \begin{singlespace}\noindent\input{#1}\par\nopagebreak\vspace{-0.9\baselineskip}\refstepcounter{code}\label{#3}%
-  {\centering\small Mã nguồn~\thecode: #2\par}\end{singlespace}}
+  \begin{singlespace}\noindent\input{#1}\par\nopagebreak\vspace{-0.9\baselineskip}%
+  \captionof{figure}{#2}\label{#3}\end{singlespace}}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
 \usepackage{tikz}

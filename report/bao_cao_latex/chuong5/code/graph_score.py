@@ -1,4 +1,5 @@
-def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: list[dict[str, Any]]) -> dict[str, float]:
+def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: list[dict[str, Any]],
+                            ancestors: dict[str, list[str]]) -> dict[str, float]:
     """IDF = ln(P(d|v)/P(d)) khi prior đều: node có ở mọi bệnh thì 0, "sẩn phù" nặng hơn "ngứa"."""
     diseases_by_feature: dict[str, set[str]] = defaultdict(set)
     for row in presentation_rows:
@@ -6,6 +7,10 @@ def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: 
             diseases_by_feature[component["id"]].add(row["disease_id"])
     for row in link_rows:
         diseases_by_feature[row["id"]].add(row["disease_id"])
+    # bệnh có "lòng bàn tay" cũng là có "bàn tay": đếm gộp để node cha không bao giờ nặng hơn node con
+    for node_id, ids in list(diseases_by_feature.items()):
+        for ancestor_id in ancestors.get(node_id, []):
+            diseases_by_feature[ancestor_id] = diseases_by_feature.get(ancestor_id, set()) | ids
     disease_count = len({row["disease_id"] for row in [*presentation_rows, *link_rows]})
     return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_feature.items()}
 

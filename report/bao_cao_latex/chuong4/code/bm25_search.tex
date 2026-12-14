@@ -16,9 +16,6 @@
     \PY{p}{)} \PY{o}{\PYZhy{}}\PY{o}{\PYZgt{}} \PY{n+nb}{list}\PY{p}{[}\PY{n}{ScoredPoint}\PY{p}{]}\PY{p}{:}
         \PY{n}{points}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n}{ScoredPoint}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
         \PY{k}{for} \PY{n}{name} \PY{o+ow}{in} \PY{n}{corpus}\PY{o}{.}\PY{n}{collections}\PY{p}{(}\PY{p}{)}\PY{p}{:}
-            \PY{k}{if} \PY{o+ow}{not} \PY{k}{await} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}qdrant}\PY{o}{.}\PY{n}{has\PYZus{}sparse\PYZus{}vector}\PY{p}{(}\PY{n}{name}\PY{p}{,} \PY{n}{SPARSE\PYZus{}NAME}\PY{p}{)}\PY{p}{:}
-                \PY{n}{logger}\PY{o}{.}\PY{n}{warning}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{[retrieval:}\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{] bỏ qua nhánh BM25 của collection }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{: không có sparse vector }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{corpus}\PY{o}{.}\PY{n}{name}\PY{p}{,} \PY{n}{name}\PY{p}{,} \PY{n}{SPARSE\PYZus{}NAME}\PY{p}{)}
-                \PY{k}{continue}
             \PY{n}{points} \PY{o}{+}\PY{o}{=} \PY{k}{await} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}qdrant}\PY{o}{.}\PY{n}{search\PYZus{}sparse}\PY{p}{(}
                 \PY{n}{name}\PY{p}{,} \PY{n}{encode\PYZus{}query}\PY{p}{(}\PY{n}{query}\PY{p}{)}\PY{p}{,} \PY{n}{using}\PY{o}{=}\PY{n}{SPARSE\PYZus{}NAME}\PY{p}{,} \PY{n}{limit}\PY{o}{=}\PY{n}{limit}\PY{p}{,} \PY{n}{query\PYZus{}filter}\PY{o}{=}\PY{n}{build\PYZus{}qdrant\PYZus{}filter}\PY{p}{(}\PY{n}{corpus}\PY{o}{.}\PY{n}{base\PYZus{}filter}\PY{p}{,} \PY{n+nb}{filter}\PY{p}{)}
             \PY{p}{)}
