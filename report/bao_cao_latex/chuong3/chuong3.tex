@@ -332,11 +332,11 @@ Phân bố lớp lệch mạnh (HAM10000: \textit{Melanocytic nevi} $66{,}95\%$,
 Trên mỗi bộ dữ liệu, đề tài tiến hành huấn luyện và đánh giá năm kiến trúc mạng nơ-ron tích chập tiêu biểu:
 
 \begin{itemize}
-  \item \textbf{ResNet-18 Baseline}: Kiến trúc mạng thặng dư 18 tầng nguyên bản, sử dụng tầng stem tích chập đơn kích thước $7\times7$ truyền thống kết hợp Global Average Pooling ($11{,}45$M tham số, $1{,}81$ GFLOPs).
+  \item \textbf{ResNet-18 Baseline}: Kiến trúc mạng thặng dư 18 tầng nguyên bản~\cite{he2016resnet}, sử dụng tầng stem tích chập đơn kích thước $7\times7$ truyền thống kết hợp Global Average Pooling ($11{,}45$M tham số, $1{,}81$ GFLOPs).
   \item \textbf{ResNet-18 + AMKC (Kiến trúc đề xuất)}: Tích hợp mô-đun tích chập đa kernel thích nghi (AMKC với hai nhánh kernel $3\times3$ và $5\times5$, $\lambda = 0{,}10$, learnable gates qua hàm $\tanh$ và khởi tạo Zero-Init) đặt trước stem của ResNet-18, kết hợp Global Average Pooling ($11{,}45$M tham số, $1{,}83$ GFLOPs).
-  \item \textbf{ResNet-50}: Kiến trúc mạng thặng dư sâu hơn với các khối Bottleneck ba tầng ($24{,}57$M tham số, $4{,}09$ GFLOPs).
-  \item \textbf{EfficientNet-B0}: Kiến trúc tối ưu hóa theo tỷ lệ cân bằng với các khối tích chập đảo ngược MBConv và cơ chế chú ý SE ($4{,}68$M tham số, $0{,}39$ GFLOPs).
-  \item \textbf{DenseNet-121}: Kiến trúc kết nối dày đặc liên tục giữa các tầng ($7{,}49$M tham số, $2{,}83$ GFLOPs).
+  \item \textbf{ResNet-50}~\cite{he2016resnet}: Kiến trúc mạng thặng dư sâu hơn với các khối Bottleneck ba tầng ($24{,}57$M tham số, $4{,}09$ GFLOPs).
+  \item \textbf{EfficientNet-B0}~\cite{tan2019efficientnet}: Kiến trúc tối ưu hóa theo tỷ lệ cân bằng với các khối tích chập đảo ngược MBConv và cơ chế chú ý SE ($4{,}68$M tham số, $0{,}39$ GFLOPs).
+  \item \textbf{DenseNet-121}~\cite{huang2017densenet}: Kiến trúc kết nối dày đặc liên tục giữa các tầng ($7{,}49$M tham số, $2{,}83$ GFLOPs).
 \end{itemize}
 
 \subsection{Môi trường thực nghiệm và Tiêu chí đánh giá}

@@ -1,6 +1,18 @@
 % Khoảng cách dùng chung cho bản đầy đủ và bản trích Chương 3–4.
 \setlist{itemsep=1pt,topsep=2pt,parsep=0pt,partopsep=0pt}
 
+% Các kiểu bảng dùng cùng giãn dòng; không mang khoảng cách đoạn của văn bản vào ô.
+\newcommand{\reporttablespacing}{%
+  \setstretch{1}%
+  \renewcommand{\arraystretch}{1.15}%
+  \setlength{\parskip}{0pt}%
+  \setlength{\extrarowheight}{0pt}%
+  \setlist{itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt}%
+}
+\AtBeginEnvironment{longtable}{\reporttablespacing}
+\AtBeginEnvironment{tabular}{\reporttablespacing}
+\AtBeginEnvironment{tabular*}{\reporttablespacing}
+
 \setlength{\intextsep}{5pt plus 1pt}
 \setlength{\textfloatsep}{8pt plus 1pt}
 \setlength{\floatsep}{6pt plus 1pt}

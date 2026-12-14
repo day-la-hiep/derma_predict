@@ -1,0 +1,115 @@
+{
+  "encounter": {
+    "note": "Ca tái khám mụn, thông tin lấy từ màn chi tiết ca khám. Chỉ lý do khám, triệu chứng, dị ứng, tiền sử là dữ liệu có thật của ca; phần tổn thương là các biến thể do bộ test thêm vào để chạy được pipeline (graph chỉ chấm điểm theo thuật ngữ đã chọn).",
+    "doctor": "BS. Trần Thị Bình",
+    "receivedAt": "20:06 03/12/2026",
+    "chiefComplaint": "Tái khám mụn sau 1 tuần dùng thuốc, mụn đã giảm nhưng da khô bong.",
+    "symptom": "Khô bong tróc da",
+    "allergy": "Chưa ghi nhận",
+    "history": "Chưa ghi nhận"
+  },
+  "cases": [
+    {
+      "id": "E01-du-lieu-ban-dau",
+      "note": "Đúng thông tin tiếp nhận: lý do khám + triệu chứng khô bong tróc, chưa nhập tổn thương. Kiểm tra pipeline không bịa bệnh khi thiếu hình thái và vẫn giữ cảnh báo/ngoại lệ.",
+      "chief_complaint": "Tái khám mụn sau 1 tuần dùng thuốc, mụn đã giảm nhưng da khô bong.",
+      "symptom_other": "Khô bong tróc da",
+      "expect_top": null,
+      "hard_expectation": false
+    },
+    {
+      "id": "E02-mun-dau-den-mat",
+      "note": "Mụn đã giảm còn nhân mụn và sẩn ở mặt/má/cằm; ngứa = Không; dị ứng và tiền sử chưa ghi nhận (gửi danh sách rỗng, không phải âm tính giả).",
+      "chief_complaint": "Tái khám mụn sau 1 tuần dùng thuốc, mụn đã giảm nhưng da khô bong.",
+      "symptom_other": "Khô bong tróc da",
+      "symptoms": {
+        "Symptom:pruritus": "no"
+      },
+      "lesions": [
+        {
+          "types": ["Lesion:comedo", "Lesion:papule"],
+          "sites": ["BodySite:face", "BodySite:cheek", "BodySite:chin"],
+          "distribution": ["Descriptor:localized"]
+        }
+      ],
+      "expect_top": "trứng cá"
+    },
+    {
+      "id": "E03-mun-mu-viem",
+      "note": "Ca mụn viêm đầy đủ: nhân mụn, sẩn, mụn mủ, ban đỏ ở mặt. Dùng luôn cho bước tạo báo cáo bệnh trứng cá.",
+      "chief_complaint": "Tái khám mụn sau 1 tuần dùng thuốc, mụn đã giảm nhưng da khô bong.",
+      "symptom_other": "Khô bong tróc da",
+      "symptoms": {
+        "Symptom:pruritus": "no"
+      },
+      "lesions": [
+        {
+          "types": ["Lesion:comedo", "Lesion:papule", "Lesion:pustule"],
+          "colors": ["Descriptor:red"],
+          "sites": ["BodySite:face", "BodySite:cheek", "BodySite:chin"],
+          "distribution": ["Descriptor:localized"],
+          "other": "Mụn giảm sau 1 tuần dùng thuốc nhưng da khô bong tróc"
+        }
+      ],
+      "expect_top": "trứng cá",
+      "report": {
+        "disease_id": "top",
+        "expect_name": "trứng cá"
+      }
+    },
+    {
+      "id": "E04-kho-bong-sau-dieu-tri",
+      "note": "Sau dùng thuốc chỉ còn khô bong tróc ở má, không còn nhân mụn/sẩn. Kiểm tra bộ test không mặc định ra trứng cá khi thiếu dữ kiện mụn.",
+      "chief_complaint": "Tái khám mụn sau 1 tuần dùng thuốc, mụn đã giảm nhưng da khô bong.",
+      "symptom_other": "Khô bong tróc da",
+      "lesions": [
+        {
+          "types": ["Lesion:scale"],
+          "colors": ["Descriptor:pink"],
+          "sites": ["BodySite:cheek"],
+          "other": "Da khô bong tróc sau 1 tuần dùng thuốc trị mụn"
+        }
+      ],
+      "expect_top": null,
+      "hard_expectation": false
+    },
+    {
+      "id": "E05-mun-thua-con-lai",
+      "note": "Tái khám mụn đã giảm, chỉ còn 3 nhân mụn ở trán. Điểm kỳ vọng thấp hơn E03; bác sĩ xem top 1 có hợp lý không.",
+      "chief_complaint": "Tái khám mụn sau 1 tuần dùng thuốc, mụn đã giảm nhưng da khô bong.",
+      "symptom_other": "Khô bong tróc da",
+      "lesions": [
+        {
+          "types": ["Lesion:comedo"],
+          "sites": ["BodySite:forehead"],
+          "count": "3"
+        }
+      ],
+      "expect_top": null,
+      "hard_expectation": false
+    },
+    {
+      "id": "E06-khong-co-du-lieu",
+      "note": "Form trống hoàn toàn: pipeline không được tự sinh ứng viên, chỉ trả disclaimer.",
+      "expect_empty": true
+    },
+    {
+      "id": "E07-hai-nhom-ton-thuong",
+      "note": "Hai nhóm tổn thương riêng: mặt (nhân mụn, sẩn) và lưng (mụn mủ). Kiểm tra giữ nhóm theo từng tổn thương và vẫn ra trứng cá.",
+      "chief_complaint": "Tái khám mụn sau 1 tuần dùng thuốc, mụn đã giảm nhưng da khô bong.",
+      "symptom_other": "Khô bong tróc da",
+      "lesions": [
+        {
+          "types": ["Lesion:comedo", "Lesion:papule"],
+          "sites": ["BodySite:face", "BodySite:cheek"],
+          "distribution": ["Descriptor:localized"]
+        },
+        {
+          "types": ["Lesion:pustule"],
+          "sites": ["BodySite:dorsum"]
+        }
+      ],
+      "expect_top": "trứng cá"
+    }
+  ]
+}
