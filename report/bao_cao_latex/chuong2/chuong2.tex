@@ -1,6 +1,6 @@
 % Chương 2
 % Biểu đồ use case dùng 75% chiều rộng trang; tuần tự UC4 được tăng chiều cao, giữ nguyên tỷ lệ ảnh.
-\chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}]{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da dựa trên Multi-scale CNN, Knowledge Graph và RAG}
+\chapter[\MakeUppercase{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da}]{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da}
 \label{ch:chuong2}
 
 % Chặn dòng mồ côi: không để dòng cuối đoạn văn nằm một mình đầu trang sau (trông như mất dòng).
@@ -437,7 +437,7 @@ Chuyển các quan hệ Association sang Aggregation hoặc Composition.
 \subsection{Thiết kế kiến trúc microservice}
 \label{sec:c2-kien-truc-microservice}
 
-Hai dịch vụ \dbname{knowledge\_service} và \dbname{ai\_service} không sở hữu nghiệp vụ khám chữa bệnh và không có lớp thực thể nghiệp vụ: \dbname{ai\_service} không lưu dữ liệu nghiệp vụ (chỉ lưu checkpoint của đồ thị LangGraph), \dbname{knowledge\_service} chỉ lưu dữ liệu công cụ của pipeline số hoá sách (tài liệu, tệp, trạng thái bước và phần ghi đè của người duyệt). Chúng được trình bày cùng thuật toán ở chương~4 (cơ sở tri thức và cơ chế truy xuất) và chương~5 (hai luồng AI).
+Hai dịch vụ \dbname{knowledge\_service} và \dbname{ai\_service} không sở hữu nghiệp vụ khám chữa bệnh và không có lớp thực thể nghiệp vụ: \dbname{ai\_service} không lưu dữ liệu nghiệp vụ (chỉ lưu checkpoint của đồ thị LangGraph), \dbname{knowledge\_service} chỉ lưu dữ liệu công cụ của pipeline số hoá sách (tài liệu, tệp, trạng thái bước và phần ghi đè của người duyệt). Chúng được trình bày cùng thuật toán ở chương~4 (cơ sở tri thức và cơ chế truy xuất) và chương~5 (hai luồng xử lý).
 
 Hệ thống gồm API Gateway và sáu dịch vụ: định danh, hội thoại, lịch khám, lần khám, tri thức và AI. Mỗi dịch vụ quản lý dữ liệu thuộc phạm vi nghiệp vụ của mình.
 

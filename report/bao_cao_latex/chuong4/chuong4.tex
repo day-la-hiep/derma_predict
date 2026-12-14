@@ -1,7 +1,7 @@
 \chapter[\MakeUppercase{Cơ sở tri thức knowledge graph và cơ chế truy xuất RAG}]{Cơ sở tri thức knowledge graph và cơ chế truy xuất RAG}
 \label{ch:chuong4}
 
-Chương này trình bày cách xây dựng cơ sở tri thức và cách truy xuất trên đó cho các luồng AI ở Chương~\ref{ch:chuong5}. Mục~\ref{sec:c4-ly-thuyet} nêu nền tảng về LLM và RAG. Mục~\ref{sec:c4-luoc-do} mô tả cấu trúc dữ liệu, danh mục thuật ngữ trong quy trình nạp giáo trình vào Qdrant và Neo4j. Mục~\ref{sec:c4-khai-thac} trình bày truy xuất ngữ nghĩa, truy xuất BM25, truy xuất trên đồ thị và cách phối hợp các nguồn. Cuối chương nêu các hạn chế còn tồn tại.
+Chương này trình bày cách xây dựng cơ sở tri thức và cách truy xuất trên đó cho các luồng xử lý ở Chương~\ref{ch:chuong5}. Mục~\ref{sec:c4-ly-thuyet} nêu nền tảng về LLM và RAG. Mục~\ref{sec:c4-luoc-do} mô tả cấu trúc dữ liệu, danh mục thuật ngữ trong quy trình nạp giáo trình vào Qdrant và Neo4j. Mục~\ref{sec:c4-khai-thac} trình bày truy xuất ngữ nghĩa, truy xuất BM25, truy xuất trên đồ thị và cách phối hợp các nguồn. Cuối chương nêu các hạn chế còn tồn tại.
 
 \section{Nền tảng lý thuyết về LLM và RAG}
 \label{sec:c4-ly-thuyet}
@@ -496,4 +496,4 @@ Về thuật ngữ, danh mục do LLM trích từ sách mới được nhóm rà
 \section{Kết luận chương}
 \label{sec:c4-ket-luan}
 
-Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa và từ khóa, truy vấn đồ thị theo mẫu định sẵn. Nhóm đã rà soát ngẫu nhiên dữ liệu trích và danh mục thuật ngữ, nhưng chưa kiểm chứng toàn bộ. Chương~\ref{ch:chuong5} trình bày cách hai luồng AI dùng các nguồn này.
+Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa và từ khóa, truy vấn đồ thị theo mẫu định sẵn. Nhóm đã rà soát ngẫu nhiên dữ liệu trích và danh mục thuật ngữ, nhưng chưa kiểm chứng toàn bộ. Chương~\ref{ch:chuong5} trình bày cách hai luồng xử lý dùng các nguồn này.

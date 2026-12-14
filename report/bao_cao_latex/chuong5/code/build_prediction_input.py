@@ -1,3 +1,4 @@
+# chuyển biểu mẫu khám thành đầu vào để so khớp đồ thị
 def build_prediction_input(form: DiagnosisInput) -> CorePredictionInput:
     # ...
     for lesion in form.lesions:

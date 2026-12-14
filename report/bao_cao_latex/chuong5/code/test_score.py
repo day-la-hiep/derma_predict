@@ -1,3 +1,4 @@
+# cộng hoặc trừ điểm cho từng bệnh theo kết quả xét nghiệm, trả về danh sách cảnh báo
 def apply_test_scores(candidates: list[DiseaseCandidate], tests: list[PatientTestResult],
                       rows: list[dict[str, Any]]) -> list[str]:
     # ...

@@ -1,3 +1,4 @@
+# trả lời một lượt hỏi: phân tích ảnh, tra tài liệu rồi sinh câu trả lời
 async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
     ctx = runtime.context
     history = get_dialogue_history(state["messages"])[-HISTORY_MESSAGES:]
@@ -5,7 +6,7 @@ async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> d
     if ctx.image_keys:
         image_lines, top_labels = await analyze_images(ctx)
         # ...
-    # chỉ gửi ảnh, không viết gì: tra theo nhãn máy đoán để vẫn có tài liệu tham khảo
+    # chỉ gửi ảnh không kèm chữ thì tra theo nhãn của CNN
     query = await rewrite_query(history, ctx) or " ".join(top_labels)
     evidence: list[dict[str, Any]] = []
     if query:

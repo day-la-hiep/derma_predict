@@ -1,5 +1,5 @@
+# lấy xác suất CNN của bệnh; CNN không có lớp cho bệnh thì coi như đoán ngẫu nhiên
 def get_cnn_probability(graph_ids: list[str], scores: list[CnnScore]) -> tuple[float, CnnScore | None]:
-    """Xác suất CNN của nhãn ứng với bệnh; CNN không có lớp cho bệnh thì coi như đoán ngẫu nhiên 1/K."""
     # ...
     matched = [score for score in scores if set(score.disease_ids) & set(graph_ids)]
     if not matched:
@@ -8,6 +8,7 @@ def get_cnn_probability(graph_ids: list[str], scores: list[CnnScore]) -> tuple[f
     return best.confidence, best
 
 
+# gộp điểm đồ thị (chuẩn hoá về 0-1) với xác suất ảnh
 def blend_scores(graph_score: float, probability: float, max_graph: float, has_image: bool) -> float:
     graph_part = max(graph_score, 0.0) / max_graph if max_graph > 0 else 0.0
     return GRAPH_SHARE * graph_part + (1 - GRAPH_SHARE) * probability if has_image else graph_part
@@ -19,6 +20,6 @@ def blend_scores(graph_score: float, probability: float, max_graph: float, has_i
         # ...
         entries.append((placeholder, label.confidence, label))
     blended = {c.disease_id: blend_scores(c.score, p, max_graph, bool(cnn_scores)) for c, p, _ in entries}
-    # sort ổn định: bằng điểm vẫn giữ thứ tự phân xử của knowledge
+    # bằng điểm thì giữ nguyên thứ tự knowledge trả về
     entries.sort(key=lambda entry: -blended[entry[0].disease_id])
     candidates = [c for c, _, _ in entries[:3]]
