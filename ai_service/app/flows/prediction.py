@@ -242,7 +242,7 @@ def build_prediction_input(form: DiagnosisInput) -> CorePredictionInput:
     if temperature:
         try:
             if float(temperature) >= FEVER_THRESHOLD:
-                # chưa có ID: graph tra theo tên "sốt" trong SystemicFinding
+                # chưa có ID: graph tra theo tên "sốt" trong Symptom
                 findings.append(
                     PatientComponent(
                         fact_id="general.temperature",

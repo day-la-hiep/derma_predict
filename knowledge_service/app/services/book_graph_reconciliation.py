@@ -10,7 +10,7 @@ from app.infra.llm_client import LLMClient, LLMError
 from app.pipeline.standard_graph.extract import TermIndex
 from app.pipeline.standard_graph.prompt import SUGGEST_PROMPT
 from app.pipeline.standard_graph.reconcile import (
-    build_name_index, check_suggestion, collect_unresolved, fill_term_en_async, rank_lexical, rrf,
+    build_name_index, check_suggestion, collect_unresolved, rank_lexical, rrf,
 )
 from app.pipeline.standard_graph.schema import Vocabulary
 
@@ -20,7 +20,7 @@ TERMS_COLLECTION = "derma_graph_terms"
 _SUGGEST_BATCH = 15
 _EMBED_BATCH = 256
 # Trường đề xuất LLM trả về và giá trị khi LLM bỏ trống.
-_SUGGESTION_DEFAULTS = (("action", "insufficient"), ("target", ""), ("compose", []), ("reason", ""))
+_SUGGESTION_DEFAULTS = (("action", "insufficient"), ("target", ""), ("parent", ""), ("name_vi", ""), ("aspect", ""), ("reason", ""))
 
 
 def get_term_rows(values: Vocabulary) -> list[dict]:
@@ -85,11 +85,6 @@ def suggest_terms(
     if not any(item["status"] == "unresolved" and item.get("decision") != "rejected" for item in candidates):
         return []
 
-    async def fill_english_names() -> None:
-        async with llm.json_session(timeout=settings.GRAPH_LLM_TIMEOUT_SECONDS, concurrency=settings.GRAPH_LLM_CONCURRENCY) as call:
-            await fill_term_en_async(candidates, call, concurrency=settings.GRAPH_LLM_CONCURRENCY)
-
-    asyncio.run(fill_english_names())
     # Các lần lặp của cùng một cách gọi có thể dùng chung kết quả tra cứu.
     unmatched_groups = collect_unresolved(candidates, merge_translations=merge_translations)
 
@@ -101,19 +96,16 @@ def suggest_terms(
         for kind in row["kinds"]:
             ids_by_kind[kind].append(get_point_id(row["key"]))
     qdrant = QdrantVectorClient.from_settings()
-    query_texts = []
-    for group in unmatched_groups:
-        original_name = group["texts"][0]
-        query_texts.extend([group["term_en"] or original_name, original_name])
-    query_vectors = EmbeddingClient().embed_term_queries(query_texts)
+    # bộ thuật ngữ và sách cùng là tiếng Việt: tra bằng chính cách gọi trong sách
+    query_vectors = EmbeddingClient().embed_term_queries([group["texts"][0] for group in unmatched_groups])
 
     for position, group in enumerate(unmatched_groups):
         kind = group["kind"]
-        lexical_rank = rank_lexical([*group["texts"], group["term_en"]], names_by_kind.get(kind, {}))
+        lexical_rank = rank_lexical(group["texts"], names_by_kind.get(kind, {}))
         semantic_ranks = []
         if ids_by_kind[kind]:
             kind_filter = Filter(must=HasIdCondition(has_id=ids_by_kind[kind]))
-            for vector in query_vectors[2 * position:2 * position + 2]:
+            for vector in query_vectors[position:position + 1]:
                 matches = qdrant.sync_client.query_points(
                     TERMS_COLLECTION, query=vector, query_filter=kind_filter, limit=5, with_payload=["key"],
                 ).points
@@ -139,6 +131,9 @@ def suggest_terms(
         if not proposal:
             item["reason"] = "LLM không trả đề xuất cho cụm này"
         item["error"] = check_suggestion(item, index)
+        listed_ids = {candidate["id"] for candidate in item["candidates"]}
+        if not item["error"] and item["action"] == "synonym" and item["target"] not in listed_ids:
+            item["error"] = "đích không nằm trong ứng viên đã đưa cho LLM"
         suggestions.append({**item, "accept": False})
     return suggestions
 
@@ -152,7 +147,7 @@ async def propose_suggestions(llm: LLMClient, groups: list[dict]) -> dict[str, d
             batch_number = start // _SUGGEST_BATCH + 1
             clusters = []
             for group in batch:
-                cluster = {key: group[key] for key in ("key", "kind", "texts", "term_en", "candidates")}
+                cluster = {key: group[key] for key in ("key", "kind", "texts", "candidates")}
                 cluster["examples"] = [example["quote"] for example in group["examples"]]
                 clusters.append(cluster)
             try:

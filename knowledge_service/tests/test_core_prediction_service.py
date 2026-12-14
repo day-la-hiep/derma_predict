@@ -5,17 +5,17 @@ from unittest.mock import patch
 
 from app.services import core_prediction_service
 
-from derma_shared.core_prediction import BookEvidence, PatientComponent, PatientPresentation, ResolveValuesInput
+from derma_shared.core_prediction import BookEvidence, GraphMatch, PatientComponent, PatientPresentation, ResolveValuesInput
 
 from app.services.core_prediction_service import (
     build_name_index, get_node_ids, keep_existing_relations, match_graph_presentation, rank_disease_candidates,
-    rank_candidate, resolve_values,
+    rank_candidate, resolve_values, get_specificity_weights, keep_nearest_sites, get_credited_id,
 )
 
 ROWS = [
     {"label": "Descriptor", "aspect": "màu", "id": "Descriptor:red", "name": "đỏ", "names": ["red", "đỏ", "Red", "đỏ tươi"]},
     {"label": "BodySite", "aspect": None, "id": "BodySite:hand", "name": "bàn tay", "names": ["hand", "bàn tay", None]},
-    {"label": "SystemicFinding", "aspect": None, "id": "SystemicFinding:fever", "name": "sốt", "names": ["sốt", "fever"]},
+    {"label": "Symptom", "aspect": None, "id": "Symptom:fever", "name": "sốt", "names": ["sốt", "fever"]},
 ]
 
 
@@ -36,11 +36,11 @@ class ResolveValuesTest(unittest.TestCase):
         out = asyncio.run(resolve_values(FakeNeo(), body))  # type: ignore[arg-type]
         self.assertEqual([(i.graph_id, i.name) for i in out.items], [("Descriptor:red", "đỏ"), ("BodySite:hand", "bàn tay"), (None, None)])
 
-    def test_symptom_falls_back_to_next_label(self) -> None:
-        # "sốt" không có trong Symptom thì tìm SystemicFinding
+    def test_systemic_symptom_resolves_in_symptom_label(self) -> None:
+        # v3 gộp biểu hiện toàn thân vào Symptom
         body = ResolveValuesInput.model_validate({"items": [{"role": "WITH_SYMPTOM", "text": "sốt"}]})
         out = asyncio.run(resolve_values(FakeNeo(), body))  # type: ignore[arg-type]
-        self.assertEqual(out.items[0].graph_id, "SystemicFinding:fever")
+        self.assertEqual(out.items[0].graph_id, "Symptom:fever")
 
     def test_accented_name_wins_over_folded_collision(self) -> None:
         index = build_name_index([{"label": "BodySite", "id": "BodySite:nail", "names": ["móng"]},
@@ -73,14 +73,14 @@ def build_graph(disease_count: int = 1) -> tuple[list[dict[str, Any]], list[dict
         "disease_id": "disease:scabies", "name": "ghẻ", "presentation_id": "pattern:1", "presentation_name": "mụn nước kẽ ngón",
         "contextual": False, "evidence": [QUOTE],
         "components": [
-            {"role": "LESION", "relation": "LESION", "id": "Lesion:vesicle", "name": "mụn nước", "label": "Lesion",
+            {"role": "LESION", "relation": "OF_TYPE", "id": "Lesion:vesicle", "name": "mụn nước", "label": "Lesion",
              "names": ["mụn nước", "Vesicle"], "evidence": [QUOTE]},
             {"role": "WITH_SYMPTOM", "relation": "WITH_SYMPTOM", "id": "HP:0000989", "name": "ngứa", "label": "Symptom",
              "names": ["ngứa"], "evidence": [OTHER]},
         ],
     }]
-    paths = [{"disease_id": f"disease:{i}", "name": f"bệnh {i}", "path": "systemic_finding", "relation": "HAS_SYSTEMIC_FINDING",
-              "id": "SystemicFinding:fever", "name_value": "sốt", "label": "SystemicFinding", "aspect": None, "names": ["sốt"],
+    paths = [{"disease_id": f"disease:{i}", "name": f"bệnh {i}", "path": "symptom", "relation": "HAS_SYMPTOM",
+              "id": "Symptom:fever", "name_value": "sốt", "label": "Symptom", "aspect": None, "names": ["sốt"],
               "polarity": "present", "evidence": [FEVER]} for i in range(disease_count)]
     return patterns, paths
 
@@ -91,11 +91,11 @@ class FakeGraph:
 
     async def run(self, query: str, **params: Any) -> list[dict[str, Any]]:
         if "relationshipTypes" in query:
-            return [{"type": "HAS_SYSTEMIC_FINDING"}]
+            return [{"type": "HAS_SYMPTOM"}]
         if "PART_OF" in query or "IS_A" in query:
             return []
         if "path" in params:
-            return [dict(row) for row in self.paths] if params["path"] == "systemic_finding" else []
+            return [dict(row) for row in self.paths] if params["path"] == "symptom" else []
         return [dict(r, components=[dict(c) for c in r["components"]]) for r in self.patterns]
 
 
@@ -144,7 +144,7 @@ class MatchPresentationsTest(unittest.TestCase):
         candidate = out.candidates[0]
         self.assertIsNone(candidate.match)
         self.assertEqual([(m.path, m.graph_id, m.patient_presentation_id) for m in candidate.matches],
-                         [("systemic_finding", "SystemicFinding:fever", None)])
+                         [("symptom", "Symptom:fever", None)])
         self.assertEqual(candidate.evidence.original_page, 43)
 
     def test_gate_drops_disease_matched_only_by_common_value(self) -> None:
@@ -177,6 +177,28 @@ class MatchPresentationsTest(unittest.TestCase):
         no_pattern = base.model_copy(update={"disease_id": "c", "score": 3.0, "match": None})
         # vd chốc khớp mụn nước + vảy tiết + vàng mật ong (thiếu thành phần khác) phải đứng trước bệnh chỉ khớp trọn "mụn nước"
         self.assertEqual([c.disease_id for c in sorted([no_pattern, one_complete, three_partial], key=rank_candidate)], ["b", "a", "c"])
+
+    def test_one_site_counts_once_at_its_nearest_level(self) -> None:
+        tree = {"BodySite:palm": ["BodySite:hand", "BodySite:limb"], "BodySite:hand": ["BodySite:limb"]}
+        rows = [{"disease_id": d, "id": site} for d, site in
+                [("a", "BodySite:palm"), ("a", "BodySite:hand"), ("a", "BodySite:limb"), ("b", "BodySite:hand"), ("c", "BodySite:limb"), ("d", "x")]]
+        weights = get_specificity_weights([], rows, tree)
+        self.assertGreater(weights["BodySite:palm"], weights["BodySite:hand"])
+        self.assertGreater(weights["BodySite:hand"], weights["BodySite:limb"])
+        found = [GraphMatch(fact_id="f", role="SITE", text="lòng bàn tay", present=True, source_ref="m", graph_id=node_id, path="site",
+                            relation="HAS_SITE", graph_name=node_id, agrees=True, specificity=weights[node_id])
+                 for node_id in ("BodySite:limb", "BodySite:hand")]
+        kept = keep_nearest_sites(found, {"f": ["BodySite:palm", *tree["BodySite:palm"]]})
+        self.assertEqual([m.graph_id for m in kept], ["BodySite:hand"])
+
+    def test_book_node_matches_through_the_tree_in_both_directions(self) -> None:
+        tree = {"Symptom:high-fever": ["Symptom:fever"], "BodySite:palm": ["BodySite:hand"]}
+        # sách "sốt cao", người bệnh "sốt": khớp, tính theo "sốt"
+        self.assertEqual(get_credited_id("Symptom:high-fever", ["Symptom:fever"], tree), "Symptom:fever")
+        # người bệnh "lòng bàn tay" (đã kèm cha), sách "bàn tay": khớp, tính theo "bàn tay"
+        self.assertEqual(get_credited_id("BodySite:hand", ["BodySite:palm", "BodySite:hand"], tree), "BodySite:hand")
+        # cạnh phủ định của sách không leo lên cha
+        self.assertIsNone(get_credited_id("Symptom:high-fever", ["Symptom:fever"], {}))
 
     def test_missing_relation_types_are_dropped_from_path(self) -> None:
         pattern = "MATCH (d)-[r:ASSOCIATED_WITH|PRECURSOR_OF]-(v) MATCH (t)-[hop:CHARACTERIZES]->(d)"

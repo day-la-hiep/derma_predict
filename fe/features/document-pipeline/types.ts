@@ -201,7 +201,7 @@ export type GraphItem = {
     quote?: string; chunk_id?: string; nodes?: { ref: string; term?: string; kind: string; properties?: Record<string, unknown> }[];
     edges?: GraphEdge[];
   } | null;
-  // node mẫu (Treatment…) mang thêm thuộc tính phác đồ (route, dose…)
+  // node mẫu (CareAdvice, TestInterpretation) mang thêm thuộc tính của nó (text, result…)
   nodes?: ({ id: string; kind: string; name_vi?: string; label_vi?: string; name_en?: string } & Record<string, unknown>)[];
   edges?: GraphEdge[];
   unresolved?: { ref: string; kind: string; text: string; matches: string[] }[];
@@ -216,9 +216,8 @@ export type GraphEdge = {
 
 export type GraphTermChoice = {
   key: string;
-  action: "map" | "synonym" | "compose" | "reject" | "insufficient";
+  action: "map" | "synonym" | "reject" | "insufficient";
   target: string;
-  compose: { kind: string; term: string }[];
 };
 
 export type GraphSuggestion = GraphTermChoice & {

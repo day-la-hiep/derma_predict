@@ -915,7 +915,7 @@
   {
    "label_en": "Alopecia",
    "synonyms_en": [],
-   "kind": "ClinicalSign",
+   "kind": "Lesion",
    "aspect": null,
    "table": "Table 3",
    "section": "Additional descriptive terms",
@@ -927,7 +927,7 @@
    "synonyms_en": [
     "Anesthetic"
    ],
-   "kind": "ClinicalSign",
+   "kind": "Symptom",
    "aspect": null,
    "table": "Table 3",
    "section": "Additional descriptive terms",

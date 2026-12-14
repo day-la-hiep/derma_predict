@@ -2743,8 +2743,8 @@
       ]
     },
     {
-      "id": "ClinicalSign:alopecia",
-      "kind": "ClinicalSign",
+      "id": "Lesion:alopecia",
+      "kind": "Lesion",
       "name_en": "Alopecia",
       "name_vi": "Rụng tóc",
       "synonyms": [],
@@ -2766,7 +2766,7 @@
         {
           "field": "label_vi",
           "source": "vi_translation",
-          "ref": "ClinicalSign:alopecia",
+          "ref": "Lesion:alopecia",
           "locator": {
             "file": "graph_seed/translations/ilds-vi.json"
           }
@@ -2774,8 +2774,8 @@
       ]
     },
     {
-      "id": "ClinicalSign:anaesthetic",
-      "kind": "ClinicalSign",
+      "id": "Symptom:anaesthetic",
+      "kind": "Symptom",
       "name_en": "Anaesthetic",
       "name_vi": "Mất cảm giác",
       "synonyms": [
@@ -2799,7 +2799,7 @@
         {
           "field": "label_vi",
           "source": "vi_translation",
-          "ref": "ClinicalSign:anaesthetic",
+          "ref": "Symptom:anaesthetic",
           "locator": {
             "file": "graph_seed/translations/ilds-vi.json"
           }

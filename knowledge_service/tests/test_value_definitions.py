@@ -1,7 +1,6 @@
 import unittest
 
 
-from app.pipeline.standard_graph.prompt import build_vocabulary
 from app.pipeline.standard_graph.schema import Term, ValueDefinition, Vocabulary
 from app.services.document_graph_service import merge_vocabulary
 
@@ -18,7 +17,3 @@ class ValueDefinitionTests(unittest.TestCase):
         old = self.term.model_copy(update={'definitions':[]})
         merged = merge_vocabulary(self.values, Vocabulary(version='old', terms=[old]))
         self.assertEqual(merged.terms[0].definitions, [self.definition])
-
-    def test_saved_definitions_are_kept_in_prompt(self):
-        self.term.definitions.append(self.definition)
-        self.assertIn(self.definition.text, build_vocabulary([self.term])['Lesion'][0])

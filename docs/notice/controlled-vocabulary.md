@@ -1,5 +1,22 @@
 # [Lưu ý] Controlled Vocabulary (bộ value chuẩn dùng chung)
 
+## Quy tắc hiện hành (14/12/2026): ưu tiên đúng nghĩa — thêm thuật ngữ mới kèm cha, không ghép
+
+- **Bộ khởi tạo** `knowledge_service/graph_seed/initial-vocabulary.json`: 142 mục ILDS 2016 (40 Lesion, 100 Descriptor, 2 Symptom; "Rụng tóc" chuyển sang Lesion), 40 vùng ICD-11 và 69 bệnh. Ba sách trích theo schema v3 trên bộ này; bộ 1.445 thuật ngữ cũ và state trích cũ nằm ở `deploy/internal_data/backups/20261213-schema-v3/`.
+- **Ba hành động** của đề xuất: `synonym` (chỉ khi cùng nghĩa hoàn toàn: chính tả, lỗi gõ/OCR, từ đồng nghĩa thật), `new` kèm `parent` tuỳ chọn, `reject`. **Đã bỏ `compose`** (13/12): tách cụm ngoài ngữ cảnh câu cho ra nghĩa sai ("giảm sắc tố sau viêm" → giảm sắc tố + *tăng* sắc tố sau viêm), "A hoặc B" thành "A và B", và mảnh tách bị gắn lại chỗ khác. Việc tách tổ hợp tự do ("dát đỏ") là của bước trích; cụm tổ hợp lọt qua thì `reject`.
+- **Cụ thể hơn thuật ngữ có sẵn thì tạo mới kèm cha**, không ép thành đồng nghĩa: "mặt trước cổ tay" → BodySite mới `PART_OF` Cổ tay; "sốt cao" → Symptom mới `IS_A` sốt. Lượt 13/12 ép thành synonym làm sai khoảng 15–20% đồng nghĩa (âm đạo → Niêm mạc sinh dục, mụn cám → Nhân mụn, hai bên → Đối xứng). `parent` phải là thuật ngữ đang có cùng loại, chỉ cho BodySite / Lesion / Descriptor / Symptom.
+- **Chấm điểm đi theo cây hai chiều** (`core_prediction_service.get_credited_id`): người bệnh cụ thể hơn sách thì khớp node sách; sách cụ thể hơn người bệnh ("sốt cao" so với "sốt") thì khớp và tính điểm theo node người bệnh, không cộng độ đặc hiệu của chi tiết người bệnh không nói. Cạnh phủ định của sách và dữ kiện phủ định của người bệnh không leo lên node cha.
+- **Cụm bị `reject` chỉ bỏ part đó** (`state["rejected"]`, `drop_rejected_parts`): phần còn lại của câu tả biểu hiện vẫn nạp. Câu dạng khác (thuốc, xét nghiệm…) có cụm bị loại thì bỏ cả câu.
+- **Đề xuất vẫn tự áp** (`run_suggest`, hai vòng) và ghi vào `graph/vocabulary-changes.json` (trường `parent` thay `compose`). Lý do chấp nhận tự áp: `new` sai chỉ ảnh hưởng chính node đó, khác `synonym` sai trộn nghĩa vào thuật ngữ cũ. Thuật ngữ tự thêm có `source` "Tự thêm từ sách", **chưa có bác sĩ duyệt**. Mục "12/12" bên dưới không còn đúng.
+- **Loại `Symptom` gộp** Symptom, ClinicalSign, SystemicFinding cũ; `Allergen` gộp vào `Exposure`.
+
+## Quy tắc hiện hành (12/12/2026): LLM chỉ đề xuất, người duyệt rồi mới đổi bộ
+
+- **Đề xuất không tự áp dụng.** `run_suggest` chạy một vòng và chỉ ghi đề xuất vào state; bộ thuật ngữ chỉ đổi khi người gửi quyết định qua job `apply` (`apply_choices`). `run-book` không còn "LLM tự chọn thuật ngữ": cụm chưa khớp chờ duyệt, câu chứa nó chưa được nạp. `reject` cũng chờ người quyết.
+- **Kiểm đề xuất** (`check_suggestion`): `synonym` / `compose` cần cụm gốc nằm trong câu trích ví dụ; đề xuất `synonym` của LLM còn phải trỏ tới thuật ngữ nằm trong danh sách ứng viên đã đưa cho nó. Code không kiểm được nghĩa; phần đó là việc của người duyệt.
+- **Mỗi lần áp dụng** giữ bản trước (`graph/controlled-vocabulary.backup-<thời điểm>.json`) và nối nhật ký quyết định vào `graph/vocabulary-changes.json` (cụm, loại, hành động, đích, câu trích, lúc nào). Quyết định `insufficient` không ghi.
+- **Chưa làm trong code ứng dụng:** bỏ lượt dịch sang tiếng Anh ở bước tìm ứng viên, hai danh sách ứng viên có điểm, bỏ tra bỏ dấu ở phía dự đoán. Luồng offline đã có đủ trong `notebooks/graph_load/03_kiem_va_gan_thuat_ngu.ipynb` (mục 3.9–3.15); kế hoạch ở `docs/pending/vocabulary-review-flow.md`.
+
 ## Quy tắc hiện hành (09/12/2026): bộ lập từ ba giáo trình tiếng Việt, đã đóng
 
 - **Nguồn của bộ.** `knowledge_service/graph_seed/book-vocabulary.json`, sinh bằng `uv run python -m app.scripts.build_book_vocabulary` từ bộ đang dùng và kết quả trích của ba sách BYT 2015, ĐH Y Dược TP.HCM 2020, Huế 2024. Giữ thuật ngữ có cách gọi trong ba sách (mention, binding riêng từng sách, thành phần compose), cộng 9 mục khung khám (`exam-baseline.json`, cũng lấy từ giáo trình Huế). Bệnh: danh sách gốc 123 bệnh cộng 18 bệnh có bài riêng trong sách (`BOOK_DISEASES`; ID `disease:book_*` là bệnh bảng bệnh chuẩn không có) và 6 tiêu đề bài thêm làm đồng nghĩa (`TITLE_SYNONYMS`). Sau khi trích lại 3 sách, chốt bằng `--trim-diseases`: giữ nguyên thuật ngữ, chỉ bỏ bệnh không có câu trích nào, còn 69 bệnh. Bước trích chọn bệnh chủ thể theo tiêu đề bài trong mục lục; sách HCM và Huế chỉ có mục lục một cấp nên chương gom nhiều bệnh do LLM tự gán bệnh cho từng câu. `source` của thuật ngữ ghi các sách đã gặp nó.

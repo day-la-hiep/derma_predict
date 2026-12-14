@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from derma_shared.errors import InvalidError
@@ -56,6 +57,29 @@ def run_book(args: argparse.Namespace) -> None:
     print(f"Nạp: {len(state.get('graph', {}).get('assertions', {}))} assertion")
 
 
+def run_books(args: argparse.Namespace) -> None:
+    """Một lần chạy các sách là một version bộ thuật ngữ: lưu bản trước, chạy lần lượt, lưu bản sau."""
+    from app.controller.deps import get_document_graph_service
+    from app.services.document_graph_service import CHANGES_FILE, VOCAB_FILE
+
+    graph = get_document_graph_service()
+    files = graph.repo.files
+    version = f"run-{datetime.now():%Y%m%d-%H%M%S}"
+    with graph.repo.lock_vocabulary():
+        values = graph.current_values()
+        files.write_json(f"graph/vocabulary-versions/{values.version}.json", values.model_dump(mode="json", exclude_defaults=True))
+        values = values.model_copy(update={"version": version})
+        files.write_json(VOCAB_FILE, values.model_dump(mode="json", exclude_defaults=True))
+    print(f"Version bộ thuật ngữ: {version} (bản trước lưu ở graph/vocabulary-versions/)")
+    for document_id in args.document_ids:
+        print(f"=== {document_id}")
+        run_book(argparse.Namespace(document_id=document_id, force_extract=args.force_extract))
+    values = graph.current_values()
+    files.write_json(f"graph/vocabulary-versions/{version}.json", values.model_dump(mode="json", exclude_defaults=True))
+    changes = [row for row in files.read_json(CHANGES_FILE, []) if row["version"] == version]
+    print(f"Xong {version}: {len(values.terms)} thuật ngữ, {len(changes)} thay đổi", dict(Counter(row["action"] for row in changes)))
+
+
 def find_unknown_ids(data: object, known: set[str], prefixes: set[str]) -> list[str]:
     """Mọi chuỗi có dạng `<Loại>:...` / `disease:...` trong tệp phải là ID của Controlled Vocabulary."""
     unknown: list[str] = []
@@ -94,6 +118,9 @@ def main() -> None:
     book_run = commands.add_parser("run-book", help="Chạy cả luồng cho một sách: trích, LLM tự chọn thuật ngữ, nạp Neo4j")
     book_run.add_argument("--document-id", required=True)
     book_run.add_argument("--force-extract", action="store_true", help="Trích lại dù đã có kết quả trích")
+    books_run = commands.add_parser("run-books", help="Chạy lần lượt nhiều sách thành một version bộ thuật ngữ")
+    books_run.add_argument("--document-ids", nargs="+", required=True, help="theo thứ tự chạy")
+    books_run.add_argument("--force-extract", action="store_true", help="Trích lại dù đã có kết quả trích")
     evidence = commands.add_parser("profile", help="Đọc quan hệ và bằng chứng của một bệnh trong graph")
     evidence.add_argument("--disease-id", required=True)
     check = commands.add_parser("check-ids", help="Kiểm tệp test/input (.json/.jsonl) chỉ dùng ID của Controlled Vocabulary")
@@ -113,6 +140,9 @@ def main() -> None:
         return
     if args.command == "run-book":
         run_book(args)
+        return
+    if args.command == "run-books":
+        run_books(args)
         return
     # Mọi lệnh còn lại đọc/ghi graph business (NEO4J_URL), chung DB với graph bệnh nhân
     neo = Neo4jClient.from_settings()

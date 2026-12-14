@@ -171,8 +171,8 @@ def check_table(vocabulary: Vocabulary) -> list[str]:
             term_ids_by_code[code].add(term.id)
         if term.parent:
             parent = index.terms.get(term.parent)
-            if parent is None or parent.kind != "BodySite" or term.kind != "BodySite":
-                errors.append(f"{term.id}: parent phải là BodySite có trong bảng")
+            if parent is None or parent.kind != term.kind or term.kind not in ("BodySite", "Lesion", "Descriptor", "Symptom"):
+                errors.append(f"{term.id}: parent phải là value cùng loại có trong bảng (BodySite, Lesion, Descriptor, Symptom)")
 
     for (kind, name), ids in index.exact.items():
         if len(ids) > 1:
@@ -188,7 +188,7 @@ def check_table(vocabulary: Vocabulary) -> list[str]:
         seen, node = {term.id}, term
         while node.parent and node.parent in index.terms:
             if node.parent in seen:
-                errors.append(f"{term.id}: cây vị trí có chu trình")
+                errors.append(f"{term.id}: cây cha có chu trình")
                 break
             seen.add(node.parent)
             node = index.terms[node.parent]

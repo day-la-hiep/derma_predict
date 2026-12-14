@@ -1,5 +1,4 @@
 import logging
-from collections import defaultdict
 from typing import Any
 
 from app.pipeline.standard_graph.schema import CORE_RELATIONS, CORE_TYPES
@@ -8,41 +7,18 @@ logger = logging.getLogger(__name__)
 EVIDENCE_FIELDS = ("document_id", "title", "chunk_id", "section_title", "original_page")
 
 
-LIST_EDGE_FIELDS = ("freq", "phac_do", "recommend", "when", "purpose", "feature")
-REGIMEN_FIELDS = ("line", "route", "dose", "frequency", "duration", "note")
+# nhiều câu / sách nêu mức độ hay điều kiện khác nhau cho cùng cạnh: giữ tất cả, không lấy câu đầu
+LIST_EDGE_FIELDS = ("muc_do", "recommend", "when", "purpose", "feature")
 
 
 def merge_texts(*values: Any) -> list[str]:
-    """Gộp tần suất / phác đồ của cùng một cạnh từ nhiều câu / sách thành danh sách không trùng; cạnh cũ lưu chuỗi đơn vẫn đọc được."""
+    """Gộp giá trị của cùng một cạnh từ nhiều câu / sách thành danh sách không trùng; cạnh cũ lưu chuỗi đơn vẫn đọc được."""
     merged: list[str] = []
     for value in values:
         for item in value if isinstance(value, list) else [value]:
             if isinstance(item, str) and item and item not in merged:
                 merged.append(item)
     return merged
-
-
-def collapse_treatments(assertion: dict) -> tuple[list[dict], list[dict]]:
-    """Phác đồ một thuốc thành cạnh thuốc —TREATS→ bệnh mang phác đồ; phối hợp thuốc / phương pháp không dùng thuốc giữ node Treatment."""
-    nodes = {node["id"]: node for node in assertion["nodes"]}
-    outgoing: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
-    for edge in assertion["edges"]:
-        outgoing[edge["source"]][edge["relation"]].append(edge)
-    replaced: dict[str, dict] = {}
-    for ident, node in nodes.items():
-        relations = outgoing[ident]
-        if node["kind"] != "Treatment" or node.get("method") or sorted(relations) != ["TREATS", "USES"]:
-            continue
-        if len(relations["TREATS"]) != 1 or len(relations["USES"]) != 1:
-            continue
-        treats, uses = relations["TREATS"][0], relations["USES"][0]
-        regimen = " · ".join(str(node[field]) for field in REGIMEN_FIELDS if node.get(field))
-        properties = {**treats["properties"], **({"phac_do": [regimen]} if regimen else {})}
-        replaced[ident] = {"source": uses["target"], "relation": "TREATS", "target": treats["target"], "properties": properties}
-    if not replaced:
-        return assertion["nodes"], assertion["edges"]
-    edges = [edge for edge in assertion["edges"] if edge["source"] not in replaced] + list(replaced.values())
-    return [node for ident, node in nodes.items() if ident not in replaced], edges
 
 
 def to_evidence(candidate: dict) -> dict:
@@ -82,7 +58,7 @@ def build_release(graph: dict) -> dict:
         candidate_ids = [row["candidate_id"] for row in assertion["evidence"]]
         for row in assertion["evidence"]:
             evidence.setdefault(row["candidate_id"], row)
-        assertion_nodes, assertion_edges = collapse_treatments(assertion)
+        assertion_nodes, assertion_edges = assertion["nodes"], assertion["edges"]
         for node in assertion_nodes:
             nodes[node["id"]] = node
         conflicting = False
@@ -97,7 +73,6 @@ def build_release(graph: dict) -> dict:
         for edge in assertion_edges:
             key = (edge["source"], edge["relation"], edge["target"])
             row = edges.setdefault(key, {**edge, "properties": {**edge["properties"], "status": assertion["status"]}, "evidence_ids": []})
-            # nhiều câu nêu tần suất ("hay gặp", "50%") / phác đồ khác nhau cho cùng cạnh: giữ tất cả, không lấy câu đầu
             for field in LIST_EDGE_FIELDS:
                 values = merge_texts(row["properties"].get(field), edge["properties"].get(field))
                 if values:

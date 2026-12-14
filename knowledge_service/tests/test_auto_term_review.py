@@ -5,10 +5,10 @@ from app.services.document_graph_service import automatic_term_choices
 
 class AutomaticTermChoicesTests(unittest.TestCase):
     def setUp(self):
-        self.row = {"key": "nốt sần", "kind": "Lesion", "action": "synonym", "error": "", "target": "Lesion:papule", "compose": []}
+        self.row = {"key": "nốt sần", "kind": "Lesion", "action": "synonym", "error": "", "target": "Lesion:papule"}
 
     def test_every_valid_suggestion_is_applied(self):
-        for action in ("synonym", "compose", "reject"):
+        for action in ("synonym", "new", "reject"):
             [choice] = automatic_term_choices([{**self.row, "action": action}])
             self.assertEqual(choice["action"], action)
 

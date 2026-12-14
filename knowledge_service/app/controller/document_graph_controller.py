@@ -17,18 +17,11 @@ router = APIRouter(
 Service = Annotated[DocumentGraphService, Depends(get_document_graph_service)]
 
 
-class ComposePart(BaseModel):
-    kind: str
-    term: str
-
-
 class TermChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
     key: str
-    # bộ thuật ngữ đã đóng: không có lựa chọn tạo thuật ngữ mới
-    action: Literal["map", "synonym", "compose", "reject", "insufficient"]
+    action: Literal["map", "synonym", "reject", "insufficient"]
     target: str = ""
-    compose: list[ComposePart] = Field(default_factory=list, max_length=12)
 
 
 class ApplyTermsInput(BaseModel):

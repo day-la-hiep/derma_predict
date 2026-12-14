@@ -1,0 +1,295 @@
+{
+ "version": "hue-basic-lesions-2026-12",
+ "sources": {
+  "ĐH Y Dược Huế 2024": {
+   "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016"
+  }
+ },
+ "terms": [
+  {
+   "id": "Lesion:macule",
+   "kind": "Lesion",
+   "name_vi": "Dát",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn bằng phẳng với bề mặt da, thay đổi màu sắc da, kích thước < 0,5cm, có thể giới hạn rõ hoặc không.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00012",
+     "page": 19,
+     "quote": "2.1. Dát (Macule)\n• Thương tổn bằng phẳng với bề mặt da, thay đổi màu sắc da, kích thước < 0,5cm, có thể giới hạn rõ hoặc không."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:patch",
+   "kind": "Lesion",
+   "name_vi": "Đám",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Tổn thương giống dát, kích thước > 0,5cm",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00012",
+     "page": 19,
+     "quote": "2.2. Đám (Patch)\n• Tổn thương giống dát, kích thước > 0,5cm"
+    }
+   ]
+  },
+  {
+   "id": "Lesion:papule",
+   "kind": "Lesion",
+   "name_vi": "Sẩn",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn gờ cao khỏi mặt da, chắc, đường kính < 0,5cm.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00012",
+     "page": 19,
+     "quote": "2.3. Sần (Papule)\n• Thương tổn gờ cao khỏi mặt da, chắc, đường kính < 0,5cm."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:plaque",
+   "kind": "Lesion",
+   "name_vi": "Mảng",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn gờ lên khỏi mặt da, nông, diện tích rộng >1cm, giới hạn có thể rõ hoặc không.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00013",
+     "page": 20,
+     "quote": "2.4. Mảng (Plaque)\n- Thương tổn gờ lên khỏi mặt da, nông, diện tích rộng >1cm, giới hạn có thể rõ hoặc không."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:nodule",
+   "kind": "Lesion",
+   "name_vi": "Cục",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn chắc, tròn, đường kính > 0,5 cm",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00013",
+     "page": 20,
+     "quote": "2.5. Cục (hoặc nốt: Nodule)\n• Thương tổn chắc, tròn, đường kính > 0,5 cm"
+    }
+   ]
+  },
+  {
+   "id": "Lesion:vesicle",
+   "kind": "Lesion",
+   "name_vi": "Mụn nước",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn gờ lên khỏi mặt da, chứa thanh dịch, đường kính < 0,5 cm.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00013",
+     "page": 20,
+     "quote": "2.6. Mụn nước (Vesicle)\n• Thương tổn gờ lên khỏi mặt da, chứa thanh dịch, đường kính < 0,5 cm."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:bulla",
+   "kind": "Lesion",
+   "name_vi": "Bọng nước",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn gờ lên khỏi mặt da, chứa thanh dịch, đường kính > 0,5cm.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00013",
+     "page": 21,
+     "quote": "2.7. Bọng nước (Bulla)\n- Thương tổn gờ lên khỏi mặt da, chứa thanh dịch, đường kính > 0,5cm."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:pustule",
+   "kind": "Lesion",
+   "name_vi": "Mụn mủ",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn gờ lên khỏi mặt da, bên trong chứa dịch mủ có màu trắng hay vàng, đôi khi có máu.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00013",
+     "page": 21,
+     "quote": "2.8. Mụn mủ (Pustule)\n- Thương tổn gờ lên khỏi mặt da, bên trong chứa dịch mủ có màu trắng hay vàng, đôi khi có máu."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:weal",
+   "kind": "Lesion",
+   "name_vi": "Sẩn phù",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn gờ lên, bề mặt phẳng, màu đỏ nhạt, nhanh biến mất trong vòng 24-48h, liên quan đến phù ở trung bì, gặp trong bệnh mày đay.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00014",
+     "page": 21,
+     "quote": "2.9. Sần phù (Wheal)\n- Thương tổn gờ lên, bề mặt phẳng, màu đỏ nhạt, nhanh biến mất trong vòng 24-48h, liên quan đến phù ở trung bì, gặp trong bệnh mày đay."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:scale",
+   "kind": "Lesion",
+   "name_vi": "Vảy da",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Do sự bong ra của các tế bào lớp sừng, các tế bào này khô hoặc bóng mỡ.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00014",
+     "page": 21,
+     "quote": "3.1. Vảy da (Scale)\n- Do sự bong ra của các tế bào lớp sừng, các tế bào này khô hoặc bóng mỡ."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:crust",
+   "kind": "Lesion",
+   "name_vi": "Vảy tiết",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn do sự khô lại huyết thanh, máu và các tế bào viêm.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00014",
+     "page": 21,
+     "quote": "3.2. Vảy tiết (Crust)\n- Thương tổn do sự khô lại huyết thanh, máu và các tế bào viêm."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:erosion",
+   "kind": "Lesion",
+   "name_vi": "Vết trợt",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn do mất một phần của lớp thượng bì, có giới hạn rõ, bề mặt đỏ, ẩm ướt, lành không để lại sẹo.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00014",
+     "page": 22,
+     "quote": "3.3. Vết trợt (Erosion)\n- Thương tổn do mất một phần của lớp thượng bì, có giới hạn rõ, bề mặt đỏ, ẩm ướt, lành không để lại sẹo."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:excoriation",
+   "kind": "Lesion",
+   "name_vi": "Vết xước",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Là vết trợt thành đường hay dải, thường do gãi",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00014",
+     "page": 22,
+     "quote": "3.4. Vết xước (Excoriation)\n- Là vết trợt thành đường hay dải, thường do gãi"
+    }
+   ]
+  },
+  {
+   "id": "Lesion:fissure",
+   "kind": "Lesion",
+   "name_vi": "Vết nứt",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn mất da thành đường hay dải, có bờ dốc hay thẳng đứng, thường thứ phát sau khô da.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00014",
+     "page": 22,
+     "quote": "3.5. Vết nứt (Fissure)\n- Thương tổn mất da thành đường hay dải, có bờ dốc hay thẳng đứng, thường thứ phát sau khô da."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:ulcer",
+   "kind": "Lesion",
+   "name_vi": "Loét",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Là sự mất da đến trung bì, hạ bì",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015",
+     "page": 22,
+     "quote": "3.6. Loét (Ulcer)\n- Là sự mất da đến trung bì, hạ bì"
+    }
+   ]
+  },
+  {
+   "id": "Lesion:scar",
+   "kind": "Lesion",
+   "name_vi": "Sẹo",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn mất da đến lớp trung bì, hạ bì do chấn thương hay do loét và được thay thế bằng tổ chức liên kết.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015",
+     "page": 22,
+     "quote": "3.7. Sẹo (Scar)\n- Thương tổn mất da đến lớp trung bì, hạ bì do chấn thương hay do loét và được thay thế bằng tổ chức liên kết."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:lichenification",
+   "kind": "Lesion",
+   "name_vi": "Lichen hoá",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Là hiện tượng dày da lan tỏa và bong vảy, giới hạn không rõ, thường đậm màu và nổi rõ các vân da, thấy da có hình kẻ ô.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015",
+     "page": 22,
+     "quote": "3.8. Lichen hóa (Lichenification)\n- Là hiện tượng dày da lan tỏa và bong vảy, giới hạn không rõ, thường đậm màu và nổi rõ các vân da, thấy da có hình kẻ ô."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:dermal_atrophy",
+   "kind": "Lesion",
+   "name_vi": "Teo da",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Giảm một hay nhiều lớp của da.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015",
+     "page": 23,
+     "quote": "3.9. Teo da (Atrophy)\n• Giảm một hay nhiều lớp của da."
+    }
+   ]
+  },
+  {
+   "id": "Lesion:cyst",
+   "kind": "Lesion",
+   "name_vi": "Nang",
+   "source": "Giáo trình: ĐH Y Dược Huế 2024 (Tổn thương da cơ bản, tr. 19-23)",
+   "definitions": [
+    {
+     "text": "Thương tổn là một khoang kín, có lớp biểu mô lót bên trong, chứa chất lỏng, bán lỏng hay đặc, hình cầu và có tính đàn hồi.",
+     "document_id": "9d4b27ee-0830-4760-a635-316bc21d8016",
+     "chunk_id": "9d4b27ee-0830-4760-a635-316bc21d8016:c00015",
+     "page": 23,
+     "quote": "3.10. Nang (Cyst)\n• Thương tổn là một khoang kín, có lớp biểu mô lót bên trong, chứa chất lỏng, bán lỏng hay đặc, hình cầu và có tính đàn hồi."
+    }
+   ]
+  }
+ ]
+}

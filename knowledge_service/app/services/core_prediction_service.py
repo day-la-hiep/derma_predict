@@ -2,6 +2,7 @@ import hashlib
 import math
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from typing import Any, LiteralString, cast
 
 from derma_shared.core_prediction import (
@@ -12,14 +13,13 @@ from derma_shared.disease_concepts import exact_key, normalize_name
 
 from app.infra.neo4j_client import Neo4jClient
 
-# Quan hệ thành phần của Presentation trong graph v2
-_RELATIONS = ("LESION", "DESCRIPTOR", "SITE", "WITH_SYMPTOM")
-# Graph v2 gộp màu / hình dạng / phân bố vào Descriptor; aspect của value cho biết vai trò bên lời kể.
-# Aspect khác (bề mặt, bờ, độ sâu…) mang vai trò FEATURE.
+# Thành phần của một DiseaseLesion (cặp bệnh, tổn thương): loại tổn thương và đặc điểm của nó
+_RELATIONS = ("OF_TYPE", "HAS_DESCRIPTOR")
+# aspect của Descriptor cho biết vai trò bên lời kể; aspect khác (bề mặt, bờ, độ sâu…) mang vai trò FEATURE.
 _ASPECT_ROLES = {"màu": "COLOR", "hình dạng": "CONFIGURATION", "phân bố": "DISTRIBUTION"}
-_ROLE_OF = "CASE WHEN type(r) = 'DESCRIPTOR' THEN coalesce($aspect_roles[n.aspect], 'FEATURE') ELSE type(r) END"
+_ROLE_OF = "CASE WHEN type(r) = 'HAS_DESCRIPTOR' THEN coalesce($aspect_roles[n.aspect], 'FEATURE') ELSE 'LESION' END"
 _ROLE_FILTER = "type(r) IN $relations"
-# Vai trò dữ kiện → nhãn (aspect) node giá trị được tra chữ, theo thứ tự ưu tiên: "sốt" không có trong Symptom thì tìm SystemicFinding.
+# Vai trò dữ kiện → nhãn (aspect) node giá trị được tra chữ, theo thứ tự ưu tiên.
 # Chỉ dùng khi tra chữ; so khớp đi theo id node nên một dữ kiện gặp được mọi đường đi chứa node đó.
 _ROLE_LABELS: dict[str, list[tuple[str, str | None]]] = {
     "LESION": [("Lesion", None)],
@@ -28,28 +28,25 @@ _ROLE_LABELS: dict[str, list[tuple[str, str | None]]] = {
     "DISTRIBUTION": [("Descriptor", "phân bố")],
     "FEATURE": [("Descriptor", None)],
     "SITE": [("BodySite", None)],
-    "WITH_SYMPTOM": [("Symptom", None), ("SystemicFinding", None), ("ClinicalSign", None)],
+    "WITH_SYMPTOM": [("Symptom", None)],
     "COURSE": [("Course", None)],
     "DRUG": [("Drug", None)],
-    "EXPOSURE": [("Exposure", None), ("Allergen", None)],
+    "EXPOSURE": [("Exposure", None)],
     "HISTORY": [("Disease", None)],
     "PATHOGEN": [("Pathogen", None)],
-    "TEST_FINDING": [("TestFinding", None)],
-    "CONTEXT": [("AgeGroup", None), ("Sex", None), ("SkinType", None), ("PhysiologicState", None)],
 }
 _VALUE_LABELS = sorted({label for specs in _ROLE_LABELS.values() for label, _ in specs})
+_TREE_LABELS = ("BodySite", "Lesion", "Descriptor", "Symptom")
 
-# Đường đi từ node giá trị v tới bệnh d (ngoài mẫu biểu hiện). Mỗi mẫu gán r = cạnh tới v (mang polarity),
+# Đường đi từ node giá trị v tới bệnh d (ngoài DiseaseLesion). Mỗi mẫu gán r = cạnh tới v (mang polarity),
 # hop = cạnh tới d (cùng mang câu trích). Graph có thêm loại node hay quan hệ tới bệnh: thêm một dòng.
 _PATHS: dict[str, str] = {
     "site": "MATCH (d:Disease)-[r:HAS_SITE]->(v:BodySite) WITH d, v, r, r AS hop",
-    "systemic_finding": "MATCH (d:Disease)-[r:HAS_SYSTEMIC_FINDING]->(v:SystemicFinding) WITH d, v, r, r AS hop",
-    "clinical_sign": "MATCH (d:Disease)-[r:HAS_CLINICAL_SIGN]->(v:ClinicalSign) WITH d, v, r, r AS hop",
+    "symptom": "MATCH (d:Disease)-[r:HAS_SYMPTOM]->(v:Symptom) WITH d, v, r, r AS hop",
+    # phân bố, hoặc đặc điểm sách nêu không gắn tổn thương nào
+    "descriptor": "MATCH (d:Disease)-[r:HAS_DESCRIPTOR]->(v:Descriptor) WITH d, v, r, r AS hop",
     "pathogen": "MATCH (d:Disease)-[r:CAUSED_BY]->(v:Pathogen) WITH d, v, r, r AS hop",
-    # bệnh đã mắc liên quan tới bệnh ứng viên, xét cả hai chiều: chỉ là gợi ý, IDF quyết định có đủ để vào danh sách không
-    "related_disease": "MATCH (d:Disease)-[r:PRECURSOR_OF]-(v:Disease) WITH d, v, r, r AS hop",
-    "trigger": "MATCH (t:TriggerPattern)-[hop:CHARACTERIZES]->(d:Disease) MATCH (t)-[r:EXPOSURE|RESULTS_IN]->(v) "
-               "WHERE NOT v:Presentation WITH d, v, r, hop",
+    "trigger": "MATCH (d:Disease)-[r:TRIGGERED_BY]->(v) WITH d, v, r, r AS hop",
 }
 # Cổng vào danh sách: bệnh cần ít nhất một giá trị khớp đủ đặc hiệu (IDF ≥ ngưỡng, ~ có ở ≤ 4 bệnh khi graph có 36 bệnh).
 # Chọn tay; IDF đổi theo số bệnh trong graph nên rà lại khi nạp thêm sách.
@@ -89,20 +86,24 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
             component["evidence_ids"] = [get_evidence_id(evidence) for evidence in component["evidence"]]
             values.append(component)
     index = build_name_index(values)
-    # Vị trí người bệnh cụ thể hơn sách (lòng bàn tay so với "bàn tay") vẫn khớp nhờ cây PART_OF của graph
-    site_rows = await neo.run("MATCH (s:BodySite)-[:PART_OF*1..]->(a:BodySite) RETURN s.id AS id, collect(DISTINCT a.id) AS ancestors")
-    site_ancestors = {row["id"]: row["ancestors"] for row in site_rows}
+    # Cây PART_OF (vị trí) và IS_A (tổn thương, đặc điểm, triệu chứng): người bệnh cụ thể hơn sách ("lòng bàn tay" so với
+    # "bàn tay") hay sách cụ thể hơn người bệnh ("sốt cao" so với "sốt") đều khớp; cha gần đứng trước
+    ancestor_rows = await neo.run(
+        "MATCH path = (s)-[:PART_OF|IS_A*1..]->(a) WHERE any(l IN labels(s) WHERE l IN $labels) "
+        "WITH s, a, min(length(path)) AS depth ORDER BY depth, a.id RETURN s.id AS id, collect(a.id) AS ancestors",
+        labels=list(_TREE_LABELS),
+    )
+    ancestors = {row["id"]: row["ancestors"] for row in ancestor_rows}
     disease_rows = await neo.run("MATCH (d:Disease)-[:IS_A*1..]->(a:Disease) RETURN d.id AS id, collect(DISTINCT a.id) AS ancestors")
     disease_ancestors = {row["id"]: row["ancestors"] for row in disease_rows}
-    weights = get_specificity_weights(presentation_rows, link_rows)
+    weights = get_specificity_weights(presentation_rows, link_rows, ancestors)
 
     # (dữ kiện, nhóm tổn thương hoặc None, các id node có thể là nó)
     facts: list[tuple[PatientComponent, str | None, list[str]]] = []
-    for presentation in presentations:
-        for component in presentation.components:
-            facts.append((component, presentation.presentation_id, get_node_ids(component, index, site_ancestors)))
-    for component in findings:
-        facts.append((component, None, get_node_ids(component, index, site_ancestors)))
+    grouped = [(component, presentation.presentation_id) for presentation in presentations for component in presentation.components]
+    for component, group in [*grouped, *((component, None) for component in findings)]:
+        # "không bị ở lòng bàn tay" không nói gì về cả bàn tay: dữ kiện phủ định không leo lên node cha
+        facts.append((component, group, get_node_ids(component, index, ancestors if component.present else None)))
 
     names: dict[str, str] = {}
     best_patterns: dict[str, PresentationMatch] = {}
@@ -113,30 +114,36 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
         evidences = [to_book_evidence(evidence) for evidence in row["evidence"] if is_citable_evidence(evidence)]
         for presentation in presentations:
             resolved = [(component, ids) for component, group, ids in facts if group == presentation.presentation_id]
-            match = match_graph_presentation(presentation.presentation_id, resolved, row, evidences)
+            match = match_graph_presentation(presentation.presentation_id, resolved, row, evidences, ancestors)
             prior = best_patterns.get(disease_id)
             if match and (prior is None or rank_pattern(match, weights) < rank_pattern(prior, weights)):
                 best_patterns[disease_id] = match
         # mọi dữ kiện gặp thành phần của mẫu đều ghi lại, kể cả dữ kiện rời không ghép được thành mẫu
         for part in row["components"]:
             for component, group, ids in facts:
-                if part["id"] not in ids:
+                credited_id = get_credited_id(part["id"], ids, ancestors)
+                if credited_id is None:
                     continue
-                add_match(matches[disease_id], component, group, "presentation", part, weights,
+                add_match(matches[disease_id], component, group, "presentation", part, weights, credited_id,
                           graph_presentation_id=row["presentation_id"], agrees=component.present)
 
     for row in link_rows:
         names.setdefault(row["disease_id"], row["name"])
         edge_present = row["polarity"] == "present"
         for component, group, ids in facts:
+            # sách "không có mặt trước cổ tay" không nói gì về cả cổ tay: cạnh phủ định không leo lên node cha
+            credited_id = get_credited_id(row["id"], ids, ancestors if edge_present else {})
             # cả người bệnh lẫn sách cùng nói "không có" thì không nói lên gì về bệnh
-            if row["id"] not in ids or (not component.present and not edge_present):
+            if credited_id is None or (not component.present and not edge_present):
                 continue
-            add_match(matches[row["disease_id"]], component, group, row["path"], row, weights, agrees=component.present == edge_present)
+            add_match(matches[row["disease_id"]], component, group, row["path"], row, weights, credited_id,
+                      agrees=component.present == edge_present)
 
+    site_chains = {component.fact_id: ids for component, _, ids in facts}
     candidates: list[DiseaseCandidate] = []
     for disease_id, matches_by_key in matches.items():
-        candidate = build_candidate(disease_id, names[disease_id], list(matches_by_key.values()), best_patterns.get(disease_id),
+        candidate = build_candidate(disease_id, names[disease_id], keep_nearest_sites(matches_by_key.values(), site_chains),
+                                    best_patterns.get(disease_id),
                                     disease_ancestors.get(disease_id, []), weights)
         if candidate:
             candidates.append(candidate)
@@ -147,10 +154,31 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
     return CorePrediction(candidates=sorted(candidates, key=rank_candidate)[:TOP_K], warnings=warnings)
 
 
+def get_credited_id(node_id: str, fact_ids: list[str], ancestors: dict[str, list[str]]) -> str | None:
+    """Node sách khớp dữ kiện thì trả id được tính điểm: node sách khi người bệnh cụ thể hơn, node người bệnh khi sách cụ thể hơn."""
+    # sách "sốt cao" mà người bệnh chỉ nói "sốt": tính theo "sốt" để không cộng độ đặc hiệu của chi tiết người bệnh không nói
+    for lifted_id in (node_id, *ancestors.get(node_id, [])):
+        if lifted_id in fact_ids:
+            return lifted_id
+    return None
+
+
+def keep_nearest_sites(matches: Iterable[GraphMatch], site_chains: dict[str, list[str]]) -> list[GraphMatch]:
+    # một dữ kiện chỉ tính một lần cho mỗi bệnh: node sát nhất trong chuỗi cha, cha chỉ dùng khi bệnh không có con
+    matches = list(matches)
+    nearest: dict[str, int] = {}
+    for match in matches:
+        if match.fact_id in site_chains:
+            depth = site_chains[match.fact_id].index(match.graph_id or "")
+            nearest[match.fact_id] = min(depth, nearest.get(match.fact_id, depth))
+    return [match for match in matches
+            if match.fact_id not in nearest or site_chains[match.fact_id].index(match.graph_id or "") == nearest[match.fact_id]]
+
+
 async def load_presentation_rows(neo: Neo4jClient) -> list[dict[str, Any]]:
     return await neo.run(
         f"""
-        MATCH (d:Disease)-[h:HAS_PRESENTATION]->(p:Presentation)
+        MATCH (d:Disease)-[h:HAS_LESION]->(p:DiseaseLesion)
         WHERE coalesce(d.disease_kind, 'disease') = 'disease' AND {_PRESENT.format(rel="h")}
         MATCH (p)-[r]->(n)
         WHERE {_ROLE_FILTER} AND {_PRESENT.format(rel="r")}
@@ -206,7 +234,8 @@ def keep_existing_relations(pattern: str, existing: set[str]) -> str | None:
 
 
 def add_match(matches: dict[tuple[str, str, str], GraphMatch], component: PatientComponent, group: str | None, path: str,
-              node: dict[str, Any], weights: dict[str, float], *, graph_presentation_id: str | None = None, agrees: bool) -> None:
+              node: dict[str, Any], weights: dict[str, float], credited_id: str, *, graph_presentation_id: str | None = None,
+              agrees: bool) -> None:
     key = (component.fact_id, path, node["id"])
     if key in matches:
         return
@@ -216,9 +245,9 @@ def add_match(matches: dict[tuple[str, str, str], GraphMatch], component: Patien
             evidence = to_book_evidence(item)
             break
     matches[key] = GraphMatch(
-        **{**component.model_dump(), "graph_id": node["id"]}, path=path, relation=node["relation"],  # type: ignore[arg-type]
+        **{**component.model_dump(), "graph_id": credited_id}, path=path, relation=node["relation"],  # type: ignore[arg-type]
         graph_name=get_value_name(node), graph_presentation_id=graph_presentation_id,
-        patient_presentation_id=group, agrees=agrees, specificity=round(weights.get(node["id"], 1.0), 3), evidence=evidence,
+        patient_presentation_id=group, agrees=agrees, specificity=round(weights.get(credited_id, 1.0), 3), evidence=evidence,
     )
 
 
@@ -320,14 +349,14 @@ async def resolve_values(neo: Neo4jClient, body: ResolveValuesInput) -> Resolved
 
 
 def get_node_ids(component: PatientComponent, index: dict[tuple[str, int, str], set[str]],
-                 site_ancestors: dict[str, list[str]] | None = None) -> list[str]:
-    """Các id node có thể là dữ kiện: id đã chuẩn hoá ở intake, id tra theo chữ, kèm vị trí cha theo PART_OF."""
+                 ancestors: dict[str, list[str]] | None = None) -> list[str]:
+    """Các id node có thể là dữ kiện: id đã chuẩn hoá ở intake, id tra theo chữ, kèm node cha theo PART_OF / IS_A."""
     found = find_node(component.role, (component.text,), index)
     node_ids: list[str] = []
     for node_id in (component.graph_id, found):
         if not node_id:
             continue
-        for candidate in (node_id, *(site_ancestors or {}).get(node_id, [])):
+        for candidate in (node_id, *(ancestors or {}).get(node_id, [])):
             if candidate not in node_ids:
                 node_ids.append(candidate)
     return node_ids
@@ -335,9 +364,15 @@ def get_node_ids(component: PatientComponent, index: dict[tuple[str, int, str], 
 
 def match_graph_presentation(
     patient_presentation_id: str, resolved: list[tuple[PatientComponent, list[str]]], row: dict[str, Any], evidences: list[BookEvidence],
+    ancestors: dict[str, list[str]] | None = None,
 ) -> PresentationMatch | None:
     # Một mẫu là một thể / giai đoạn đã gom theo bệnh: thành phần từ nhiều câu trích của cùng mẫu được ghép, khác mẫu thì không.
     role_by_id = {part["id"]: part["role"] for part in row["components"]}
+    # thành phần sách cụ thể hơn người bệnh ("sốt cao" so với "sốt") vẫn khớp qua node cha; khớp đúng node được ưu tiên
+    part_by_lifted_id = {part_id: part_id for part_id in role_by_id}
+    for part_id in role_by_id:
+        for ancestor_id in (ancestors or {}).get(part_id, []):
+            part_by_lifted_id.setdefault(ancestor_id, part_id)
 
     matched_ids: set[str] = set()
     contradicted_ids: set[str] = set()
@@ -345,8 +380,8 @@ def match_graph_presentation(
     for component, node_ids in resolved:
         node_id = None
         for candidate in node_ids:
-            if candidate in role_by_id:
-                node_id = candidate
+            if candidate in part_by_lifted_id:
+                node_id = part_by_lifted_id[candidate]
                 break
         if node_id is None:
             continue
@@ -397,7 +432,8 @@ def match_graph_presentation(
     )
 
 
-def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: list[dict[str, Any]]) -> dict[str, float]:
+def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: list[dict[str, Any]],
+                            ancestors: dict[str, list[str]]) -> dict[str, float]:
     """IDF = ln(P(d|v)/P(d)) khi prior đều: node có ở mọi bệnh thì 0, "sẩn phù" nặng hơn "ngứa"."""
     diseases_by_feature: dict[str, set[str]] = defaultdict(set)
     for row in presentation_rows:
@@ -405,6 +441,10 @@ def get_specificity_weights(presentation_rows: list[dict[str, Any]], link_rows: 
             diseases_by_feature[component["id"]].add(row["disease_id"])
     for row in link_rows:
         diseases_by_feature[row["id"]].add(row["disease_id"])
+    # bệnh có "lòng bàn tay" cũng là có "bàn tay": đếm gộp để node cha không bao giờ nặng hơn node con
+    for node_id, ids in list(diseases_by_feature.items()):
+        for ancestor_id in ancestors.get(node_id, []):
+            diseases_by_feature[ancestor_id] = diseases_by_feature.get(ancestor_id, set()) | ids
     disease_count = len({row["disease_id"] for row in [*presentation_rows, *link_rows]})
     return {node_id: math.log((disease_count + 1) / (len(ids) + 1)) for node_id, ids in diseases_by_feature.items()}
 
@@ -432,7 +472,7 @@ async def expand_diseases(neo: Neo4jClient, body: ExpandDiseasesInput) -> list[G
         MATCH (g:Disease) WHERE g.id IN $disease_ids
         MATCH (d:Disease)-[:IS_A*0..]->(g)
         WITH DISTINCT d
-        MATCH (d)-[h:HAS_PRESENTATION]->(p:Presentation)
+        MATCH (d)-[h:HAS_LESION]->(p:DiseaseLesion)
         WHERE {_PRESENT.format(rel="h")}
         OPTIONAL MATCH (p)-[r]->(n)
         WHERE {_ROLE_FILTER} AND {_PRESENT.format(rel="r")}

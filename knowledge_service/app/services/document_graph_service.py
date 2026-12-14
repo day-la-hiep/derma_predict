@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from app.config.settings import settings
 from app.infra.llm_client import LLMClient
 from app.infra.neo4j_client import Neo4jClient
-from app.pipeline.standard_graph.extract import TermIndex
+from app.pipeline.standard_graph.extract import PART_KINDS, TermIndex
 from app.pipeline.standard_graph.reconcile import (
     apply_suggestions, collect_unresolved, get_cluster_key, recheck_candidate,
 )
@@ -43,8 +43,10 @@ _ETA_MIN_DONE = 16
 _ETA_MIN_SECONDS = 30
 # Hai vòng: vòng 2 gắn được cụm còn lại vào value vừa tạo ở vòng 1
 _SUGGEST_ROUNDS = 2
-_AUTO_ACTIONS = ("synonym", "compose", "reject")
+_AUTO_ACTIONS = ("synonym", "new", "reject")
 _CHOICE_FIELDS = ("key", "action", "target")
+# Nhật ký thay đổi bộ thuật ngữ, nối thêm qua các lần chạy; mỗi dòng ghi version bộ thuật ngữ lúc áp dụng
+CHANGES_FILE = "graph/vocabulary-changes.json"
 
 
 class DocumentGraphService:
@@ -85,10 +87,11 @@ class DocumentGraphService:
             for node in item.get("nodes", []):
                 if node["id"] in labels:
                     node["name_vi"] = labels[node["id"]]
-                elif node["kind"] == "Presentation":
-                    parts = [labels[e["target"]] for e in item.get("edges", []) if e["source"] == node["id"] and e["target"] in labels]
-                    if parts:
-                        node["label_vi"] = " · ".join(dict.fromkeys(parts))
+                elif node["kind"] == "DiseaseLesion":
+                    # tên tổn thương có thể đã đổi trong bộ thuật ngữ sau lần trích
+                    lesions = [labels[e["target"]] for e in item.get("edges", []) if e["source"] == node["id"] and e["relation"] == "OF_TYPE" and e["target"] in labels]
+                    if lesions:
+                        node["label_vi"] = f"{disease_names.get(item.get('source', {}).get('disease_id', ''), '')} · {lesions[0]}"
             publication = "conflict" if item["id"] in conflict_ids else "full" if item["id"] in full_ids and item.get("decision") != "rejected" else "none"
             displayed.append({**item, "publication_status": publication})
 
@@ -225,11 +228,11 @@ class DocumentGraphService:
     # --- Bộ thuật ngữ ---
 
     def current_values(self) -> Vocabulary:
-        """Bộ đang dùng; lần đầu lấy bộ lập từ ba giáo trình tiếng Việt."""
+        """Bộ đang dùng; lần đầu lấy bộ khởi tạo ILDS 2016 + vùng cơ thể ICD-11."""
         saved = self.repo.files.read_json(VOCAB_FILE)
         if saved is not None:
             return Vocabulary.model_validate(saved)
-        return Vocabulary.model_validate_json((SEED / "book-vocabulary.json").read_bytes())
+        return Vocabulary.model_validate_json((SEED / "initial-vocabulary.json").read_bytes())
 
     def import_values(self, content: bytes) -> dict[str, int]:
         """Nạp JSON đã có ID và mã chuẩn, giữ các mục hiện có ngoài tệp."""
@@ -296,11 +299,12 @@ class DocumentGraphService:
         if state["suggestion_vocab"] != hash_vocabulary(values):
             raise ConflictError("Bộ value đã đổi. Hãy tạo đề xuất mới.")
         index = TermIndex(values)
+        decided_suggestions = state["suggestions"]
         new_term_rows, bindings, rejected_keys = sort_choices(choices, state["suggestions"], index)
 
         terms_before = [term.model_dump(mode="json") for term in values.terms]
         terms = deepcopy(terms_before)
-        compose, errors = apply_suggestions(terms, new_term_rows, index, keep_accents=True)
+        errors = apply_suggestions(terms, new_term_rows, index, keep_accents=True)
         if errors:
             raise InvalidError("Đề xuất chưa hợp lệ. " + " | ".join(errors))
         vocabulary_changed = terms != terms_before
@@ -311,8 +315,8 @@ class DocumentGraphService:
             validate_vocabulary(values)
 
         state.setdefault("bindings", {}).update(bindings)
-        state.setdefault("compose", {}).update(compose)
-        recheck_unresolved(state, values, rejected_keys)
+        state["rejected"] = sorted({*state.get("rejected", []), *rejected_keys})
+        recheck_unresolved(state, values)
 
         applied_keys = {choice["key"] for choice in choices}
         suggestions = get_open_suggestions(state, applied_keys)
@@ -320,6 +324,22 @@ class DocumentGraphService:
                      suggestion_vocab=hash_vocabulary(values))
         if vocabulary_changed:
             self.repo.files.write_json(VOCAB_FILE, values.model_dump(mode="json", exclude_defaults=True))
+        self.log_choices(state["book"]["book"]["document_id"], values.version, decided_suggestions, choices)
+
+    def log_choices(self, document_id: str, version: str, suggestions: list[dict], choices: list[dict]) -> None:
+        row_by_key = {row["key"]: row for row in suggestions}
+        entries = []
+        for choice in choices:
+            row = {**row_by_key.get(choice["key"], {}), **choice}
+            if row["action"] == "insufficient":
+                continue
+            examples = row.get("examples") or [{}]
+            entries.append({"at": now_iso(), "version": version, "document_id": document_id,
+                            "kind": row.get("kind", ""), "texts": row.get("texts", []), "action": row["action"],
+                            "target": row.get("target") or "", "parent": row.get("parent") or "", "name_vi": row.get("name_vi") or "",
+                            "reason": row.get("reason", ""), "quote": examples[0].get("quote", "")})
+        if entries:
+            self.repo.files.write_json(CHANGES_FILE, [*self.repo.files.read_json(CHANGES_FILE, []), *entries])
 
     # --- Nạp Neo4j ---
 
@@ -414,7 +434,6 @@ def automatic_term_choices(suggestions: list[dict]) -> list[dict]:
         if row.get("error") or row["action"] not in _AUTO_ACTIONS:
             continue
         choice = {field: row.get(field) or "" for field in _CHOICE_FIELDS}
-        choice["compose"] = row.get("compose") or []
         choices.append(choice)
     return choices
 
@@ -450,18 +469,31 @@ def sort_choices(choices: list[dict], suggestions: list[dict], index: TermIndex)
     return new_term_rows, bindings, rejected_keys
 
 
-def recheck_unresolved(state: dict, values: Vocabulary, rejected_keys: set[str]) -> None:
+def recheck_unresolved(state: dict, values: Vocabulary) -> None:
     index = TermIndex(values)
     diseases = get_diseases(values)
+    rejected = set(state.get("rejected", []))
     candidates = state["book"]["candidates"]
     for position, item in enumerate(candidates):
-        if item["status"] != "unresolved" or item.get("decision") == "rejected":
+        # câu lỗi vì thuật ngữ không có trong câu trích ("Sần" so với "sẩn") có thể hết lỗi khi bộ thuật ngữ thêm đồng nghĩa
+        recheckable = item["status"] == "unresolved" or (item["status"] == "invalid" and "quote" in item and item.get("draft"))
+        if not recheckable or item.get("decision") == "rejected":
             continue
-        cluster_keys = [get_cluster_key(term["kind"], term["text"], keep_accents=True) for term in item["unresolved"]]
-        if any(key in rejected_keys for key in cluster_keys):
-            item["decision"] = "rejected"
-            continue
-        checked = recheck_candidate(item, diseases, index, state["compose"], keep_accents=True, bindings=state["bindings"])
+        parts = item["draft"].get("parts") or []
+        if parts:
+            # câu tả biểu hiện chỉ bỏ part bị loại; mọi part đều bị loại thì cả câu bị loại
+            part_keys = [get_cluster_key(PART_KINDS.get(part.get("relation", ""), ""), str(part.get("term", "")), keep_accents=True)
+                         for part in parts]
+            if all(key in rejected for key in part_keys):
+                item["decision"] = "rejected"
+                continue
+        else:
+            # câu dạng khác (thuốc, xét nghiệm…) thiếu một node thì không dựng được
+            cluster_keys = [get_cluster_key(term["kind"], term["text"], keep_accents=True) for term in item.get("unresolved", [])]
+            if any(key in rejected for key in cluster_keys):
+                item["decision"] = "rejected"
+                continue
+        checked = recheck_candidate(item, diseases, index, keep_accents=True, bindings=state["bindings"], rejected=rejected)
         decision = "approved" if checked["status"] == "candidate" else "pending"
         candidates[position] = {**checked, "id": item["id"], "decision": decision}
 

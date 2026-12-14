@@ -1,5 +1,6 @@
 import json
 import logging
+from copy import deepcopy
 import re
 from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable
@@ -11,19 +12,19 @@ from derma_shared.disease_concepts import exact_key, get_concept_table, normaliz
 
 from app.pipeline.document_ingest.textutil import sha
 from app.pipeline.standard_graph.schema import (
-    ATOM_TYPES, EDGE_FIELDS, LLM_RELATIONS, NODE_FIELDS, PATTERNS, RELATIONS, SAME_TYPE_RELATIONS, SCHEMA_VERSION,
-    Chunk, Draft, Edge, Node, PresentationDraft, Scope, Vocabulary,
+    ATOM_TYPES, EDGE_FIELDS, LLM_RELATIONS, MUC_DO, NODE_FIELDS, PATTERNS, RELATIONS, SAME_TYPE_RELATIONS, SCHEMA_VERSION,
+    TRIGGER_EFFECTS, Chunk, Draft, Edge, ManifestationDraft, Node, Scope, Vocabulary,
 )
-from app.pipeline.standard_graph.prompt import build_payload, build_system_prompt, build_vocabulary
+from app.pipeline.standard_graph.prompt import build_payload, build_system_prompt
 
 logger = logging.getLogger(__name__)
 
-# Thành phần của biểu hiện theo thứ tự đọc của nhãn tiếng Việt.
-_PRESENTATION_PARTS = ("LESION", "DESCRIPTOR", "SITE", "WITH_SYMPTOM")
 # Quan hệ một bệnh khác (ngoài chủ thể mục TOC) được phép tham gia.
-_OTHER_DISEASE_RELATIONS = {"PRECURSOR_OF", "DIFFERENTIAL_OF"}
-# Cạnh phân cấp không đổi định danh của biểu hiện.
+_OTHER_DISEASE_RELATIONS = {"DIFFERENTIAL_OF"}
+# Cạnh phân cấp không đổi định danh của node mẫu.
 _IDENTITY_EXCLUSIONS = {"IS_A", "PART_OF"}
+# Quan hệ bệnh → biểu hiện có polarity có / không có
+_POLAR_RELATIONS = {"HAS_LESION", "HAS_DESCRIPTOR", "HAS_SITE", "HAS_SYMPTOM"}
 
 
 def canonical(value: Any) -> str:
@@ -78,9 +79,6 @@ def validate_scope(scope: Scope) -> dict[str, dict]:
 
 # --- Kiểm schema ---
 
-PRESENTATION_ANCHOR_ERROR = ("Biểu hiện (Presentation) thiếu tổn thương chính (LESION) hoặc triệu chứng (WITH_SYMPTOM): chỉ có màu, vị trí, hình dạng thì chưa đủ thành một biểu hiện")
-
-
 def describe_validation_error(exc: ValidationError) -> str:
     """Lỗi pydantic (tiếng Anh, kèm dump JSON) -> câu tiếng Việt người duyệt đọc được."""
     messages: list[str] = []
@@ -108,31 +106,15 @@ def describe_validation_error(exc: ValidationError) -> str:
     return "; ".join(messages)
 
 def check_pattern_node(kind: str, properties: dict, outgoing: Counter[str]) -> None:
-    if kind == "Presentation" and not (outgoing["LESION"] or outgoing["WITH_SYMPTOM"]):
-        raise ValueError(PRESENTATION_ANCHOR_ERROR)
-    if kind == "Context" and not properties:
-        raise ValueError("Context cần ít nhất một điều kiện")
+    if kind == "DiseaseLesion" and outgoing["OF_TYPE"] != 1:
+        raise ValueError("DiseaseLesion cần đúng một loại tổn thương (OF_TYPE)")
     if kind == "TestInterpretation" and (outgoing["OF_TEST"] != 1 or not outgoing["INDICATES"] or not properties.get("result")):
         raise ValueError("TestInterpretation cần một xét nghiệm, `result` và kết luận")
-    if kind == "Treatment" and (outgoing["TREATS"] != 1 or not (outgoing["USES"] or properties.get("method"))):
-        raise ValueError("Treatment cần đúng một bệnh (TREATS) và thuốc (USES) hoặc `method` khi không dùng thuốc")
     if kind == "CareAdvice":
         if outgoing["ADVISED_FOR"] != 1 or not properties.get("text"):
             raise ValueError("CareAdvice cần đúng một bệnh (ADVISED_FOR) và `text`")
         if properties.get("action") not in ("do", "avoid"):
             raise ValueError(f"CareAdvice.action = '{properties.get('action')}' không hợp lệ, chỉ nhận do / avoid")
-
-    if kind == "TriggerPattern":
-        if outgoing["EXPOSURE"] != 1 or not (outgoing["RESULTS_IN"] or outgoing["CHARACTERIZES"]):
-            raise ValueError("Mẫu khởi phát (TriggerPattern) thiếu yếu tố phơi nhiễm (EXPOSURE) hoặc biểu hiện do nó gây ra (RESULTS_IN)")
-        if properties.get("effect") not in ("triggers", "aggravates", "relieves"):
-            raise ValueError(f"TriggerPattern.effect = '{properties.get('effect')}' không hợp lệ, chỉ nhận triggers / aggravates / relieves")
-        low, high = properties.get("latency_min"), properties.get("latency_max")
-        if low is not None or high is not None:
-            bad_bound = any(bound is not None and (type(bound) not in (int, float) or bound < 0) for bound in (low, high))
-            reversed_range = low is not None and high is not None and low > high
-            if not properties.get("unit") or bad_bound or reversed_range:
-                raise ValueError("Khoảng độ trễ không hợp lệ")
 
 
 def check_edge(edge: Edge, types: dict[str, str]) -> None:
@@ -148,8 +130,14 @@ def check_edge(edge: Edge, types: dict[str, str]) -> None:
     polarity = edge.properties.get("polarity")
     if edge.relation == "INDICATES" and polarity not in ("supports", "rules_out"):
         raise ValueError("INDICATES cần polarity supports hoặc rules_out")
-    if edge.relation in ("HAS_PRESENTATION", "HAS_CLINICAL_SIGN", "HAS_SYSTEMIC_FINDING", "HAS_SITE") and polarity not in ("present", "absent"):
+    if edge.relation in _POLAR_RELATIONS and polarity not in ("present", "absent"):
         raise ValueError(f"Cạnh {edge.relation} cần `polarity` = present (có) hoặc absent (không có), mục ghi '{polarity}'")
+    muc_do = edge.properties.get("muc_do")
+    if muc_do is not None and muc_do not in MUC_DO:
+        raise ValueError(f"`muc_do` = '{muc_do}' không hợp lệ, chỉ nhận: {', '.join(MUC_DO)}")
+    effect = edge.properties.get("effect")
+    if edge.relation == "TRIGGERED_BY" and effect not in TRIGGER_EFFECTS:
+        raise ValueError(f"TRIGGERED_BY cần `effect` một trong: {', '.join(TRIGGER_EFFECTS)}, mục ghi '{effect}'")
     if edge.relation == "TREATS" and polarity not in ("indicated", "contraindicated"):
         raise ValueError(f"TREATS cần `polarity` = indicated (chỉ định) hoặc contraindicated (chống chỉ định), mục ghi '{polarity}'")
     recommend = edge.properties.get("recommend")
@@ -204,7 +192,7 @@ def resolve_nodes(
             if diseases[node.term]["disease_kind"] == "group" and relations - {"IS_A"}:
                 raise ValueError("Node nhóm chỉ dùng cấu trúc phân cấp")
             if node.term != chunk.disease_id and any(relation not in _OTHER_DISEASE_RELATIONS for relation in relations):
-                raise ValueError("Bệnh khác mục TOC chỉ xuất hiện trong quan hệ PRECURSOR_OF / DIFFERENTIAL_OF")
+                raise ValueError("Bệnh khác mục TOC chỉ xuất hiện trong quan hệ DIFFERENTIAL_OF")
             resolved[node.ref] = diseases[node.term]
         elif node.kind in ATOM_TYPES and node.term:
             matches = index.lookup(node.kind, node.term)
@@ -289,44 +277,37 @@ def assign_pattern_ids(draft: Draft, resolved: dict[str, dict], outgoing: dict[s
     """ID pattern băm theo cấu trúc (các node nó trỏ tới), nên phải gán từ pattern lá lên; gán vào `resolved`."""
     pending = {node.ref: node for node in draft.nodes if node.kind in PATTERNS}
     identity_edges: dict[str, list[Edge]] = {}
-    for ref in pending:
+    for ref, node in pending.items():
         identity_edges[ref] = [edge for edge in outgoing[ref] if edge.relation not in _IDENTITY_EXCLUSIONS]
+        if node.kind == "DiseaseLesion":
+            # một cặp (bệnh, tổn thương) là một node: mọi câu tả cùng tổn thương của bệnh gộp về đây, đặc điểm không đổi ID
+            owner = [edge for edge in draft.edges if edge.target == ref and edge.relation == "HAS_LESION"]
+            identity_edges[ref] = owner + [edge for edge in outgoing[ref] if edge.relation == "OF_TYPE"]
 
     while pending:
-        ready = [ref for ref in pending if all(edge.target in resolved for edge in identity_edges[ref])]
+        ready = [ref for ref in pending
+                 if all((edge.source if edge.target == ref else edge.target) in resolved for edge in identity_edges[ref])]
         if not ready:
             raise ValueError("Pattern tham chiếu vòng")
 
         for ref in ready:
             node = pending.pop(ref)
+            payload = dict(node.properties)
+            if node.kind == "DiseaseLesion":
+                disease = next(resolved[edge.source] for edge in identity_edges[ref] if edge.relation == "HAS_LESION")
+                lesion = next(resolved[edge.target] for edge in identity_edges[ref] if edge.relation == "OF_TYPE")
+                pattern_hash = sha(node.kind, disease["id"], lesion["id"])
+                payload["label_vi"] = f"{disease.get('name_vi') or disease['id']} · {lesion.get('name_vi') or lesion['id']}"
+                resolved[ref] = {"id": f"pattern:{pattern_hash}", "kind": node.kind, **payload}
+                continue
             components = [canonical([edge.relation, resolved[edge.target]["id"], edge.properties]) for edge in identity_edges[ref]]
             pattern_hash = sha(SCHEMA_VERSION, node.kind, canonical(node.properties), *sorted(components))
-            payload = dict(node.properties)
-            if node.kind == "Presentation":
-                payload["label_vi"] = build_presentation_label(identity_edges[ref], resolved)
             if node.kind == "TestInterpretation":
                 tests = [resolved[edge.target].get("name_vi", "") for edge in identity_edges[ref] if edge.relation == "OF_TEST"]
                 payload["label_vi"] = f"{', '.join(tests)}: {node.properties.get('result', '')}"
-            if node.kind == "Treatment":
-                drugs = [resolved[edge.target].get("name_vi", "") for edge in identity_edges[ref] if edge.relation == "USES"]
-                payload["label_vi"] = " + ".join(drugs) or str(node.properties.get("method", ""))
             if node.kind == "CareAdvice":
                 payload["label_vi"] = node.properties["text"]
             resolved[ref] = {"id": f"pattern:{pattern_hash}", "kind": node.kind, **payload}
-
-
-def build_presentation_label(outgoing: list[Edge], resolved: dict[str, dict]) -> str:
-    edges_by_target_id = sorted(outgoing, key=lambda edge: resolved[edge.target]["id"])
-    labels: list[str] = []
-    for relation in _PRESENTATION_PARTS:
-        for edge in edges_by_target_id:
-            if edge.relation != relation:
-                continue
-            target = resolved[edge.target]
-            label = target.get("name_vi") or target["name_en"]
-            if label not in labels:
-                labels.append(label)
-    return " · ".join(labels)
 
 
 def resolve_graph_candidate(draft: Draft, chunk: Chunk, diseases: dict[str, dict], index: TermIndex,
@@ -346,14 +327,14 @@ def resolve_graph_candidate(draft: Draft, chunk: Chunk, diseases: dict[str, dict
     check_terms_in_quote(draft, resolved, " ".join([quote, *(more_quotes or [])]))
     check_connected(draft, chunk, resolved, connected, types)
     disease = diseases.get(chunk.disease_id)
-    has_presentation = any(edge.relation == "HAS_PRESENTATION" for edge in draft.edges)
-    if has_presentation and disease and is_name_only_quote(quote, disease):
+    has_lesion = any(edge.relation == "HAS_LESION" for edge in draft.edges)
+    if has_lesion and disease and is_name_only_quote(quote, disease):
         raise ValueError("Câu trích chỉ là tên bệnh / tên thể, không tả biểu hiện")
     # Lưu chữ gốc của mọi term (kể cả đã khớp) để re-grounding khi vocabulary đổi, không phải gọi lại LLM
     mentions = [{"ref": node.ref, "kind": node.kind, "text": node.term, "term_en": node.term_en,
                  "value_id": resolved[node.ref]["id"] if node.ref in resolved else None}
                 for node in draft.nodes if node.kind in ATOM_TYPES - {"Disease"}]
-    base = {"quote": quote, "mentions": mentions, "draft": draft.model_dump()}
+    base = {"quote": quote, "mentions": mentions}
     if unresolved:
         return {**base, "unresolved": unresolved}
 
@@ -368,84 +349,107 @@ def resolve_graph_candidate(draft: Draft, chunk: Chunk, diseases: dict[str, dict
     return {**base, "nodes": nodes, "edges": sorted(candidate_edges, key=canonical)}
 
 
-PART_KINDS = {relation: next(iter(RELATIONS[relation][1])) for relation in _PRESENTATION_PARTS}
-DISEASE_FINDINGS = {"SystemicFinding": "HAS_SYSTEMIC_FINDING", "ClinicalSign": "HAS_CLINICAL_SIGN"}
+PART_KINDS = {"LESION": "Lesion", "DESCRIPTOR": "Descriptor", "SITE": "BodySite", "SYMPTOM": "Symptom"}
+PART_RELATIONS = {kind: relation for relation, kind in PART_KINDS.items()}
 
 
 def get_vocab_kind(index: TermIndex, kind: str, term: str) -> str | None:
     """Loại LLM đề xuất nếu tra được; không thì loại thay thế duy nhất khớp đúng một value; còn lại None."""
     if index.lookup(kind, term):
         return kind
-    alternative_kinds: list[str] = []
-    for candidate_kind in (*PART_KINDS.values(), *DISEASE_FINDINGS):
-        if len(index.lookup(candidate_kind, term)) == 1:
-            alternative_kinds.append(candidate_kind)
+    alternative_kinds = [other for other in PART_KINDS.values() if len(index.lookup(other, term)) == 1]
     if len(alternative_kinds) == 1:
         return alternative_kinds[0]
     return None
 
 
 def build_graph_draft_from_llm_item(body: dict, disease_id: str, index: TermIndex) -> Draft:
-    """Một mục LLM (dạng `parts`, `exposure` hoặc `nodes/edges`, đã tách disease_id/chunk_id) → Draft; dạng nodes/edges bị pop polarity/properties tại chỗ."""
+    """Một mục LLM (dạng `parts`, `exposure` hoặc `nodes/edges`, đã tách disease_id/chunk_id) → Draft; không sửa `body`."""
+    body = deepcopy(body)
     if "exposure" in body:
         return build_trigger_draft(body, disease_id, index)
-    if "parts" not in body:
-        return build_draft_from_graph_item(body)
+    if "parts" in body:
+        return build_manifestation_draft(ManifestationDraft.model_validate(body), disease_id, index)
+    return build_draft_from_graph_item(body)
 
-    presentation = PresentationDraft.model_validate(body)
-    parts = []
-    findings: list[tuple[str, str, str, str]] = []
-    for part in presentation.parts:
-        kind = get_vocab_kind(index, PART_KINDS[part.relation], part.term)
-        if kind in DISEASE_FINDINGS:
-            # thuật ngữ thật ra là dấu hiệu toàn thân / dấu hiệu lâm sàng: gắn thẳng vào bệnh, không vào biểu hiện
-            findings.append((DISEASE_FINDINGS[kind], kind, part.term, part.term_en))
+
+def build_manifestation_draft(manifestation: ManifestationDraft, disease_id: str, index: TermIndex) -> Draft:
+    """Câu tả biểu hiện → mỗi tổn thương một DiseaseLesion; đặc điểm theo tổn thương, vị trí / triệu chứng / phân bố gắn vào bệnh."""
+    nodes = [Node(ref="disease", kind="Disease", term=disease_id)]
+    edges: list[Edge] = []
+    refs: dict[tuple[str, str], str] = {}
+    sentence = {"muc_do": manifestation.muc_do} if manifestation.muc_do else {}
+
+    def get_ref(kind: str, term: str, term_en: str) -> str:
+        # một cách gọi chỉ một node: "sẩn đỏ, mảng đỏ" có hai cạnh tới cùng node "đỏ"
+        key = (kind, exact_key(term))
+        if key not in refs:
+            refs[key] = f"n{len(refs)}"
+            nodes.append(Node(ref=refs[key], kind=kind, term=term, term_en=term_en))
+        return refs[key]
+
+    def add_edge(source: str, relation: str, target: str, properties: dict) -> None:
+        if not any(edge.source == source and edge.relation == relation and edge.target == target for edge in edges):
+            edges.append(Edge(source=source, relation=relation, target=target, properties=properties))
+
+    parts = [(part, get_vocab_kind(index, PART_KINDS[part.relation], part.term) or PART_KINDS[part.relation])
+             for part in manifestation.parts]
+    lesion_refs: dict[str, str] = {}
+    lesion_polarity: dict[str, str] = {}
+    for part, kind in parts:
+        if kind != "Lesion" or exact_key(part.term) in lesion_refs:
             continue
-        relation = part.relation
-        for part_relation, part_kind in PART_KINDS.items():
-            if part_kind == kind:
-                relation = part_relation
-                break
-        properties = part.properties if relation == "SITE" else {}
-        parts.append(part.model_copy(update={"relation": relation, "properties": properties}))
+        lesion_ref = get_ref(kind, part.term, part.term_en)
+        owner_ref = f"dl-{lesion_ref}"
+        nodes.append(Node(ref=owner_ref, kind="DiseaseLesion"))
+        polarity = "absent" if "absent" in (manifestation.polarity, part.polarity) else "present"
+        add_edge("disease", "HAS_LESION", owner_ref, {"polarity": polarity, **sentence})
+        add_edge(owner_ref, "OF_TYPE", lesion_ref, {})
+        lesion_refs[exact_key(part.term)] = owner_ref
+        lesion_polarity[owner_ref] = polarity
 
-    has_anchor = any(part.relation in ("LESION", "WITH_SYMPTOM") for part in parts)
-    if not has_anchor and not findings:
-        raise ValueError(PRESENTATION_ANCHOR_ERROR)
-    if has_anchor:
-        draft = presentation.model_copy(update={"parts": parts}).as_graph(disease_id)
-    else:
-        disease_node = Node(ref="disease", kind="Disease", term=disease_id)
-        draft = Draft.model_construct(quote=presentation.quote, nodes=[disease_node], edges=[])
-    for number, (relation, kind, term, term_en) in enumerate(findings):
-        finding_ref = f"finding-{number}"
-        draft.nodes.append(Node(ref=finding_ref, kind=kind, term=term, term_en=term_en))
-        draft.edges.append(Edge(source="disease", relation=relation, target=finding_ref, properties={"polarity": presentation.polarity}))
-    return Draft.model_validate(draft.model_dump())
+    for part, kind in parts:
+        if kind == "Lesion":
+            continue
+        polarity = "absent" if "absent" in (manifestation.polarity, part.polarity) else "present"
+        ref = get_ref(kind, part.term, part.term_en)
+        if kind != "Descriptor":
+            relation = "HAS_SITE" if kind == "BodySite" else "HAS_SYMPTOM"
+            add_edge("disease", relation, ref, {"polarity": polarity, **sentence})
+            continue
+        matches = index.lookup(kind, part.term)
+        aspect = index.terms[next(iter(matches))].aspect if len(matches) == 1 else None
+        owner_ref = lesion_refs.get(exact_key(part.lesion)) if part.lesion else None
+        if aspect == "phân bố" or not lesion_refs:
+            add_edge("disease", "HAS_DESCRIPTOR", ref, {"polarity": polarity, **sentence})
+        elif owner_ref:
+            add_edge(owner_ref, "HAS_DESCRIPTOR", ref, {"polarity": polarity})
+        elif len(lesion_refs) == 1:
+            only_ref = next(iter(lesion_refs.values()))
+            # "có giãn mạch nhưng không có dày sừng": đặc điểm khác chiều có/không với tổn thương duy nhất không tả tổn thương đó
+            if lesion_polarity[only_ref] == polarity:
+                add_edge(only_ref, "HAS_DESCRIPTOR", ref, {"polarity": polarity})
+            else:
+                add_edge("disease", "HAS_DESCRIPTOR", ref, {"polarity": polarity, **sentence})
+        else:
+            raise ValueError(f"Đặc điểm '{part.term}' cần `lesion` là term của LESION nó mô tả (câu có nhiều LESION)")
+    return Draft(quote=manifestation.quote, nodes=nodes, edges=edges)
 
 
 def build_trigger_draft(body: dict, disease_id: str, index: TermIndex) -> Draft:
-    """Mục tác động: TriggerPattern nối tác động (EXPOSURE) và biểu hiện sau tác động (RESULTS_IN)."""
+    """Mục tác động: cạnh bệnh —TRIGGERED_BY→ tác động; biểu hiện sau tác động (nếu có) dựng như câu tả biểu hiện."""
     exposure = body.get("exposure")
-    result = body.get("result")
-    if not isinstance(exposure, dict) or not isinstance(result, dict):
-        raise ValueError("Mục tác động cần `exposure` và `result`")
-    if exposure.get("kind") not in ("Exposure", "Drug", "Allergen") or not exposure.get("term"):
-        raise ValueError("exposure cần kind Exposure / Drug / Allergen và term")
+    if not isinstance(exposure, dict) or exposure.get("kind") not in ("Exposure", "Drug") or not exposure.get("term"):
+        raise ValueError("Mục tác động cần `exposure` có kind Exposure / Drug và term")
     quote = body.get("quote", "")
     nodes = [Node(ref="disease", kind="Disease", term=disease_id),
-             Node(ref="trigger", kind="TriggerPattern", properties={"effect": body.get("effect") or "triggers"}),
              Node(ref="exposure", kind=exposure["kind"], term=exposure["term"], term_en=exposure.get("term_en") or "")]
-    edges = [Edge(source="trigger", relation="EXPOSURE", target="exposure"),
-             Edge(source="trigger", relation="CHARACTERIZES", target="disease")]
-    # biểu hiện sau tác động dựng theo luật `parts` của mục A, đổi ref để không trùng node của mục tác động
-    after = build_graph_draft_from_llm_item({"quote": quote, "polarity": "present", "parts": result.get("parts", [])}, disease_id, index)
-    if not any(node.ref == "presentation" for node in after.nodes):
-        raise ValueError(PRESENTATION_ANCHOR_ERROR)
-    nodes += [node.model_copy(update={"ref": "after-" + node.ref}) for node in after.nodes if node.ref != "disease"]
-    edges += [edge.model_copy(update={"source": edge.source if edge.source == "disease" else "after-" + edge.source,
-                                      "target": "after-" + edge.target}) for edge in after.edges]
-    edges.append(Edge(source="trigger", relation="RESULTS_IN", target="after-presentation"))
+    edges = [Edge(source="disease", relation="TRIGGERED_BY", target="exposure", properties={"effect": body.get("effect") or "khởi phát"})]
+    result = body.get("result")
+    if isinstance(result, dict) and result.get("parts"):
+        after = build_manifestation_draft(ManifestationDraft.model_validate({"quote": quote, "parts": result["parts"]}), disease_id, index)
+        nodes += [node for node in after.nodes if node.ref != "disease"]
+        edges += after.edges
     return Draft(quote=quote, nodes=nodes, edges=edges)
 
 
@@ -456,7 +460,7 @@ def build_draft_from_graph_item(body: dict) -> Draft:
     if polarity is None:
         return draft
     for edge in draft.edges:
-        if edge.relation in ("HAS_PRESENTATION", "HAS_SITE", *DISEASE_FINDINGS.values()) and "polarity" not in edge.properties:
+        if edge.relation in _POLAR_RELATIONS and "polarity" not in edge.properties:
             edge.properties["polarity"] = polarity
     return draft
 
@@ -472,7 +476,7 @@ async def extract_unit_async(
     # LLM chép nhầm ID khi danh sách dài: chỉ đưa vào prompt bệnh được nêu tên trong mục lục hoặc trong lô
     named = filter_named_diseases(allowed, chunks)
     if subject:
-        others = [disease for disease_id, disease in named.items() if disease_id != subject]  # cho quan hệ bệnh → bệnh (PRECURSOR_OF, DIFFERENTIAL_OF)
+        others = [disease for disease_id, disease in named.items() if disease_id != subject]  # cho DIFFERENTIAL_OF
         allowed = {subject: allowed[subject]}
     else:
         if not named:
@@ -481,8 +485,7 @@ async def extract_unit_async(
 
     system = build_system_prompt()
     subject_info = allowed[subject] if subject else None
-    vocabulary = build_vocabulary(list(index.terms.values()))
-    payload = build_payload(subject_info, build_sections(chunks), others, vocabulary)
+    payload = build_payload(subject_info, build_sections(chunks), others)
     chunk_by_id = {chunk.id: chunk for chunk in chunks}
 
     def validate(llm_output: object, scope: dict[str, Chunk]) -> list[dict]:
@@ -501,7 +504,7 @@ async def extract_unit_async(
     repair_chunks = [chunk for number, chunk in enumerate(chunks)
                      if chunk.id in repair_scope or (number + 1 < len(chunks) and chunks[number + 1].id in repair_scope)]
     repair_payload = {
-        **build_payload(subject_info, build_sections(repair_chunks), others, vocabulary),
+        **build_payload(subject_info, build_sections(repair_chunks), others),
         "accepted": [{"chunk_id": row["chunk_id"], "quote": row["quote"], "facts": describe_row(row)}
                      for row in kept if row["chunk_id"] in repair_scope],
         "invalid": invalid,
@@ -753,7 +756,8 @@ def validate_llm_items(items: object, chunk_by_id: dict[str, Chunk], allowed: di
             anchored_chunk = chunk.model_copy(update={"disease_id": disease_id})
             draft = build_graph_draft_from_llm_item(body, disease_id, index)
             candidate = resolve_graph_candidate(draft, anchored_chunk, diseases, index, [row["quote"] for row in more_quotes])
-            item = {**candidate, "chunk_id": chunk.id, "disease_id": disease_id,
+            # lưu mục LLM (chữ sách) chứ không lưu Draft: đối chiếu lại dựng Draft lại theo bộ thuật ngữ mới
+            item = {**candidate, "draft": body, "chunk_id": chunk.id, "disease_id": disease_id,
                     **({"more_quotes": more_quotes} if more_quotes else {})}
         except ValueError as exc:
             message = describe_validation_error(exc) if isinstance(exc, ValidationError) else str(exc)

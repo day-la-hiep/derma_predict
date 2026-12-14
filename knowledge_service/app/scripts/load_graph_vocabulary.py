@@ -90,12 +90,13 @@ def get_disease_tree(disease_ids: set[str]) -> tuple[list[dict], list[dict]]:
 
 
 async def load_values(neo: Neo4jClient, values: Vocabulary) -> None:
-    """Nạp graph-values.json: value, bệnh trong scope kèm cây nhóm bệnh (IS_A), cây vị trí PART_OF."""
+    """Nạp bộ thuật ngữ: value, bệnh trong scope kèm cây nhóm bệnh (IS_A), cha của value (IS_A, vị trí PART_OF)."""
     terms = [t.model_dump() for t in values.terms]
     relations = []
     for term in values.terms:
         if term.parent:
-            relations.append({"source": term.id, "relation": "PART_OF", "target": term.parent, "nguon": "tu_vung"})
+            relation = "PART_OF" if term.kind == "BodySite" else "IS_A"
+            relations.append({"source": term.id, "relation": relation, "target": term.parent, "nguon": "tu_vung"})
     for disease in values.diseases:
         terms.append({**disease.model_dump(), "kind": "Disease", "source": disease.source or "Bảng bệnh chuẩn (derma_shared/data/disease_concepts.json)"})
     tree_nodes, tree_edges = get_disease_tree({disease.id for disease in values.diseases})

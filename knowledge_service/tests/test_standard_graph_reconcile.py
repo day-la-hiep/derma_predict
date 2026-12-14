@@ -2,7 +2,7 @@ import asyncio
 import json
 import unittest
 
-from app.pipeline.standard_graph.extract import PRESENTATION_ANCHOR_ERROR, TermIndex, build_graph_draft_from_llm_item, resolve_graph_candidate
+from app.pipeline.standard_graph.extract import TermIndex, build_graph_draft_from_llm_item, resolve_graph_candidate
 from app.pipeline.standard_graph.reconcile import (
     apply_suggestions, build_name_index, check_suggestion, collect_unresolved, fill_term_en_async, rank_lexical, recheck_candidate, rrf,
 )
@@ -29,7 +29,7 @@ def extract_candidate(term: str, term_en: str = "", ident: str = "c1") -> dict:
     chunk = Chunk(id="k1", section_id="", title="", disease_id=DISEASE, page=3, original_page=3, text=quote)
     draft = build_graph_draft_from_llm_item(body, DISEASE, index)
     item = resolve_graph_candidate(draft, chunk, DISEASES, index)
-    return {"id": ident, "status": "unresolved", "source": {"chunk_id": "k1", "disease_id": DISEASE, "original_page": 3}, **item}
+    return {"id": ident, "status": "unresolved", "source": {"chunk_id": "k1", "disease_id": DISEASE, "original_page": 3}, **item, "draft": body}
 
 
 def suggestion(key: str, **fields) -> dict:
@@ -63,53 +63,101 @@ class RankTest(unittest.TestCase):
 
 
 class ApplyTest(unittest.TestCase):
-    def test_synonym_and_compose(self) -> None:
+    def test_synonym_and_new_term_with_parent(self) -> None:
         terms = [dict(t) for t in TERMS]
         index = get_index(TERMS)
-        compose, errors = apply_suggestions(terms, [
-            suggestion("c", action="synonym", texts=["nốt sần"], target="Lesion:papule"),
-            suggestion("d", action="compose", texts=["sẩn màu đỏ"], compose=[{"kind": "Lesion", "term": "sẩn"}, {"kind": "Descriptor", "term": "đỏ"}]),
+        errors = apply_suggestions(terms, [
+            suggestion("c", action="synonym", texts=["nốt sần"], examples=[{"quote": "có nốt sần ở tay"}], target="Lesion:papule"),
+            # cụ thể hơn thuật ngữ có sẵn: thuật ngữ mới kèm cha, không ép thành đồng nghĩa của "bàn tay"
+            suggestion("d", action="new", kind="BodySite", texts=["mu bàn tay"], name_vi="mu bàn tay", parent="BodySite:hand",
+                       examples=[{"quote": "sẩn ở mu bàn tay"}]),
             suggestion("e", action="synonym", texts=["bỏ qua"], target="Lesion:papule", accept=False),
         ], index)
         self.assertEqual(errors, [])
-        self.assertEqual(len(terms), len(TERMS))
         self.assertEqual(terms[0]["synonyms"], ["nốt sần"])
-        self.assertEqual(compose, {"Lesion|sẩn màu đỏ": ["Lesion:papule", "Descriptor:red"]})
+        self.assertEqual([(t["id"], t.get("parent")) for t in terms[len(TERMS):]], [("BodySite:mu_ban_tay", "BodySite:hand")])
 
-    def test_closed_vocabulary_rejects_new_terms(self) -> None:
+    def test_invalid_suggestions_change_nothing(self) -> None:
         index = get_index(TERMS)
         self.assertIn("synonym", check_suggestion(suggestion("a", action="synonym", target="Descriptor:red"), index))
-        for action in ("new", "specialize", "oops"):
+        for action in ("specialize", "oops"):
             self.assertIn("action phải là", check_suggestion(suggestion("a", action=action, name_vi="a", name_en="b"), index))
         terms = [dict(t) for t in TERMS]
-        _, errors = apply_suggestions(terms, [suggestion("a", action="new", name_vi="vết trợt", name_en="Erosion")], index)
+        # tên mới không nằm trong texts (LLM tự đặt) thì không tạo
+        errors = apply_suggestions(terms, [suggestion("a", action="new", name_vi="vết trợt", name_en="Erosion")], index)
         self.assertEqual((len(errors), len(terms)), (1, len(TERMS)))
+        self.assertIn("action phải là", check_suggestion(suggestion("a", action="compose"), index))
+        # cha phải cùng loại
+        wrong_parent = suggestion("a", action="new", texts=["nốt"], name_vi="nốt", parent="BodySite:hand", examples=[{"quote": "nốt"}])
+        self.assertIn("parent", check_suggestion(wrong_parent, index))
+
+
+class QuoteCheckTest(unittest.TestCase):
+    def test_synonym_text_must_appear_in_example_quote(self) -> None:
+        index = get_index(TERMS)
+        row = suggestion("a", action="synonym", texts=["nốt sần"], target="Lesion:papule")
+        self.assertIn("không nằm trong câu trích", check_suggestion({**row, "examples": [{"quote": "có mảng đỏ ở tay"}]}, index))
+        self.assertIn("không nằm trong câu trích", check_suggestion(row, index))
+        self.assertEqual(check_suggestion({**row, "examples": [{"quote": "Có Nốt  sần ở tay"}]}, index), "")
+
+    def test_reject_does_not_need_quote(self) -> None:
+        self.assertEqual(check_suggestion(suggestion("a", action="reject", texts=["cng"]), get_index(TERMS)), "")
+
+
+class NewTermTest(unittest.TestCase):
+    def test_new_term_uses_book_text_and_merges_same_name(self) -> None:
+        terms = [dict(t) for t in TERMS]
+        quote = [{"quote": "có vết trợt, trợt da ở tay"}]
+        errors = apply_suggestions(terms, [
+            suggestion("a", action="new", texts=["vết trợt"], name_vi="vết trợt", examples=quote),
+            suggestion("b", action="new", texts=["vết trợt", "trợt da"], name_vi="vết trợt", examples=quote),
+        ], get_index(TERMS))
+        self.assertEqual(errors, [])
+        added = terms[len(TERMS):]
+        self.assertEqual([(t["id"], t["name_vi"], t["synonyms"]) for t in added], [("Lesion:vet_trot", "vết trợt", ["trợt da"])])
+
+    def test_new_term_rejects_rewritten_or_existing_name(self) -> None:
+        index = get_index(TERMS)
+        quote = [{"quote": "có vết trợt ở tay"}]
+        self.assertIn("cách gọi trong texts", check_suggestion(suggestion("a", action="new", texts=["vết trợt"], name_vi="trợt", examples=quote), index))
+        self.assertIn("dùng synonym", check_suggestion(suggestion("a", action="new", texts=["sẩn"], name_vi="sẩn", examples=[{"quote": "sẩn"}]), index))
+        descriptor = suggestion("a", action="new", kind="Descriptor", texts=["tím"], name_vi="tím", examples=[{"quote": "màu tím"}])
+        self.assertIn("aspect", check_suggestion(descriptor, index))
+        self.assertEqual(check_suggestion({**descriptor, "aspect": "màu"}, index), "")
 
 
 class RecheckTest(unittest.TestCase):
     def test_unresolved_becomes_candidate_after_vocabulary_grows(self) -> None:
         cand = extract_candidate("vết trợt", "Erosion")
-        still = recheck_candidate(cand, DISEASES, get_index(TERMS), {})
+        still = recheck_candidate(cand, DISEASES, get_index(TERMS))
         self.assertEqual(still["status"], "unresolved")
         grown = get_index([*TERMS, {"id": "Lesion:erosion", "kind": "Lesion", "name_vi": "vết trợt", "name_en": "Erosion"}])
-        done = recheck_candidate(cand, DISEASES, grown, {})
+        done = recheck_candidate(cand, DISEASES, grown)
         self.assertEqual(done["status"], "candidate")
         self.assertIn("Lesion:erosion", {n["id"] for n in done["nodes"]})
         self.assertEqual(done["draft"], cand["draft"])  # giữ chữ gốc để lần đối chiếu sau vẫn đi từ sách
 
-    def test_compose_splits_part_into_existing_values(self) -> None:
-        cand = extract_candidate("sẩn màu đỏ")
-        done = recheck_candidate(cand, DISEASES, get_index(TERMS), {"Lesion|sẩn màu đỏ": ["Lesion:papule", "Descriptor:red"]})
+    def test_rejected_part_is_dropped_and_rest_of_sentence_loads(self) -> None:
+        quote = f"{QUOTE}, sẩn đỏ ối"
+        body = {"quote": quote, "polarity": "present", "parts": [{"relation": "LESION", "term": "sẩn"}, {"relation": "DESCRIPTOR", "term": "đỏ ối"}]}
+        cand = {"id": "c1", "status": "unresolved", "source": {"chunk_id": "k1", "disease_id": DISEASE, "original_page": 3},
+                "quote": quote, "draft": body}
+        still = recheck_candidate(cand, DISEASES, get_index(TERMS))
+        self.assertEqual(still["status"], "unresolved")
+        done = recheck_candidate(cand, DISEASES, get_index(TERMS), rejected={"Descriptor|đỏ ối"})
         self.assertEqual(done["status"], "candidate")
-        self.assertEqual(sorted(e["relation"] for e in done["edges"]), ["DESCRIPTOR", "HAS_PRESENTATION", "LESION"])
+        self.assertEqual(sorted(e["relation"] for e in done["edges"]), ["HAS_LESION", "OF_TYPE"])
+        self.assertEqual(done["draft"], body)
 
     def test_part_with_wrong_kind_follows_vocabulary_after_it_grows(self) -> None:
         cand = extract_candidate("tăng sắc tố")  # LLM ghi LESION, bộ value sau đó có Descriptor cùng tên
         grown = get_index([*TERMS, {"id": "Descriptor:hyperpigmented", "kind": "Descriptor", "name_vi": "tăng sắc tố",
                                     "name_en": "Hyperpigmented", "aspect": "màu"}])
-        done = recheck_candidate(cand, DISEASES, grown, {})
-        # mục chỉ còn đặc điểm, không còn LESION nên không hợp lệ thay vì tạo value Lesion trùng tên
-        self.assertEqual((done["status"], done["error"]), ("invalid", PRESENTATION_ANCHOR_ERROR))
+        done = recheck_candidate(cand, DISEASES, grown)
+        # câu không còn tổn thương: đặc điểm gắn thẳng vào bệnh, không tạo value Lesion trùng tên
+        self.assertEqual(done["status"], "candidate")
+        self.assertEqual([(e["source"], e["relation"], e["target"]) for e in done["edges"]],
+                         [(DISEASE, "HAS_DESCRIPTOR", "Descriptor:hyperpigmented")])
 
 
 if __name__ == "__main__":

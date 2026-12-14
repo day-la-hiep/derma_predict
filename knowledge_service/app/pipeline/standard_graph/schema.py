@@ -3,88 +3,54 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
-SCHEMA_VERSION = "derma-graph-2"
-PATTERNS = {
-    "Presentation", "Context", "TriggerPattern", "TestInterpretation",
-    "Treatment", "CareAdvice",
-}
-ATOM_TYPES = {
-    "Disease", "AgeGroup", "Sex", "SkinType", "PhysiologicState", "Symptom", "Course",
-    "Exposure", "Allergen", "Drug", "Lesion", "Descriptor",
-    "BodySite", "ClinicalSign", "SystemicFinding", "Test", "TestFinding", "Pathogen",
-}
-HIERARCHY_TYPES = {"Disease", "Lesion", "Symptom", "ClinicalSign", "SystemicFinding", "Presentation"}
+SCHEMA_VERSION = "derma-graph-3"
+# DiseaseLesion: một cặp (bệnh, loại tổn thương), gom mọi câu tả tổn thương đó của bệnh
+PATTERNS = {"DiseaseLesion", "TestInterpretation", "CareAdvice"}
+ATOM_TYPES = {"Disease", "Lesion", "Descriptor", "BodySite", "Symptom", "Exposure", "Drug", "Test", "Pathogen"}
+HIERARCHY_TYPES = {"Disease", "Lesion", "Descriptor", "Symptom"}
 RELATIONS = {
     "IS_A": (HIERARCHY_TYPES, HIERARCHY_TYPES),
     "PART_OF": ({"BodySite"}, {"BodySite"}),
-    "HAS_PRESENTATION": ({"Disease"}, {"Presentation"}),
-    "LESION": ({"Presentation"}, {"Lesion"}),
-    # v2: màu, hình dạng, phân bố, bề mặt, bờ… gộp vào DESCRIPTOR; loại đặc điểm là `aspect` trên value
-    "DESCRIPTOR": ({"Presentation"}, {"Descriptor"}),
-    "SITE": ({"Presentation"}, {"BodySite"}),
-    "WITH_SYMPTOM": ({"Presentation"}, {"Symptom"}),
-    # câu "Vị trí hay gặp: …" không chỉ đích danh tổn thương nào: vị trí của bệnh, không gắn vào Presentation
+    "HAS_LESION": ({"Disease"}, {"DiseaseLesion"}),
+    "OF_TYPE": ({"DiseaseLesion"}, {"Lesion"}),
+    # đặc điểm của một tổn thương; aspect "phân bố" hoặc câu không nhắc tổn thương nào thì gắn thẳng vào bệnh
+    "HAS_DESCRIPTOR": ({"Disease", "DiseaseLesion"}, {"Descriptor"}),
+    # vị trí treo ở bệnh, không gắn từng tổn thương
     "HAS_SITE": ({"Disease"}, {"BodySite"}),
-    "HAS_CLINICAL_SIGN": ({"Disease"}, {"ClinicalSign"}),
-    "HAS_SYSTEMIC_FINDING": ({"Disease"}, {"SystemicFinding"}),
+    # mọi biểu hiện không nhìn thấy trên da: cảm giác người bệnh kể, toàn thân, dấu hiệu khám có tên
+    "HAS_SYMPTOM": ({"Disease"}, {"Symptom"}),
+    "TRIGGERED_BY": ({"Disease"}, {"Exposure", "Drug"}),
     "CAUSED_BY": ({"Disease"}, {"Pathogen"}),
-    "IN_CONTEXT": (PATTERNS - {"Context"}, {"Context"}),
-    "EXPOSURE": ({"TriggerPattern"}, {"Drug", "Exposure", "Allergen"}),
-    "RESULTS_IN": ({"TriggerPattern"}, {"Presentation", "SystemicFinding"}),
-    "CHARACTERIZES": ({"TriggerPattern"}, {"Disease"}),
+    # tra cứu, không cộng điểm khi chẩn đoán
+    "DIFFERENTIAL_OF": ({"Disease"}, {"Disease"}),
+    "TREATS": ({"Drug"}, {"Disease"}),
+    "WORKUP": ({"Disease"}, {"Test"}),
     "OF_TEST": ({"TestInterpretation"}, {"Test"}),
     "INDICATES": ({"TestInterpretation"}, {"Disease"}),
-    # câu chỉ định xét nghiệm ("nên làm", "không khuyến cáo"): không có kết quả nên không qua TestInterpretation
-    "WORKUP": ({"Disease"}, {"Test"}),
-    "PRECURSOR_OF": ({"Disease"}, {"Disease"}),
-    # bệnh chủ thể → bệnh sách bảo cần chẩn đoán phân biệt; chỉ để tra cứu, so khớp không cộng điểm
-    "DIFFERENTIAL_OF": ({"Disease"}, {"Disease"}),
-    # hướng dẫn điều trị và chăm sóc trong sách: chỉ để tra cứu / giải thích, không dùng khi so khớp chẩn đoán
-    "TREATS": ({"Treatment"}, {"Disease"}),
-    "USES": ({"Treatment"}, {"Drug"}),
     "ADVISED_FOR": ({"CareAdvice"}, {"Disease"}),
 }
 SAME_TYPE_RELATIONS = {"IS_A", "PART_OF"}
 ACYCLIC_RELATIONS = SAME_TYPE_RELATIONS
-CORE_ATOM_TYPES = {
-    "Disease", "Symptom", "Drug", "Exposure", "Allergen", "Lesion", "Descriptor",
-    "BodySite", "ClinicalSign", "SystemicFinding", "Test", "Pathogen",
-}
-CORE_TYPES = CORE_ATOM_TYPES | PATTERNS
-CORE_RELATION_NAMES = {
-    "IS_A", "PART_OF", "HAS_CLINICAL_SIGN", "HAS_SYSTEMIC_FINDING", "CAUSED_BY",
-    "HAS_PRESENTATION", "LESION", "DESCRIPTOR", "SITE", "WITH_SYMPTOM", "HAS_SITE",
-    "IN_CONTEXT",
-    "EXPOSURE", "RESULTS_IN", "CHARACTERIZES", "OF_TEST", "INDICATES", "WORKUP",
-    "PRECURSOR_OF", "DIFFERENTIAL_OF", "TREATS", "USES", "ADVISED_FOR",
-}
-CORE_RELATIONS = {
-    rel: (RELATIONS[rel][0] & CORE_TYPES, RELATIONS[rel][1] & CORE_TYPES) for rel in CORE_RELATION_NAMES
-}
-# Phân cấp bệnh chỉ lấy từ bảng bệnh chuẩn: LLM đọc "liên quan / phối hợp với" thành IS_A (viêm da cơ địa → vảy nến)
-LLM_RELATIONS = {rel: ends for rel, ends in CORE_RELATIONS.items() if rel != "IS_A"}
-# LLM vẫn trả Treatment + USES; lúc dựng graph phác đồ một thuốc gộp thành cạnh thuốc → bệnh (consolidate.collapse_treatments)
-CORE_RELATIONS["TREATS"] = ({"Treatment", "Drug"}, {"Disease"})
+CORE_ATOM_TYPES = ATOM_TYPES
+CORE_TYPES = ATOM_TYPES | PATTERNS
+CORE_RELATIONS = RELATIONS
+# Phân cấp lấy từ bảng bệnh chuẩn và bộ thuật ngữ, không trích từ sách
+LLM_RELATIONS = {rel: ends for rel, ends in RELATIONS.items() if rel not in SAME_TYPE_RELATIONS}
+MUC_DO = ("đặc trưng", "thường gặp", "có thể gặp")
+TRIGGER_EFFECTS = ("khởi phát", "nặng thêm", "làm đỡ")
 NODE_FIELDS = {
-    "Presentation": {"severity", "size", "number"},
-    "Context": {"stage", "variant", "age_group", "skin_type", "state"},
-    "TriggerPattern": {"effect", "latency_min", "latency_max", "unit"},
+    "DiseaseLesion": set(),
     "TestInterpretation": {"when", "result"},
-    # line: đầu tay / thay thế / phối hợp; method: điều trị không dùng thuốc (chiếu đèn, phẫu thuật, đốt điện…)
-    "Treatment": {"line", "route", "dose", "frequency", "duration", "method", "note"},
     # action: do (nên làm) / avoid (tránh); topic: vệ sinh, dinh dưỡng, tránh nắng, sinh hoạt, theo dõi, tái khám, phòng lây
     "CareAdvice": {"text", "action", "topic"},
 }
 EDGE_FIELDS = {
     "IS_A": {"relation"},
-    "HAS_PRESENTATION": {"freq", "characteristic", "polarity", "group"},
-    "HAS_CLINICAL_SIGN": {"freq", "polarity"},
-    "HAS_SYSTEMIC_FINDING": {"freq", "polarity"},
-    "HAS_SITE": {"freq", "polarity"},
-    "SITE": {"laterality", "polarity"},
-    "LESION": {"polarity"}, "WITH_SYMPTOM": {"polarity"},
-    # `lesion`: đặc điểm thuộc LESION nào khi biểu hiện có nhiều LESION ("màng đỏ" + "vảy tiết vàng")
-    "DESCRIPTOR": {"polarity", "lesion"},
+    "HAS_LESION": {"polarity", "muc_do"},
+    "HAS_DESCRIPTOR": {"polarity", "muc_do"},
+    "HAS_SITE": {"polarity", "muc_do"},
+    "HAS_SYMPTOM": {"polarity", "muc_do"},
+    "TRIGGERED_BY": {"effect"},
     "INDICATES": {"polarity", "strength"},
     # recommend: do (nên làm) / avoid (không khuyến cáo); when: hoàn cảnh làm; purpose: mục đích
     "WORKUP": {"recommend", "when", "purpose"},
@@ -170,10 +136,6 @@ class Vocabulary(StrictModel):
     diseases: list[DiseaseValue] = Field(default_factory=list)
 
 
-
-
-
-
 class Chunk(StrictModel):
     id: str
     section_id: str
@@ -206,41 +168,18 @@ class Draft(StrictModel):
     edges: list[Edge] = Field(min_length=1)
 
 
-
-class PresentationPart(StrictModel):
-    relation: Literal["LESION", "DESCRIPTOR", "SITE", "WITH_SYMPTOM"]
+class ManifestationPart(StrictModel):
+    relation: Literal["LESION", "DESCRIPTOR", "SITE", "SYMPTOM"]
     term: str = Field(min_length=1)
     term_en: str = ""
-    # phủ định của riêng part ("loét không đau"), khác polarity của cả biểu hiện ("không có loét")
+    # phủ định của riêng part ("loét không đau"), khác polarity của cả câu ("không có loét")
     polarity: Literal["present", "absent"] = "present"
     lesion: str = ""
-    properties: Properties = Field(default_factory=dict)
 
 
-class PresentationDraft(StrictModel):
+class ManifestationDraft(StrictModel):
     quote: str = Field(min_length=8)
     # LLM hay bỏ trống polarity ở câu khẳng định; chỉ câu phủ định mới cần ghi "absent"
     polarity: Literal["present", "absent"] = "present"
-    freq: str = ""
-    properties: Properties = Field(default_factory=dict)
-    parts: list[PresentationPart] = Field(min_length=1)
-
-    def as_graph(self, disease_id: str) -> Draft:
-        nodes = [
-            Node(ref="disease", kind="Disease", term=disease_id),
-            Node(ref="presentation", kind="Presentation", properties=self.properties),
-        ]
-        edges = [
-            Edge(source="disease", relation="HAS_PRESENTATION", target="presentation",
-                 properties={"polarity": self.polarity, **({"freq": self.freq} if self.freq else {})}),
-        ]
-        for i, part in enumerate(self.parts):
-            ref = f"part-{i}"
-            nodes.append(Node(ref=ref, kind=next(iter(RELATIONS[part.relation][1])), term=part.term, term_en=part.term_en))
-            # chỉ ghi khi phủ định để ID biểu hiện khẳng định không đổi
-            properties = {**part.properties, "polarity": "absent"} if part.polarity == "absent" else dict(part.properties)
-            if part.relation == "DESCRIPTOR" and part.lesion:
-                properties["lesion"] = part.lesion
-            edges.append(Edge(source="presentation", relation=part.relation, target=ref, properties=properties))
-        return Draft(quote=self.quote, nodes=nodes, edges=edges)
-
+    muc_do: Literal["", "đặc trưng", "thường gặp", "có thể gặp"] = ""
+    parts: list[ManifestationPart] = Field(min_length=1)

@@ -25,8 +25,8 @@ class FakeNeo:
 
 class PublishBusinessTest(unittest.TestCase):
     def test_node_keeps_business_fields_only(self) -> None:
-        node = {"id": "p1", "kind": "Presentation", "label_vi": "dát · đỏ", "synonyms": [], "standard_ids": []}
-        self.assertEqual(to_business_node(node), {"id": "p1", "name": "dát · đỏ"})
+        node = {"id": "p1", "kind": "DiseaseLesion", "label_vi": "chốc · dát", "synonyms": [], "standard_ids": []}
+        self.assertEqual(to_business_node(node), {"id": "p1", "name": "chốc · dát"})
 
     def test_ilds_metadata_can_be_persisted_as_neo4j_properties(self) -> None:
         from pathlib import Path
@@ -48,15 +48,15 @@ class PublishBusinessTest(unittest.TestCase):
         # nạp lại cùng câu trích thì điền chunk_id còn trống, mảng vẫn song song với câu trích
         again = merge_edge_properties(old, {}, [{**new[0], "chunk_id": "d:c1"}, new[1]])
         self.assertEqual(again["chunk_id"], ["d:c1", ""])
-        # freq cũ dạng chuỗi đơn và freq mới khác nhau thì giữ cả hai
-        self.assertEqual(merge_edge_properties({"freq": "hay gặp"}, {"freq": ["50%"]}, [])["freq"], ["hay gặp", "50%"])
+        # mức độ cũ dạng chuỗi đơn và mức độ mới khác nhau thì giữ cả hai
+        self.assertEqual(merge_edge_properties({"muc_do": "thường gặp"}, {"muc_do": ["đặc trưng"]}, [])["muc_do"], ["thường gặp", "đặc trưng"])
         with self.assertRaisesRegex(ValueError, "polarity khác"):
             merge_edge_properties(old, {"polarity": "absent"}, new)
 
     def test_publish_merges_into_business_labels_without_delete(self) -> None:
         release = {
-            "nodes": [{"id": "disease:1", "kind": "Disease", "name_vi": "chốc"}, {"id": "p1", "kind": "Presentation", "label_vi": "dát"}],
-            "edges": [{"source": "disease:1", "relation": "HAS_PRESENTATION", "target": "p1", "properties": {"polarity": "present"}, "evidence_ids": ["c1"]}],
+            "nodes": [{"id": "disease:1", "kind": "Disease", "name_vi": "chốc"}, {"id": "p1", "kind": "DiseaseLesion", "label_vi": "dát"}],
+            "edges": [{"source": "disease:1", "relation": "HAS_LESION", "target": "p1", "properties": {"polarity": "present"}, "evidence_ids": ["c1"]}],
             "evidence": [{"candidate_id": "c1", "title": "BYT", "original_page": 9, "quote": "dát đỏ"}],
         }
         neo = FakeNeo([{"source": "disease:1", "target": "p1", "props": {"sach": ["BYT"], "trang_goc": [8], "doan_trich": ["cũ"]}}])
@@ -86,12 +86,12 @@ class StandardGraphTest(unittest.TestCase):
             "quote": self.chunk.text,
             "nodes": [
                 {"ref": "d", "kind": "Disease", "term": "disease:4592"},
-                {"ref": "p", "kind": "Presentation"},
+                {"ref": "p", "kind": "DiseaseLesion"},
                 {"ref": "l", "kind": "Lesion", "term": "bọng nước"},
             ],
             "edges": [
-                {"source": "d", "relation": "HAS_PRESENTATION", "target": "p", "properties": {"polarity": "present"}},
-                {"source": "p", "relation": "LESION", "target": "l"},
+                {"source": "d", "relation": "HAS_LESION", "target": "p", "properties": {"polarity": "present"}},
+                {"source": "p", "relation": "OF_TYPE", "target": "l"},
             ],
         })
 
@@ -99,7 +99,7 @@ class StandardGraphTest(unittest.TestCase):
         result = resolve_graph_candidate(self.draft, self.chunk, self.diseases, TermIndex(self.vocabulary))
         self.assertEqual(9, self.chunk.original_page)
         self.assertIn("Lesion:bulla", {n["id"] for n in result["nodes"]})
-        self.assertEqual({"HAS_PRESENTATION", "LESION"}, {e["relation"] for e in result["edges"]})
+        self.assertEqual({"HAS_LESION", "OF_TYPE"}, {e["relation"] for e in result["edges"]})
         self.draft.quote = "Câu dẫn ngoài sách."
         with self.assertRaisesRegex(ValueError, "nguyên văn"):
             resolve_graph_candidate(self.draft, self.chunk, self.diseases, TermIndex(self.vocabulary))
@@ -110,7 +110,7 @@ class StandardGraphTest(unittest.TestCase):
             resolve_graph_candidate(self.draft, self.chunk, self.diseases, TermIndex(self.vocabulary))
 
     def test_core_scope_excludes_extended_nodes_and_relations(self) -> None:
-        self.assertEqual(18, len(CORE_TYPES))
+        self.assertEqual(12, len(CORE_TYPES))
         self.assertEqual(RELATIONS.keys(), CORE_RELATIONS.keys())  # 2026-12-08: bỏ các quan hệ ngoài core và quan hệ không có cạnh
         self.assertNotIn("Source", CORE_TYPES)
         data = self.draft.model_dump()
@@ -133,51 +133,23 @@ class StandardGraphTest(unittest.TestCase):
         graph = {"assertions": build_assertions([self.make_candidate(1, "Tổn thương gồm bọng nước."), self.make_candidate(2, "Có bọng nước to.")])}
         self.assertEqual([len(row["evidence"]) for row in graph["assertions"].values()], [1, 1])
         release = build_release(graph)
-        self.assertEqual({"HAS_PRESENTATION", "LESION"}, {e["relation"] for e in release["edges"]})
-        lesion_edge = next(edge for edge in release["edges"] if edge["relation"] == "LESION")
+        self.assertEqual({"HAS_LESION", "OF_TYPE"}, {e["relation"] for e in release["edges"]})
+        lesion_edge = next(edge for edge in release["edges"] if edge["relation"] == "OF_TYPE")
         self.assertEqual((len(lesion_edge["evidence_ids"]), lesion_edge["properties"]["status"]), (2, "accepted"))
 
-    def test_release_keeps_every_freq_of_same_edge(self) -> None:
-        # cùng cạnh, hai câu nêu tần suất khác nhau: freq là một phần dữ kiện nên thành hai assertion, release gộp lại
+    def test_release_keeps_every_muc_do_of_same_edge(self) -> None:
+        # cùng cạnh, hai câu nêu mức độ khác nhau: release giữ cả hai để người duyệt chọn
         rows = []
-        for number, freq in ((1, "hay gặp"), (2, "50%")):
-            row = self.make_candidate(number, f"Bọng nước {freq}.")
+        for number, muc_do in ((1, "thường gặp"), (2, "đặc trưng")):
+            row = self.make_candidate(number, f"Bọng nước {muc_do}.")
             for edge in row["edges"]:
-                if edge["relation"] == "HAS_PRESENTATION":
-                    edge["properties"]["freq"] = freq
-            row["id"] = f"freq-{number}"
+                if edge["relation"] == "HAS_LESION":
+                    edge["properties"]["muc_do"] = muc_do
+            row["id"] = f"muc-do-{number}"
             rows.append(row)
         graph = {"assertions": build_assertions(rows)}
-        edge = next(e for e in build_release(graph)["edges"] if e["relation"] == "HAS_PRESENTATION")
-        self.assertEqual(edge["properties"]["freq"], ["hay gặp", "50%"])
-
-    def test_single_drug_treatment_becomes_drug_edge_with_regimens(self) -> None:
-        disease = {"id": "disease:1", "kind": "Disease", "name_vi": "lang ben"}
-        keto = {"id": "Drug:keto", "kind": "Drug", "name_vi": "Ketoconazol"}
-        cortico = {"id": "Drug:cortico", "kind": "Drug", "name_vi": "Corticoid"}
-
-        def treatment(key: str, drugs: list[dict], **regimen: str) -> dict:
-            pattern = {"id": f"pattern:{key}", "kind": "Treatment", **regimen}
-            edges = [{"source": pattern["id"], "relation": "TREATS", "target": disease["id"], "properties": {"polarity": "indicated"}}]
-            edges += [{"source": pattern["id"], "relation": "USES", "target": drug["id"], "properties": {}} for drug in drugs]
-            evidence = [{"candidate_id": key, "document_id": "b", "title": "Sách", "chunk_id": "c1", "section_title": "Điều trị",
-                         "original_page": 45, "quote": key}]
-            return {"key": key, "disease_id": disease["id"], "nodes": [disease, pattern, *drugs], "edges": edges,
-                    "evidence": evidence, "status": "accepted"}
-
-        graph = {"assertions": {
-            "a": treatment("a", [keto], route="uống", dose="200 mg/ngày", duration="5-7 ngày"),
-            "b": treatment("b", [keto], line="duy trì", dose="400 mg", frequency="1 lần/tháng"),
-            "c": treatment("c", [keto, cortico], route="bôi"),
-        }}
-        release = build_release(graph)
-        drug_edge = next(e for e in release["edges"] if e["source"] == "Drug:keto" and e["relation"] == "TREATS")
-        self.assertEqual(drug_edge["properties"]["phac_do"],
-                         ["uống · 200 mg/ngày · 5-7 ngày", "duy trì · 400 mg · 1 lần/tháng"])
-        self.assertEqual(drug_edge["properties"]["polarity"], "indicated")
-        # phối hợp hai thuốc vẫn cần node Treatment để biết hai thuốc dùng cùng nhau
-        self.assertEqual([n["id"] for n in release["nodes"] if n["kind"] == "Treatment"], ["pattern:c"])
-        self.assertEqual(sum(e["relation"] == "USES" for e in release["edges"]), 2)
+        edge = next(e for e in build_release(graph)["edges"] if e["relation"] == "HAS_LESION")
+        self.assertEqual(edge["properties"]["muc_do"], ["thường gặp", "đặc trưng"])
 
     def test_more_quotes_must_be_verbatim_and_keep_reading_order(self) -> None:
         heading = Chunk(id="c1", section_id="", title="", disease_id="", page=45, original_page=45,
@@ -211,17 +183,16 @@ class StandardGraphTest(unittest.TestCase):
 
     def test_ontology_relations_are_supported(self) -> None:
         expected = set("""
-            IS_A PART_OF HAS_CLINICAL_SIGN HAS_SYSTEMIC_FINDING CAUSED_BY
-            HAS_PRESENTATION LESION DESCRIPTOR SITE WITH_SYMPTOM HAS_SITE
-            IN_CONTEXT EXPOSURE RESULTS_IN
-            CHARACTERIZES OF_TEST INDICATES WORKUP PRECURSOR_OF DIFFERENTIAL_OF TREATS USES ADVISED_FOR
+            IS_A PART_OF HAS_LESION OF_TYPE HAS_DESCRIPTOR HAS_SITE HAS_SYMPTOM TRIGGERED_BY
+            CAUSED_BY DIFFERENTIAL_OF TREATS WORKUP OF_TEST INDICATES ADVISED_FOR
         """.split())
         self.assertEqual(expected, RELATIONS.keys())
         properties = {
-            "HAS_PRESENTATION": {"polarity": "present"},
-            "HAS_CLINICAL_SIGN": {"polarity": "present"},
-            "HAS_SYSTEMIC_FINDING": {"polarity": "absent"},
+            "HAS_LESION": {"polarity": "present", "muc_do": "đặc trưng"},
+            "HAS_DESCRIPTOR": {"polarity": "present"},
+            "HAS_SYMPTOM": {"polarity": "absent"},
             "HAS_SITE": {"polarity": "present"},
+            "TRIGGERED_BY": {"effect": "nặng thêm"},
             "INDICATES": {"polarity": "supports"},
             "TREATS": {"polarity": "indicated"},
             "WORKUP": {"recommend": "do"},

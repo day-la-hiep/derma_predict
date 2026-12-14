@@ -83,12 +83,11 @@ class DocumentGraphApiTest(Base):
         self.graph.fail_orphaned_jobs()
         self.assertEqual(self.graph.read_state("tbook")[1]["job"]["status"], "failed")
 
-    def test_first_vocabulary_is_book_seed_and_saved_one_is_read_as_is(self) -> None:
+    def test_first_vocabulary_is_ilds_icd11_seed_and_saved_one_is_read_as_is(self) -> None:
         current = self.graph.current_values()
-        self.assertEqual(current.version, "book-vocabulary-2026-12-09")
-        self.assertEqual(len(current.terms), 1011)
-        self.assertTrue({"Lesion:cyst", "Lesion:scar", "Lesion:patch"} <= {term.id for term in current.terms})
-        self.assertIn("Lesion:papule", {term.id for term in current.terms})
+        self.assertEqual(current.version, "ilds-icd11-2026-12-13")
+        self.assertEqual(len(current.terms), 182)
+        self.assertTrue({"Lesion:macule", "Lesion:papule", "Descriptor:red", "BodySite:head"} <= {term.id for term in current.terms})
         self.assertTrue(current.diseases)
         self.seed_vocabulary()
         self.assertEqual([t.id for t in self.graph.current_values().terms], ["Lesion:bulla"])

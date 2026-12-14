@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Loader2, LocateFixed, Plus, X } from "lucide-react";
+import { ChevronRight, Loader2, LocateFixed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,50 +10,43 @@ import { cn } from "@/lib/utils";
 import { errorMessage } from "../api";
 import { useDocumentGraph, usePage } from "../hooks";
 import type { QuoteSource } from "../quote-location";
-import type { GraphEdge, GraphItem, GraphSuggestion, GraphTermChoice } from "../types";
+import type { GraphItem, GraphSuggestion, GraphTermChoice } from "../types";
 import { EmptyState, Pager, selectCls } from "./bits";
 import { PageChip } from "./PagePreview";
 
 const actionNames = {
   map: "Chọn value cho tài liệu",
   synonym: "Thêm đồng nghĩa vào bộ value",
-  compose: "Tách thành nhiều value",
   reject: "Bỏ các mục liên quan",
   insufficient: "Chưa đủ căn cứ, để sau",
 } satisfies Record<GraphTermChoice["action"], string>;
 
 const decisionLabels = {
   map: "Ánh xạ", synonym: "Đồng nghĩa",
-  compose: "Tách", reject: "Loại bỏ", insufficient: "Để sau",
+  reject: "Loại bỏ", insufficient: "Để sau",
 } satisfies Record<GraphTermChoice["action"], string>;
 
 const kindNames: Record<string, string> = {
-  Lesion: "Tổn thương", Descriptor: "Đặc điểm", BodySite: "Vị trí", Symptom: "Cơ năng", ClinicalSign: "Dấu hiệu khám",
-  SystemicFinding: "Toàn thân", Disease: "Bệnh", Presentation: "Nhóm biểu hiện", Test: "Xét nghiệm", TestFinding: "Kết quả xét nghiệm",
-  Exposure: "Tiếp xúc", Drug: "Thuốc", Allergen: "Dị nguyên", Pathogen: "Tác nhân", Context: "Ngữ cảnh",
-  TriggerPattern: "Mẫu khởi phát", TestInterpretation: "Diễn giải xét nghiệm",
-  Treatment: "Điều trị", CareAdvice: "Lời khuyên",
+  Lesion: "Tổn thương", Descriptor: "Đặc điểm", BodySite: "Vị trí", Symptom: "Triệu chứng", Disease: "Bệnh",
+  DiseaseLesion: "Tổn thương của bệnh", Test: "Xét nghiệm", Exposure: "Tác động", Drug: "Thuốc", Pathogen: "Tác nhân",
+  TestInterpretation: "Diễn giải xét nghiệm", CareAdvice: "Lời khuyên",
 };
-// Nút mẫu (điều trị, lời khuyên…) mang tên do LLM đặt, thường trùng tên thuốc/xét nghiệm bên trong: ghi kèm loại để không lẫn
-const patternKinds = new Set(["Presentation", "Treatment", "CareAdvice", "TestInterpretation", "TriggerPattern"]);
+// Nút mẫu (lời khuyên, diễn giải xét nghiệm…) mang tên ghép, thường trùng tên bên trong: ghi kèm loại để không lẫn
+const patternKinds = new Set(["DiseaseLesion", "CareAdvice", "TestInterpretation"]);
 const polarityNames: Record<string, string> = {
   present: "có", absent: "không có", supports: "ủng hộ", rules_out: "loại trừ", indicated: "chỉ định", contraindicated: "chống chỉ định",
 };
 const relationNames: Record<string, string> = {
-  HAS_PRESENTATION: "Có biểu hiện", LESION: "Loại tổn thương", DESCRIPTOR: "Có đặc điểm", SITE: "Tại vị trí", WITH_SYMPTOM: "Kèm cơ năng",
-  HAS_SITE: "Có vị trí", HAS_CLINICAL_SIGN: "Có dấu hiệu khám", HAS_SYSTEMIC_FINDING: "Có biểu hiện toàn thân",
-  CAUSED_BY: "Do tác nhân",
-  PART_OF: "Thuộc", IS_A: "Là một loại", IN_CONTEXT: "Trong ngữ cảnh",
-  EXPOSURE: "Yếu tố tác động", RESULTS_IN: "Dẫn đến", CHARACTERIZES: "Đặc trưng cho",
-  OF_TEST: "Của xét nghiệm", INDICATES: "Gợi ý bệnh", PRECURSOR_OF: "Có thể tiến triển thành bệnh",
-  TREATS: "Điều trị bệnh", USES: "Dùng thuốc", ADVISED_FOR: "Khuyên cho bệnh", WORKUP: "Chỉ định xét nghiệm", DIFFERENTIAL_OF: "Phân biệt với",
+  HAS_LESION: "Có tổn thương", OF_TYPE: "Loại tổn thương", HAS_DESCRIPTOR: "Có đặc điểm", HAS_SITE: "Có vị trí",
+  HAS_SYMPTOM: "Có triệu chứng", TRIGGERED_BY: "Do tác động", CAUSED_BY: "Do tác nhân",
+  PART_OF: "Thuộc", IS_A: "Là một loại", OF_TEST: "Của xét nghiệm", INDICATES: "Gợi ý bệnh",
+  TREATS: "Điều trị bệnh", ADVISED_FOR: "Khuyên cho bệnh", WORKUP: "Chỉ định xét nghiệm", DIFFERENTIAL_OF: "Phân biệt với",
 };
 const kindName = (kind: string) => kindNames[kind] ?? "Loại khác";
 const nodeName = (kind: string, name: string) => patternKinds.has(kind) && name !== kindName(kind) ? `${kindName(kind)} · ${name}` : name;
 const relationName = (relation: string) => relationNames[relation] ?? "Quan hệ khác";
 
 const jobNames = { extract: "Trích graph", suggest: "Tạo đề xuất", apply: "Áp dụng", publish: "Nạp graph" };
-const componentKinds = ["Lesion", "Descriptor", "BodySite", "Symptom"];
 const selectClass = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
 const pageSize = 20;
 
@@ -63,42 +56,13 @@ function duration(seconds: number) {
   return minutes ? `${minutes} phút ${total % 60} giây` : `${total} giây`;
 }
 
-type ShownEdge = GraphEdge & { indexes: number[] };
-const regimenFields = ["line", "route", "dose", "frequency", "duration", "note"];
-
-// Giống consolidate.collapse_treatments: phác đồ một thuốc hiện thành cạnh thuốc → bệnh như trên graph; `indexes` là cạnh gốc
-function collapseTreatments(edges: GraphEdge[], kinds: ReadonlyMap<string, string>,
-  properties: ReadonlyMap<string, Record<string, unknown>>): ShownEdge[] {
-  const shown = edges.map((edge, i) => ({ ...edge, indexes: [i] }));
-  const collapsed: ShownEdge[] = [];
-  const replaced = new Set<string>();
-  for (const [ref, kind] of kinds) {
-    if (kind !== "Treatment" || properties.get(ref)?.method) continue;
-    const outgoing = shown.filter((edge) => edge.source === ref);
-    const treats = outgoing.filter((edge) => edge.relation === "TREATS");
-    const uses = outgoing.filter((edge) => edge.relation === "USES");
-    if (outgoing.length !== 2 || treats.length !== 1 || uses.length !== 1) continue;
-    replaced.add(ref);
-    const regimen = regimenFields.map((field) => properties.get(ref)?.[field]).filter((value) => typeof value === "string" && value).join(" · ");
-    collapsed.push({
-      source: uses[0].target, relation: "TREATS", target: treats[0].target,
-      properties: { ...treats[0].properties, ...(regimen ? { phac_do: regimen } : {}) }, indexes: [...treats[0].indexes, ...uses[0].indexes],
-    });
-  }
-  return [...shown.filter((edge) => !replaced.has(edge.source)), ...collapsed];
-}
-
 function getSourceContent(item: GraphItem, diseaseNames: ReadonlyMap<string, string>) {
   const draft = item.draft && typeof item.draft === "object" ? item.draft : null;
   const names = new Map<string, string>();
-  const kinds = new Map<string, string>();
-  const properties = new Map<string, Record<string, unknown>>();
   const diseaseId = item.source.disease_id;
   let diseaseRef = diseaseId;
   if (Array.isArray(item.nodes)) {
     for (const node of item.nodes) {
-      kinds.set(node.id, node.kind);
-      properties.set(node.id, node);
       names.set(node.id, nodeName(node.kind, node.name_vi || node.label_vi || diseaseNames.get(node.id) || node.name_en || node.id));
     }
   }
@@ -107,17 +71,13 @@ function getSourceContent(item: GraphItem, diseaseNames: ReadonlyMap<string, str
       if (typeof node?.ref === "string" && typeof node.kind === "string") {
         const term = typeof node.term === "string" && node.term ? node.term : kindName(node.kind);
         if (node.kind === "Disease" && term === diseaseId) diseaseRef = node.ref;
-        if (!item.nodes) {
-          kinds.set(node.ref, node.kind);
-          properties.set(node.ref, node.properties ?? {});
-        }
         names.set(node.ref, nodeName(node.kind, diseaseNames.get(term) || term));
       }
     }
   }
-  const edges = collapseTreatments((item.edges ?? (Array.isArray(draft?.edges) ? draft.edges : [])).filter(
+  const edges = (item.edges ?? (Array.isArray(draft?.edges) ? draft.edges : [])).filter(
     (edge) => typeof edge?.relation === "string" && typeof edge.source === "string" && typeof edge.target === "string"
-  ), kinds, properties);
+  );
   const quote = item.quote ?? (typeof draft?.quote === "string" ? draft.quote : undefined);
   return { nameOf: (ref: string) => names.get(ref) ?? diseaseNames.get(ref) ?? ref, diseaseRef, edges, quote };
 }
@@ -155,7 +115,8 @@ function SourceDetails({ item, content, error, focus }: {
                 <TableCell className="py-2 wrap-anywhere">
                   <span className="font-mono">{relationName(edge.relation)}</span>
                   {typeof edge.properties?.polarity === "string" && <span className="ml-1 text-muted-foreground">({polarityNames[edge.properties.polarity] ?? edge.properties.polarity})</span>}
-                  {typeof edge.properties?.phac_do === "string" && <span className="block text-muted-foreground">{edge.properties.phac_do}</span>}
+                  {edge.properties?.muc_do != null && <span className="block text-muted-foreground">{[edge.properties.muc_do].flat().join(" · ")}</span>}
+                  {typeof edge.properties?.effect === "string" && <span className="block text-muted-foreground">{edge.properties.effect}</span>}
                   {edge.properties?.feature != null && <span className="block text-muted-foreground">{[edge.properties.feature].flat().join(" · ")}</span>}
                   {typeof edge.properties?.recommend === "string" && (
                     <span className="block text-muted-foreground">
@@ -263,9 +224,6 @@ function initialChoice(suggestion: GraphSuggestion): GraphTermChoice {
     // đề xuất tạo mới còn lưu từ trước khi đóng bộ thuật ngữ thì chuyển sang ánh xạ
     action: suggestion.error || !(suggestion.action in actionNames) ? "map" : suggestion.action,
     target: suggestion.target ?? "",
-    compose: Array.isArray(suggestion.compose) && suggestion.compose.length ? suggestion.compose : [
-      { kind: "Lesion", term: "" }, { kind: "Descriptor", term: "" },
-    ],
   };
 }
 
@@ -280,10 +238,7 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
   const action = choice.action;
   const target = action === "map" || action === "synonym";
   const active = suggestion.candidates.filter((item) => item.active);
-  const valid = (!target || choice.target.trim())
-    && (action !== "compose" || (choice.compose.length >= 2 && choice.compose.every((part) => part.term.trim())));
-  const patchPart = (i: number, part: Partial<GraphTermChoice["compose"][number]>) =>
-    update({ compose: choice.compose.map((row, index) => index === i ? { ...row, ...part } : row) });
+  const valid = !target || choice.target.trim();
 
   return (
     <>
@@ -294,7 +249,7 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
         <TableCell className="text-right text-xs text-muted-foreground tabular-nums">{suggestion.count}</TableCell>
         <TableCell className="max-w-0 whitespace-normal">
           <p className={cn("line-clamp-2 text-xs", suggestion.error && "text-destructive")}>
-            {suggestion.error ? "Cần xem lại" : actionNames[suggestion.action]}
+            {suggestion.error ? "Cần xem lại" : (actionNames as Record<string, string>)[suggestion.action] ?? "Tạo thuật ngữ mới"}
           </p>
         </TableCell>
       </TableRow>
@@ -320,7 +275,7 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
           })}
           <form className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
-            if (valid && !busy) onApply({ ...choice, compose: action === "compose" ? choice.compose : [] });
+            if (valid && !busy) onApply(choice);
           }}>
             <label className="block space-y-1 text-sm">
               <span>Quyết định</span>
@@ -339,18 +294,6 @@ function SuggestionRow({ suggestion, items, diseaseNames, previewPage, onPreview
                 <Input value={choice.target} onChange={(e) => update({ target: e.target.value })} placeholder="ID value" />
               </label>
             )}
-            {action === "compose" && <div className="space-y-2">
-              {choice.compose.map((part, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
-                <select className={selectClass} aria-label={`Loại thành phần ${i + 1}`} value={part.kind} onChange={(e) => patchPart(i, { kind: e.target.value })}>
-                  {componentKinds.map((kind) => <option key={kind} value={kind}>{kindName(kind)}</option>)}
-                </select>
-                <Input aria-label={`Value thành phần ${i + 1}`} value={part.term} onChange={(e) => patchPart(i, { term: e.target.value })} placeholder="Tên hoặc ID" />
-                <Button type="button" size="icon-sm" variant="ghost" aria-label="Bỏ thành phần" disabled={choice.compose.length <= 2}
-                  onClick={() => update({ compose: choice.compose.filter((_, index) => i !== index) })}><X /></Button>
-              </div>)}
-              <Button type="button" size="sm" variant="outline" disabled={choice.compose.length >= 12}
-                onClick={() => update({ compose: [...choice.compose, { kind: "Lesion", term: "" }] })}><Plus /> Thành phần</Button>
-            </div>}
             <Button size="sm" type="submit" disabled={busy || !valid}>Áp dụng</Button>
           </form>
         </TableCell>

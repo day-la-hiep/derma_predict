@@ -1,0 +1,5338 @@
+{
+ "version": "schema-v3-draft-20261213",
+ "vocabulary_version": "run-20261212-204314",
+ "new_terms": [
+  "Descriptor:ca_phe_sua",
+  "Descriptor:mat_sac_to"
+ ],
+ "rules": [
+  {
+   "id": "Lesion:macule",
+   "kind": "Lesion",
+   "name_vi": "Dát",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:papule",
+   "kind": "Lesion",
+   "name_vi": "Sẩn",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:plaque",
+   "kind": "Lesion",
+   "name_vi": "Mảng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:nodule",
+   "kind": "Lesion",
+   "name_vi": "Cục",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:weal",
+   "kind": "Lesion",
+   "name_vi": "Sẩn phù",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:vesicle",
+   "kind": "Lesion",
+   "name_vi": "Mụn nước",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:bulla",
+   "kind": "Lesion",
+   "name_vi": "Bọng nước",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:pustule",
+   "kind": "Lesion",
+   "name_vi": "Mụn mủ",
+   "action": "synonyms",
+   "remove": [
+    "ổ áp xe",
+    "mủ"
+   ],
+   "note": "đồng nghĩa sai nghĩa (áp xe là tổn thương khác)"
+  },
+  {
+   "id": "Lesion:crust",
+   "kind": "Lesion",
+   "name_vi": "Vảy tiết",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:scale",
+   "kind": "Lesion",
+   "name_vi": "Vảy da",
+   "action": "synonyms",
+   "remove": [
+    "vảy phấn"
+   ],
+   "note": "'bong vảy' giữ ở Vảy da; 'vảy phấn' là tên bệnh"
+  },
+  {
+   "id": "Lesion:erosion",
+   "kind": "Lesion",
+   "name_vi": "Vết trợt",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:excoriation",
+   "kind": "Lesion",
+   "name_vi": "Vết xước",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:ulcer",
+   "kind": "Lesion",
+   "name_vi": "Loét",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:acral",
+   "kind": "Descriptor",
+   "name_vi": "Ở đầu chi",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:asymmetrical",
+   "kind": "Descriptor",
+   "name_vi": "Không đối xứng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dermatomal",
+   "kind": "Descriptor",
+   "name_vi": "Theo khoanh da thần kinh",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:disseminated",
+   "kind": "Descriptor",
+   "name_vi": "Rải rác",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:generalized",
+   "kind": "Descriptor",
+   "name_vi": "Lan toả",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:within_an_anatomical_region",
+   "kind": "Descriptor",
+   "name_vi": "Trong một vùng giải phẫu",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:exposed_skin",
+   "kind": "Descriptor",
+   "name_vi": "Vùng da hở",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:exposed_to_the_environment",
+   "kind": "Descriptor",
+   "name_vi": "Vùng tiếp xúc môi trường",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:photodistributed",
+   "kind": "Descriptor",
+   "name_vi": "Phân bố vùng phơi sáng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:extensor_sites",
+   "kind": "Descriptor",
+   "name_vi": "Mặt duỗi",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:flexural_sites",
+   "kind": "Descriptor",
+   "name_vi": "Mặt gấp",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:follicular_and_perifollicular",
+   "kind": "Descriptor",
+   "name_vi": "Tại và quanh nang lông",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:grouped",
+   "kind": "Descriptor",
+   "name_vi": "Thành nhóm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:herpetiform",
+   "kind": "Descriptor",
+   "name_vi": "Dạng herpes",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:agminated",
+   "kind": "Descriptor",
+   "name_vi": "Tụ thành cụm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:satellitosis",
+   "kind": "Descriptor",
+   "name_vi": "Tổn thương vệ tinh",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:interdigital",
+   "kind": "Descriptor",
+   "name_vi": "Kẽ ngón",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:intertriginous",
+   "kind": "Descriptor",
+   "name_vi": "Vùng nếp gấp",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:linear",
+   "kind": "Descriptor",
+   "name_vi": "Thành đường",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:koebner_phenomenon",
+   "kind": "Descriptor",
+   "name_vi": "Hiện tượng Koebner",
+   "action": "merge",
+   "to": [
+    "Symptom:hien_tuong_koebner"
+   ],
+   "note": "dấu hiệu có tên"
+  },
+  {
+   "id": "Descriptor:sporotrichoid",
+   "kind": "Descriptor",
+   "name_vi": "Dọc đường bạch huyết",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:along_blaschko_lines",
+   "kind": "Descriptor",
+   "name_vi": "Theo đường Blaschko",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:localized",
+   "kind": "Descriptor",
+   "name_vi": "Khu trú",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:palmoplantar",
+   "kind": "Descriptor",
+   "name_vi": "Lòng bàn tay, bàn chân",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:periorificial",
+   "kind": "Descriptor",
+   "name_vi": "Quanh lỗ tự nhiên",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:seborrhoeic_regions",
+   "kind": "Descriptor",
+   "name_vi": "Vùng tiết bã",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:segmental",
+   "kind": "Descriptor",
+   "name_vi": "Theo vùng phân đoạn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:block_like",
+   "kind": "Descriptor",
+   "name_vi": "Dạng khối",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:symmetrical",
+   "kind": "Descriptor",
+   "name_vi": "Đối xứng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:unilateral",
+   "kind": "Descriptor",
+   "name_vi": "Một bên",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:universal",
+   "kind": "Descriptor",
+   "name_vi": "Toàn bộ cơ thể",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:circumscribed",
+   "kind": "Descriptor",
+   "name_vi": "Có giới hạn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:well_circumscribed",
+   "kind": "Descriptor",
+   "name_vi": "Giới hạn rõ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:poorly_circumscribed",
+   "kind": "Descriptor",
+   "name_vi": "Giới hạn không rõ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:digitate",
+   "kind": "Descriptor",
+   "name_vi": "Dạng ngón tay",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:figurate",
+   "kind": "Descriptor",
+   "name_vi": "Dạng hình",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:annular",
+   "kind": "Descriptor",
+   "name_vi": "Hình vòng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:arciform",
+   "kind": "Descriptor",
+   "name_vi": "Hình cung",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:polycyclic",
+   "kind": "Descriptor",
+   "name_vi": "Đa cung",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:serpiginous",
+   "kind": "Descriptor",
+   "name_vi": "Ngoằn ngoèo",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:geometric",
+   "kind": "Descriptor",
+   "name_vi": "Hình học",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:artefactual",
+   "kind": "Descriptor",
+   "name_vi": "Do tác động nhân tạo",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:block_like_shape",
+   "kind": "Descriptor",
+   "name_vi": "Hình khối",
+   "action": "merge",
+   "to": [
+    "Descriptor:block_like"
+   ]
+  },
+  {
+   "id": "Descriptor:checkerboard",
+   "kind": "Descriptor",
+   "name_vi": "Hình bàn cờ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:guttate",
+   "kind": "Descriptor",
+   "name_vi": "Hình giọt",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:oval",
+   "kind": "Descriptor",
+   "name_vi": "Hình bầu dục",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:polygonal",
+   "kind": "Descriptor",
+   "name_vi": "Đa giác",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:polymorphic",
+   "kind": "Descriptor",
+   "name_vi": "Đa hình thái",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:reticulate",
+   "kind": "Descriptor",
+   "name_vi": "Hình lưới",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:round",
+   "kind": "Descriptor",
+   "name_vi": "Hình tròn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:acuminate",
+   "kind": "Descriptor",
+   "name_vi": "Nhọn đầu",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:depressed",
+   "kind": "Descriptor",
+   "name_vi": "Lõm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:domed",
+   "kind": "Descriptor",
+   "name_vi": "Hình vòm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:flat_topped",
+   "kind": "Descriptor",
+   "name_vi": "Đỉnh phẳng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:papillomatous",
+   "kind": "Descriptor",
+   "name_vi": "Dạng nhú",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:pedunculated",
+   "kind": "Descriptor",
+   "name_vi": "Có cuống",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:raised_edge",
+   "kind": "Descriptor",
+   "name_vi": "Bờ gồ cao",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:umbilicated",
+   "kind": "Descriptor",
+   "name_vi": "Lõm giữa",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:verruciform",
+   "kind": "Descriptor",
+   "name_vi": "Dạng sùi",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:atrophy",
+   "kind": "Descriptor",
+   "name_vi": "Teo da",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:compressible",
+   "kind": "Descriptor",
+   "name_vi": "Ép xẹp được",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:firm",
+   "kind": "Descriptor",
+   "name_vi": "Chắc",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:fixed",
+   "kind": "Descriptor",
+   "name_vi": "Cố định",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:fluctuant",
+   "kind": "Descriptor",
+   "name_vi": "Có dấu bập bềnh",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:induration",
+   "kind": "Descriptor",
+   "name_vi": "Thâm nhiễm cứng",
+   "action": "synonyms",
+   "remove": [
+    "hơi nề",
+    "hơi nề nhẹ"
+   ],
+   "note": "'nề' thuộc Phù nề"
+  },
+  {
+   "id": "Descriptor:mobile",
+   "kind": "Descriptor",
+   "name_vi": "Di động",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:pulsatile",
+   "kind": "Descriptor",
+   "name_vi": "Đập theo mạch",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:rock_hard",
+   "kind": "Descriptor",
+   "name_vi": "Cứng như đá",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:rope_like",
+   "kind": "Descriptor",
+   "name_vi": "Dạng dây thừng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:rough",
+   "kind": "Descriptor",
+   "name_vi": "Thô ráp",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:rubbery",
+   "kind": "Descriptor",
+   "name_vi": "Dai như cao su",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:smooth",
+   "kind": "Descriptor",
+   "name_vi": "Nhẵn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:soft",
+   "kind": "Descriptor",
+   "name_vi": "Mềm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:warm",
+   "kind": "Descriptor",
+   "name_vi": "Ấm",
+   "action": "keep"
+  },
+  {
+   "id": "ClinicalSign:alopecia",
+   "kind": "ClinicalSign",
+   "name_vi": "Rụng tóc",
+   "action": "move",
+   "to": [
+    "Lesion:alopecia"
+   ],
+   "note": "nhìn thấy trên da → Lesion",
+   "new_id": "Symptom:alopecia"
+  },
+  {
+   "id": "ClinicalSign:anaesthetic",
+   "kind": "ClinicalSign",
+   "name_vi": "Mất cảm giác",
+   "action": "keep",
+   "new_id": "Symptom:anaesthetic"
+  },
+  {
+   "id": "Lesion:artefact",
+   "kind": "Lesion",
+   "name_vi": "Tổn thương do tác động nhân tạo",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:callus",
+   "kind": "Lesion",
+   "name_vi": "Chai da",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:clavus",
+   "kind": "Lesion",
+   "name_vi": "Mắt cá",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:comedo",
+   "kind": "Lesion",
+   "name_vi": "Nhân mụn",
+   "action": "keep"
+  },
+  {
+   "id": "Symptom:dysaesthesia",
+   "kind": "Symptom",
+   "name_vi": "Rối loạn cảm giác",
+   "action": "synonyms",
+   "remove": [
+    "đau nhức"
+   ],
+   "note": "'đau nhức' thuộc Đau"
+  },
+  {
+   "id": "Lesion:ecchymosis",
+   "kind": "Lesion",
+   "name_vi": "Mảng bầm máu",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:exanthem",
+   "kind": "Lesion",
+   "name_vi": "Phát ban",
+   "action": "drop",
+   "review": true,
+   "note": "cần bác sĩ: 'Phát ban' không phải một loại tổn thương; câu còn lại giữ tổn thương khác"
+  },
+  {
+   "id": "Lesion:fissure",
+   "kind": "Lesion",
+   "name_vi": "Vết nứt",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:fistula",
+   "kind": "Lesion",
+   "name_vi": "Đường rò thông hai bề mặt",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:gangrene",
+   "kind": "Lesion",
+   "name_vi": "Hoại thư",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:gumma",
+   "kind": "Lesion",
+   "name_vi": "Gôm",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:haematoma",
+   "kind": "Lesion",
+   "name_vi": "Tụ máu",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:halo",
+   "kind": "Descriptor",
+   "name_vi": "Quầng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:horn",
+   "kind": "Lesion",
+   "name_vi": "Sừng da",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hyperkeratosis",
+   "kind": "Descriptor",
+   "name_vi": "Tăng sừng",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: 'Tăng sừng' là tính chất hay loại tổn thương (Lesion 'Sừng hoá')"
+  },
+  {
+   "id": "Lesion:infarct",
+   "kind": "Lesion",
+   "name_vi": "Nhồi máu",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:keratoderma",
+   "kind": "Lesion",
+   "name_vi": "Dày sừng da",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: 'Dày sừng' có là loại tổn thương"
+  },
+  {
+   "id": "Lesion:keratosis",
+   "kind": "Lesion",
+   "name_vi": "Sừng hoá",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:kerion",
+   "kind": "Lesion",
+   "name_vi": "Nấm tóc viêm mủ",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:lichenification",
+   "kind": "Lesion",
+   "name_vi": "Lichen hoá",
+   "action": "synonyms",
+   "remove": [
+    "da dày",
+    "dày da"
+   ],
+   "review": true,
+   "note": "cần bác sĩ: 'Dày da' có gộp vào Lichen hoá"
+  },
+  {
+   "id": "Lesion:necrosis",
+   "kind": "Lesion",
+   "name_vi": "Hoại tử",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:peeling",
+   "kind": "Descriptor",
+   "name_vi": "Bong da",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:petechia",
+   "kind": "Lesion",
+   "name_vi": "Chấm xuất huyết",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:poikiloderma",
+   "kind": "Lesion",
+   "name_vi": "Da loang lổ kèm teo và giãn mạch",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:prurigo",
+   "kind": "Lesion",
+   "name_vi": "Sẩn ngứa",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:purpura",
+   "kind": "Lesion",
+   "name_vi": "Ban xuất huyết",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:sinus",
+   "kind": "Lesion",
+   "name_vi": "Đường rò một đầu",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:stria",
+   "kind": "Lesion",
+   "name_vi": "Rạn da",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:swelling",
+   "kind": "Lesion",
+   "name_vi": "Sưng",
+   "action": "merge",
+   "to": [
+    "Descriptor:phu_ne"
+   ],
+   "review": true,
+   "note": "'sưng / phù nề' là tính chất, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:telangiectasia",
+   "kind": "Lesion",
+   "name_vi": "Giãn mao mạch",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:cocarde",
+   "kind": "Descriptor",
+   "name_vi": "Hình bia bắn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:herpetiform_resembling_herpes",
+   "kind": "Descriptor",
+   "name_vi": "Sắp xếp dạng herpes",
+   "action": "merge",
+   "to": [
+    "Descriptor:herpetiform"
+   ]
+  },
+  {
+   "id": "Descriptor:erythema_multiforme_like",
+   "kind": "Descriptor",
+   "name_vi": "Dạng hồng ban đa dạng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:morbilliform",
+   "kind": "Descriptor",
+   "name_vi": "Dạng ban sởi",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:scarlatiniform",
+   "kind": "Descriptor",
+   "name_vi": "Dạng ban tinh hồng nhiệt",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:black",
+   "kind": "Descriptor",
+   "name_vi": "Đen",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:brown",
+   "kind": "Descriptor",
+   "name_vi": "Nâu",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:golden",
+   "kind": "Descriptor",
+   "name_vi": "Vàng óng",
+   "action": "parent",
+   "parent": "Descriptor:yellow"
+  },
+  {
+   "id": "Descriptor:green_to_green_black",
+   "kind": "Descriptor",
+   "name_vi": "Xanh lục đến xanh đen",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:pink",
+   "kind": "Descriptor",
+   "name_vi": "Hồng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:red",
+   "kind": "Descriptor",
+   "name_vi": "Đỏ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:salmon_pink",
+   "kind": "Descriptor",
+   "name_vi": "Hồng cá hồi",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:skin_coloured",
+   "kind": "Descriptor",
+   "name_vi": "Màu da",
+   "action": "synonyms",
+   "remove": [
+    "trên nền da thường"
+   ],
+   "note": "chuyển sang 'trên nền da lành'"
+  },
+  {
+   "id": "Descriptor:slate_gray",
+   "kind": "Descriptor",
+   "name_vi": "Xám đá",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:tan",
+   "kind": "Descriptor",
+   "name_vi": "Nâu nhạt",
+   "action": "parent",
+   "parent": "Descriptor:brown"
+  },
+  {
+   "id": "Descriptor:violet",
+   "kind": "Descriptor",
+   "name_vi": "Tím",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:white",
+   "kind": "Descriptor",
+   "name_vi": "Trắng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:yellow",
+   "kind": "Descriptor",
+   "name_vi": "Vàng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:blue_green_to_yellow_green_wood_s_light",
+   "kind": "Descriptor",
+   "name_vi": "Xanh lam lục đến vàng lục dưới đèn Wood",
+   "action": "drop",
+   "note": "kết quả soi đèn Wood: thuộc xét nghiệm"
+  },
+  {
+   "id": "Descriptor:coral_pink_wood_s_light",
+   "kind": "Descriptor",
+   "name_vi": "Hồng san hô dưới đèn Wood",
+   "action": "drop",
+   "note": "kết quả soi đèn Wood: thuộc xét nghiệm"
+  },
+  {
+   "id": "Descriptor:red_wood_s_light",
+   "kind": "Descriptor",
+   "name_vi": "Đỏ dưới đèn Wood",
+   "action": "drop",
+   "note": "kết quả soi đèn Wood: thuộc xét nghiệm"
+  },
+  {
+   "id": "Descriptor:white_wood_s_light",
+   "kind": "Descriptor",
+   "name_vi": "Trắng dưới đèn Wood",
+   "action": "drop",
+   "note": "kết quả soi đèn Wood: thuộc xét nghiệm"
+  },
+  {
+   "id": "Descriptor:yellow_to_yellow_green_wood_s_light",
+   "kind": "Descriptor",
+   "name_vi": "Vàng đến vàng lục dưới đèn Wood",
+   "action": "drop",
+   "note": "kết quả soi đèn Wood: thuộc xét nghiệm"
+  },
+  {
+   "id": "Symptom:ngua",
+   "kind": "Symptom",
+   "name_vi": "ngứa",
+   "action": "keep"
+  },
+  {
+   "id": "Symptom:dau",
+   "kind": "Symptom",
+   "name_vi": "đau",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:seo",
+   "kind": "Lesion",
+   "name_vi": "sẹo",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:tang_sac_to",
+   "kind": "Lesion",
+   "name_vi": "tăng sắc tố",
+   "action": "move",
+   "to": [
+    "Descriptor:tang_sac_to"
+   ],
+   "note": "màu, không phải loại tổn thương"
+  },
+  {
+   "id": "SystemicFinding:met_moi",
+   "kind": "SystemicFinding",
+   "name_vi": "mệt mỏi",
+   "action": "keep",
+   "new_id": "Symptom:met_moi"
+  },
+  {
+   "id": "SystemicFinding:sot",
+   "kind": "SystemicFinding",
+   "name_vi": "sốt",
+   "action": "keep",
+   "new_id": "Symptom:sot"
+  },
+  {
+   "id": "Descriptor:tiet_dich",
+   "kind": "Descriptor",
+   "name_vi": "tiết dịch",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:tang_sac_to",
+   "kind": "Descriptor",
+   "name_vi": "tăng sắc tố",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:kho",
+   "kind": "Descriptor",
+   "name_vi": "khô",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nong",
+   "kind": "Descriptor",
+   "name_vi": "nông",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nhan_nheo",
+   "kind": "Descriptor",
+   "name_vi": "nhăn nheo",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:dam",
+   "kind": "Lesion",
+   "name_vi": "đám",
+   "action": "merge",
+   "to": [
+    "Lesion:plaque"
+   ],
+   "review": true,
+   "note": "cần bác sĩ: 'Đám' có phải 'Mảng'"
+  },
+  {
+   "id": "Descriptor:de_chay_mau",
+   "kind": "Descriptor",
+   "name_vi": "dễ chảy máu",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:mong",
+   "kind": "Descriptor",
+   "name_vi": "mỏng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:phu_ne",
+   "kind": "Descriptor",
+   "name_vi": "phù nề",
+   "action": "rename",
+   "aspect": "mật độ",
+   "note": "aspect 'khác' → 'mật độ'"
+  },
+  {
+   "id": "Descriptor:trang_duc",
+   "kind": "Descriptor",
+   "name_vi": "trắng đục",
+   "action": "parent",
+   "parent": "Descriptor:white"
+  },
+  {
+   "id": "Lesion:sui",
+   "kind": "Lesion",
+   "name_vi": "sùi",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: 'Sùi' có là loại tổn thương"
+  },
+  {
+   "id": "Symptom:dau_rat",
+   "kind": "Symptom",
+   "name_vi": "đau rát",
+   "action": "merge",
+   "to": [
+    "Symptom:dysaesthesia"
+   ],
+   "note": "gộp 'đau rát' với 'bỏng rát'"
+  },
+  {
+   "id": "SystemicFinding:nhiem_khuan_huyet",
+   "kind": "SystemicFinding",
+   "name_vi": "nhiễm khuẩn huyết",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:nhiem_khuan_huyet"
+  },
+  {
+   "id": "SystemicFinding:sot_cao",
+   "kind": "SystemicFinding",
+   "name_vi": "sốt cao",
+   "action": "keep",
+   "new_id": "Symptom:sot_cao"
+  },
+  {
+   "id": "SystemicFinding:viem_ket_mac",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm kết mạc",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:viem_ket_mac"
+  },
+  {
+   "id": "SystemicFinding:viem_mang_nao",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm màng não",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mang_nao"
+  },
+  {
+   "id": "SystemicFinding:viem_phoi",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm phổi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_phoi"
+  },
+  {
+   "id": "SystemicFinding:dau_khop",
+   "kind": "SystemicFinding",
+   "name_vi": "đau khớp",
+   "action": "keep",
+   "new_id": "Symptom:dau_khop"
+  },
+  {
+   "id": "ClinicalSign:dau_hieu_nikolsky",
+   "kind": "ClinicalSign",
+   "name_vi": "Dấu hiệu Nikolsky",
+   "action": "keep",
+   "new_id": "Symptom:dau_hieu_nikolsky"
+  },
+  {
+   "id": "Descriptor:cang",
+   "kind": "Descriptor",
+   "name_vi": "căng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:day",
+   "kind": "Descriptor",
+   "name_vi": "dày",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:phu",
+   "kind": "Descriptor",
+   "name_vi": "phù",
+   "action": "merge",
+   "to": [
+    "Descriptor:phu_ne"
+   ],
+   "note": "trùng nghĩa"
+  },
+  {
+   "id": "Descriptor:xuat_huyet",
+   "kind": "Descriptor",
+   "name_vi": "xuất huyết",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:seo_teo",
+   "kind": "Lesion",
+   "name_vi": "sẹo teo",
+   "action": "compose",
+   "to": [
+    "Lesion:seo",
+    "Descriptor:atrophy"
+   ]
+  },
+  {
+   "id": "Lesion:u_xo_than_kinh",
+   "kind": "Lesion",
+   "name_vi": "u xơ thần kinh",
+   "action": "keep"
+  },
+  {
+   "id": "SystemicFinding:lach_to",
+   "kind": "SystemicFinding",
+   "name_vi": "lách to",
+   "action": "keep",
+   "new_id": "Symptom:lach_to"
+  },
+  {
+   "id": "SystemicFinding:nhuc_dau",
+   "kind": "SystemicFinding",
+   "name_vi": "nhức đầu",
+   "action": "keep",
+   "new_id": "Symptom:nhuc_dau"
+  },
+  {
+   "id": "SystemicFinding:dong_kinh",
+   "kind": "SystemicFinding",
+   "name_vi": "động kinh",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:dong_kinh"
+  },
+  {
+   "id": "Descriptor:chay_mau",
+   "kind": "Descriptor",
+   "name_vi": "chảy máu",
+   "action": "merge",
+   "to": [
+    "Descriptor:de_chay_mau"
+   ],
+   "review": true
+  },
+  {
+   "id": "Descriptor:det",
+   "kind": "Descriptor",
+   "name_vi": "dẹt",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:gian_mach",
+   "kind": "Descriptor",
+   "name_vi": "giãn mạch",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:giam_sac_to",
+   "kind": "Descriptor",
+   "name_vi": "giảm sắc tố",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hinh_canh_buom",
+   "kind": "Descriptor",
+   "name_vi": "hình cánh bướm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hinh_da_giac",
+   "kind": "Descriptor",
+   "name_vi": "hình da giác",
+   "action": "merge",
+   "to": [
+    "Descriptor:polygonal"
+   ],
+   "note": "lỗi OCR 'đa giác'"
+  },
+  {
+   "id": "Lesion:cu_lao",
+   "kind": "Lesion",
+   "name_vi": "củ lao",
+   "action": "merge",
+   "to": [
+    "Lesion:nodule"
+   ],
+   "review": true,
+   "note": "cần bác sĩ: 'Cục' gộp mụn bọc, củ lao"
+  },
+  {
+   "id": "Lesion:day_mong",
+   "kind": "Lesion",
+   "name_vi": "dày móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:day_sung_duoi_mong",
+   "kind": "Lesion",
+   "name_vi": "dày sừng dưới móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:day_sung_nang_long",
+   "kind": "Lesion",
+   "name_vi": "dày sừng nang lông",
+   "action": "compose",
+   "to": [
+    "Lesion:keratoderma",
+    "Descriptor:follicular_and_perifollicular"
+   ]
+  },
+  {
+   "id": "Lesion:dat_ca_phe_sua",
+   "kind": "Lesion",
+   "name_vi": "dát cà phê sữa",
+   "action": "compose",
+   "to": [
+    "Lesion:macule",
+    "Descriptor:ca_phe_sua"
+   ],
+   "review": true,
+   "note": "thêm Descriptor màu 'cà phê sữa' (mới)"
+  },
+  {
+   "id": "Lesion:lon_mi",
+   "kind": "Lesion",
+   "name_vi": "lộn mi",
+   "action": "move",
+   "to": [
+    "Symptom:lon_mi"
+   ],
+   "note": "biểu hiện ở mắt, không phải da"
+  },
+  {
+   "id": "Lesion:seo_lom",
+   "kind": "Lesion",
+   "name_vi": "sẹo lõm",
+   "action": "compose",
+   "to": [
+    "Lesion:seo",
+    "Descriptor:depressed"
+   ],
+   "note": "các dạng sẹo lõm; mất chi tiết hình đáy"
+  },
+  {
+   "id": "SystemicFinding:buon_non",
+   "kind": "SystemicFinding",
+   "name_vi": "buồn nôn",
+   "action": "keep",
+   "new_id": "Symptom:buon_non"
+  },
+  {
+   "id": "SystemicFinding:gan_to",
+   "kind": "SystemicFinding",
+   "name_vi": "gan to",
+   "action": "keep",
+   "new_id": "Symptom:gan_to"
+  },
+  {
+   "id": "SystemicFinding:hach_ngoai_bien_to",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch ngoại biên to",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:hach_ngoai_bien_to"
+  },
+  {
+   "id": "SystemicFinding:mu_loa",
+   "kind": "SystemicFinding",
+   "name_vi": "mù lòa",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:mu_loa"
+  },
+  {
+   "id": "SystemicFinding:non",
+   "kind": "SystemicFinding",
+   "name_vi": "nôn",
+   "action": "keep",
+   "new_id": "Symptom:non"
+  },
+  {
+   "id": "SystemicFinding:yeu_co",
+   "kind": "SystemicFinding",
+   "name_vi": "yếu cơ",
+   "action": "keep",
+   "new_id": "Symptom:yeu_co"
+  },
+  {
+   "id": "SystemicFinding:dau_bung",
+   "kind": "SystemicFinding",
+   "name_vi": "đau bụng",
+   "action": "keep",
+   "new_id": "Symptom:dau_bung"
+  },
+  {
+   "id": "SystemicFinding:dau_co",
+   "kind": "SystemicFinding",
+   "name_vi": "đau cơ",
+   "action": "keep",
+   "new_id": "Symptom:dau_co"
+  },
+  {
+   "id": "ClinicalSign:hien_tuong_koebner",
+   "kind": "ClinicalSign",
+   "name_vi": "hiện tượng Koebner",
+   "action": "keep",
+   "new_id": "Symptom:hien_tuong_koebner"
+  },
+  {
+   "id": "ClinicalSign:nikolsky",
+   "kind": "ClinicalSign",
+   "name_vi": "Nikolsky",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_hieu_nikolsky"
+   ],
+   "new_id": "Symptom:nikolsky"
+  },
+  {
+   "id": "Descriptor:dang_dau_mua",
+   "kind": "Descriptor",
+   "name_vi": "dạng đậu mùa",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hinh_ban_cau",
+   "kind": "Descriptor",
+   "name_vi": "hình bán cầu",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hoa_mu",
+   "kind": "Descriptor",
+   "name_vi": "hóa mủ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:mui_hoi",
+   "kind": "Descriptor",
+   "name_vi": "mùi hôi",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nhan_nhum",
+   "kind": "Descriptor",
+   "name_vi": "nhăn nhúm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nau_sang",
+   "kind": "Descriptor",
+   "name_vi": "nâu sáng",
+   "action": "merge",
+   "to": [
+    "Descriptor:tan"
+   ],
+   "note": "trùng 'Nâu nhạt'"
+  },
+  {
+   "id": "Descriptor:trang_nhu_su",
+   "kind": "Descriptor",
+   "name_vi": "trắng như sứ",
+   "action": "parent",
+   "parent": "Descriptor:white"
+  },
+  {
+   "id": "Descriptor:tim_tham",
+   "kind": "Descriptor",
+   "name_vi": "tím thẫm",
+   "action": "parent",
+   "parent": "Descriptor:violet"
+  },
+  {
+   "id": "Descriptor:vang_nhat",
+   "kind": "Descriptor",
+   "name_vi": "vàng nhạt",
+   "action": "parent",
+   "parent": "Descriptor:yellow"
+  },
+  {
+   "id": "Lesion:bong_mong",
+   "kind": "Lesion",
+   "name_vi": "bong móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:bong_mu",
+   "kind": "Lesion",
+   "name_vi": "bọng mủ",
+   "action": "compose",
+   "to": [
+    "Lesion:bulla",
+    "Descriptor:hoa_mu"
+   ]
+  },
+  {
+   "id": "Lesion:khia_doc",
+   "kind": "Lesion",
+   "name_vi": "khía dọc",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:khoi_u",
+   "kind": "Lesion",
+   "name_vi": "khối u",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:loan_duong_mong",
+   "kind": "Lesion",
+   "name_vi": "loạn dưỡng móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:mang_rung_toc",
+   "kind": "Lesion",
+   "name_vi": "mảng rụng tóc",
+   "action": "merge",
+   "to": [
+    "Lesion:alopecia"
+   ],
+   "note": "Rụng tóc chuyển từ ClinicalSign sang Lesion"
+  },
+  {
+   "id": "Lesion:mun_boc",
+   "kind": "Lesion",
+   "name_vi": "mụn bọc",
+   "action": "merge",
+   "to": [
+    "Lesion:nodule"
+   ],
+   "review": true,
+   "note": "cần bác sĩ: 'Cục' gộp mụn bọc, củ lao"
+  },
+  {
+   "id": "Lesion:ro_mong",
+   "kind": "Lesion",
+   "name_vi": "rỗ móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:teo_mong",
+   "kind": "Lesion",
+   "name_vi": "teo móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:thuong_ton_hinh_bia_ban",
+   "kind": "Lesion",
+   "name_vi": "thương tổn hình bia bắn",
+   "action": "move",
+   "to": [
+    "Descriptor:cocarde"
+   ],
+   "note": "hình dạng; câu không nêu loại tổn thương thì gắn ở bệnh"
+  },
+  {
+   "id": "Lesion:thuong_ton_nhiem_sac",
+   "kind": "Lesion",
+   "name_vi": "thương tổn nhiễm sắc",
+   "action": "drop",
+   "note": "không rõ nghĩa"
+  },
+  {
+   "id": "Lesion:tach_mong",
+   "kind": "Lesion",
+   "name_vi": "tách móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:vet_mat_sac_to",
+   "kind": "Lesion",
+   "name_vi": "vết mất sắc tố",
+   "action": "compose",
+   "to": [
+    "Lesion:macule",
+    "Descriptor:mat_sac_to"
+   ],
+   "review": true,
+   "note": "thêm Descriptor 'mất sắc tố' (mới), khác 'giảm sắc tố'"
+  },
+  {
+   "id": "Lesion:vet_tham",
+   "kind": "Lesion",
+   "name_vi": "vết thâm",
+   "action": "compose",
+   "to": [
+    "Lesion:macule",
+    "Descriptor:tang_sac_to"
+   ]
+  },
+  {
+   "id": "Lesion:ap_xe",
+   "kind": "Lesion",
+   "name_vi": "áp xe",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:do_da_toan_than",
+   "kind": "Lesion",
+   "name_vi": "đỏ da toàn thân",
+   "action": "compose",
+   "to": [
+    "Lesion:hong_ban",
+    "Descriptor:generalized"
+   ],
+   "review": true,
+   "note": "đỏ da toàn thân cũng là tên bệnh"
+  },
+  {
+   "id": "SystemicFinding:beo_phi",
+   "kind": "SystemicFinding",
+   "name_vi": "béo phì",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:beo_phi"
+  },
+  {
+   "id": "SystemicFinding:benh_addison",
+   "kind": "SystemicFinding",
+   "name_vi": "bệnh Addison",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:benh_addison"
+  },
+  {
+   "id": "SystemicFinding:chan_an",
+   "kind": "SystemicFinding",
+   "name_vi": "chán ăn",
+   "action": "keep",
+   "new_id": "Symptom:chan_an"
+  },
+  {
+   "id": "SystemicFinding:chit_hep_thuc_quan",
+   "kind": "SystemicFinding",
+   "name_vi": "chít hẹp thực quản",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:chit_hep_thuc_quan"
+  },
+  {
+   "id": "SystemicFinding:chong_mat",
+   "kind": "SystemicFinding",
+   "name_vi": "chóng mặt",
+   "action": "keep",
+   "new_id": "Symptom:chong_mat"
+  },
+  {
+   "id": "SystemicFinding:giam_bach_cau",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm bạch cầu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:giam_bach_cau"
+  },
+  {
+   "id": "SystemicFinding:giam_tieu_cau",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm tiểu cầu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:giam_tieu_cau"
+  },
+  {
+   "id": "SystemicFinding:gay_sut",
+   "kind": "SystemicFinding",
+   "name_vi": "gầy sút",
+   "action": "merge",
+   "to": [
+    "Symptom:sut_can"
+   ],
+   "new_id": "Symptom:gay_sut"
+  },
+  {
+   "id": "SystemicFinding:hon_me",
+   "kind": "SystemicFinding",
+   "name_vi": "hôn mê",
+   "action": "keep",
+   "new_id": "Symptom:hon_me"
+  },
+  {
+   "id": "SystemicFinding:hong_ban_nut",
+   "kind": "SystemicFinding",
+   "name_vi": "hồng ban nút",
+   "action": "drop",
+   "note": "tên bệnh",
+   "new_id": "Symptom:hong_ban_nut"
+  },
+  {
+   "id": "SystemicFinding:kho_chiu",
+   "kind": "SystemicFinding",
+   "name_vi": "khó chịu",
+   "action": "keep",
+   "new_id": "Symptom:kho_chiu"
+  },
+  {
+   "id": "SystemicFinding:li_bi",
+   "kind": "SystemicFinding",
+   "name_vi": "li bì",
+   "action": "keep",
+   "new_id": "Symptom:li_bi"
+  },
+  {
+   "id": "SystemicFinding:nghe_kem",
+   "kind": "SystemicFinding",
+   "name_vi": "nghe kém",
+   "action": "keep",
+   "new_id": "Symptom:nghe_kem"
+  },
+  {
+   "id": "SystemicFinding:nhiem_trung_huyet",
+   "kind": "SystemicFinding",
+   "name_vi": "nhiễm trùng huyết",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:nhiem_trung_huyet"
+  },
+  {
+   "id": "SystemicFinding:ret_run",
+   "kind": "SystemicFinding",
+   "name_vi": "rét run",
+   "action": "keep",
+   "new_id": "Symptom:ret_run"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_chuc_nang_gan",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn chức năng gan",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:roi_loan_chuc_nang_gan"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_nuoc_dien_giai",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn nước điện giải",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:roi_loan_nuoc_dien_giai"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_tieu_hoa",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn tiêu hóa",
+   "action": "keep",
+   "new_id": "Symptom:roi_loan_tieu_hoa"
+  },
+  {
+   "id": "SystemicFinding:suy_dinh_duong",
+   "kind": "SystemicFinding",
+   "name_vi": "suy dinh dưỡng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_dinh_duong"
+  },
+  {
+   "id": "SystemicFinding:suy_giam_mien_dich",
+   "kind": "SystemicFinding",
+   "name_vi": "suy giảm miễn dịch",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_giam_mien_dich"
+  },
+  {
+   "id": "SystemicFinding:suy_nhuoc",
+   "kind": "SystemicFinding",
+   "name_vi": "suy nhược",
+   "action": "keep",
+   "new_id": "Symptom:suy_nhuoc"
+  },
+  {
+   "id": "SystemicFinding:suy_than_cap",
+   "kind": "SystemicFinding",
+   "name_vi": "suy thận cấp",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_than_cap"
+  },
+  {
+   "id": "SystemicFinding:suy_da_tang",
+   "kind": "SystemicFinding",
+   "name_vi": "suy đa tạng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_da_tang"
+  },
+  {
+   "id": "SystemicFinding:sut_can",
+   "kind": "SystemicFinding",
+   "name_vi": "sút cân",
+   "action": "keep",
+   "new_id": "Symptom:sut_can"
+  },
+  {
+   "id": "SystemicFinding:sot_nhe",
+   "kind": "SystemicFinding",
+   "name_vi": "sốt nhẹ",
+   "action": "keep",
+   "new_id": "Symptom:sot_nhe"
+  },
+  {
+   "id": "SystemicFinding:thuong_ton_phoi",
+   "kind": "SystemicFinding",
+   "name_vi": "thương tổn phổi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:thuong_ton_phoi"
+  },
+  {
+   "id": "SystemicFinding:thuong_ton_than",
+   "kind": "SystemicFinding",
+   "name_vi": "thương tổn thận",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:thuong_ton_than"
+  },
+  {
+   "id": "SystemicFinding:thua_can",
+   "kind": "SystemicFinding",
+   "name_vi": "thừa cân",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:thua_can"
+  },
+  {
+   "id": "SystemicFinding:tieu_kho",
+   "kind": "SystemicFinding",
+   "name_vi": "tiểu khó",
+   "action": "keep",
+   "new_id": "Symptom:tieu_kho"
+  },
+  {
+   "id": "SystemicFinding:tran_dich_mang_phoi",
+   "kind": "SystemicFinding",
+   "name_vi": "tràn dịch màng phổi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tran_dich_mang_phoi"
+  },
+  {
+   "id": "SystemicFinding:ung_thu_da",
+   "kind": "SystemicFinding",
+   "name_vi": "ung thư da",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ung_thu_da"
+  },
+  {
+   "id": "SystemicFinding:viem_cau_than",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm cầu thận",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_cau_than"
+  },
+  {
+   "id": "SystemicFinding:viem_khop",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm khớp",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:viem_khop"
+  },
+  {
+   "id": "SystemicFinding:viem_mang_phoi",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm màng phổi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mang_phoi"
+  },
+  {
+   "id": "SystemicFinding:viem_mui",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm mũi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mui"
+  },
+  {
+   "id": "SystemicFinding:viem_tinh_hoan",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm tinh hoàn",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tinh_hoan"
+  },
+  {
+   "id": "SystemicFinding:xuat_huyet_tieu_hoa",
+   "kind": "SystemicFinding",
+   "name_vi": "xuất huyết tiêu hóa",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:xuat_huyet_tieu_hoa"
+  },
+  {
+   "id": "SystemicFinding:ia_chay",
+   "kind": "SystemicFinding",
+   "name_vi": "ỉa chảy",
+   "action": "keep",
+   "new_id": "Symptom:ia_chay"
+  },
+  {
+   "id": "ClinicalSign:da_ve_noi_trang",
+   "kind": "ClinicalSign",
+   "name_vi": "da vẽ nổi trắng",
+   "action": "keep",
+   "new_id": "Symptom:da_ve_noi_trang"
+  },
+  {
+   "id": "ClinicalSign:dau_hieu_charler_bell",
+   "kind": "ClinicalSign",
+   "name_vi": "Dấu hiệu Charles Bell",
+   "action": "rename",
+   "note": "sửa chính tả",
+   "new_id": "Symptom:dau_hieu_charler_bell"
+  },
+  {
+   "id": "ClinicalSign:dau_hieu_dennie_morgan",
+   "kind": "ClinicalSign",
+   "name_vi": "Dấu hiệu Dennie-Morgan",
+   "action": "keep",
+   "new_id": "Symptom:dau_hieu_dennie_morgan"
+  },
+  {
+   "id": "ClinicalSign:dau_hieu_koebner",
+   "kind": "ClinicalSign",
+   "name_vi": "dấu hiệu Koebner",
+   "action": "merge",
+   "to": [
+    "Symptom:hien_tuong_koebner"
+   ],
+   "new_id": "Symptom:dau_hieu_koebner"
+  },
+  {
+   "id": "ClinicalSign:ho_mi",
+   "kind": "ClinicalSign",
+   "name_vi": "hở mi",
+   "action": "keep",
+   "new_id": "Symptom:ho_mi"
+  },
+  {
+   "id": "Descriptor:da_nhon",
+   "kind": "Descriptor",
+   "name_vi": "da nhờn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:khu_tru_o_trung_bi",
+   "kind": "Descriptor",
+   "name_vi": "khu trú ở trung bì",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:khia_ngang_doc",
+   "kind": "Descriptor",
+   "name_vi": "khía ngang dọc",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:mui_hoi_thoi_dac_biet",
+   "kind": "Descriptor",
+   "name_vi": "mùi hôi thối đặc biệt",
+   "action": "merge",
+   "to": [
+    "Descriptor:mui_hoi"
+   ]
+  },
+  {
+   "id": "Descriptor:mun",
+   "kind": "Descriptor",
+   "name_vi": "mủn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nhieu_lop_xep_chong_len_nhau",
+   "kind": "Descriptor",
+   "name_vi": "nhiều lớp xếp chồng lên nhau",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nhu_mat_su_tu",
+   "kind": "Descriptor",
+   "name_vi": "như mặt sư tử",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nhu_mat_trong_da_day_cua_bo",
+   "kind": "Descriptor",
+   "name_vi": "như mặt trong dạ dày của bò",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nam_sau",
+   "kind": "Descriptor",
+   "name_vi": "nằm sâu",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:noi_cao_hon_mat_da",
+   "kind": "Descriptor",
+   "name_vi": "nổi cao hơn mặt da",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:sau_xuong_trung_bi",
+   "kind": "Descriptor",
+   "name_vi": "sâu xuống trung bì",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:sap_xep_theo_nep_cang_da",
+   "kind": "Descriptor",
+   "name_vi": "sắp xếp theo nếp căng da",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:teo_da_khong_deu_thanh_vet",
+   "kind": "Descriptor",
+   "name_vi": "teo da không đều thành vệt",
+   "action": "compose",
+   "to": [
+    "Descriptor:atrophy",
+    "Descriptor:linear"
+   ]
+  },
+  {
+   "id": "Descriptor:vang_cam",
+   "kind": "Descriptor",
+   "name_vi": "vàng cam",
+   "action": "parent",
+   "parent": "Descriptor:yellow"
+  },
+  {
+   "id": "Descriptor:vang_xanh",
+   "kind": "Descriptor",
+   "name_vi": "vàng xanh",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:vang_xam_ban",
+   "kind": "Descriptor",
+   "name_vi": "vàng xám bẩn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:vang_dong",
+   "kind": "Descriptor",
+   "name_vi": "vàng đồng",
+   "action": "parent",
+   "parent": "Descriptor:yellow"
+  },
+  {
+   "id": "Descriptor:xanh_la_cay",
+   "kind": "Descriptor",
+   "name_vi": "xanh lá cây",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:xam_trang",
+   "kind": "Descriptor",
+   "name_vi": "xám trắng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:xam_trang_nhat",
+   "kind": "Descriptor",
+   "name_vi": "xám trắng nhạt",
+   "action": "keep"
+  },
+  {
+   "id": "Exposure:che_do_co_gluten",
+   "kind": "Exposure",
+   "name_vi": "chế độ có gluten",
+   "action": "keep"
+  },
+  {
+   "id": "Exposure:sang_chan",
+   "kind": "Exposure",
+   "name_vi": "sang chấn",
+   "action": "keep"
+  },
+  {
+   "id": "Exposure:sang_chan_nhe",
+   "kind": "Exposure",
+   "name_vi": "sang chấn nhẹ",
+   "action": "merge",
+   "to": [
+    "Exposure:sang_chan"
+   ]
+  },
+  {
+   "id": "Exposure:anh_nang_mat_troi",
+   "kind": "Exposure",
+   "name_vi": "Ánh nắng mặt trời",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:ban_dang_dia",
+   "kind": "Lesion",
+   "name_vi": "Ban dạng đĩa",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:bang_doc",
+   "kind": "Lesion",
+   "name_vi": "băng dọc",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:bang_trang",
+   "kind": "Lesion",
+   "name_vi": "băng trắng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:cham_lom",
+   "kind": "Lesion",
+   "name_vi": "chấm lõm",
+   "action": "merge",
+   "to": [
+    "Lesion:ro_mong"
+   ],
+   "note": "rỗ móng"
+  },
+  {
+   "id": "Lesion:cham_den",
+   "kind": "Lesion",
+   "name_vi": "chấm đen",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: chấm đen (nấm tóc, hạt cơm)"
+  },
+  {
+   "id": "Lesion:cau_da",
+   "kind": "Lesion",
+   "name_vi": "cầu da",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:da_ca",
+   "kind": "Lesion",
+   "name_vi": "da cá",
+   "action": "merge",
+   "to": [
+    "Lesion:scale"
+   ],
+   "review": true
+  },
+  {
+   "id": "Lesion:da_tham",
+   "kind": "Lesion",
+   "name_vi": "da thâm",
+   "action": "move",
+   "to": [
+    "Descriptor:tang_sac_to"
+   ],
+   "note": "màu, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:da_xam_den",
+   "kind": "Lesion",
+   "name_vi": "da xạm đen",
+   "action": "move",
+   "to": [
+    "Descriptor:tang_sac_to"
+   ],
+   "note": "màu, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:da_do",
+   "kind": "Lesion",
+   "name_vi": "da đỏ",
+   "action": "merge",
+   "to": [
+    "Lesion:hong_ban"
+   ],
+   "review": true,
+   "note": "'da đỏ' = hồng ban"
+  },
+  {
+   "id": "Lesion:hat_milia",
+   "kind": "Lesion",
+   "name_vi": "hạt milia",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:hong_ban",
+   "kind": "Lesion",
+   "name_vi": "hồng ban",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:hong_ban_nut",
+   "kind": "Lesion",
+   "name_vi": "hồng ban nút",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:hong_ban_da_dang",
+   "kind": "Lesion",
+   "name_vi": "hồng ban đa dạng",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:khia_ngang_mong",
+   "kind": "Lesion",
+   "name_vi": "khía ngang móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:kho_da",
+   "kind": "Lesion",
+   "name_vi": "khô da",
+   "action": "move",
+   "to": [
+    "Descriptor:kho"
+   ],
+   "note": "'khô' là tính chất bề mặt; chọn Descriptor, bỏ Lesion"
+  },
+  {
+   "id": "Lesion:ken",
+   "kind": "Lesion",
+   "name_vi": "kén",
+   "action": "merge",
+   "to": [
+    "Lesion:nang"
+   ]
+  },
+  {
+   "id": "Lesion:may_day",
+   "kind": "Lesion",
+   "name_vi": "mày đay",
+   "action": "merge",
+   "to": [
+    "Lesion:weal"
+   ],
+   "note": "'mày đay' là tên bệnh; tổn thương là sẩn phù"
+  },
+  {
+   "id": "Lesion:mong_be_rong",
+   "kind": "Lesion",
+   "name_vi": "móng bè rộng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:mang_van_tim",
+   "kind": "Lesion",
+   "name_vi": "mạng vân tím",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: mạng lưới tím (livedo) giữ là loại tổn thương"
+  },
+  {
+   "id": "Lesion:rung_long_may",
+   "kind": "Lesion",
+   "name_vi": "rụng lông mày",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:sui_mao_ga",
+   "kind": "Lesion",
+   "name_vi": "sùi mào gà",
+   "action": "merge",
+   "to": [
+    "Lesion:sui"
+   ],
+   "note": "sùi mào gà là tên bệnh; tổn thương là sùi"
+  },
+  {
+   "id": "Lesion:sui_mao_ga_khong_lo",
+   "kind": "Lesion",
+   "name_vi": "sùi mào gà khổng lồ",
+   "action": "merge",
+   "to": [
+    "Lesion:sui"
+   ],
+   "note": "sùi mào gà là tên bệnh; tổn thương là sùi"
+  },
+  {
+   "id": "Lesion:sui_mao_ga_nhon",
+   "kind": "Lesion",
+   "name_vi": "sùi mào gà nhọn",
+   "action": "merge",
+   "to": [
+    "Lesion:sui"
+   ],
+   "note": "sùi mào gà là tên bệnh; tổn thương là sùi"
+  },
+  {
+   "id": "Lesion:thua_long_may",
+   "kind": "Lesion",
+   "name_vi": "thưa lông mày",
+   "action": "merge",
+   "to": [
+    "Lesion:rung_long_may"
+   ]
+  },
+  {
+   "id": "Lesion:trung_ca_hat_dau",
+   "kind": "Lesion",
+   "name_vi": "trứng cá hạt dầu",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:toc_vo",
+   "kind": "Lesion",
+   "name_vi": "tóc vỡ",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:ton_thuong_hinh_bia_ban",
+   "kind": "Lesion",
+   "name_vi": "tổn thương hình bia bắn",
+   "action": "move",
+   "to": [
+    "Descriptor:cocarde"
+   ],
+   "note": "hình dạng; câu không nêu loại tổn thương thì gắn ở bệnh"
+  },
+  {
+   "id": "Lesion:ton_thuong_sui",
+   "kind": "Lesion",
+   "name_vi": "tổn thương sùi",
+   "action": "merge",
+   "to": [
+    "Lesion:sui"
+   ],
+   "note": "sùi mào gà là tên bệnh; tổn thương là sùi"
+  },
+  {
+   "id": "Lesion:u_dang_bui_plexiform",
+   "kind": "Lesion",
+   "name_vi": "u dạng búi (plexiform)",
+   "action": "merge",
+   "to": [
+    "Lesion:u_xo_than_kinh"
+   ]
+  },
+  {
+   "id": "Lesion:u_lisch_bot_the_mi_tang_sac_to",
+   "kind": "Lesion",
+   "name_vi": "U Lisch (bớt thể mi tăng sắc tố)",
+   "action": "move",
+   "to": [
+    "Symptom:u_lisch_bot_the_mi_tang_sac_to"
+   ],
+   "note": "biểu hiện ở mắt, không phải da"
+  },
+  {
+   "id": "Lesion:u_sui",
+   "kind": "Lesion",
+   "name_vi": "u sùi",
+   "action": "merge",
+   "to": [
+    "Lesion:sui"
+   ],
+   "note": "sùi mào gà là tên bệnh; tổn thương là sùi"
+  },
+  {
+   "id": "Lesion:u_xo_da",
+   "kind": "Lesion",
+   "name_vi": "u xơ da",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:u_xo_than_kinh_voi",
+   "kind": "Lesion",
+   "name_vi": "u xơ thần kinh voi",
+   "action": "merge",
+   "to": [
+    "Lesion:u_xo_than_kinh"
+   ]
+  },
+  {
+   "id": "Lesion:viem_bao_da_quy_dau",
+   "kind": "Lesion",
+   "name_vi": "viêm bao da-quy đầu",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:viem_da_tiep_xuc",
+   "kind": "Lesion",
+   "name_vi": "viêm da tiếp xúc",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:viem_luoi_hinh_ban_do",
+   "kind": "Lesion",
+   "name_vi": "viêm lưỡi hình bản đồ",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:viem_luoi_phi_dai_troc_vay",
+   "kind": "Lesion",
+   "name_vi": "viêm lưỡi phi đại tróc vảy",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:viem_loi",
+   "kind": "Lesion",
+   "name_vi": "viêm lợi",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:viem_mieng",
+   "kind": "Lesion",
+   "name_vi": "viêm miệng",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:viem_mi_mat",
+   "kind": "Lesion",
+   "name_vi": "viêm mí mắt",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:viem_moi_bong_vay",
+   "kind": "Lesion",
+   "name_vi": "viêm môi bong vảy",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:viem_quanh_mong",
+   "kind": "Lesion",
+   "name_vi": "viêm quanh móng",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:van_ngang",
+   "kind": "Lesion",
+   "name_vi": "vân ngang",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:vung_da_tang_sac_to",
+   "kind": "Lesion",
+   "name_vi": "vùng da tăng sắc tố",
+   "action": "move",
+   "to": [
+    "Descriptor:tang_sac_to"
+   ],
+   "note": "màu, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:vung_da_dam_sac",
+   "kind": "Lesion",
+   "name_vi": "vùng da đậm sắc",
+   "action": "move",
+   "to": [
+    "Descriptor:tang_sac_to"
+   ],
+   "note": "màu, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:dam_da_giam_hoac_mat_sac_to",
+   "kind": "Lesion",
+   "name_vi": "đám da giảm hoặc mất sắc tố",
+   "action": "compose",
+   "to": [
+    "Lesion:plaque",
+    "Descriptor:giam_sac_to"
+   ],
+   "review": true,
+   "note": "theo quyết định 'Đám'"
+  },
+  {
+   "id": "Lesion:dam_da_mat_sac_to",
+   "kind": "Lesion",
+   "name_vi": "đám da mất sắc tố",
+   "action": "compose",
+   "to": [
+    "Lesion:plaque",
+    "Descriptor:mat_sac_to"
+   ],
+   "review": true,
+   "note": "theo quyết định 'Đám'"
+  },
+  {
+   "id": "Lesion:dam_tan_nhang_freckling",
+   "kind": "Lesion",
+   "name_vi": "Tàn nhang",
+   "action": "rename",
+   "review": true
+  },
+  {
+   "id": "Lesion:duong_ham_ghe",
+   "kind": "Lesion",
+   "name_vi": "Đường hầm",
+   "action": "rename",
+   "note": "bỏ chữ 'ghẻ' (tên bệnh)"
+  },
+  {
+   "id": "Lesion:o_ap_xe_lanh",
+   "kind": "Lesion",
+   "name_vi": "ổ áp xe lạnh",
+   "action": "merge",
+   "to": [
+    "Lesion:ap_xe"
+   ]
+  },
+  {
+   "id": "Symptom:dau_sau_zona",
+   "kind": "Symptom",
+   "name_vi": "đau sau zona",
+   "action": "keep"
+  },
+  {
+   "id": "SystemicFinding:bien_dang_khop",
+   "kind": "SystemicFinding",
+   "name_vi": "biến dạng khớp",
+   "action": "keep",
+   "new_id": "Symptom:bien_dang_khop"
+  },
+  {
+   "id": "SystemicFinding:bi_tieu",
+   "kind": "SystemicFinding",
+   "name_vi": "bí tiểu",
+   "action": "keep",
+   "new_id": "Symptom:bi_tieu"
+  },
+  {
+   "id": "SystemicFinding:bi_trung_dai_tien",
+   "kind": "SystemicFinding",
+   "name_vi": "bí trung đại tiện",
+   "action": "keep",
+   "new_id": "Symptom:bi_trung_dai_tien"
+  },
+  {
+   "id": "SystemicFinding:bach_cau_kinh_dong_tuy",
+   "kind": "SystemicFinding",
+   "name_vi": "bạch cầu kinh dòng tủy",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:bach_cau_kinh_dong_tuy"
+  },
+  {
+   "id": "SystemicFinding:bat_thuong_he_tao_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "bất thường hệ tạo máu",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:bat_thuong_he_tao_mau"
+  },
+  {
+   "id": "SystemicFinding:benh_than",
+   "kind": "SystemicFinding",
+   "name_vi": "bệnh thận",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:benh_than"
+  },
+  {
+   "id": "SystemicFinding:boi_nhiem",
+   "kind": "SystemicFinding",
+   "name_vi": "bội nhiễm",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:boi_nhiem"
+  },
+  {
+   "id": "SystemicFinding:boi_nhiem_da",
+   "kind": "SystemicFinding",
+   "name_vi": "bội nhiễm da",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:boi_nhiem_da"
+  },
+  {
+   "id": "SystemicFinding:boi_nhiem_nam_trichophyton",
+   "kind": "SystemicFinding",
+   "name_vi": "bội nhiễm nấm trichophyton",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:boi_nhiem_nam_trichophyton"
+  },
+  {
+   "id": "SystemicFinding:chit_hep_thanh_quan",
+   "kind": "SystemicFinding",
+   "name_vi": "chít hẹp thanh quản",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:chit_hep_thanh_quan"
+  },
+  {
+   "id": "SystemicFinding:chay_mau_mui",
+   "kind": "SystemicFinding",
+   "name_vi": "chảy máu mũi",
+   "action": "keep",
+   "new_id": "Symptom:chay_mau_mui"
+  },
+  {
+   "id": "SystemicFinding:cham_phat_trien",
+   "kind": "SystemicFinding",
+   "name_vi": "chậm phát triển",
+   "action": "keep",
+   "new_id": "Symptom:cham_phat_trien"
+  },
+  {
+   "id": "SystemicFinding:cham_phat_trien_the_chat",
+   "kind": "SystemicFinding",
+   "name_vi": "chậm phát triển thể chất",
+   "action": "keep",
+   "new_id": "Symptom:cham_phat_trien_the_chat"
+  },
+  {
+   "id": "SystemicFinding:cham_phat_trien_tri_tue",
+   "kind": "SystemicFinding",
+   "name_vi": "chậm phát triển trí tuệ",
+   "action": "keep",
+   "new_id": "Symptom:cham_phat_trien_tri_tue"
+  },
+  {
+   "id": "SystemicFinding:chung_ram_long",
+   "kind": "SystemicFinding",
+   "name_vi": "chứng rậm lông",
+   "action": "move",
+   "to": [
+    "Lesion:chung_ram_long"
+   ],
+   "note": "nhìn thấy trên da",
+   "new_id": "Symptom:chung_ram_long"
+  },
+  {
+   "id": "SystemicFinding:chung_dau_nho",
+   "kind": "SystemicFinding",
+   "name_vi": "chứng đầu nhỏ",
+   "action": "keep",
+   "new_id": "Symptom:chung_dau_nho"
+  },
+  {
+   "id": "SystemicFinding:cuong_tuyen_can_giap",
+   "kind": "SystemicFinding",
+   "name_vi": "cường tuyến cận giáp",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:cuong_tuyen_can_giap"
+  },
+  {
+   "id": "SystemicFinding:cot_tuy_viem",
+   "kind": "SystemicFinding",
+   "name_vi": "cốt tủy viêm",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:cot_tuy_viem"
+  },
+  {
+   "id": "SystemicFinding:cung_khop",
+   "kind": "SystemicFinding",
+   "name_vi": "cứng khớp",
+   "action": "keep",
+   "new_id": "Symptom:cung_khop"
+  },
+  {
+   "id": "SystemicFinding:di_chung_o_mat",
+   "kind": "SystemicFinding",
+   "name_vi": "di chứng ở mắt",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:di_chung_o_mat"
+  },
+  {
+   "id": "SystemicFinding:di_can_xa",
+   "kind": "SystemicFinding",
+   "name_vi": "di căn xa",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:di_can_xa"
+  },
+  {
+   "id": "SystemicFinding:giac_mac_hinh_chop",
+   "kind": "SystemicFinding",
+   "name_vi": "Giác mạc hình chóp",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:giac_mac_hinh_chop"
+  },
+  {
+   "id": "SystemicFinding:giam_cam_giac_dau_nong_lanh_xuc_giac",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm cảm giác đau, nóng lạnh, xúc giác",
+   "action": "parent",
+   "parent": "Symptom:anaesthetic",
+   "review": true,
+   "new_id": "Symptom:giam_cam_giac_dau_nong_lanh_xuc_giac"
+  },
+  {
+   "id": "SystemicFinding:giam_globulin_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm globulin máu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:giam_globulin_mau"
+  },
+  {
+   "id": "SystemicFinding:giam_lympho",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm lympho",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:giam_lympho"
+  },
+  {
+   "id": "SystemicFinding:giam_thi_luc",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm thị lực",
+   "action": "keep",
+   "new_id": "Symptom:giam_thi_luc"
+  },
+  {
+   "id": "SystemicFinding:giam_tri_nho",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm trí nhớ",
+   "action": "keep",
+   "new_id": "Symptom:giam_tri_nho"
+  },
+  {
+   "id": "SystemicFinding:giam_van_dong",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm vận động",
+   "action": "keep",
+   "new_id": "Symptom:giam_van_dong"
+  },
+  {
+   "id": "SystemicFinding:giat_nhan_cau",
+   "kind": "SystemicFinding",
+   "name_vi": "giật nhãn cầu",
+   "action": "keep",
+   "new_id": "Symptom:giat_nhan_cau"
+  },
+  {
+   "id": "SystemicFinding:glaucoma_thu_phat",
+   "kind": "SystemicFinding",
+   "name_vi": "glaucoma thứ phát",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:glaucoma_thu_phat"
+  },
+  {
+   "id": "SystemicFinding:glioma_thi_giac",
+   "kind": "SystemicFinding",
+   "name_vi": "glioma thị giác",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:glioma_thi_giac"
+  },
+  {
+   "id": "SystemicFinding:hen_phe_quan",
+   "kind": "SystemicFinding",
+   "name_vi": "hen phế quản",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:hen_phe_quan"
+  },
+  {
+   "id": "SystemicFinding:ho",
+   "kind": "SystemicFinding",
+   "name_vi": "ho",
+   "action": "keep",
+   "new_id": "Symptom:ho"
+  },
+  {
+   "id": "SystemicFinding:hoai_tu_vong_mac_cap_tinh",
+   "kind": "SystemicFinding",
+   "name_vi": "hoại tử vong mạc cấp tính",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:hoai_tu_vong_mac_cap_tinh"
+  },
+  {
+   "id": "SystemicFinding:huyet_khoi",
+   "kind": "SystemicFinding",
+   "name_vi": "huyết khối",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:huyet_khoi"
+  },
+  {
+   "id": "SystemicFinding:ha_huyet_ap",
+   "kind": "SystemicFinding",
+   "name_vi": "hạ huyết áp",
+   "action": "keep",
+   "new_id": "Symptom:ha_huyet_ap"
+  },
+  {
+   "id": "SystemicFinding:ha_nhiet_do",
+   "kind": "SystemicFinding",
+   "name_vi": "hạ nhiệt độ",
+   "action": "keep",
+   "new_id": "Symptom:ha_nhiet_do"
+  },
+  {
+   "id": "SystemicFinding:hach_bach_huyet_vung_lan_can_sung_to",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch bạch huyết vùng lân cận sưng to",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:hach_bach_huyet_vung_lan_can_sung_to"
+  },
+  {
+   "id": "SystemicFinding:hach_ben_sung_dau",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch bẹn sưng đau",
+   "action": "keep",
+   "new_id": "Symptom:hach_ben_sung_dau"
+  },
+  {
+   "id": "SystemicFinding:hach_cung_sau_do_mem_loet_chay_dich",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch cứng, sau đó mềm loét, chảy dịch",
+   "action": "keep",
+   "new_id": "Symptom:hach_cung_sau_do_mem_loet_chay_dich"
+  },
+  {
+   "id": "SystemicFinding:hach_lan_can_sung_to",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch lân cận sưng to",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:hach_lan_can_sung_to"
+  },
+  {
+   "id": "SystemicFinding:hach_ngoai_bien",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch ngoại biên",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:hach_ngoai_bien"
+  },
+  {
+   "id": "SystemicFinding:hach_nong",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch nông",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:hach_nong"
+  },
+  {
+   "id": "SystemicFinding:hach_ron_phoi_to",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch rốn phổi to",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:hach_ron_phoi_to"
+  },
+  {
+   "id": "SystemicFinding:hach_sau_mang_bung",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch sau màng bụng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:hach_sau_mang_bung"
+  },
+  {
+   "id": "SystemicFinding:hach_trung_that",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch trung thất",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:hach_trung_that"
+  },
+  {
+   "id": "SystemicFinding:hach_viem",
+   "kind": "SystemicFinding",
+   "name_vi": "hạch viêm",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:hach_viem"
+  },
+  {
+   "id": "SystemicFinding:hoi_chung_nhiem_trung",
+   "kind": "SystemicFinding",
+   "name_vi": "hội chứng nhiễm trùng",
+   "action": "merge",
+   "to": [
+    "Symptom:sot"
+   ],
+   "new_id": "Symptom:hoi_chung_nhiem_trung"
+  },
+  {
+   "id": "SystemicFinding:hoi_chung_sezary",
+   "kind": "SystemicFinding",
+   "name_vi": "hội chứng Sezary",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:hoi_chung_sezary"
+  },
+  {
+   "id": "SystemicFinding:hoi_chung_dinh_o_mat",
+   "kind": "SystemicFinding",
+   "name_vi": "hội chứng đỉnh ổ mắt",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:hoi_chung_dinh_o_mat"
+  },
+  {
+   "id": "SystemicFinding:kho_chiu_o_truc_trang",
+   "kind": "SystemicFinding",
+   "name_vi": "khó chịu ở trực tràng",
+   "action": "keep",
+   "new_id": "Symptom:kho_chiu_o_truc_trang"
+  },
+  {
+   "id": "SystemicFinding:kho_tho",
+   "kind": "SystemicFinding",
+   "name_vi": "khó thở",
+   "action": "keep",
+   "new_id": "Symptom:kho_tho"
+  },
+  {
+   "id": "SystemicFinding:kho_tho_nang",
+   "kind": "SystemicFinding",
+   "name_vi": "khó thở nặng",
+   "action": "merge",
+   "to": [
+    "Symptom:kho_tho"
+   ],
+   "new_id": "Symptom:kho_tho_nang"
+  },
+  {
+   "id": "SystemicFinding:kho_tieu",
+   "kind": "SystemicFinding",
+   "name_vi": "khó tiêu",
+   "action": "keep",
+   "new_id": "Symptom:kho_tieu"
+  },
+  {
+   "id": "SystemicFinding:kho_di_lai",
+   "kind": "SystemicFinding",
+   "name_vi": "Khó đi lại",
+   "action": "keep",
+   "new_id": "Symptom:kho_di_lai"
+  },
+  {
+   "id": "SystemicFinding:lao_ke",
+   "kind": "SystemicFinding",
+   "name_vi": "lao kê",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:lao_ke"
+  },
+  {
+   "id": "SystemicFinding:lao_phoi",
+   "kind": "SystemicFinding",
+   "name_vi": "lao phổi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:lao_phoi"
+  },
+  {
+   "id": "SystemicFinding:lao_xuong",
+   "kind": "SystemicFinding",
+   "name_vi": "lao xương",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:lao_xuong"
+  },
+  {
+   "id": "SystemicFinding:leucemia",
+   "kind": "SystemicFinding",
+   "name_vi": "leucemia",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:leucemia"
+  },
+  {
+   "id": "SystemicFinding:liet_mat_mot_ben",
+   "kind": "SystemicFinding",
+   "name_vi": "liệt mặt một bên",
+   "action": "merge",
+   "to": [
+    "Symptom:liet_mat_ngoai_bien"
+   ],
+   "new_id": "Symptom:liet_mat_mot_ben"
+  },
+  {
+   "id": "SystemicFinding:liet_mat_ngoai_bien",
+   "kind": "SystemicFinding",
+   "name_vi": "liệt mặt ngoại biên",
+   "action": "keep",
+   "new_id": "Symptom:liet_mat_ngoai_bien"
+  },
+  {
+   "id": "SystemicFinding:loang_xuong",
+   "kind": "SystemicFinding",
+   "name_vi": "loãng xương",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:loang_xuong"
+  },
+  {
+   "id": "SystemicFinding:loet_giac_mac_khong_hoi_phuc_gay_mu_loa",
+   "kind": "SystemicFinding",
+   "name_vi": "loét giác mạc không hồi phục gây mù lòa",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:loet_giac_mac_khong_hoi_phuc_gay_mu_loa"
+  },
+  {
+   "id": "SystemicFinding:loan_san_mach_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "loạn sản mạch máu",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:loan_san_mach_mau"
+  },
+  {
+   "id": "SystemicFinding:loan_san_te_bao",
+   "kind": "SystemicFinding",
+   "name_vi": "loạn sản tế bào",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:loan_san_te_bao"
+  },
+  {
+   "id": "SystemicFinding:loan_than",
+   "kind": "SystemicFinding",
+   "name_vi": "loạn thần",
+   "action": "merge",
+   "to": [
+    "Symptom:roi_loan_than_kinh_tam_than"
+   ],
+   "new_id": "Symptom:loan_than"
+  },
+  {
+   "id": "SystemicFinding:mua_giat",
+   "kind": "SystemicFinding",
+   "name_vi": "múa giật",
+   "action": "keep",
+   "new_id": "Symptom:mua_giat"
+  },
+  {
+   "id": "SystemicFinding:mua_von",
+   "kind": "SystemicFinding",
+   "name_vi": "múa vờn",
+   "action": "keep",
+   "new_id": "Symptom:mua_von"
+  },
+  {
+   "id": "SystemicFinding:mat_dich",
+   "kind": "SystemicFinding",
+   "name_vi": "mất dịch",
+   "action": "merge",
+   "to": [
+    "Symptom:mat_nuoc"
+   ],
+   "new_id": "Symptom:mat_dich"
+  },
+  {
+   "id": "SystemicFinding:mat_kha_nang_nghe",
+   "kind": "SystemicFinding",
+   "name_vi": "mất khả năng nghe",
+   "action": "merge",
+   "to": [
+    "Symptom:nghe_kem"
+   ],
+   "new_id": "Symptom:mat_kha_nang_nghe"
+  },
+  {
+   "id": "SystemicFinding:mat_nuoc",
+   "kind": "SystemicFinding",
+   "name_vi": "mất nước",
+   "action": "keep",
+   "new_id": "Symptom:mat_nuoc"
+  },
+  {
+   "id": "SystemicFinding:mat_dien_giai",
+   "kind": "SystemicFinding",
+   "name_vi": "mất điện giải",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:mat_dien_giai"
+  },
+  {
+   "id": "SystemicFinding:mat_dam",
+   "kind": "SystemicFinding",
+   "name_vi": "mất đạm",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:mat_dam"
+  },
+  {
+   "id": "SystemicFinding:nhiem_khuan_da_thu_phat",
+   "kind": "SystemicFinding",
+   "name_vi": "nhiễm khuẩn da thứ phát",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:nhiem_khuan_da_thu_phat"
+  },
+  {
+   "id": "SystemicFinding:nhiem_trung_da",
+   "kind": "SystemicFinding",
+   "name_vi": "nhiễm trùng da",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:nhiem_trung_da"
+  },
+  {
+   "id": "SystemicFinding:nhiem_trung_da_thu_phat",
+   "kind": "SystemicFinding",
+   "name_vi": "nhiễm trùng da thứ phát",
+   "action": "keep",
+   "new_id": "Symptom:nhiem_trung_da_thu_phat"
+  },
+  {
+   "id": "SystemicFinding:nhiem_trung_thu_phat_tren_da",
+   "kind": "SystemicFinding",
+   "name_vi": "nhiễm trùng thứ phát trên da",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:nhiem_trung_thu_phat_tren_da"
+  },
+  {
+   "id": "SystemicFinding:nhiem_doc_gan",
+   "kind": "SystemicFinding",
+   "name_vi": "nhiễm độc gan",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:nhiem_doc_gan"
+  },
+  {
+   "id": "SystemicFinding:nam_huyet",
+   "kind": "SystemicFinding",
+   "name_vi": "nấm huyết",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:nam_huyet"
+  },
+  {
+   "id": "SystemicFinding:noi_hach",
+   "kind": "SystemicFinding",
+   "name_vi": "nổi hạch",
+   "action": "keep",
+   "new_id": "Symptom:noi_hach"
+  },
+  {
+   "id": "SystemicFinding:quay_khoc",
+   "kind": "SystemicFinding",
+   "name_vi": "quấy khóc",
+   "action": "keep",
+   "new_id": "Symptom:quay_khoc"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_bai_tiet_mo_hoi",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn bài tiết mồ hôi",
+   "action": "keep",
+   "new_id": "Symptom:roi_loan_bai_tiet_mo_hoi"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_cam_giac_vung_mat",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn cảm giác vùng mặt",
+   "action": "keep",
+   "new_id": "Symptom:roi_loan_cam_giac_vung_mat"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_nuoc_va_dien_giai",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn nước và điện giải",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:roi_loan_nuoc_va_dien_giai"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_phuong_huong_tri_giac_tri_nho",
+   "kind": "SystemicFinding",
+   "name_vi": "Rối loạn phương hướng, tri giác, trí nhớ",
+   "action": "keep",
+   "new_id": "Symptom:roi_loan_phuong_huong_tri_giac_tri_nho"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_than_kinh_tam_than",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn thần kinh, tâm thần",
+   "action": "keep",
+   "new_id": "Symptom:roi_loan_than_kinh_tam_than"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_thi_giac",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn thị giác",
+   "action": "keep",
+   "new_id": "Symptom:roi_loan_thi_giac"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_tim_mach",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn tim mạch",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:roi_loan_tim_mach"
+  },
+  {
+   "id": "SystemicFinding:rung_long_nach",
+   "kind": "SystemicFinding",
+   "name_vi": "rụng lông nách",
+   "action": "merge",
+   "to": [
+    "Lesion:alopecia"
+   ],
+   "new_id": "Symptom:rung_long_nach"
+  },
+  {
+   "id": "SystemicFinding:suy_dinh_duong_nang",
+   "kind": "SystemicFinding",
+   "name_vi": "suy dinh dưỡng nặng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_dinh_duong_nang"
+  },
+  {
+   "id": "SystemicFinding:suy_gan",
+   "kind": "SystemicFinding",
+   "name_vi": "suy gan",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_gan"
+  },
+  {
+   "id": "SystemicFinding:suy_ho_hap",
+   "kind": "SystemicFinding",
+   "name_vi": "suy hô hấp",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_ho_hap"
+  },
+  {
+   "id": "SystemicFinding:suy_kiet",
+   "kind": "SystemicFinding",
+   "name_vi": "suy kiệt",
+   "action": "keep",
+   "new_id": "Symptom:suy_kiet"
+  },
+  {
+   "id": "SystemicFinding:suy_sup",
+   "kind": "SystemicFinding",
+   "name_vi": "suy sụp",
+   "action": "keep",
+   "new_id": "Symptom:suy_sup"
+  },
+  {
+   "id": "SystemicFinding:suy_tim",
+   "kind": "SystemicFinding",
+   "name_vi": "suy tim",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:suy_tim"
+  },
+  {
+   "id": "SystemicFinding:sung_hach",
+   "kind": "SystemicFinding",
+   "name_vi": "sưng hạch",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:sung_hach"
+  },
+  {
+   "id": "SystemicFinding:sung_hach_tieu_khung",
+   "kind": "SystemicFinding",
+   "name_vi": "sưng hạch tiểu khung",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:sung_hach_tieu_khung"
+  },
+  {
+   "id": "SystemicFinding:sung_dau_cac_khop",
+   "kind": "SystemicFinding",
+   "name_vi": "sưng đau các khớp",
+   "action": "merge",
+   "to": [
+    "Symptom:viem_khop"
+   ],
+   "new_id": "Symptom:sung_dau_cac_khop"
+  },
+  {
+   "id": "SystemicFinding:soc_phan_ve",
+   "kind": "SystemicFinding",
+   "name_vi": "sốc phản vệ",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:soc_phan_ve"
+  },
+  {
+   "id": "SystemicFinding:sot_lien_tuc",
+   "kind": "SystemicFinding",
+   "name_vi": "sốt liên tục",
+   "action": "merge",
+   "to": [
+    "Symptom:sot"
+   ],
+   "new_id": "Symptom:sot_lien_tuc"
+  },
+  {
+   "id": "SystemicFinding:sot_38_5_do_c",
+   "kind": "SystemicFinding",
+   "name_vi": "Sốt ≥ 38,5 độ C",
+   "action": "merge",
+   "to": [
+    "Symptom:sot"
+   ],
+   "new_id": "Symptom:sot_38_5_do_c"
+  },
+  {
+   "id": "SystemicFinding:so_anh_sang",
+   "kind": "SystemicFinding",
+   "name_vi": "sợ ánh sáng",
+   "action": "keep",
+   "new_id": "Symptom:so_anh_sang"
+  },
+  {
+   "id": "SystemicFinding:teo_co",
+   "kind": "SystemicFinding",
+   "name_vi": "teo cơ",
+   "action": "keep",
+   "new_id": "Symptom:teo_co"
+  },
+  {
+   "id": "SystemicFinding:teo_nao",
+   "kind": "SystemicFinding",
+   "name_vi": "teo não",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:teo_nao"
+  },
+  {
+   "id": "SystemicFinding:thieu_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "thiếu máu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:thieu_mau"
+  },
+  {
+   "id": "SystemicFinding:thieu_mau_huyet_tan",
+   "kind": "SystemicFinding",
+   "name_vi": "Thiếu máu huyết tán",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:thieu_mau_huyet_tan"
+  },
+  {
+   "id": "SystemicFinding:thieu_mau_tan_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "thiếu máu tan máu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:thieu_mau_tan_mau"
+  },
+  {
+   "id": "SystemicFinding:thieu_nang_giap_trang",
+   "kind": "SystemicFinding",
+   "name_vi": "thiếu năng giáp trạng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:thieu_nang_giap_trang"
+  },
+  {
+   "id": "SystemicFinding:thieu_nang_tinh_than",
+   "kind": "SystemicFinding",
+   "name_vi": "thiếu năng tinh thần",
+   "action": "merge",
+   "to": [
+    "Symptom:cham_phat_trien_tri_tue"
+   ],
+   "new_id": "Symptom:thieu_nang_tinh_than"
+  },
+  {
+   "id": "SystemicFinding:tham_nhiem_phoi",
+   "kind": "SystemicFinding",
+   "name_vi": "thâm nhiễm phổi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tham_nhiem_phoi"
+  },
+  {
+   "id": "SystemicFinding:thuong_ton_xuong",
+   "kind": "SystemicFinding",
+   "name_vi": "thương tổn xương",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:thuong_ton_xuong"
+  },
+  {
+   "id": "SystemicFinding:thung_ruot",
+   "kind": "SystemicFinding",
+   "name_vi": "thủng ruột",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:thung_ruot"
+  },
+  {
+   "id": "SystemicFinding:tim_to",
+   "kind": "SystemicFinding",
+   "name_vi": "Tim to",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tim_to"
+  },
+  {
+   "id": "SystemicFinding:tieu_dat",
+   "kind": "SystemicFinding",
+   "name_vi": "tiêu dắt",
+   "action": "keep",
+   "new_id": "Symptom:tieu_dat"
+  },
+  {
+   "id": "SystemicFinding:tieu_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "tiêu máu",
+   "action": "keep",
+   "new_id": "Symptom:tieu_mau"
+  },
+  {
+   "id": "SystemicFinding:tieu_mu",
+   "kind": "SystemicFinding",
+   "name_vi": "tiêu mủ",
+   "action": "keep",
+   "new_id": "Symptom:tieu_mu"
+  },
+  {
+   "id": "SystemicFinding:tieu_xop_xuong",
+   "kind": "SystemicFinding",
+   "name_vi": "tiêu, xốp xương",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tieu_xop_xuong"
+  },
+  {
+   "id": "SystemicFinding:tiet_dich_nieu_dao",
+   "kind": "SystemicFinding",
+   "name_vi": "tiết dịch niệu đạo",
+   "action": "keep",
+   "new_id": "Symptom:tiet_dich_nieu_dao"
+  },
+  {
+   "id": "SystemicFinding:tiet_dich_am_dao",
+   "kind": "SystemicFinding",
+   "name_vi": "tiết dịch âm đạo",
+   "action": "keep",
+   "new_id": "Symptom:tiet_dich_am_dao"
+  },
+  {
+   "id": "SystemicFinding:tieu_duong",
+   "kind": "SystemicFinding",
+   "name_vi": "tiểu đường",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tieu_duong"
+  },
+  {
+   "id": "SystemicFinding:trieu_chung_tam_than",
+   "kind": "SystemicFinding",
+   "name_vi": "Triệu chứng tâm thần",
+   "action": "merge",
+   "to": [
+    "Symptom:roi_loan_than_kinh_tam_than"
+   ],
+   "new_id": "Symptom:trieu_chung_tam_than"
+  },
+  {
+   "id": "SystemicFinding:tran_dich_mang_tim",
+   "kind": "SystemicFinding",
+   "name_vi": "tràn dịch màng tim",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tran_dich_mang_tim"
+  },
+  {
+   "id": "SystemicFinding:tuyen_le_phi_dai",
+   "kind": "SystemicFinding",
+   "name_vi": "tuyến lệ phì đại",
+   "action": "keep",
+   "new_id": "Symptom:tuyen_le_phi_dai"
+  },
+  {
+   "id": "SystemicFinding:tang_bach_cau_ai_toan",
+   "kind": "SystemicFinding",
+   "name_vi": "tăng bạch cầu ái toan",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:tang_bach_cau_ai_toan"
+  },
+  {
+   "id": "SystemicFinding:tang_bach_cau_da_nhan",
+   "kind": "SystemicFinding",
+   "name_vi": "tăng bạch cầu đa nhân",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:tang_bach_cau_da_nhan"
+  },
+  {
+   "id": "SystemicFinding:tang_toc_do_lang_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "tăng tốc độ lắng máu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:tang_toc_do_lang_mau"
+  },
+  {
+   "id": "SystemicFinding:tac_mach",
+   "kind": "SystemicFinding",
+   "name_vi": "tắc mạch",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tac_mach"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_gan",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương gan",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ton_thuong_gan"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_he_thong_than_kinh_ngoai_bien",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương hệ thống thần kinh ngoại biên",
+   "action": "merge",
+   "to": [
+    "Symptom:viem_cac_day_than_kinh_ngoai_bien"
+   ],
+   "new_id": "Symptom:ton_thuong_he_thong_than_kinh_ngoai_bien"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_noi_tang",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương nội tạng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ton_thuong_noi_tang"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_than",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương thận",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ton_thuong_than"
+  },
+  {
+   "id": "SystemicFinding:tut_huyet_ap",
+   "kind": "SystemicFinding",
+   "name_vi": "tụt huyết áp",
+   "action": "merge",
+   "to": [
+    "Symptom:ha_huyet_ap"
+   ],
+   "new_id": "Symptom:tut_huyet_ap"
+  },
+  {
+   "id": "SystemicFinding:u_cac_te_bao_dem",
+   "kind": "SystemicFinding",
+   "name_vi": "u các tế bào đệm",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_cac_te_bao_dem"
+  },
+  {
+   "id": "SystemicFinding:u_lympho_o_da",
+   "kind": "SystemicFinding",
+   "name_vi": "u lympho ở da",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_lympho_o_da"
+  },
+  {
+   "id": "SystemicFinding:u_mang_nao",
+   "kind": "SystemicFinding",
+   "name_vi": "u màng não",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_mang_nao"
+  },
+  {
+   "id": "SystemicFinding:u_nang_xuong",
+   "kind": "SystemicFinding",
+   "name_vi": "u nang xương",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_nang_xuong"
+  },
+  {
+   "id": "SystemicFinding:u_tien_phong_hai_ben",
+   "kind": "SystemicFinding",
+   "name_vi": "u tiền phòng hai bên",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_tien_phong_hai_ben"
+  },
+  {
+   "id": "SystemicFinding:u_te_bao_schwann_o_tien_phong_hai_ben",
+   "kind": "SystemicFinding",
+   "name_vi": "u tế bào Schwann ở tiền phòng hai bên",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_te_bao_schwann_o_tien_phong_hai_ben"
+  },
+  {
+   "id": "SystemicFinding:u_te_bao_schwann_o_tien_phong_mot_ben",
+   "kind": "SystemicFinding",
+   "name_vi": "u tế bào Schwann ở tiền phòng một bên",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_te_bao_schwann_o_tien_phong_mot_ben"
+  },
+  {
+   "id": "SystemicFinding:u_vang_tre_em",
+   "kind": "SystemicFinding",
+   "name_vi": "u vàng trẻ em",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_vang_tre_em"
+  },
+  {
+   "id": "SystemicFinding:u_wilm",
+   "kind": "SystemicFinding",
+   "name_vi": "u Wilm",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_wilm"
+  },
+  {
+   "id": "SystemicFinding:u_o_tuy_song",
+   "kind": "SystemicFinding",
+   "name_vi": "u ở tủy sống",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:u_o_tuy_song"
+  },
+  {
+   "id": "SystemicFinding:ung_thu_bieu_mo_tai_cho",
+   "kind": "SystemicFinding",
+   "name_vi": "ung thư biểu mô tại chỗ",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ung_thu_bieu_mo_tai_cho"
+  },
+  {
+   "id": "SystemicFinding:ung_thu_hoa",
+   "kind": "SystemicFinding",
+   "name_vi": "ung thư hoá",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ung_thu_hoa"
+  },
+  {
+   "id": "SystemicFinding:ung_thu_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "ung thư máu",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ung_thu_mau"
+  },
+  {
+   "id": "SystemicFinding:ung_thu_te_bao_gai_xam_lan",
+   "kind": "SystemicFinding",
+   "name_vi": "ung thư tế bào gai xâm lấn",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ung_thu_te_bao_gai_xam_lan"
+  },
+  {
+   "id": "SystemicFinding:ung_thu_te_bao_hac_to",
+   "kind": "SystemicFinding",
+   "name_vi": "ung thư tế bào hắc tố",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ung_thu_te_bao_hac_to"
+  },
+  {
+   "id": "SystemicFinding:viem_cac_day_than_kinh_ngoai_bien",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm các dây thần kinh ngoại biên",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:viem_cac_day_than_kinh_ngoai_bien"
+  },
+  {
+   "id": "SystemicFinding:viem_co",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm cơ",
+   "action": "merge",
+   "to": [
+    "Symptom:yeu_co"
+   ],
+   "new_id": "Symptom:viem_co"
+  },
+  {
+   "id": "SystemicFinding:viem_co_tim",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm cơ tim",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_co_tim"
+  },
+  {
+   "id": "SystemicFinding:viem_co_tim_cap",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm cơ tim cấp",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_co_tim_cap"
+  },
+  {
+   "id": "SystemicFinding:viem_cau_than_cap",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm cầu thận cấp",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_cau_than_cap"
+  },
+  {
+   "id": "SystemicFinding:viem_day_than_kinh_thi_giac",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm dây thần kinh thị giác",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_day_than_kinh_thi_giac"
+  },
+  {
+   "id": "SystemicFinding:viem_dinh_bo_mi",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm dính bờ mi",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_dinh_bo_mi"
+  },
+  {
+   "id": "SystemicFinding:viem_dinh_ket_mac",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm dính kết mạc",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_dinh_ket_mac"
+  },
+  {
+   "id": "SystemicFinding:viem_gan",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm gan",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_gan"
+  },
+  {
+   "id": "SystemicFinding:viem_hach",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm hạch",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:viem_hach"
+  },
+  {
+   "id": "SystemicFinding:viem_hau_cung_mac",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm hậu cùng mạc",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_hau_cung_mac"
+  },
+  {
+   "id": "SystemicFinding:viem_hong",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm họng",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_hong"
+   ],
+   "new_id": "Symptom:viem_hong"
+  },
+  {
+   "id": "SystemicFinding:viem_loet_ket_mac_giac_mac",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm loét kết mạc, giác mạc",
+   "action": "merge",
+   "to": [
+    "Symptom:viem_ket_mac"
+   ],
+   "new_id": "Symptom:viem_loet_ket_mac_giac_mac"
+  },
+  {
+   "id": "SystemicFinding:viem_mang_mach_nho",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm màng mạch nho",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:viem_mang_mach_nho"
+  },
+  {
+   "id": "SystemicFinding:viem_mang_ngoai_tim",
+   "kind": "SystemicFinding",
+   "name_vi": "Viêm màng ngoài tim",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mang_ngoai_tim"
+  },
+  {
+   "id": "SystemicFinding:viem_mang_nao_vo_khuan",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm màng não vô khuẩn",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mang_nao_vo_khuan"
+  },
+  {
+   "id": "SystemicFinding:viem_mao_tinh_hoan",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm mào tinh hoàn",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mao_tinh_hoan"
+  },
+  {
+   "id": "SystemicFinding:viem_mong_mat_man_tinh",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm móng mắt mạn tính",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:viem_mong_mat_man_tinh"
+  },
+  {
+   "id": "SystemicFinding:viem_mui_di_ung",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm mũi dị ứng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mui_di_ung"
+  },
+  {
+   "id": "SystemicFinding:viem_ngoai_tam_mac",
+   "kind": "SystemicFinding",
+   "name_vi": "Viêm ngoại tâm mạc",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_ngoai_tam_mac"
+  },
+  {
+   "id": "SystemicFinding:viem_niem_mac_tu_cung",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm niêm mạc tử cung",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_niem_mac_tu_cung"
+  },
+  {
+   "id": "SystemicFinding:viem_nao",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm não",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_nao"
+  },
+  {
+   "id": "SystemicFinding:viem_noi_tam_mac",
+   "kind": "SystemicFinding",
+   "name_vi": "Viêm nội tâm mạc",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_noi_tam_mac"
+  },
+  {
+   "id": "SystemicFinding:viem_phe_quan",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm phế quản",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_phe_quan"
+  },
+  {
+   "id": "SystemicFinding:viem_phoi_khong_dien_hinh",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm phổi không điển hình",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_phoi_khong_dien_hinh"
+  },
+  {
+   "id": "SystemicFinding:viem_phoi_ke",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm phổi kẽ",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_phoi_ke"
+  },
+  {
+   "id": "SystemicFinding:viem_tuyen_tien_liet",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm tuyến tiền liệt",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tuyen_tien_liet"
+  },
+  {
+   "id": "SystemicFinding:viem_tui_tinh",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm túi tinh",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tui_tinh"
+  },
+  {
+   "id": "SystemicFinding:viem_tinh_mach_xoang_hang",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm tĩnh mạch xoang hang",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tinh_mach_xoang_hang"
+  },
+  {
+   "id": "SystemicFinding:viem_tac_voi_trung",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm tắc vòi trứng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tac_voi_trung"
+  },
+  {
+   "id": "SystemicFinding:viem_vung_ho_chau",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm vùng hổ chậu",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_vung_ho_chau"
+  },
+  {
+   "id": "SystemicFinding:viem_duong_bach_huyet",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm đường bạch huyết",
+   "action": "keep",
+   "review": true,
+   "note": "nhìn thấy được: Symptom hay Lesion",
+   "new_id": "Symptom:viem_duong_bach_huyet"
+  },
+  {
+   "id": "SystemicFinding:viem_duong_ho_hap",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm đường hô hấp",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_duong_ho_hap"
+  },
+  {
+   "id": "SystemicFinding:vang_da",
+   "kind": "SystemicFinding",
+   "name_vi": "vàng da",
+   "action": "keep",
+   "new_id": "Symptom:vang_da"
+  },
+  {
+   "id": "SystemicFinding:vo_sinh",
+   "kind": "SystemicFinding",
+   "name_vi": "vô sinh",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:vo_sinh"
+  },
+  {
+   "id": "SystemicFinding:voi_hoa_o_nao",
+   "kind": "SystemicFinding",
+   "name_vi": "vôi hóa ở não",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:voi_hoa_o_nao"
+  },
+  {
+   "id": "SystemicFinding:vu_to_o_dan_ong",
+   "kind": "SystemicFinding",
+   "name_vi": "vú to ở đàn ông",
+   "action": "keep",
+   "new_id": "Symptom:vu_to_o_dan_ong"
+  },
+  {
+   "id": "SystemicFinding:xuat_huyet_giam_tieu_cau",
+   "kind": "SystemicFinding",
+   "name_vi": "xuất huyết giảm tiểu cầu",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:xuat_huyet_giam_tieu_cau"
+  },
+  {
+   "id": "SystemicFinding:xuat_huyet_duong_tieu_hoa",
+   "kind": "SystemicFinding",
+   "name_vi": "xuất huyết đường tiêu hóa",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:xuat_huyet_duong_tieu_hoa"
+  },
+  {
+   "id": "SystemicFinding:xo_gan",
+   "kind": "SystemicFinding",
+   "name_vi": "xơ gan",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:xo_gan"
+  },
+  {
+   "id": "SystemicFinding:xo_vua_mach_vanh",
+   "kind": "SystemicFinding",
+   "name_vi": "xơ vữa mạch vành",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:xo_vua_mach_vanh"
+  },
+  {
+   "id": "SystemicFinding:ap_xe_phan_phu",
+   "kind": "SystemicFinding",
+   "name_vi": "áp xe phần phụ",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ap_xe_phan_phu"
+  },
+  {
+   "id": "SystemicFinding:u_tai",
+   "kind": "SystemicFinding",
+   "name_vi": "ù tai",
+   "action": "keep",
+   "new_id": "Symptom:u_tai"
+  },
+  {
+   "id": "SystemicFinding:dau_bung_quan",
+   "kind": "SystemicFinding",
+   "name_vi": "đau bụng quặn",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_bung"
+   ],
+   "new_id": "Symptom:dau_bung_quan"
+  },
+  {
+   "id": "SystemicFinding:dau_cac_day_than_kinh_ngoai_bien",
+   "kind": "SystemicFinding",
+   "name_vi": "đau các dây thần kinh ngoại biên",
+   "action": "keep",
+   "new_id": "Symptom:dau_cac_day_than_kinh_ngoai_bien"
+  },
+  {
+   "id": "SystemicFinding:dau_hong",
+   "kind": "SystemicFinding",
+   "name_vi": "đau họng",
+   "action": "keep",
+   "new_id": "Symptom:dau_hong"
+  },
+  {
+   "id": "SystemicFinding:dau_hong_khong_nuot_duoc",
+   "kind": "SystemicFinding",
+   "name_vi": "đau họng không nuốt được",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_hong"
+   ],
+   "new_id": "Symptom:dau_hong_khong_nuot_duoc"
+  },
+  {
+   "id": "SystemicFinding:dau_lung",
+   "kind": "SystemicFinding",
+   "name_vi": "đau lưng",
+   "action": "keep",
+   "new_id": "Symptom:dau_lung"
+  },
+  {
+   "id": "SystemicFinding:dau_nguc",
+   "kind": "SystemicFinding",
+   "name_vi": "đau ngực",
+   "action": "keep",
+   "new_id": "Symptom:dau_nguc"
+  },
+  {
+   "id": "SystemicFinding:dau_quan_bung_duoi",
+   "kind": "SystemicFinding",
+   "name_vi": "đau quặn bụng dưới",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_bung"
+   ],
+   "new_id": "Symptom:dau_quan_bung_duoi"
+  },
+  {
+   "id": "SystemicFinding:dau_sau_zona",
+   "kind": "SystemicFinding",
+   "name_vi": "đau sau zona",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_sau_zona"
+   ],
+   "new_id": "Symptom:dau_sau_zona"
+  },
+  {
+   "id": "SystemicFinding:dau_than_kinh_hong",
+   "kind": "SystemicFinding",
+   "name_vi": "đau thần kinh hông",
+   "action": "keep",
+   "new_id": "Symptom:dau_than_kinh_hong"
+  },
+  {
+   "id": "SystemicFinding:dau_tieu_khung",
+   "kind": "SystemicFinding",
+   "name_vi": "đau tiểu khung",
+   "action": "keep",
+   "new_id": "Symptom:dau_tieu_khung"
+  },
+  {
+   "id": "SystemicFinding:dau_dau",
+   "kind": "SystemicFinding",
+   "name_vi": "đau đầu",
+   "action": "merge",
+   "to": [
+    "Symptom:nhuc_dau"
+   ],
+   "new_id": "Symptom:dau_dau"
+  },
+  {
+   "id": "SystemicFinding:di_ngoai_phan_long",
+   "kind": "SystemicFinding",
+   "name_vi": "đi ngoài phân lỏng",
+   "action": "merge",
+   "to": [
+    "Symptom:ia_chay"
+   ],
+   "new_id": "Symptom:di_ngoai_phan_long"
+  },
+  {
+   "id": "SystemicFinding:duc_thuy_tinh_the_duoi_bao_sau",
+   "kind": "SystemicFinding",
+   "name_vi": "Đục thuỷ tinh thể dưới bao sau",
+   "action": "keep",
+   "new_id": "Symptom:duc_thuy_tinh_the_duoi_bao_sau"
+  },
+  {
+   "id": "SystemicFinding:duc_thuy_tinh_the",
+   "kind": "SystemicFinding",
+   "name_vi": "đục thủy tinh thể",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:duc_thuy_tinh_the"
+  },
+  {
+   "id": "SystemicFinding:on_lanh",
+   "kind": "SystemicFinding",
+   "name_vi": "ớn lạnh",
+   "action": "merge",
+   "to": [
+    "Symptom:ret_run"
+   ],
+   "new_id": "Symptom:on_lanh"
+  },
+  {
+   "id": "SystemicFinding:u_ru",
+   "kind": "SystemicFinding",
+   "name_vi": "ủ rũ",
+   "action": "merge",
+   "to": [
+    "Symptom:li_bi"
+   ],
+   "new_id": "Symptom:u_ru"
+  },
+  {
+   "id": "Descriptor:bang_phang_voi_mat_da",
+   "kind": "Descriptor",
+   "name_vi": "bằng phẳng với mặt da",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:bo_khong_deu",
+   "kind": "Descriptor",
+   "name_vi": "bờ không đều",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:chua_huyet_tuong",
+   "kind": "Descriptor",
+   "name_vi": "chứa huyết tương",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:co_keo",
+   "kind": "Descriptor",
+   "name_vi": "co kéo",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dinh_vao_da",
+   "kind": "Descriptor",
+   "name_vi": "dính vào da",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dich_trong",
+   "kind": "Descriptor",
+   "name_vi": "dịch trong",
+   "action": "merge",
+   "to": [
+    "Descriptor:chua_dich_trong"
+   ]
+  },
+  {
+   "id": "Descriptor:do_nhat",
+   "kind": "Descriptor",
+   "name_vi": "đỏ nhạt",
+   "action": "parent",
+   "parent": "Descriptor:red"
+  },
+  {
+   "id": "Descriptor:duc",
+   "kind": "Descriptor",
+   "name_vi": "đục",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dung_rieng_re",
+   "kind": "Descriptor",
+   "name_vi": "đứng riêng rẽ",
+   "action": "keep"
+  },
+  {
+   "id": "ClinicalSign:hoi_chung_raynaud",
+   "kind": "ClinicalSign",
+   "name_vi": "Hội chứng Raynaud",
+   "action": "merge",
+   "to": [
+    "Symptom:hien_tuong_raynaud"
+   ],
+   "new_id": "Symptom:hoi_chung_raynaud"
+  },
+  {
+   "id": "Descriptor:2_vong_tron_dong_tam",
+   "kind": "Descriptor",
+   "name_vi": "2 vòng tròn đồng tâm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:bi_xe_rach_tung_mang_lon",
+   "kind": "Descriptor",
+   "name_vi": "bị xé rách từng mảng lớn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:bo_day",
+   "kind": "Descriptor",
+   "name_vi": "bờ dày",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:bo_nham_nho",
+   "kind": "Descriptor",
+   "name_vi": "bờ nham nhở",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:bo_ran",
+   "kind": "Descriptor",
+   "name_vi": "bờ rắn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:bo_ro",
+   "kind": "Descriptor",
+   "name_vi": "bờ rỗ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:bo_tu_do",
+   "kind": "Descriptor",
+   "name_vi": "bờ tự do",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:chua_dich_trong",
+   "kind": "Descriptor",
+   "name_vi": "chứa dịch trong",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:chua_dich_duc",
+   "kind": "Descriptor",
+   "name_vi": "chứa dịch đục",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:co_gai_nho",
+   "kind": "Descriptor",
+   "name_vi": "có gai nhỏ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dai_nhu_vet_cao_xuoc",
+   "kind": "Descriptor",
+   "name_vi": "dài như vết cào xước",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:duoi_da",
+   "kind": "Descriptor",
+   "name_vi": "dưới da",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dang_hat_com",
+   "kind": "Descriptor",
+   "name_vi": "dạng hạt cơm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dang_lichen",
+   "kind": "Descriptor",
+   "name_vi": "dạng lichen",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dang_may_day",
+   "kind": "Descriptor",
+   "name_vi": "dạng mày đay",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:giong_mieng_nui_lua",
+   "kind": "Descriptor",
+   "name_vi": "giống miệng núi lửa",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:giong_mau_mat_ong",
+   "kind": "Descriptor",
+   "name_vi": "giống màu mật ong",
+   "action": "parent",
+   "parent": "Descriptor:yellow"
+  },
+  {
+   "id": "Descriptor:giong_viem_da_dang_to_dia",
+   "kind": "Descriptor",
+   "name_vi": "giống viêm da dạng tổ đĩa",
+   "action": "drop",
+   "note": "so sánh với bệnh khác"
+  },
+  {
+   "id": "Descriptor:hoai_tu_o_giua",
+   "kind": "Descriptor",
+   "name_vi": "hoại tử ở giữa",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hinh_dang_khong_deu",
+   "kind": "Descriptor",
+   "name_vi": "hình dạng không đều",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hinh_van_veo",
+   "kind": "Descriptor",
+   "name_vi": "hình vằn vèo",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:hinh_anh_giong_cay_thong",
+   "kind": "Descriptor",
+   "name_vi": "hình ảnh giống cây thông",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nhu_hat_ke",
+   "kind": "Descriptor",
+   "name_vi": "như hạt kê",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:trong_suot",
+   "kind": "Descriptor",
+   "name_vi": "trong suốt",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:trung_tam_ton_thuong_thuong_lanh",
+   "kind": "Descriptor",
+   "name_vi": "trung tâm tổn thương thường lành",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:trang_nga",
+   "kind": "Descriptor",
+   "name_vi": "trắng ngà",
+   "action": "parent",
+   "parent": "Descriptor:white"
+  },
+  {
+   "id": "Descriptor:do_tham",
+   "kind": "Descriptor",
+   "name_vi": "đỏ thẫm",
+   "action": "parent",
+   "parent": "Descriptor:red"
+  },
+  {
+   "id": "Descriptor:do_tuoi",
+   "kind": "Descriptor",
+   "name_vi": "đỏ tươi",
+   "action": "parent",
+   "parent": "Descriptor:red"
+  },
+  {
+   "id": "Descriptor:duc_lo_punched_out",
+   "kind": "Descriptor",
+   "name_vi": "đục lỗ: punched-out",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:gay_toc",
+   "kind": "Lesion",
+   "name_vi": "gãy tóc",
+   "action": "merge",
+   "to": [
+    "Lesion:toc_vo"
+   ]
+  },
+  {
+   "id": "Lesion:gau",
+   "kind": "Lesion",
+   "name_vi": "gầu",
+   "action": "merge",
+   "to": [
+    "Lesion:scale"
+   ]
+  },
+  {
+   "id": "Lesion:loet_o_ga",
+   "kind": "Lesion",
+   "name_vi": "loét ổ gà",
+   "action": "compose",
+   "to": [
+    "Lesion:ulcer",
+    "Descriptor:duc_lo_punched_out"
+   ]
+  },
+  {
+   "id": "Lesion:viem_ke",
+   "kind": "Lesion",
+   "name_vi": "viêm kê",
+   "action": "drop",
+   "review": true,
+   "note": "viêm một cơ quan, không phải loại tổn thương; cần bác sĩ nếu muốn giữ"
+  },
+  {
+   "id": "Lesion:xuat_huyet_duoi_mong",
+   "kind": "Lesion",
+   "name_vi": "xuất huyết dưới móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:xo_cung_bi_khu_tru",
+   "kind": "Lesion",
+   "name_vi": "xơ cứng bì khu trú",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:diem_rom_mau",
+   "kind": "Lesion",
+   "name_vi": "điểm rớm máu",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_hieu_auspitz"
+   ],
+   "note": "điểm rớm máu là dấu Auspitz"
+  },
+  {
+   "id": "SystemicFinding:calci_hoa",
+   "kind": "SystemicFinding",
+   "name_vi": "calci hóa",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:calci_hoa"
+  },
+  {
+   "id": "SystemicFinding:cam_giac_vi_giac_mot_ben_2_3_truoc_luoi",
+   "kind": "SystemicFinding",
+   "name_vi": "cảm giác vị giác một bên 2/3 trước lưỡi",
+   "action": "keep",
+   "new_id": "Symptom:cam_giac_vi_giac_mot_ben_2_3_truoc_luoi"
+  },
+  {
+   "id": "Lesion:mai",
+   "kind": "Lesion",
+   "name_vi": "mài",
+   "action": "merge",
+   "to": [
+    "Lesion:crust"
+   ],
+   "note": "'mài' là cách gọi khác của vảy tiết"
+  },
+  {
+   "id": "Lesion:phu_mach",
+   "kind": "Lesion",
+   "name_vi": "phù mạch",
+   "action": "keep"
+  },
+  {
+   "id": "SystemicFinding:tram_cam",
+   "kind": "SystemicFinding",
+   "name_vi": "trầm cảm",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tram_cam"
+  },
+  {
+   "id": "Descriptor:kho_vo",
+   "kind": "Descriptor",
+   "name_vi": "khó vỡ",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:cham",
+   "kind": "Lesion",
+   "name_vi": "chàm",
+   "action": "drop",
+   "review": true,
+   "note": "cần bác sĩ: 'chàm' là tên bệnh / hình thái, không phải loại tổn thương"
+  },
+  {
+   "id": "Descriptor:nut_ne",
+   "kind": "Descriptor",
+   "name_vi": "nứt nẻ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:phien_lon",
+   "kind": "Descriptor",
+   "name_vi": "phiến lớn",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:thanh_phien",
+   "kind": "Descriptor",
+   "name_vi": "thành phiến",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:trung_tam_dong_mai",
+   "kind": "Descriptor",
+   "name_vi": "trung tâm đóng mài",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:tren_nen_da_lanh",
+   "kind": "Descriptor",
+   "name_vi": "trên nền da lành",
+   "action": "rename",
+   "aspect": "nền"
+  },
+  {
+   "id": "Descriptor:trang_bac",
+   "kind": "Descriptor",
+   "name_vi": "trắng bạc",
+   "action": "parent",
+   "parent": "Descriptor:white"
+  },
+  {
+   "id": "Descriptor:trang_nhat",
+   "kind": "Descriptor",
+   "name_vi": "trắng nhạt",
+   "action": "parent",
+   "parent": "Descriptor:white"
+  },
+  {
+   "id": "Descriptor:vang_trang",
+   "kind": "Descriptor",
+   "name_vi": "vàng-trắng",
+   "action": "keep"
+  },
+  {
+   "id": "Exposure:hut_thuoc",
+   "kind": "Exposure",
+   "name_vi": "hút thuốc",
+   "action": "keep"
+  },
+  {
+   "id": "Exposure:ruou",
+   "kind": "Exposure",
+   "name_vi": "rượu",
+   "action": "keep"
+  },
+  {
+   "id": "Exposure:stress",
+   "kind": "Exposure",
+   "name_vi": "stress",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:mai_huyet_thanh",
+   "kind": "Lesion",
+   "name_vi": "mài huyết thanh",
+   "action": "merge",
+   "to": [
+    "Lesion:crust"
+   ],
+   "note": "'mài' là cách gọi khác của vảy tiết"
+  },
+  {
+   "id": "Lesion:nut_sung",
+   "kind": "Lesion",
+   "name_vi": "nút sừng",
+   "action": "keep"
+  },
+  {
+   "id": "SystemicFinding:giam_dam_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm đạm máu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:giam_dam_mau"
+  },
+  {
+   "id": "SystemicFinding:kho_khe",
+   "kind": "SystemicFinding",
+   "name_vi": "khò khè",
+   "action": "rename",
+   "note": "sửa chính tả",
+   "new_id": "Symptom:kho_khe"
+  },
+  {
+   "id": "SystemicFinding:ngat",
+   "kind": "SystemicFinding",
+   "name_vi": "ngất",
+   "action": "keep",
+   "new_id": "Symptom:ngat"
+  },
+  {
+   "id": "SystemicFinding:phu",
+   "kind": "SystemicFinding",
+   "name_vi": "Phù toàn thân",
+   "action": "rename",
+   "note": "tránh trùng 'phù' của Descriptor",
+   "new_id": "Symptom:phu"
+  },
+  {
+   "id": "SystemicFinding:suy_tim_cung_luong_cao",
+   "kind": "SystemicFinding",
+   "name_vi": "suy tim cung lượng cao",
+   "action": "keep",
+   "new_id": "Symptom:suy_tim_cung_luong_cao"
+  },
+  {
+   "id": "SystemicFinding:tu_vong",
+   "kind": "SystemicFinding",
+   "name_vi": "tử vong",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:tu_vong"
+  },
+  {
+   "id": "SystemicFinding:dau_cot_song_lung",
+   "kind": "SystemicFinding",
+   "name_vi": "đau cột sống lưng",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_lung"
+   ],
+   "new_id": "Symptom:dau_cot_song_lung"
+  },
+  {
+   "id": "ClinicalSign:dau_hieu_darier",
+   "kind": "ClinicalSign",
+   "name_vi": "dấu hiệu Darier",
+   "action": "keep",
+   "new_id": "Symptom:dau_hieu_darier"
+  },
+  {
+   "id": "Descriptor:chung",
+   "kind": "Descriptor",
+   "name_vi": "chùng",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:duoi_thuong_bi",
+   "kind": "Descriptor",
+   "name_vi": "dưới thượng bì",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:de_vo",
+   "kind": "Descriptor",
+   "name_vi": "dễ vỡ",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:dich_mau",
+   "kind": "Descriptor",
+   "name_vi": "dịch máu",
+   "action": "merge",
+   "to": [
+    "Descriptor:xuat_huyet"
+   ]
+  },
+  {
+   "id": "Descriptor:lo_ro_cac_duong_van_tu_nhien",
+   "kind": "Descriptor",
+   "name_vi": "lộ rõ các đường vân tự nhiên",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:mau_xam_den_mau_tim",
+   "kind": "Descriptor",
+   "name_vi": "màu xám đến màu tím",
+   "action": "parent",
+   "parent": [
+    "Descriptor:slate_gray",
+    "Descriptor:violet"
+   ],
+   "note": "màu pha: hai cha"
+  },
+  {
+   "id": "Descriptor:troc_ra_tung_phien",
+   "kind": "Descriptor",
+   "name_vi": "tróc ra từng phiến",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:man_tinh",
+   "kind": "Descriptor",
+   "name_vi": "mạn tính",
+   "action": "drop",
+   "note": "diễn biến, không phải tính chất tổn thương"
+  },
+  {
+   "id": "Lesion:mang_tham_nhiem",
+   "kind": "Lesion",
+   "name_vi": "mảng thâm nhiễm",
+   "action": "compose",
+   "to": [
+    "Lesion:plaque",
+    "Descriptor:induration"
+   ]
+  },
+  {
+   "id": "SystemicFinding:viem_giac_mac",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm giác mạc",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_giac_mac"
+  },
+  {
+   "id": "Descriptor:cham_lanh",
+   "kind": "Descriptor",
+   "name_vi": "chậm lành",
+   "action": "drop",
+   "note": "diễn biến, không phải tính chất tổn thương"
+  },
+  {
+   "id": "Lesion:seo_loi",
+   "kind": "Lesion",
+   "name_vi": "sẹo lồi",
+   "action": "parent",
+   "parent": "Lesion:seo",
+   "note": "sẹo lồi, sẹo phì đại là loại sẹo riêng: giữ, cha là Sẹo"
+  },
+  {
+   "id": "Lesion:u_phong",
+   "kind": "Lesion",
+   "name_vi": "u phong",
+   "action": "merge",
+   "to": [
+    "Lesion:nodule"
+   ],
+   "review": true,
+   "note": "cần bác sĩ: u phong là cục trong bệnh phong"
+  },
+  {
+   "id": "SystemicFinding:gan_lach_lon",
+   "kind": "SystemicFinding",
+   "name_vi": "gan lách lớn",
+   "action": "keep",
+   "new_id": "Symptom:gan_lach_lon"
+  },
+  {
+   "id": "SystemicFinding:tieu_buot",
+   "kind": "SystemicFinding",
+   "name_vi": "tiểu buốt",
+   "action": "keep",
+   "new_id": "Symptom:tieu_buot"
+  },
+  {
+   "id": "SystemicFinding:viem_thanh_quan",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm thanh quản",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_thanh_quan"
+  },
+  {
+   "id": "ClinicalSign:dau_asboe_hansen",
+   "kind": "ClinicalSign",
+   "name_vi": "dấu Asboe-Hansen",
+   "action": "keep",
+   "new_id": "Symptom:dau_asboe_hansen"
+  },
+  {
+   "id": "ClinicalSign:dau_hieu_auspitz",
+   "kind": "ClinicalSign",
+   "name_vi": "dấu hiệu Auspitz",
+   "action": "keep",
+   "new_id": "Symptom:dau_hieu_auspitz"
+  },
+  {
+   "id": "ClinicalSign:dau_hutchinson",
+   "kind": "ClinicalSign",
+   "name_vi": "dấu Hutchinson",
+   "action": "keep",
+   "new_id": "Symptom:dau_hutchinson"
+  },
+  {
+   "id": "Descriptor:khuynh_huong_ly_tam",
+   "kind": "Descriptor",
+   "name_vi": "khuynh hướng ly tâm",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:kich_thuoc_gan_nhu_bang_nhau",
+   "kind": "Descriptor",
+   "name_vi": "kích thước gần như bằng nhau",
+   "action": "drop",
+   "note": "kích thước không là thuật ngữ"
+  },
+  {
+   "id": "Descriptor:mau_hoa_dao",
+   "kind": "Descriptor",
+   "name_vi": "màu hoa đào",
+   "action": "keep"
+  },
+  {
+   "id": "Descriptor:nho_nhu_dau_dinh_ghim",
+   "kind": "Descriptor",
+   "name_vi": "nhỏ như đầu đinh ghim",
+   "action": "drop",
+   "note": "kích thước không là thuật ngữ"
+  },
+  {
+   "id": "Descriptor:nam_nong_o_thuong_bi",
+   "kind": "Descriptor",
+   "name_vi": "nằm nông ở thượng bì",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:chung_ve_noi",
+   "kind": "Lesion",
+   "name_vi": "Chứng vẽ nổi",
+   "action": "merge",
+   "to": [
+    "Symptom:da_ve_noi"
+   ],
+   "note": "trùng Da vẽ nổi"
+  },
+  {
+   "id": "Lesion:da_ve_noi",
+   "kind": "Lesion",
+   "name_vi": "da vẽ nổi",
+   "action": "move",
+   "to": [
+    "Symptom:da_ve_noi"
+   ],
+   "note": "da vẽ nổi: dấu hiệu khám có tên"
+  },
+  {
+   "id": "Lesion:lan_chi_tay_noi_ro",
+   "kind": "Lesion",
+   "name_vi": "lằn chỉ tay nổi rõ",
+   "action": "merge",
+   "to": [
+    "Descriptor:lo_ro_cac_duong_van_tu_nhien"
+   ]
+  },
+  {
+   "id": "Lesion:mat_mong",
+   "kind": "Lesion",
+   "name_vi": "mất móng",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:nang",
+   "kind": "Lesion",
+   "name_vi": "nang",
+   "action": "keep"
+  },
+  {
+   "id": "Lesion:nhot",
+   "kind": "Lesion",
+   "name_vi": "nhọt",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:nep_doi_duoi_mi_mat",
+   "kind": "Lesion",
+   "name_vi": "nếp đôi dưới mí mắt",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_hieu_dennie_morgan"
+   ],
+   "note": "nếp Dennie-Morgan: dấu hiệu khám có tên"
+  },
+  {
+   "id": "Lesion:nep_doi_mi_duoi",
+   "kind": "Lesion",
+   "name_vi": "nếp đôi mi dưới",
+   "action": "merge",
+   "to": [
+    "Symptom:dau_hieu_dennie_morgan"
+   ],
+   "note": "nếp Dennie-Morgan: dấu hiệu khám có tên"
+  },
+  {
+   "id": "Lesion:quang_tham",
+   "kind": "Lesion",
+   "name_vi": "Quầng thâm",
+   "action": "move",
+   "to": [
+    "Symptom:quang_tham"
+   ],
+   "review": true,
+   "note": "quầng thâm quanh mắt (dấu hiệu cơ địa)"
+  },
+  {
+   "id": "Lesion:quang_do",
+   "kind": "Lesion",
+   "name_vi": "quầng đỏ",
+   "action": "merge",
+   "to": [
+    "Descriptor:halo"
+   ],
+   "note": "quầng quanh tổn thương; không phải con của Đỏ"
+  },
+  {
+   "id": "Lesion:seo_long_chao",
+   "kind": "Lesion",
+   "name_vi": "sẹo lòng chảo",
+   "action": "compose",
+   "to": [
+    "Lesion:seo",
+    "Descriptor:depressed"
+   ],
+   "note": "các dạng sẹo lõm; mất chi tiết hình đáy"
+  },
+  {
+   "id": "Lesion:seo_phi_dai",
+   "kind": "Lesion",
+   "name_vi": "sẹo phì đại",
+   "action": "parent",
+   "parent": "Lesion:seo",
+   "note": "sẹo lồi, sẹo phì đại là loại sẹo riêng: giữ, cha là Sẹo"
+  },
+  {
+   "id": "Lesion:seo_day_hop",
+   "kind": "Lesion",
+   "name_vi": "sẹo đáy hộp",
+   "action": "compose",
+   "to": [
+    "Lesion:seo",
+    "Descriptor:depressed"
+   ],
+   "note": "các dạng sẹo lõm; mất chi tiết hình đáy"
+  },
+  {
+   "id": "Lesion:seo_day_nhon",
+   "kind": "Lesion",
+   "name_vi": "sẹo đáy nhọn",
+   "action": "compose",
+   "to": [
+    "Lesion:seo",
+    "Descriptor:depressed"
+   ],
+   "note": "các dạng sẹo lõm; mất chi tiết hình đáy"
+  },
+  {
+   "id": "Lesion:tang_sac_to_sau_viem",
+   "kind": "Lesion",
+   "name_vi": "tăng sắc tố sau viêm",
+   "action": "move",
+   "to": [
+    "Descriptor:tang_sac_to"
+   ],
+   "note": "màu, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:viem_mach_may_day",
+   "kind": "Lesion",
+   "name_vi": "viêm mạch mày đay",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:vay_ca_thong_thuong",
+   "kind": "Lesion",
+   "name_vi": "Vảy cá thông thường",
+   "action": "drop",
+   "note": "tên bệnh, không phải loại tổn thương"
+  },
+  {
+   "id": "Lesion:vay_phan_trang",
+   "kind": "Lesion",
+   "name_vi": "vảy phấn trắng",
+   "action": "compose",
+   "to": [
+    "Lesion:macule",
+    "Descriptor:giam_sac_to",
+    "Lesion:scale"
+   ],
+   "review": true,
+   "note": "vảy phấn trắng là tên bệnh"
+  },
+  {
+   "id": "Lesion:vet_dau_duoi_mong",
+   "kind": "Lesion",
+   "name_vi": "vết dầu dưới móng",
+   "action": "keep"
+  },
+  {
+   "id": "SystemicFinding:cham_hoa",
+   "kind": "SystemicFinding",
+   "name_vi": "chàm hoá",
+   "action": "merge",
+   "to": [
+    "Lesion:cham_hoa"
+   ],
+   "new_id": "Symptom:cham_hoa"
+  },
+  {
+   "id": "SystemicFinding:chay_mau_sau_quan_he_tinh_duc",
+   "kind": "SystemicFinding",
+   "name_vi": "chảy máu sau quan hệ tình dục",
+   "action": "keep",
+   "new_id": "Symptom:chay_mau_sau_quan_he_tinh_duc"
+  },
+  {
+   "id": "SystemicFinding:con_tetani",
+   "kind": "SystemicFinding",
+   "name_vi": "cơn tetani",
+   "action": "keep",
+   "new_id": "Symptom:con_tetani"
+  },
+  {
+   "id": "SystemicFinding:giang_mai_than_kinh_som",
+   "kind": "SystemicFinding",
+   "name_vi": "giang mai thần kinh sớm",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:giang_mai_than_kinh_som"
+  },
+  {
+   "id": "SystemicFinding:giam_canxi_mau",
+   "kind": "SystemicFinding",
+   "name_vi": "giảm canxi máu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:giam_canxi_mau"
+  },
+  {
+   "id": "SystemicFinding:hien_tuong_raynaud",
+   "kind": "SystemicFinding",
+   "name_vi": "hiện tượng Raynaud",
+   "action": "keep",
+   "new_id": "Symptom:hien_tuong_raynaud"
+  },
+  {
+   "id": "SystemicFinding:hoi_chung_raynaud",
+   "kind": "SystemicFinding",
+   "name_vi": "hội chứng Raynaud",
+   "action": "merge",
+   "to": [
+    "Symptom:hien_tuong_raynaud"
+   ],
+   "new_id": "Symptom:hoi_chung_raynaud"
+  },
+  {
+   "id": "SystemicFinding:nuot_kho",
+   "kind": "SystemicFinding",
+   "name_vi": "nuốt khó",
+   "action": "keep",
+   "new_id": "Symptom:nuot_kho"
+  },
+  {
+   "id": "SystemicFinding:protein_nieu",
+   "kind": "SystemicFinding",
+   "name_vi": "Protein niệu",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:protein_nieu"
+  },
+  {
+   "id": "SystemicFinding:rong_kinh",
+   "kind": "SystemicFinding",
+   "name_vi": "rong kinh",
+   "action": "keep",
+   "new_id": "Symptom:rong_kinh"
+  },
+  {
+   "id": "SystemicFinding:ram_ruc_o_nieu_dao",
+   "kind": "SystemicFinding",
+   "name_vi": "rấm rức ở niệu đạo",
+   "action": "keep",
+   "new_id": "Symptom:ram_ruc_o_nieu_dao"
+  },
+  {
+   "id": "SystemicFinding:roi_loan_dieu_nhiet",
+   "kind": "SystemicFinding",
+   "name_vi": "rối loạn điều nhiệt",
+   "action": "keep",
+   "new_id": "Symptom:roi_loan_dieu_nhiet"
+  },
+  {
+   "id": "SystemicFinding:rung_long_may",
+   "kind": "SystemicFinding",
+   "name_vi": "rụng lông mày",
+   "action": "merge",
+   "to": [
+    "Lesion:rung_long_may"
+   ],
+   "new_id": "Symptom:rung_long_may"
+  },
+  {
+   "id": "SystemicFinding:rung_toc_khong_seo",
+   "kind": "SystemicFinding",
+   "name_vi": "Rụng tóc không sẹo",
+   "action": "merge",
+   "to": [
+    "Lesion:alopecia"
+   ],
+   "new_id": "Symptom:rung_toc_khong_seo"
+  },
+  {
+   "id": "SystemicFinding:sung_hach_toan_than",
+   "kind": "SystemicFinding",
+   "name_vi": "sưng hạch toàn thân",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:sung_hach_toan_than"
+  },
+  {
+   "id": "SystemicFinding:sung_hach_truoc_tai",
+   "kind": "SystemicFinding",
+   "name_vi": "sưng hạch trước tai",
+   "action": "merge",
+   "to": [
+    "Symptom:noi_hach"
+   ],
+   "new_id": "Symptom:sung_hach_truoc_tai"
+  },
+  {
+   "id": "SystemicFinding:tan_mau_tu_mien",
+   "kind": "SystemicFinding",
+   "name_vi": "Tan máu tự miễn",
+   "action": "drop",
+   "reason": "kết quả xét nghiệm",
+   "new_id": "Symptom:tan_mau_tu_mien"
+  },
+  {
+   "id": "SystemicFinding:tang_tiet_nuoc_bot",
+   "kind": "SystemicFinding",
+   "name_vi": "tăng tiết nước bọt",
+   "action": "keep",
+   "new_id": "Symptom:tang_tiet_nuoc_bot"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_khop",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương khớp",
+   "action": "merge",
+   "to": [
+    "Symptom:viem_khop"
+   ],
+   "new_id": "Symptom:ton_thuong_khop"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_mang_nao",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương màng não",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ton_thuong_mang_nao"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_mach_mau_mang_nao",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương mạch máu-màng não",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ton_thuong_mach_mau_mang_nao"
+  },
+  {
+   "id": "SystemicFinding:viem_buong_trung",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm buồng trứng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_buong_trung"
+  },
+  {
+   "id": "SystemicFinding:viem_bang_quang",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm bàng quang",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_bang_quang"
+  },
+  {
+   "id": "SystemicFinding:viem_hay_phinh_dong_mach_chu",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm hay phình động mạch chủ",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_hay_phinh_dong_mach_chu"
+  },
+  {
+   "id": "SystemicFinding:viem_hau_mon_truc_trang",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm hậu môn trực-tràng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_hau_mon_truc_trang"
+  },
+  {
+   "id": "SystemicFinding:viem_mieng_hong",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm miệng họng",
+   "action": "keep",
+   "review": true,
+   "note": "nhìn thấy được: Symptom hay Lesion",
+   "new_id": "Symptom:viem_mieng_hong"
+  },
+  {
+   "id": "SystemicFinding:viem_mo_te_bao",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm mô tế bào",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_mo_te_bao"
+  },
+  {
+   "id": "SystemicFinding:viem_mong_mat",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm mống mắt",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:viem_mong_mat"
+  },
+  {
+   "id": "SystemicFinding:viem_ngon",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm ngón",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: biểu hiện của bệnh da (giữ) hay biến chứng (bỏ)",
+   "new_id": "Symptom:viem_ngon"
+  },
+  {
+   "id": "SystemicFinding:viem_nieu_dao_cap_tinh",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm niệu đạo cấp tính",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_nieu_dao_cap_tinh"
+  },
+  {
+   "id": "SystemicFinding:viem_quanh_gan",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm quanh gan",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_quanh_gan"
+  },
+  {
+   "id": "SystemicFinding:viem_tai",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm tai",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tai"
+  },
+  {
+   "id": "SystemicFinding:viem_than",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm thận",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_than"
+  },
+  {
+   "id": "SystemicFinding:viem_tieu_khung",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm tiểu khung",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tieu_khung"
+  },
+  {
+   "id": "SystemicFinding:viem_tuyen_bartholin",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm tuyến Bartholin",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_tuyen_bartholin"
+  },
+  {
+   "id": "SystemicFinding:viem_voi_trung",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm vòi trứng",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_voi_trung"
+  },
+  {
+   "id": "SystemicFinding:viem_xuong_mang_xuong",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm xương màng xương",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_xuong_mang_xuong"
+  },
+  {
+   "id": "SystemicFinding:viem_xuong_sun",
+   "kind": "SystemicFinding",
+   "name_vi": "viêm xương sụn",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:viem_xuong_sun"
+  },
+  {
+   "id": "SystemicFinding:xo_hep_nieu_dao",
+   "kind": "SystemicFinding",
+   "name_vi": "xơ hẹp niệu đạo",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:xo_hep_nieu_dao"
+  },
+  {
+   "id": "SystemicFinding:ton_thuong_mach_vanh",
+   "kind": "SystemicFinding",
+   "name_vi": "tổn thương mạch vành",
+   "action": "drop",
+   "reason": "biến chứng / bệnh kèm",
+   "new_id": "Symptom:ton_thuong_mach_vanh"
+  },
+  {
+   "id": "Lesion:cham_hoa",
+   "kind": "Lesion",
+   "name_vi": "chàm hóa",
+   "action": "keep",
+   "review": true,
+   "note": "cần bác sĩ: 'Chàm hoá' có là loại tổn thương"
+  },
+  {
+   "id": "Lesion:choc_hoa",
+   "kind": "Lesion",
+   "name_vi": "chốc hóa",
+   "action": "drop",
+   "note": "bội nhiễm: biến chứng"
+  }
+ ]
+}
