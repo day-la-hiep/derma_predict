@@ -4,30 +4,16 @@
 \addcontentsline{toc}{chapter}{\MakeUppercase{Kết luận}}
 \section*{1. Kết quả đạt được}
 
-Đề tài đã xây dựng hệ thống hỗ trợ tiền chẩn đoán bệnh về da, kết hợp mô hình phân loại ảnh, truy xuất tăng cường sinh văn bản (RAG) và đồ thị tri thức. Các kết quả chính:
-\begin{itemize}
-  \item \textbf{Phân loại ảnh.} Đề tài đề xuất khối tích chập đa kích thước nhân (AMKC) trên ResNet-18 và so sánh năm mô hình trên bốn bộ dữ liệu. Các mô hình được tích hợp vào hệ thống.
-  \item \textbf{Cơ sở tri thức.} Ba giáo trình tiếng Việt được số hóa thành kho đoạn văn để tìm kiếm và đồ thị tri thức. Mỗi quan hệ rút từ sách giữ câu trích và đoạn gốc để đối chiếu.
-  \item \textbf{Hỗ trợ bệnh nhân.} Chatbot trả lời câu hỏi theo giáo trình và kèm nguồn tham khảo. Bệnh nhân đặt lịch khám và gửi ảnh trên cùng hệ thống.
-  \item \textbf{Hỗ trợ bác sĩ.} Hệ thống gợi ý ba bệnh từ thông số khám và ảnh da, giải thích căn cứ và soạn bản nháp báo cáo. Bác sĩ cũng có thể ghi kết luận mà không dùng AI.
-  \item \textbf{Hệ thống.} Quy trình đi thông suốt từ đặt lịch, tiếp nhận, khám đến chốt báo cáo, cùng khu quản trị để nạp giáo trình.
-\end{itemize}
+Đề tài đã xây dựng hệ thống hỗ trợ tiền chẩn đoán bệnh về da, kết hợp mô hình phân loại ảnh, truy xuất tăng cường sinh văn bản (RAG) và đồ thị tri thức. Về mô hình ảnh, đề tài đề xuất khối tích chập đa kích thước nhân (AMKC) trên ResNet-18, so sánh năm mô hình trên bốn bộ dữ liệu và tích hợp chúng vào hệ thống. Về tri thức, ba giáo trình tiếng Việt được số hóa thành kho đoạn giáo trình và đồ thị tri thức, có lưu câu trích để đối chiếu.
+
+Trên nền tảng đó, hệ thống hỗ trợ bác sĩ gợi ý bệnh từ thông số khám và ảnh da, rồi soạn bản nháp báo cáo để bác sĩ rà soát và chốt. Bệnh nhân hỏi đáp với chatbot theo giáo trình, đặt lịch khám và gửi ảnh trên cùng hệ thống. Trên 70 ca bệnh đã công bố có ảnh, cách ghép đồ thị với mô hình ảnh đưa bệnh đúng vào ba bệnh đầu ở 75,7\% số ca.
 
 \section*{2. Hạn chế}
 
-\begin{itemize}
-  \item \textbf{Mô hình ảnh.} Kiến trúc đề xuất chưa vượt mô hình ResNet-18 gốc. Mô hình cũng chưa được kiểm tra trên ảnh khác nguồn với dữ liệu huấn luyện.
-  \item \textbf{Phạm vi tri thức.} Tri thức chỉ lấy từ ba giáo trình, và đồ thị chưa phủ hết nội dung sách. Đồ thị có mẫu biểu hiện của 59 bệnh.
-  \item \textbf{Đánh giá.} Chưa đo độ chính xác của việc trích dữ kiện từ sách, tìm kiếm, gợi ý bệnh, bản nháp báo cáo và chatbot.
-  \item \textbf{Cách tính điểm.} Ngưỡng và trọng số xếp hạng bệnh do nhóm chọn, chưa hiệu chỉnh trên ca bệnh thật.
-  \item \textbf{Sử dụng thực tế.} Nội dung tri thức và kết quả AI chưa được bác sĩ chuyên khoa kiểm định. Kết quả chỉ để tham khảo, không thay thế chẩn đoán của bác sĩ.
-\end{itemize}
+Mô hình ảnh đề xuất chưa vượt mô hình ResNet-18 gốc và giảm mạnh độ chính xác trên ảnh khác nguồn với dữ liệu huấn luyện. Tri thức chỉ lấy từ ba giáo trình, đồ thị chưa phủ hết nội dung sách và mới có mô tả tổn thương của 59 bệnh.
+
+Phép đo gợi ý bệnh mới thực hiện trên bộ ca nhỏ, còn việc trích dữ kiện từ sách, tìm kiếm, bản nháp báo cáo và chatbot chưa được đo. Ngưỡng và trọng số xếp hạng do nhóm chọn. Nội dung tri thức và kết quả AI chưa được bác sĩ chuyên khoa kiểm định, chỉ dùng để tham khảo và không thay thế chẩn đoán của bác sĩ.
 
 \section*{3. Hướng phát triển}
 
-\begin{itemize}
-  \item Xây dựng bộ ca bệnh có đáp án, phối hợp với bác sĩ da liễu, để đánh giá và hiệu chỉnh cách xếp hạng.
-  \item Bổ sung giáo trình và thuật ngữ để mở rộng số bệnh trong đồ thị.
-  \item Cải thiện mô hình ảnh và kiểm tra trên ảnh chụp từ điện thoại thuộc nguồn khác.
-  \item Cho chatbot dùng thêm đồ thị tri thức, sau khi có bộ câu hỏi để đo hiệu quả.
-\end{itemize}
+Trước hết, nhóm cần phối hợp với bác sĩ da liễu xây dựng bộ ca bệnh có đáp án để đánh giá và hiệu chỉnh cách xếp hạng. Tiếp theo là bổ sung giáo trình và thuật ngữ để mở rộng số bệnh trong đồ thị. Mô hình ảnh cần được cải thiện và kiểm tra trên ảnh chụp từ điện thoại. Chatbot có thể dùng thêm đồ thị tri thức sau khi có bộ câu hỏi để đo hiệu quả.
