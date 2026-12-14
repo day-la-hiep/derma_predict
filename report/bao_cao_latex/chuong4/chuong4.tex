@@ -59,9 +59,9 @@ Truy xuất tăng cường sinh văn bản (RAG) cho LLM tra tài liệu trướ
 Cơ sở tri thức được xây dựng từ ba tài liệu da liễu tiếng Việt (Hình~\ref{fig:c4-bia-nguon-giao-trinh}):
 
 \begin{itemize}
-  \item Tài liệu của Bộ Y tế là \textit{Hướng dẫn chẩn đoán và điều trị các bệnh da liễu}, ban hành kèm Quyết định số 75/QĐ-BYT năm 2015. Tài liệu có 738 đoạn.
-  \item Tài liệu của Đại học Y Dược TP.HCM là \textit{Bệnh da liễu thường gặp}, Văn Thế Trung chủ biên, Nhà xuất bản Y học, 2020. Tài liệu có 311 đoạn.
-  \item Tài liệu của Đại học Y Dược Huế là \textit{Giáo trình Bệnh da liễu}, Mai Bá Hoàng Anh chủ biên, lưu hành nội bộ, 2024. Tài liệu có 171 đoạn.
+  \item Tài liệu của Bộ Y tế là \textit{Hướng dẫn chẩn đoán và điều trị các bệnh da liễu}, ban hành kèm Quyết định số 75/QĐ-BYT năm 2015~\cite{byt2015dalieu}. Tài liệu có 738 đoạn.
+  \item Tài liệu của Đại học Y Dược TP.HCM là \textit{Bệnh da liễu thường gặp}, Văn Thế Trung chủ biên, Nhà xuất bản Y học, 2020~\cite{van2020dalieu}. Tài liệu có 311 đoạn.
+  \item Tài liệu của Đại học Y Dược Huế là \textit{Giáo trình Bệnh da liễu}, Mai Bá Hoàng Anh chủ biên, lưu hành nội bộ, 2024~\cite{hue2024dalieu}. Tài liệu có 171 đoạn.
 \end{itemize}
 
 \begin{figure}[H]
@@ -487,13 +487,19 @@ Hệ thống chạy song song hai nhánh, gộp bằng RRF ($k=60$), giữ tối
 \section{Hạn chế và vấn đề tồn tại}
 \label{sec:c4-han-che}
 
-Tri thức trong hệ thống mới được xây dựng từ ba giáo trình, với dàn ý soạn trước dùng để xác định ranh giới đề mục. Việc xác định bệnh chủ thể dựa vào tiêu đề và cách gọi trong tài liệu nên các đoạn nhắc ngầm định có thể bị gán sai. Do LLM xử lý độc lập trên từng nhóm đoạn liền nhau có giới hạn độ dài của cùng một bệnh, các quan hệ cần ngữ cảnh nằm ở nhóm khác có thể chưa được trích xuất hết, và đồ thị chưa thể hiện thứ tự diễn tiến của tổn thương. Bước kiểm tra kiểm chứng câu trích và lược đồ, nhưng chưa bảo đảm LLM hiểu đúng hoàn toàn quan hệ trong câu.
+\begin{itemize}
+  \item Tri thức mới được xây dựng từ ba giáo trình, với dàn ý soạn trước dùng để xác định ranh giới đề mục.
+  \item Bệnh chủ thể được xác định theo tiêu đề và cách gọi trong tài liệu, nên các đoạn nhắc ngầm định có thể bị gán sai.
+  \item LLM xử lý độc lập từng nhóm đoạn liền nhau có giới hạn độ dài của cùng một bệnh. Quan hệ cần ngữ cảnh ở nhóm khác có thể chưa được trích hết, và đồ thị chưa thể hiện thứ tự diễn tiến của tổn thương.
+  \item Bước kiểm tra kiểm chứng câu trích và lược đồ, nhưng chưa bảo đảm LLM hiểu đúng hoàn toàn quan hệ trong câu.
+  \item Danh mục thuật ngữ do LLM trích từ sách mới được nhóm rà soát ngẫu nhiên, chưa được bác sĩ duyệt, nên còn trùng nhóm và chồng nghĩa. Ví dụ, ``phù'' nằm ở cả tổn thương, đặc điểm và triệu chứng; ``dát hồng ban'' đứng riêng cùng ``dát'' và ``đỏ'' làm một biểu hiện có thể ghi theo hai cách.
+  \item Phần lớn thuật ngữ chưa gắn mã chuẩn quốc tế nên chưa đối chiếu được với các chuẩn ngoài sách.
+  \item Khi các nguồn đưa ra thông tin trái ngược, hệ thống giữ thông tin nạp trước mà chưa đánh giá độ ưu tiên giữa các nguồn.
+  \item Mức độ thường gặp đã lưu nhưng chưa được dùng khi xếp hạng, và đồ thị chưa có cơ chế thu hồi hay quản lý phiên bản.
+  \item Dữ kiện trích xuất mới được rà soát ngẫu nhiên. Độ chính xác của chúng và chất lượng truy xuất giáo trình chưa được đo trên một bộ mẫu.
+\end{itemize}
 
-Về thuật ngữ, danh mục do LLM trích từ sách mới được nhóm rà soát ngẫu nhiên, chưa được bác sĩ duyệt, nên còn trùng nhóm và chồng nghĩa. Ví dụ, ``phù'' nằm ở cả tổn thương, đặc điểm và triệu chứng; ``dát hồng ban'' đứng riêng cùng ``dát'' và ``đỏ'' làm một biểu hiện có thể ghi theo hai cách. Phần lớn thuật ngữ cũng chưa gắn mã chuẩn quốc tế nên chưa đối chiếu được với các chuẩn ngoài sách.
-
-Ở khía cạnh vận hành và đánh giá, khi các nguồn đưa ra thông tin trái ngược, hệ thống giữ thông tin nạp trước mà chưa đánh giá độ ưu tiên giữa các nguồn. Mức độ thường gặp đã lưu nhưng chưa được dùng khi xếp hạng, và đồ thị chưa có cơ chế thu hồi hay quản lý phiên bản. Ngoài ra, dữ kiện trích xuất mới được rà soát ngẫu nhiên; độ chính xác của chúng và chất lượng truy xuất giáo trình chưa được đo trên một bộ mẫu.
-
-\section{Kết luận chương}
+\section{Kết luận}
 \label{sec:c4-ket-luan}
 
-Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa và từ khóa, truy vấn đồ thị theo mẫu định sẵn. Nhóm đã rà soát ngẫu nhiên dữ liệu trích và danh mục thuật ngữ, nhưng chưa kiểm chứng toàn bộ. Chương~\ref{ch:chuong5} trình bày cách hai luồng xử lý dùng các nguồn này.
+Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa và từ khóa, truy vấn đồ thị theo mẫu định sẵn. Nhóm đã rà soát ngẫu nhiên dữ liệu trích và danh mục thuật ngữ, nhưng chưa kiểm chứng toàn bộ.

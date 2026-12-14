@@ -28,9 +28,9 @@ Từ các giới hạn trên, đề tài kết hợp phân tích ảnh với h�
 
 Từ những phân tích trên, bài toán đặt ra hai nhu cầu sử dụng chính. Thứ nhất là hỗ trợ người dùng hỏi đáp và tra cứu thông tin da liễu bằng ngôn ngữ tự nhiên, trong đó câu trả lời cần được đối chiếu với tài liệu y khoa và tri thức có thể truy vết. Thứ hai là hỗ trợ đánh giá sơ bộ một trường hợp cụ thể dựa trên dữ liệu lâm sàng do người bệnh hoặc bác sĩ nhập vào hệ thống. Dữ liệu này có thể bao gồm hình ảnh tổn thương, đặc điểm hình thái, vị trí và phân bố, triệu chứng, bệnh sử, thông số đo lường và kết quả xét nghiệm.
 
-Hai nhu cầu trên có thể sử dụng chung các thành phần tri thức nhưng không bắt buộc dùng chung một quy trình tương tác. Với chức năng hội thoại, người dùng nhập câu hỏi hoặc mô tả bằng ngôn ngữ tự nhiên; tác nhân hội thoại phân tích yêu cầu và gọi các công cụ cần thiết. Với chức năng tiền chẩn đoán, người dùng có thể nhập trực tiếp các trường dữ liệu lâm sàng và gửi yêu cầu đánh giá mà không cần duy trì hội thoại nhiều lượt. Hệ thống chuẩn hóa dữ liệu, phân tích ảnh nếu có, truy vấn đồ thị và truy xuất tài liệu phù hợp với loại dữ liệu đầu vào.
+Hai nhu cầu trên có thể sử dụng chung các thành phần tri thức nhưng không bắt buộc dùng chung một quy trình tương tác. Với chức năng hội thoại, người dùng nhập câu hỏi hoặc mô tả bằng ngôn ngữ tự nhiên; chatbot tra cứu tài liệu rồi trả lời. Với chức năng tiền chẩn đoán, người dùng có thể nhập trực tiếp các trường dữ liệu lâm sàng và gửi yêu cầu đánh giá mà không cần duy trì hội thoại nhiều lượt. Hệ thống chuẩn hóa dữ liệu, phân tích ảnh nếu có, truy vấn đồ thị và truy xuất tài liệu phù hợp với loại dữ liệu đầu vào.
 
-Định hướng của đề tài là xây dựng hệ thống kết hợp Multi-scale CNN, Knowledge Graph và RAG. CNN đảm nhận phân loại ảnh trong phạm vi 22 lớp đã xác định; KG biểu diễn các thực thể và quan hệ lâm sàng; RAG truy xuất bằng chứng từ giáo trình và tài liệu chuyên ngành. LLM Agent được sử dụng cho chức năng hội thoại, khai thác thông tin và điều phối công cụ khi cần. Đầu ra của hệ thống là thông tin tham khảo hoặc gợi ý bệnh lý cần được xem xét, không phải chẩn đoán xác định và không thay thế đánh giá của bác sĩ chuyên khoa.
+Định hướng của đề tài là xây dựng hệ thống kết hợp Multi-scale CNN, Knowledge Graph và RAG. CNN đảm nhận phân loại ảnh trong phạm vi 22 lớp đã xác định; KG biểu diễn các thực thể và quan hệ lâm sàng; RAG truy xuất bằng chứng từ giáo trình và tài liệu chuyên ngành. LLM được sử dụng cho chatbot hỏi đáp, chuẩn hóa thông tin nhập tự do và diễn giải kết quả. Đầu ra của hệ thống là thông tin tham khảo hoặc gợi ý bệnh lý cần được xem xét, không phải chẩn đoán xác định và không thay thế đánh giá của bác sĩ chuyên khoa.
 
 \section{Kiến trúc hệ thống}
 
@@ -38,7 +38,7 @@ Hai nhu cầu trên có thể sử dụng chung các thành phần tri thức nh
 
 Kiến trúc vi dịch vụ tổ chức hệ thống thành các dịch vụ theo từng nhóm nghiệp vụ. Mỗi dịch vụ đảm nhiệm chức năng và quản lý dữ liệu thuộc phạm vi của mình. Giao diện web gửi yêu cầu qua API Gateway, sau đó Gateway định tuyến đến dịch vụ tương ứng. Kiến trúc tổng thể của hệ thống được trình bày tại Hình~\ref{fig:kien_truc_tong_the} trong Chương~\ref{ch:chuong2}.
 
-Hệ thống gồm năm dịch vụ nghiệp vụ. Dịch vụ định danh quản lý tài khoản và hồ sơ bệnh nhân. Dịch vụ tư vấn quản lý hội thoại và trao đổi với bác sĩ. Dịch vụ lâm sàng quản lý thông tin và báo cáo của ca bệnh. Dịch vụ tri thức quản lý tài liệu, đồ thị và truy xuất. Dịch vụ AI điều phối tác nhân hội thoại và các mô hình. Mỗi dịch vụ sử dụng một cơ sở dữ liệu PostgreSQL riêng. Các dịch vụ trao đổi dữ liệu qua API nội bộ và tham chiếu dữ liệu do dịch vụ khác quản lý bằng mã định danh.
+Hệ thống gồm năm dịch vụ nghiệp vụ. Dịch vụ định danh quản lý tài khoản và hồ sơ bệnh nhân. Dịch vụ tư vấn quản lý hội thoại và trao đổi với bác sĩ. Dịch vụ lâm sàng quản lý thông tin và báo cáo của ca bệnh. Dịch vụ tri thức quản lý tài liệu, đồ thị và truy xuất. Dịch vụ AI điều phối chatbot và các mô hình. Mỗi dịch vụ sử dụng một cơ sở dữ liệu PostgreSQL riêng. Các dịch vụ trao đổi dữ liệu qua API nội bộ và tham chiếu dữ liệu do dịch vụ khác quản lý bằng mã định danh.
 
 Lý do lựa chọn:
 \begin{itemize}
@@ -93,7 +93,7 @@ FastAPI là framework Python để xây dựng API. Nhóm dùng FastAPI cho các
 
 Lý do lựa chọn:
 \begin{itemize}
-  \item Tích hợp thư viện Python: Dịch vụ có thể sử dụng trực tiếp các thư viện xử lý tài liệu, mô hình phân loại ảnh và tác nhân hội thoại.
+  \item Tích hợp thư viện Python: Dịch vụ có thể sử dụng trực tiếp các thư viện xử lý tài liệu, mô hình phân loại ảnh và chatbot.
   \item Kiểm tra dữ liệu đầu vào: Kiểu dữ liệu khai báo trong API giúp kiểm tra cấu trúc yêu cầu trao đổi giữa các dịch vụ.
 \end{itemize}
 
@@ -220,7 +220,7 @@ Truy xuất tăng cường sinh văn bản (Retrieval-Augmented Generation -- RA
 
 Trong đề tài, giáo trình được số hóa, chia đoạn theo cấu trúc mục lục và lập chỉ mục. Người duyệt kiểm tra kết quả của các bước số hóa. Mỗi đoạn lưu thông tin nguồn để hỗ trợ truy vết tài liệu và số trang.
 
-Khi nhận truy vấn, hệ thống kết hợp tìm kiếm ngữ nghĩa với tìm kiếm từ khóa, sau đó hợp nhất và xếp hạng lại kết quả. Tác nhân hội thoại dùng các đoạn được chọn để tổng hợp câu trả lời kèm nguồn tham chiếu. Quá trình xây dựng và truy xuất kho tài liệu được trình bày ở Chương~\ref{ch:chuong4}.
+Khi nhận truy vấn, hệ thống kết hợp tìm kiếm ngữ nghĩa với tìm kiếm từ khóa, sau đó hợp nhất và xếp hạng lại kết quả. Chatbot dùng các đoạn được chọn để tổng hợp câu trả lời kèm nguồn tham chiếu. Quá trình xây dựng và truy xuất kho tài liệu được trình bày ở Chương~\ref{ch:chuong4}.
 
 \subsection{Đồ thị tri thức (Knowledge Graph)}
 \label{subsec:knowledge-graph}
@@ -231,22 +231,20 @@ Bệnh được liên kết với các mẫu biểu hiện. Mỗi mẫu liên k�
 
 Hệ thống có thể trích xuất quan hệ từ giáo trình và lưu nguồn tài liệu, trang cùng câu trích. Người duyệt kiểm tra những nội dung cần xác nhận. Chương~\ref{ch:chuong4} trình bày lược đồ, quá trình xây dựng và truy vấn đồ thị.
 
-\subsection{Tác nhân hội thoại dựa trên LLM}
+\subsection{Chatbot hỏi đáp da liễu}
 \label{subsec:llm-agent}
 
-Tác nhân hội thoại sử dụng mô hình ngôn ngữ lớn (Large Language Model -- LLM) để xử lý yêu cầu bằng ngôn ngữ tự nhiên và điều phối công cụ. Các công cụ hỗ trợ phân loại ảnh, truy xuất tài liệu và truy vấn đồ thị tri thức.
+Chatbot sử dụng mô hình ngôn ngữ lớn (Large Language Model -- LLM) để hiểu câu hỏi bằng ngôn ngữ tự nhiên và sinh câu trả lời. Trong đề tài, chatbot phục vụ bệnh nhân hỏi đáp và tra cứu thông tin da liễu theo tài liệu.
 
-Luồng hội thoại được tổ chức bằng LangGraph. Trong một lượt, hệ thống tiếp nhận yêu cầu, thu thập dữ kiện và gọi các công cụ phù hợp. Khi cần thêm thông tin, tác nhân đặt câu hỏi và tiếp tục xử lý sau khi người dùng trả lời. Kết quả công cụ được dùng để tổng hợp phản hồi.
-
-Thông tin từ hội thoại có thể được tổng hợp thành báo cáo tiền tư vấn cho bác sĩ. Kết quả của tác nhân là thông tin tham khảo, không phải chẩn đoán y khoa. Thiết kế và luồng xử lý được trình bày ở Chương~\ref{ch:chuong5}.
+Mỗi lượt hỏi, chatbot viết lại câu hỏi cho đủ nghĩa theo hội thoại, truy xuất các đoạn giáo trình liên quan rồi tổng hợp câu trả lời kèm nguồn tham khảo. Nếu tin nhắn có ảnh, mô hình CNN phân loại ảnh để bổ sung thông tin cho câu trả lời. Kết quả là thông tin tham khảo, không phải chẩn đoán y khoa. Luồng xử lý được trình bày ở Chương~\ref{ch:chuong5}.
 
 \section{Kết luận}
 \label{sec:ket-luan-chuong1}
 
 Chương này đã trình bày bối cảnh và đặc điểm của bài toán hỗ trợ tiền chẩn đoán bệnh da liễu. Việc đánh giá bệnh cần xem xét nhiều nguồn thông tin như hình ảnh tổn thương, hình thái, vị trí, triệu chứng, bệnh sử, thông số đo lường và kết quả xét nghiệm khi có chỉ định. Các dữ liệu này có thể được cung cấp dưới dạng văn bản tự do hoặc trường thông tin có cấu trúc, do đó cần có cơ chế tiếp nhận và chuẩn hóa phù hợp.
 
-Chương cũng phân tích khả năng và giới hạn của các hướng tiếp cận gồm CNN, LLM, RAG và Knowledge Graph. CNN hỗ trợ phân loại ảnh trong phạm vi lớp đã huấn luyện; RAG truy xuất bằng chứng từ tài liệu; KG biểu diễn quan hệ lâm sàng có cấu trúc; LLM Agent hỗ trợ hỏi đáp và điều phối công cụ. Không thành phần nào trong số này, khi sử dụng riêng lẻ, có thể thay thế toàn bộ quá trình đánh giá chuyên môn.
+Chương cũng phân tích khả năng và giới hạn của các hướng tiếp cận gồm CNN, LLM, RAG và Knowledge Graph. CNN hỗ trợ phân loại ảnh trong phạm vi lớp đã huấn luyện; RAG truy xuất bằng chứng từ tài liệu; KG biểu diễn quan hệ lâm sàng có cấu trúc; LLM hỗ trợ hỏi đáp bằng ngôn ngữ tự nhiên. Không thành phần nào trong số này, khi sử dụng riêng lẻ, có thể thay thế toàn bộ quá trình đánh giá chuyên môn.
 
-Trên cơ sở đó, đề tài đề xuất hệ thống gồm hai phương thức sử dụng: trợ lý hội thoại phục vụ hỏi đáp và tra cứu thông tin da liễu; chức năng hỗ trợ tiền chẩn đoán dựa trên dữ liệu lâm sàng do bệnh nhân hoặc bác sĩ nhập trực tiếp. Hệ thống sử dụng AdaptiveCNN, RAG và Knowledge Graph làm các thành phần xử lý tri thức, kết hợp với tác nhân hội thoại và các dịch vụ ứng dụng. Kết quả được xác định là thông tin hỗ trợ, không phải chẩn đoán xác định và không thay thế kết luận của bác sĩ chuyên khoa.
+Trên cơ sở đó, đề tài đề xuất hệ thống gồm hai phương thức sử dụng: chatbot phục vụ hỏi đáp và tra cứu thông tin da liễu; chức năng hỗ trợ tiền chẩn đoán dựa trên dữ liệu lâm sàng do bệnh nhân hoặc bác sĩ nhập trực tiếp. Hệ thống sử dụng AdaptiveCNN, RAG và Knowledge Graph làm các thành phần xử lý tri thức, kết hợp với LLM và các dịch vụ ứng dụng. Kết quả được xác định là thông tin hỗ trợ, không phải chẩn đoán xác định và không thay thế kết luận của bác sĩ chuyên khoa.
 
-Các chương tiếp theo trình bày chi tiết quá trình xây dựng mô hình phân loại ảnh, xây dựng kho tài liệu và đồ thị tri thức, thiết kế tác nhân hội thoại, tích hợp hệ thống và đánh giá các chức năng đã triển khai.
+Các chương tiếp theo trình bày chi tiết quá trình xây dựng mô hình phân loại ảnh, xây dựng kho tài liệu và đồ thị tri thức, thiết kế chatbot, tích hợp hệ thống và đánh giá các chức năng đã triển khai.

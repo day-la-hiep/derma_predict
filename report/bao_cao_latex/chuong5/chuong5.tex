@@ -1,4 +1,4 @@
-\chapter[\MakeUppercase{Thiết kế luồng gợi ý chẩn đoán và hỏi đáp da liễu}]{Thiết kế luồng gợi ý chẩn đoán và hỏi đáp da liễu}
+\chapter[\MakeUppercase{Luồng gợi ý chẩn đoán và hỏi đáp da liễu}]{Luồng gợi ý chẩn đoán và hỏi đáp da liễu}
 \label{ch:chuong5}
 
 Dựa trên cơ sở tri thức đã xây dựng, hệ thống có hai luồng xử lý. Luồng thứ nhất hỗ trợ bác sĩ gợi ý bệnh và soạn bản nháp báo cáo. Luồng thứ hai là chatbot trả lời câu hỏi của bệnh nhân theo tài liệu.
@@ -149,12 +149,26 @@ Hệ thống tính điểm cho mọi ứng viên rồi sắp xếp lại, sau đ
 
 \subsection{Đối chiếu bằng LLM và dẫn nguồn}
 
-Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh trên đồ thị và tra giáo trình theo tên bệnh bằng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}, giữ ba đoạn đầu cho mỗi bệnh. Các đoạn được gộp trùng theo mã đoạn và đánh số \texttt{E1}, \texttt{E2}, \ldots{} LLM nhận biểu mẫu, dữ kiện đã so khớp, ứng viên, hồ sơ bệnh và các đoạn. Với từng bệnh, LLM trả phần giải thích dạng gạch đầu dòng và tối đa ba dữ kiện cần bổ sung. Chỉ dẫn giới hạn LLM trong danh sách ứng viên đã chốt (Hình~\ref{lst:c5-review}). LLM không tạo bệnh mới, không kê thuốc và phải phân biệt ô chưa nhập với dữ kiện âm tính.
+Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh trên đồ thị và tra giáo trình theo tên bệnh bằng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}, giữ ba đoạn đầu cho mỗi bệnh. Các đoạn được gộp trùng theo mã đoạn và đánh số \texttt{E1}, \texttt{E2}, \ldots{} LLM nhận biểu mẫu, dữ kiện đã so khớp, ứng viên, hồ sơ bệnh và các đoạn. Với từng bệnh, LLM trả phần giải thích dạng gạch đầu dòng và tối đa ba dữ kiện cần bổ sung. Chỉ dẫn giới hạn LLM trong danh sách ứng viên đã chốt (Hình~\ref{lst:c5-review}).
 
 % Nguồn: ai_service/app/prompt/prediction_prompt.py:13-26
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong5/code/review_prompt}{Chỉ dẫn đối chiếu ứng viên cho bác sĩ}{lst:c5-review}
 \end{minipage}
+
+\subsection{Hạn chế của cách tính điểm}
+\label{sec:c5-han-che-cong-thuc}
+
+\begin{itemize}
+  \item Trọng số chỉ cho biết một đặc điểm hiếm hay phổ biến giữa các bệnh, không cho biết đặc điểm đó hay gặp đến đâu ở từng bệnh.
+  \item Bệnh không bị trừ điểm khi người khám thiếu biểu hiện đặc trưng của nó.
+  \item Các đặc điểm được cộng độc lập, nên những đặc điểm hay đi cùng nhau có thể được tính nhiều lần.
+  \item Bệnh được giáo trình mô tả kỹ có nhiều cơ hội khớp hơn bệnh được mô tả sơ lược.
+  \item Xác suất của mô hình ảnh chưa được hiệu chỉnh và nhiều nhãn là nhóm bệnh, nên các bệnh cùng nhóm nhận cùng một điểm ảnh.
+  \item Bệnh không có lớp tương ứng chỉ nhận mức đoán ngẫu nhiên, nên chịu thiệt so với bệnh có lớp.
+  \item Bệnh đứng đầu đồ thị luôn được trọn phần điểm đồ thị, kể cả khi số đặc điểm khớp còn ít.
+  \item Tỷ lệ chia đều giữa hai nguồn không thay đổi theo chất lượng ảnh hay lượng thông tin khám.
+\end{itemize}
 
 \section{Soạn bản nháp báo cáo theo bệnh bác sĩ chọn}
 \label{sec:c5-ban-nhap}
@@ -209,7 +223,7 @@ Mục này đo danh sách gợi ý trên các ca bệnh đã công bố có ch�
 
 \subsection{Nguồn ca bệnh}
 
-Ca bệnh lấy từ các bài báo cáo ca trên kho bài báo y sinh PubMed Central (PMC). Mỗi người bệnh được mô tả là một ca, chẩn đoán của bài báo được dùng làm đáp án. Bộ ca gồm 75 ca từ 61 bài, thuộc tám bệnh: vảy nến, viêm da cơ địa, trứng cá, ghẻ, bạch biến, lichen phẳng, hạt cơm và nấm Candida.
+Nhóm lấy ca bệnh từ các bài báo cáo ca lâm sàng (case report) trên PubMed Central (PMC), kho toàn văn mở về y sinh. Một bài mô tả một hoặc nhiều người bệnh, và mỗi người bệnh được tính là một ca. Chẩn đoán mà bài báo kết luận được dùng làm đáp án để chấm kết quả gợi ý. Bộ đánh giá gồm 75 ca trích từ 61 bài, thuộc tám bệnh: vảy nến, viêm da cơ địa, trứng cá, ghẻ, bạch biến, lichen phẳng, hạt cơm và nấm Candida.
 % TODO: bổ sung tiêu chí tìm và chọn bài của 55 ca (từ khoá, khoảng năm, tiêu chí loại).
 
 \subsection{Chuẩn bị đầu vào và cách đo}
@@ -290,23 +304,27 @@ Hai nguồn bổ sung nhau, rõ nhất ở ghẻ và nấm Candida. Hạt cơm l
 
 \subsection{Giới hạn của phép đo}
 
-Bộ ca nhỏ, chỉ gồm tám bệnh và đã được dùng khi chỉnh quy tắc tính điểm, nên kết quả trên ca mới có thể thấp hơn.
-
-Đầu vào và khung cắt chưa được bác sĩ duyệt. Phần lớn mô tả chưa được đối chiếu lại với bài gốc, và một số ca còn từ gợi ý đáp án.
+\begin{itemize}
+  \item Bộ ca nhỏ, chỉ gồm tám bệnh và đã được dùng khi chỉnh quy tắc tính điểm, nên kết quả trên ca mới có thể thấp hơn.
+  \item Đầu vào và khung cắt chưa được bác sĩ duyệt.
+  \item Phần lớn mô tả chưa được đối chiếu lại với bài gốc, và một số ca còn từ gợi ý đáp án.
+\end{itemize}
 
 \clearpage
 \section{Những hạn chế và vấn đề gặp phải}
 \label{sec:c5-han-che}
 
-Phạm vi gợi ý phụ thuộc vào kho tri thức. Đồ thị có mô tả tổn thương của 59 bệnh, nên bệnh ngoài phạm vi này chỉ vào danh sách khi mô hình ảnh đề xuất. Chatbot hiện chỉ tra giáo trình bằng tìm kiếm hỗn hợp, chưa khai thác đồ thị.
-
-Cách tính điểm còn đơn giản. Ngưỡng và trọng số do nhóm chọn, chưa hiệu chỉnh trên bộ ca độc lập. Công thức coi các đặc điểm là độc lập, nên những đặc điểm hay đi cùng nhau có thể được tính hai lần.
-
-Độ tin cậy của kết quả chưa được kiểm chứng đầy đủ. LLM có thể hiểu sai lời nhập tự do hoặc diễn đạt chưa đúng với đoạn được dẫn. Phép đo mới thực hiện cho danh sách gợi ý trên 75 ca của tám bệnh, chưa bao gồm bản nháp báo cáo và câu trả lời của chatbot.
+\begin{itemize}
+  \item Phạm vi gợi ý phụ thuộc vào kho tri thức. Đồ thị có mô tả tổn thương của 59 bệnh, nên bệnh ngoài phạm vi này chỉ vào danh sách khi mô hình ảnh đề xuất.
+  \item Chatbot hiện chỉ tra giáo trình bằng tìm kiếm hỗn hợp, chưa khai thác đồ thị.
+  \item Ngưỡng và trọng số tính điểm do nhóm chọn, chưa hiệu chỉnh trên bộ ca độc lập (Mục~\ref{sec:c5-han-che-cong-thuc}).
+  \item LLM có thể hiểu sai lời nhập tự do hoặc diễn đạt chưa đúng với đoạn được dẫn.
+  \item Phép đo mới thực hiện cho danh sách gợi ý trên 75 ca của tám bệnh, chưa bao gồm bản nháp báo cáo và câu trả lời của chatbot.
+\end{itemize}
 
 \section{Kết luận}
 \label{sec:ket-luan-chuong5}
 
-Chương này trình bày hai luồng xử lý trên cơ sở tri thức của Chương~\ref{ch:chuong4}. Ở luồng bác sĩ, hệ thống gợi ý bệnh bằng cách ghép điểm đồ thị với mô hình ảnh, rồi soạn bản nháp báo cáo để bác sĩ sửa và chốt. Ở luồng bệnh nhân, chatbot trả lời theo đoạn giáo trình tra được và kèm nguồn.
+Chương này trình bày hai luồng xử lý trên cơ sở tri thức đã xây dựng. Ở luồng bác sĩ, hệ thống gợi ý bệnh bằng cách ghép điểm đồ thị với mô hình ảnh, rồi soạn bản nháp báo cáo để bác sĩ sửa và chốt. Ở luồng bệnh nhân, chatbot trả lời theo đoạn giáo trình tra được và kèm nguồn.
 
 Trên 70 ca có ảnh, cách ghép đưa bệnh đúng vào ba bệnh đầu ở 75,7\% số ca, so với 68,6\% khi chỉ dùng đồ thị. Kết quả này đo trên bộ ca nhỏ, chỉ mang tính tham khảo và không thay cho chẩn đoán của bác sĩ.

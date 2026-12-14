@@ -24,7 +24,7 @@ Người đọc là hội đồng chấm đồ án. Họ cần biết hệ thố
   3. Không biết hoặc không chắc: diễn đạt lại bằng một từ hoặc cụm từ tổng quát (ví dụ ``danh sách cần soát'' thay cho tên file, ``công cụ trích chữ'' thay cho tên công cụ). Chỉ giữ tên gốc khi cả đoạn thật sự cần đến nó, và khi đó định nghĩa ngay tại chỗ.
   Không dùng tên hàm, tên stage, tên file, đường dẫn thư mục, endpoint hay đường dẫn trang giao diện trong lời mô tả; gọi bằng tên chức năng (ví dụ ``trang quản lý tài liệu của quản trị viên thay cho `/admin/documents`). Để chúng trong khung mã hoặc bảng tra cứu nếu cần.
 - **Liệt kê:** dùng `itemize` khi có từ ba mục song song; mỗi mục bắt đầu bằng thành phần in đậm, sau đó là một mệnh đề. Đoạn văn dài hơn 6 câu thì tách hoặc chuyển thành bảng.
-- **Không lặp:** mục kết luận chương tóm tắt một lần, không chép lại nguyên câu của các mục trước.
+- **Không lặp:** mục kết luận của chương tóm tắt một lần, không chép lại nguyên câu của các mục trước.
 
 ## Đối chiếu với code trước khi viết
 
@@ -51,7 +51,7 @@ Tên mô hình, số lớp, tham số mà tài liệu không ghi thì hỏi ngư
 ## Quy ước LaTeX
 
 - Mỗi chương một thư mục `chuongN/chuongN.tex` (ảnh để trong `chuongN/hinh/`); `main.tex` nạp bằng `\input`. Mở đầu nằm ở `mo_dau/`.
-- Cấu trúc `\chapter` → `\section` → `\subsection` (tự đánh số 1.1, 1.1.1). Không đánh số tay trong tiêu đề. Kết thúc chương bằng `\section{Kết luận chương}`.
+- Cấu trúc `\chapter` → `\section` → `\subsection` (tự đánh số 1.1, 1.1.1). Không đánh số tay trong tiêu đề. Kết thúc chương bằng `\section{Kết luận}`.
 - Nhãn: `\label{ch:chuongN}` cho chương; hình `fig:`, bảng `tab:`, công thức `eq:`. Tham chiếu bằng `Chương~\ref{...}`, `Hình~\ref{...}` (dấu `~` giữ liền với số).
 - Bảng và hình dùng `[H]` (đã nạp gói `float`), có `\caption`; chú thích bảng đặt **trên** bảng (`\caption` và `\label` ngay sau `\centering`; với `longtable` đặt `\caption...\\` trước dòng tiêu đề kèm `\endfirsthead`), chú thích hình đặt **dưới** hình. Hình dùng `\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuongN/hinh/...}`.
 - Công thức dùng môi trường `equation` và giải thích ký hiệu ngay sau công thức ("Trong đó, ...").
