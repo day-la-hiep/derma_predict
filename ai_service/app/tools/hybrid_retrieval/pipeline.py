@@ -54,14 +54,14 @@ async def rerank_candidates(query: str, candidates: Payloads) -> Payloads | None
 
 
 def expand_query(query: str, entities: list[ExtractedEntity]) -> str:
-    """BM25 chỉ khớp đúng chữ: thêm tên Anh + Việt của thực thể để bắt cả sách viết khác ngôn ngữ với câu hỏi."""
+    """BM25 chỉ khớp đúng chữ: thêm tên chuẩn của thực thể để bắt cách gọi trong sách khác với câu hỏi."""
     covered_text = query.lower()
     extra_terms: list[str] = []
     for entity in entities:
-        for term in (entity.text, entity.vi):
-            if term and term.lower() not in covered_text:
-                covered_text += " " + term.lower()
-                extra_terms.append(term)
+        term = entity.text
+        if term and term.lower() not in covered_text:
+            covered_text += " " + term.lower()
+            extra_terms.append(term)
     return " ".join([query, *extra_terms])
 
 

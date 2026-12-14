@@ -7,21 +7,16 @@ from app.common.llm import get_model
 
 _EXTRACT_SYSTEM = (
     "Trích xuất các thực thể y khoa DA LIỄU (tên bệnh, triệu chứng, thuốc) được nhắc "
-    "tới trong câu hỏi của người dùng. Dịch mỗi thực thể sang tên tiếng Anh y khoa chuẩn "
-    "(dữ liệu tra cứu gốc là tiếng Anh, vd 'nổi mề đay' -> 'urticaria', 'da tôi đỏ và "
-    "ngứa' -> 2 thực thể 'erythema' và 'pruritus'). CHỈ trích xuất thực thể RÕ RÀNG có "
-    "trong câu hỏi — không suy đoán, không bổ sung thực thể không được nhắc tới. Nếu câu "
-    "hỏi không chứa thực thể y khoa nào, trả về danh sách rỗng. Với mỗi thực thể, điền thêm tên "
-    "tiếng Việt chuẩn trong sách giáo khoa da liễu (`vi`) để khớp từ khoá ở sách tiếng Việt."
+    "tới trong câu hỏi của người dùng. Ghi mỗi thực thể bằng tên tiếng Việt chuẩn trong sách "
+    "giáo khoa da liễu (vd 'nổi mề đay' -> 'mày đay', 'da tôi đỏ và ngứa' -> 2 thực thể "
+    "'dát đỏ' và 'ngứa'). CHỈ trích xuất thực thể RÕ RÀNG có trong câu hỏi — không suy đoán, "
+    "không bổ sung thực thể không được nhắc tới. Nếu câu hỏi không chứa thực thể y khoa nào, "
+    "trả về danh sách rỗng."
 )
 
 
 class ExtractedEntity(BaseModel):
-    text: str = Field(
-        description="Tên bệnh/triệu chứng/thuốc bằng tiếng Anh y khoa chuẩn, dịch từ "
-        "câu hỏi gốc nếu cần"
-    )
-    vi: str = Field(default="", description="Tên tiếng Việt chuẩn của thực thể (rỗng nếu không có)")
+    text: str = Field(description="Tên tiếng Việt chuẩn của bệnh/triệu chứng/thuốc")
     type: Literal["disease", "symptom", "drug", "other"]
 
 

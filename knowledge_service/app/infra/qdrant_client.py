@@ -79,10 +79,6 @@ class QdrantVectorClient:
             if offset is None:
                 return payloads
 
-    async def has_sparse_vector(self, name: str, vector_name: str) -> bool:
-        params = await self.get_collection_params(name)
-        return params is not None and vector_name in (params.sparse_vectors or {})
-
     async def dense_size(self, name: str) -> int | None:
         """Số chiều vector dense; None khi collection chưa có hoặc dùng nhiều vector đặt tên."""
         params = await self.get_collection_params(name)

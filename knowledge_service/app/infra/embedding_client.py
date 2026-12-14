@@ -16,8 +16,12 @@ _GATHER_WINDOW = 0.02
 # Câu tra gộp thành request 8 câu gửi song song: đo 40 câu đồng thời (2026-11-21, median 4 lần) cũ 45 s, lô 8 = 8,6 s,
 # lô 16 / 32 ≈ 17 s (một request lớn chậm là cả đợt chờ)
 _GATHER_MAX = 8
-# Qwen3-Embedding được huấn luyện với query dạng "Instruct: ...\nQuery: ..." (đoạn văn thì để nguyên)
-_QUERY_INSTRUCTION = "Given a Vietnamese or English dermatology question, retrieve relevant textbook passages that answer it"
+# Qwen3-Embedding được huấn luyện với query kèm chỉ dẫn (đoạn văn thì để nguyên). Câu tra giáo trình dùng mẫu tiếng Việt
+# (đo 2026-12-14 trên 10 câu: kết quả ngang mẫu tiếng Anh); tìm thuật ngữ giữ tiếng Anh vì bản tiếng Việt kém hơn.
+_QUERY_TEMPLATE = (
+    "Yêu cầu: Cho một câu hỏi da liễu bằng tiếng Việt, "
+    "hãy truy xuất các đoạn giáo trình liên quan có thể trả lời câu hỏi đó\nTruy vấn: {}"
+)
 _TERM_INSTRUCTION = "Given a Vietnamese or English description of a skin sign, symptom or disease, retrieve the medical term with the same meaning"
 
 
@@ -148,10 +152,10 @@ class EmbeddingClient:
         return self.embed_in_batches(texts), settings.EMBEDDING_DIM, settings.EMBEDDING_MODEL
 
     def embed_query(self, text: str) -> list[float]:
-        return self.embed_in_batches([build_query(_QUERY_INSTRUCTION, text)])[0]
+        return self.embed_in_batches([_QUERY_TEMPLATE.format(text)])[0]
 
     async def aembed_query(self, text: str) -> list[float]:
-        return await self.enqueue_text(build_query(_QUERY_INSTRUCTION, text))
+        return await self.enqueue_text(_QUERY_TEMPLATE.format(text))
 
     def embed_term_queries(self, texts: list[str]) -> list[list[float]]:
         """Câu tả của người bệnh → vector để tìm thuật ngữ cùng nghĩa trong `QDRANT_KG_TERMS_COLLECTION`."""
