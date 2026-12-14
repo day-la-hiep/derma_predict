@@ -1,0 +1,24 @@
+[project]
+name = "cnn-demo"
+version = "0.1.0"
+description = "Giao diện Streamlit độc lập: tải ảnh, cắt vùng tổn thương, xem xác suất dự đoán của các model CNN"
+requires-python = ">=3.12"
+dependencies = [
+    "pillow>=10.0",
+    "streamlit>=1.40",
+    "streamlit-cropper>=0.2.2",
+    "torch>=2.4",
+    "torchvision>=0.19",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "fe", "dev"],
       "port": 3010
+    },
+    {
+      "name": "cnn-demo",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["--directory", "ml/cnn_demo", "run", "streamlit", "run", "app.py", "--server.port", "8601", "--server.headless", "true"],
+      "port": 8601
     }
   ]
 }
