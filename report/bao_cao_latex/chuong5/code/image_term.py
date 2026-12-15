@@ -22,4 +22,4 @@ def blend_scores(graph_score: float, probability: float, max_graph: float, has_i
     blended = {c.disease_id: blend_scores(c.score, p, max_graph, bool(cnn_scores)) for c, p, _ in entries}
     # bằng điểm thì giữ nguyên thứ tự knowledge trả về
     entries.sort(key=lambda entry: -blended[entry[0].disease_id])
-    candidates = [c for c, _, _ in entries[:3]]
+    return prediction, entries, blended, graph_ids

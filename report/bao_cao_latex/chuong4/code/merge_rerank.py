@@ -15,13 +15,15 @@ async def run_hybrid(query: str) -> Payloads:
         logger.error("[hybrid] không trích được thực thể để mở rộng query: %s", exc, exc_info=True)
         entities = []
     bm25_query = expand_query(query, entities)
-    semantic_result, bm25_result = await asyncio.gather(
-        knowledge.search_semantic(query, LEG_LIMIT), knowledge.search_bm25(bm25_query, LEG_LIMIT), return_exceptions=True
-    )
-    semantic = unwrap_leg_result("semantic", semantic_result)
-    bm25 = unwrap_leg_result("bm25", bm25_result)
+    legs = [knowledge.search_semantic(query, LEG_LIMIT), knowledge.search_bm25(bm25_query, LEG_LIMIT)]
+    terms = list(dict.fromkeys(entity.text for entity in entities if entity.text))[:20]
+    # không nhận được thực thể nào thì không có nút để đi trên đồ thị
+    if terms:
+        legs.append(knowledge.search_graph(terms, LEG_LIMIT))
+    results = await asyncio.gather(*legs, return_exceptions=True)
+    found = [unwrap_leg_result(name, result) for name, result in zip(("semantic", "bm25", "graph"), results)]
 
     # trộn các nhánh theo RRF, khử trùng theo id của nguồn
-    candidates = to_candidates(merge_by_id(semantic, bm25, POOL))
+    candidates = to_candidates(merge_by_id(*found, limit=POOL))
     reranked = await rerank_candidates(query, candidates) if candidates else None
     return reranked if reranked is not None else candidates

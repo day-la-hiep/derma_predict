@@ -16,14 +16,16 @@
         \PY{n}{logger}\PY{o}{.}\PY{n}{error}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{[hybrid] không trích được thực thể để mở rộng query: }\PY{l+s+si}{\PYZpc{}s}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{exc}\PY{p}{,} \PY{n}{exc\PYZus{}info}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}
         \PY{n}{entities} \PY{o}{=} \PY{p}{[}\PY{p}{]}
     \PY{n}{bm25\PYZus{}query} \PY{o}{=} \PY{n}{expand\PYZus{}query}\PY{p}{(}\PY{n}{query}\PY{p}{,} \PY{n}{entities}\PY{p}{)}
-    \PY{n}{semantic\PYZus{}result}\PY{p}{,} \PY{n}{bm25\PYZus{}result} \PY{o}{=} \PY{k}{await} \PY{n}{asyncio}\PY{o}{.}\PY{n}{gather}\PY{p}{(}
-        \PY{n}{knowledge}\PY{o}{.}\PY{n}{search\PYZus{}semantic}\PY{p}{(}\PY{n}{query}\PY{p}{,} \PY{n}{LEG\PYZus{}LIMIT}\PY{p}{)}\PY{p}{,} \PY{n}{knowledge}\PY{o}{.}\PY{n}{search\PYZus{}bm25}\PY{p}{(}\PY{n}{bm25\PYZus{}query}\PY{p}{,} \PY{n}{LEG\PYZus{}LIMIT}\PY{p}{)}\PY{p}{,} \PY{n}{return\PYZus{}exceptions}\PY{o}{=}\PY{k+kc}{True}
-    \PY{p}{)}
-    \PY{n}{semantic} \PY{o}{=} \PY{n}{unwrap\PYZus{}leg\PYZus{}result}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{semantic}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{semantic\PYZus{}result}\PY{p}{)}
-    \PY{n}{bm25} \PY{o}{=} \PY{n}{unwrap\PYZus{}leg\PYZus{}result}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{bm25}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{bm25\PYZus{}result}\PY{p}{)}
+    \PY{n}{legs} \PY{o}{=} \PY{p}{[}\PY{n}{knowledge}\PY{o}{.}\PY{n}{search\PYZus{}semantic}\PY{p}{(}\PY{n}{query}\PY{p}{,} \PY{n}{LEG\PYZus{}LIMIT}\PY{p}{)}\PY{p}{,} \PY{n}{knowledge}\PY{o}{.}\PY{n}{search\PYZus{}bm25}\PY{p}{(}\PY{n}{bm25\PYZus{}query}\PY{p}{,} \PY{n}{LEG\PYZus{}LIMIT}\PY{p}{)}\PY{p}{]}
+    \PY{n}{terms} \PY{o}{=} \PY{n+nb}{list}\PY{p}{(}\PY{n+nb}{dict}\PY{o}{.}\PY{n}{fromkeys}\PY{p}{(}\PY{n}{entity}\PY{o}{.}\PY{n}{text} \PY{k}{for} \PY{n}{entity} \PY{o+ow}{in} \PY{n}{entities} \PY{k}{if} \PY{n}{entity}\PY{o}{.}\PY{n}{text}\PY{p}{)}\PY{p}{)}\PY{p}{[}\PY{p}{:}\PY{l+m+mi}{20}\PY{p}{]}
+    \PY{c+c1}{\PYZsh{} không nhận được thực thể nào thì không có nút để đi trên đồ thị}
+    \PY{k}{if} \PY{n}{terms}\PY{p}{:}
+        \PY{n}{legs}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{knowledge}\PY{o}{.}\PY{n}{search\PYZus{}graph}\PY{p}{(}\PY{n}{terms}\PY{p}{,} \PY{n}{LEG\PYZus{}LIMIT}\PY{p}{)}\PY{p}{)}
+    \PY{n}{results} \PY{o}{=} \PY{k}{await} \PY{n}{asyncio}\PY{o}{.}\PY{n}{gather}\PY{p}{(}\PY{o}{*}\PY{n}{legs}\PY{p}{,} \PY{n}{return\PYZus{}exceptions}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}
+    \PY{n}{found} \PY{o}{=} \PY{p}{[}\PY{n}{unwrap\PYZus{}leg\PYZus{}result}\PY{p}{(}\PY{n}{name}\PY{p}{,} \PY{n}{result}\PY{p}{)} \PY{k}{for} \PY{n}{name}\PY{p}{,} \PY{n}{result} \PY{o+ow}{in} \PY{n+nb}{zip}\PY{p}{(}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{semantic}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{bm25}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{graph}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{,} \PY{n}{results}\PY{p}{)}\PY{p}{]}
 
     \PY{c+c1}{\PYZsh{} trộn các nhánh theo RRF, khử trùng theo id của nguồn}
-    \PY{n}{candidates} \PY{o}{=} \PY{n}{to\PYZus{}candidates}\PY{p}{(}\PY{n}{merge\PYZus{}by\PYZus{}id}\PY{p}{(}\PY{n}{semantic}\PY{p}{,} \PY{n}{bm25}\PY{p}{,} \PY{n}{POOL}\PY{p}{)}\PY{p}{)}
+    \PY{n}{candidates} \PY{o}{=} \PY{n}{to\PYZus{}candidates}\PY{p}{(}\PY{n}{merge\PYZus{}by\PYZus{}id}\PY{p}{(}\PY{o}{*}\PY{n}{found}\PY{p}{,} \PY{n}{limit}\PY{o}{=}\PY{n}{POOL}\PY{p}{)}\PY{p}{)}
     \PY{n}{reranked} \PY{o}{=} \PY{k}{await} \PY{n}{rerank\PYZus{}candidates}\PY{p}{(}\PY{n}{query}\PY{p}{,} \PY{n}{candidates}\PY{p}{)} \PY{k}{if} \PY{n}{candidates} \PY{k}{else} \PY{k+kc}{None}
     \PY{k}{return} \PY{n}{reranked} \PY{k}{if} \PY{n}{reranked} \PY{o+ow}{is} \PY{o+ow}{not} \PY{k+kc}{None} \PY{k}{else} \PY{n}{candidates}
 \end{Verbatim}

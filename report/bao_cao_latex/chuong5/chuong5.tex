@@ -1,14 +1,14 @@
 \chapter[\MakeUppercase{Luồng gợi ý chẩn đoán và hỏi đáp da liễu}]{Luồng gợi ý chẩn đoán và hỏi đáp da liễu}
 \label{ch:chuong5}
 
-Dựa trên cơ sở tri thức đã xây dựng, hệ thống có hai luồng xử lý. Luồng thứ nhất hỗ trợ bác sĩ gợi ý bệnh và soạn bản nháp báo cáo. Luồng thứ hai là chatbot trả lời câu hỏi của bệnh nhân theo tài liệu.
+Dựa trên cơ sở tri thức đã xây dựng, hệ thống có hai luồng xử lý. Luồng thứ nhất gợi ý bệnh cho bác sĩ và bệnh nhân, kèm soạn bản nháp báo cáo cho bác sĩ. Luồng thứ hai là chatbot trả lời câu hỏi của bệnh nhân theo tài liệu.
 
 \section{Tổng quan hai luồng xử lý}
 \label{sec:luong-tong-quat}
 
-Ở luồng phục vụ bác sĩ, hệ thống hỗ trợ hai bước gồm gợi ý bệnh và soạn bản nháp báo cáo. Ở bước gợi ý bệnh, bác sĩ nhập thông số khám theo mẫu bệnh án để hệ thống so khớp với đồ thị tri thức, tính điểm cho các bệnh ứng viên và gộp với điểm ảnh CNN nếu có. Sau khi bác sĩ chọn một bệnh, chức năng soạn bản nháp báo cáo sẽ tra cứu giáo trình và đồ thị tri thức về bệnh đó để sinh các mục chuyên môn của bệnh án, giúp bác sĩ rà soát, chỉnh sửa và chốt báo cáo.
+Ở luồng gợi ý bệnh, người dùng nhập biểu hiện và gửi ảnh nếu có. Hệ thống so khớp với đồ thị tri thức, tính điểm cho các bệnh ứng viên và gộp với điểm ảnh CNN. Sau khi bác sĩ chọn một bệnh, chức năng soạn bản nháp báo cáo tra giáo trình và đồ thị về bệnh đó để sinh các mục chuyên môn của bệnh án.
 
-Ở luồng phục vụ bệnh nhân, chatbot hỏi đáp tiếp nhận câu hỏi theo từng lượt trao đổi, truy xuất giáo trình trên Qdrant và sinh câu trả lời có kèm dẫn nguồn. Trường hợp tin nhắn của người dùng có đính kèm hình ảnh, hệ thống sẽ chạy thêm mô hình CNN để bổ trợ thông tin cho quá trình phản hồi. Hình~\ref{fig:c5-hai-luong} tóm tắt các bước của từng luồng cùng nguồn tri thức của luồng bác sĩ.
+Ở luồng hỏi đáp, chatbot tiếp nhận câu hỏi theo từng lượt, truy xuất giáo trình và trả lời kèm dẫn nguồn. Khi tin nhắn có ảnh, hệ thống chạy thêm mô hình CNN để bổ trợ câu trả lời. Hình~\ref{fig:c5-hai-luong} tóm tắt các bước của từng luồng cùng nguồn tri thức của luồng gợi ý bệnh.
 
 \begin{figure}[H]
 \centering
@@ -17,21 +17,21 @@ Dựa trên cơ sở tri thức đã xây dựng, hệ thống có hai luồng x
   store/.style={draw=green!40!black, fill=green!5, rounded corners=2pt, text width=27mm, minimum height=11mm, align=center, font=\footnotesize},
   lane/.style={font=\footnotesize\bfseries, anchor=west},
   flow/.style={-{Stealth[length=2mm]}, semithick}]
-  \node[lane] at (-1.6,-2.85) {Bệnh nhân: chatbot hỏi đáp};
+  \node[lane] at (-1.6,-2.85) {Chatbot hỏi đáp};
   \node[box] (q) at (0,-3.8) {Viết lại câu hỏi};
   \node[box] (s) at (3.6,-3.8) {Tra giáo trình};
   \node[box] (a) at (7.2,-3.8) {Sinh câu trả lời};
   \node[box] (o) at (10.8,-3.8) {Thêm nguồn\\tham khảo};
   \draw[flow] (q) -- (s); \draw[flow] (s) -- (a); \draw[flow] (a) -- (o);
 
-  \node[lane] at (-1.6,0.95) {Bác sĩ: gợi ý bệnh và soạn báo cáo};
-  \node[box] (f) at (0,0) {Thông số khám\\thành dữ kiện};
+  \node[lane] at (-1.6,0.95) {Gợi ý bệnh (bác sĩ, bệnh nhân)};
+  \node[box] (f) at (0,0) {Biểu hiện khai\\thành dữ kiện};
   \node[box] (m) at (3.6,0) {Đồ thị Neo4j\\chấm điểm bệnh};
   \node[box] (img) at (0,-1.7) {Ảnh da\\(nếu có)};
   \node[box] (cnn) at (3.6,-1.7) {CNN tính xác suất\\theo nhóm bệnh};
   \node[box] (c) at (7.2,0) {Cộng hai điểm,\\lấy 3 bệnh đầu};
   \node[box] (e) at (10.8,0) {LLM giải thích\\từng bệnh};
-  \node[box] (r) at (10.8,-1.7) {Bác sĩ chọn bệnh,\\sinh bản nháp};
+  \node[box] (r) at (10.8,-1.7) {Bác sĩ soạn nháp,\\bệnh nhân đặt lịch};
   \node[store] (qd) at (7.2,-1.7) {Giáo trình\\(Qdrant, Neo4j)};
   \draw[flow] (f) -- (m); \draw[flow] (m) -- (c); \draw[flow] (c) -- (e); \draw[flow] (e) -- (r);
   \draw[flow] (img) -- (cnn); \draw[flow] (cnn.north east) -- (c.south west);
@@ -42,10 +42,12 @@ Dựa trên cơ sở tri thức đã xây dựng, hệ thống có hai luồng x
 \label{fig:c5-hai-luong}
 \end{figure}
 
-\section{Gợi ý bệnh từ thông số khám}
+\section{Gợi ý bệnh}
 \label{sec:c5-goi-y-benh}
 
-Bác sĩ nhập thông số theo sáu bước: người bệnh, hỏi bệnh, tổn thương, thăm khám, cận lâm sàng và nhận định ban đầu. Hệ thống xử lý biểu mẫu qua năm bước: chuyển thành dữ kiện, chuẩn hóa trường tự do, so khớp và tính điểm trên đồ thị, gộp với điểm ảnh, rồi đối chiếu bằng LLM.
+Bác sĩ và bệnh nhân dùng chung một luồng gợi ý, khác nhau ở khung nhập và nội dung trả về. Bác sĩ nhập thông số theo sáu bước: người bệnh, hỏi bệnh, tổn thương, thăm khám, cận lâm sàng và nhận định ban đầu. Bệnh nhân mở khung gợi ý từ màn hình hỏi đáp và khai bằng lời thường, không có các mục cần thăm khám hay xét nghiệm; tuổi, giới và tiền sử lấy từ hồ sơ. Hệ thống xử lý dữ liệu qua năm bước: chuyển thành dữ kiện, chuẩn hóa trường tự do, so khớp và tính điểm trên đồ thị, gộp với điểm ảnh, rồi giải thích bằng LLM.
+
+Bệnh nhân nhận kết quả thành một tin nhắn gồm tối đa ba bệnh, lời khuyên chăm sóc tại nhà và dấu hiệu cần đi khám ngay, không kèm điểm số hay tên thuốc. Phần giải thích cho bệnh nhân không dẫn đoạn giáo trình như của bác sĩ. Tin nhắn luôn ghi rõ đây không phải chẩn đoán y khoa và được lưu trong lịch sử trò chuyện. Khi đặt lịch khám, mô tả và ảnh được điền sẵn, còn tên bệnh gợi ý không được gửi cho bác sĩ.
 
 \subsection{Chuyển thông số khám thành dữ kiện}
 
@@ -56,9 +58,9 @@ Mỗi nhóm tổn thương trong biểu mẫu trở thành một nhóm biểu hi
   \item Mỗi xét nghiệm có kết luận được gửi riêng kèm mã xét nghiệm và kết quả. Phần này không đi qua bước chuẩn hóa chung để tránh tính điểm hai lần.
 \end{itemize}
 
-% Nguồn: ai_service/app/flows/prediction.py:200-201
-% Nguồn: ai_service/app/flows/prediction.py:210-228
-% Nguồn: ai_service/app/flows/prediction.py:262-265
+% Nguồn: ai_service/app/flows/prediction.py:208-209
+% Nguồn: ai_service/app/flows/prediction.py:218-236
+% Nguồn: ai_service/app/flows/prediction.py:270-273
 \codeblock{chuong5/code/build_prediction_input}{Chuyển nhóm tổn thương, triệu chứng và xét nghiệm thành đầu vào so khớp}{lst:c5-form}
 
 Với các trường văn bản tự do như kích thước, số lượng, độ sâu, quá trình bệnh và thói quen, LLM chuẩn hóa thành thuật ngữ kèm vai trò. Dịch vụ tri thức tra các thuật ngữ này trong danh mục, và dữ kiện tra được sẽ tham gia so khớp.
@@ -91,9 +93,9 @@ Trong đó, $M^{+}(d)$ là các nút người bệnh có và sách cũng ghi có
 
 Một bệnh chỉ trở thành ứng viên khi có ít nhất một nút khớp với IDF từ 2,0 trở lên. Với đồ thị hiện tại, ngưỡng này tương ứng nút gặp ở sáu bệnh trở xuống. Bệnh cũng phải có ít nhất một câu trích để dẫn nguồn. Dịch vụ trả tối đa 10 bệnh qua cổng, xếp theo điểm giảm dần (Hình~\ref{lst:c5-diem-graph}).
 
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:438-453
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:260-270
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:282-287
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:440-455
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:262-272
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:284-289
 \codeblock{chuong5/code/graph_score}{Tính trọng số IDF, cổng vào và điểm tri thức của bệnh ứng viên}{lst:c5-diem-graph}
 
 Bác sĩ có thể nhập thêm kết quả xét nghiệm. Nếu đồ thị ghi kết quả đó ủng hộ một bệnh thì bệnh được cộng điểm theo IDF ($s_t = 1$), nếu loại trừ thì bị trừ ($s_t = -1$). Điểm này chỉ xếp lại các bệnh đã qua cổng. Trường hợp diễn giải trong giáo trình kèm điều kiện hoặc chứng cứ chưa rõ, hệ thống không tính điểm mà hiển thị cảnh báo.
@@ -140,11 +142,11 @@ Trong đó, $p_d$ là xác suất cao nhất trong các lớp CNN có họ khái
 
 Hệ thống tính điểm cho mọi ứng viên rồi sắp xếp lại, sau đó cắt ba bệnh đầu (Hình~\ref{lst:c5-diem-anh}). Tỷ lệ 0,5/0,5 là lựa chọn thiết kế, chưa được hiệu chỉnh. Mục~\ref{sec:c5-danh-gia} đo hệ thống với tỷ lệ này.
 
-% Nguồn: ai_service/app/flows/prediction.py:175-176
-% Nguồn: ai_service/app/flows/prediction.py:180-186
-% Nguồn: ai_service/app/flows/prediction.py:194-197
-% Nguồn: ai_service/app/flows/prediction.py:54-56
-% Nguồn: ai_service/app/flows/prediction.py:63-67
+% Nguồn: ai_service/app/flows/prediction.py:183-184
+% Nguồn: ai_service/app/flows/prediction.py:188-194
+% Nguồn: ai_service/app/flows/prediction.py:202-205
+% Nguồn: ai_service/app/flows/prediction.py:167-170
+% Nguồn: ai_service/app/flows/prediction.py:176-180
 \codeblock{chuong5/code/image_term}{Gộp điểm đồ thị với điểm ảnh và xếp lại ứng viên trước khi cắt ba bệnh đầu}{lst:c5-diem-anh}
 
 \subsection{Đối chiếu bằng LLM và dẫn nguồn}
@@ -173,7 +175,7 @@ Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh tr�
 \section{Soạn bản nháp báo cáo theo bệnh bác sĩ chọn}
 \label{sec:c5-ban-nhap}
 
-Bác sĩ chọn một bệnh trong danh sách gợi ý hoặc tìm trong danh mục bệnh chuẩn. Bác sĩ có thể nhập thêm yêu cầu về trọng tâm hoặc cách trình bày, tối đa 2.000 ký tự. Hệ thống không tự sinh báo cáo cho bệnh đứng đầu.
+Bác sĩ chọn một bệnh trong danh sách gợi ý hoặc tìm trong danh mục bệnh chuẩn. Bác sĩ có thể nhập thêm yêu cầu về trọng tâm hoặc cách trình bày, tối đa 2.000 ký tự.
 
 Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn, gộp các đoạn thành một danh sách nguồn (Hình~\ref{lst:c5-bao-cao}). Từ đó, LLM sinh các mục chuyên môn của bệnh án:
 
@@ -190,27 +192,24 @@ Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn
 \section{Chatbot hỏi đáp tài liệu}
 \label{sec:tien-chan-doan}
 
-Mỗi lượt hỏi đáp gồm bốn bước (Hình~\ref{lst:c5-qa}):
+Mỗi lượt hỏi đáp bắt đầu từ tin nhắn của người dùng (Hình~\ref{lst:c5-qa}). Khi tin nhắn có ảnh, CNN chạy trên từng ảnh và giữ ba nhãn có xác suất cao nhất. Kết quả được đưa vào ngữ cảnh với nhãn ``chỉ để tham khảo'', chỉ thuộc về lượt đó và không được lưu thành dữ kiện bệnh nhân.
 
-\begin{itemize}
-  \item Viết lại câu hỏi: LLM thay các đại từ như ``bệnh đó'' bằng tên đã nhắc trong hội thoại, để câu tra cứu đủ nghĩa.
-  \item Tra giáo trình bằng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat} và giữ bốn đoạn đứng đầu.
-  \item Sinh câu trả lời từ các đoạn tra được và các tin nhắn gần nhất của hội thoại.
-  \item Bỏ mã trích dẫn không có thật và thêm danh sách nguồn tham khảo vào cuối câu trả lời.
-\end{itemize}
+Tiếp theo, LLM viết lại câu hỏi, thay các đại từ như ``bệnh đó'' bằng tên đã nhắc trong hội thoại để câu tra cứu đủ nghĩa. Bước này cũng nhận ra lời chào, cảm ơn và câu ngoài da liễu. Với các tin này, chatbot trả lời ngắn rồi kết thúc lượt, không tra giáo trình và không kèm nguồn.
 
-Khi tin nhắn có ảnh, chatbot chạy CNN trên từng ảnh và giữ ba nhãn có xác suất cao nhất. Kết quả được đưa vào ngữ cảnh với nhãn ``chỉ để tham khảo''. Kết quả phân tích ảnh chỉ thuộc về lượt đó. Hệ thống không lưu nhãn CNN thành dữ kiện bệnh nhân. Nếu người dùng chỉ gửi ảnh mà không viết gì, chatbot dùng nhãn đứng đầu của CNN làm câu tra cứu để vẫn có đoạn tài liệu tham khảo.
+Với câu hỏi cần tài liệu, chatbot tra giáo trình bằng tìm kiếm hỗn hợp ba nhánh ở Mục~\ref{sec:c4-phoi-hop-truy-xuat} và giữ bốn đoạn đứng đầu. Nếu người dùng chỉ gửi ảnh mà không viết gì, nhãn đứng đầu của CNN được dùng làm câu tra cứu.
+
+LLM sinh câu trả lời từ các đoạn tra được, kết quả phân tích ảnh và các tin nhắn gần nhất của hội thoại, câu trả lời hiện dần trên màn hình. Cuối cùng, hệ thống bỏ các mã trích dẫn không có trong danh sách đoạn và thêm danh sách nguồn tham khảo.
 
 % Nguồn: ai_service/app/flows/chat.py:39-42
 % Nguồn: ai_service/app/flows/chat.py:46-47
-% Nguồn: ai_service/app/flows/chat.py:52-56
-% Nguồn: ai_service/app/flows/chat.py:60-67
-% Nguồn: ai_service/app/flows/chat.py:72-72
+% Nguồn: ai_service/app/flows/chat.py:52-59
+% Nguồn: ai_service/app/flows/chat.py:60-62
+% Nguồn: ai_service/app/flows/chat.py:66-71
 \codeblock{chuong5/code/qa_answer_question}{Nút xử lý một lượt hỏi đáp}{lst:c5-qa}
 
 Chỉ dẫn hệ thống quy định cách trả lời (Hình~\ref{lst:c5-qa-prompt}). LLM chỉ trả lời theo đoạn tài liệu được cấp. Khi tài liệu không đề cập, LLM nói rõ điều đó và gợi ý hỏi bác sĩ. Khi người dùng tả triệu chứng, câu trả lời chỉ nêu khả năng và khuyên đi khám.
 
-% Nguồn: ai_service/app/prompt/chat_prompt.py:10-18
+% Nguồn: ai_service/app/prompt/chat_prompt.py:21-29
 % Trích nguyên văn một phần chỉ dẫn ANSWER_SYSTEM.
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong5/code/qa_answer_rules}{Quy tắc trả lời trong chỉ dẫn của chatbot}{lst:c5-qa-prompt}
@@ -316,7 +315,9 @@ Hai nguồn bổ sung nhau, rõ nhất ở ghẻ và nấm Candida. Hạt cơm l
 
 \begin{itemize}
   \item Phạm vi gợi ý phụ thuộc vào kho tri thức. Đồ thị có mô tả tổn thương của 59 bệnh, nên bệnh ngoài phạm vi này chỉ vào danh sách khi mô hình ảnh đề xuất.
-  \item Chatbot hiện chỉ tra giáo trình bằng tìm kiếm hỗn hợp, chưa khai thác đồ thị.
+  \item Tác dụng của nhánh đồ thị đối với câu trả lời của chatbot chưa được đo.
+  \item Gợi ý cho bệnh nhân chưa được đo độ chính xác.
+  \item Danh sách cho bệnh nhân có thể chứa bệnh nặng và gây lo lắng. Dấu hiệu cần khám ngay là danh sách cố định, chưa xét theo từng ca.
   \item Ngưỡng và trọng số tính điểm do nhóm chọn, chưa hiệu chỉnh trên bộ ca độc lập (Mục~\ref{sec:c5-han-che-cong-thuc}).
   \item LLM có thể hiểu sai lời nhập tự do hoặc diễn đạt chưa đúng với đoạn được dẫn.
   \item Phép đo mới thực hiện cho danh sách gợi ý trên 75 ca của tám bệnh, chưa bao gồm bản nháp báo cáo và câu trả lời của chatbot.
@@ -325,6 +326,6 @@ Hai nguồn bổ sung nhau, rõ nhất ở ghẻ và nấm Candida. Hạt cơm l
 \section{Kết luận}
 \label{sec:ket-luan-chuong5}
 
-Chương này trình bày hai luồng xử lý trên cơ sở tri thức đã xây dựng. Ở luồng bác sĩ, hệ thống gợi ý bệnh bằng cách ghép điểm đồ thị với mô hình ảnh, rồi soạn bản nháp báo cáo để bác sĩ sửa và chốt. Ở luồng bệnh nhân, chatbot trả lời theo đoạn giáo trình tra được và kèm nguồn.
+Chương này trình bày các luồng xử lý trên cơ sở tri thức đã xây dựng. Luồng gợi ý bệnh ghép điểm đồ thị với mô hình ảnh và đưa ra tối đa ba khả năng cho bác sĩ hoặc bệnh nhân; với bác sĩ, hệ thống soạn thêm bản nháp báo cáo để sửa và chốt. Ở luồng hỏi đáp, chatbot trả lời theo đoạn giáo trình tra được và kèm nguồn.
 
 Trên 70 ca có ảnh, cách ghép đưa bệnh đúng vào ba bệnh đầu ở 75,7\% số ca, so với 68,6\% khi chỉ dùng đồ thị. Kết quả này đo trên bộ ca nhỏ, chỉ mang tính tham khảo và không thay cho chẩn đoán của bác sĩ.

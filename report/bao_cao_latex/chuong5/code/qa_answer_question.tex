@@ -7,20 +7,22 @@
     \PY{k}{if} \PY{n}{ctx}\PY{o}{.}\PY{n}{image\PYZus{}keys}\PY{p}{:}
         \PY{n}{image\PYZus{}lines}\PY{p}{,} \PY{n}{top\PYZus{}labels} \PY{o}{=} \PY{k}{await} \PY{n}{analyze\PYZus{}images}\PY{p}{(}\PY{n}{ctx}\PY{p}{)}
         \PY{c+c1}{\PYZsh{} ...}
+    \PY{n}{query} \PY{o}{=} \PY{k}{await} \PY{n}{rewrite\PYZus{}query}\PY{p}{(}\PY{n}{history}\PY{p}{,} \PY{n}{ctx}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} chào hỏi, cảm ơn: trả lời luôn, không tra sách nên không gắn nguồn và câu miễn trừ}
+    \PY{k}{if} \PY{n}{query} \PY{o}{==} \PY{n}{NO\PYZus{}LOOKUP} \PY{o+ow}{and} \PY{o+ow}{not} \PY{n}{ctx}\PY{o}{.}\PY{n}{image\PYZus{}keys}\PY{p}{:}
+        \PY{n}{reply} \PY{o}{=} \PY{k}{await} \PY{n}{stream\PYZus{}answer}\PY{p}{(}\PY{n}{SMALL\PYZus{}TALK\PYZus{}SYSTEM}\PY{p}{,} \PY{n}{history}\PY{p}{,} \PY{n}{ctx}\PY{p}{)}
+        \PY{k}{return} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{messages}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{AIMessage}\PY{p}{(}\PY{n}{content}\PY{o}{=}\PY{n}{reply}\PY{p}{)}\PY{p}{]}\PY{p}{\PYZcb{}}
     \PY{c+c1}{\PYZsh{} chỉ gửi ảnh không kèm chữ thì tra theo nhãn của CNN}
-    \PY{n}{query} \PY{o}{=} \PY{k}{await} \PY{n}{rewrite\PYZus{}query}\PY{p}{(}\PY{n}{history}\PY{p}{,} \PY{n}{ctx}\PY{p}{)} \PY{o+ow}{or} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ }\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{top\PYZus{}labels}\PY{p}{)}
+    \PY{k}{if} \PY{o+ow}{not} \PY{n}{query} \PY{o+ow}{or} \PY{n}{query} \PY{o}{==} \PY{n}{NO\PYZus{}LOOKUP}\PY{p}{:}
+        \PY{n}{query} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ }\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{top\PYZus{}labels}\PY{p}{)}
     \PY{n}{evidence}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{dict}\PY{p}{[}\PY{n+nb}{str}\PY{p}{,} \PY{n}{Any}\PY{p}{]}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
     \PY{k}{if} \PY{n}{query}\PY{p}{:}
         \PY{n}{evidence} \PY{o}{=} \PY{k}{await} \PY{n}{search\PYZus{}book}\PY{p}{(}\PY{n}{query}\PY{p}{)}
         \PY{c+c1}{\PYZsh{} ...}
     \PY{n}{system} \PY{o}{=} \PY{n}{ANSWER\PYZus{}SYSTEM}\PY{o}{.}\PY{n}{replace}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+si}{\PYZob{}context\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{build\PYZus{}answer\PYZus{}context}\PY{p}{(}\PY{n}{evidence}\PY{p}{,} \PY{n}{image\PYZus{}lines}\PY{p}{)}\PY{p}{)}
-    \PY{n}{write} \PY{o}{=} \PY{n}{get\PYZus{}stream\PYZus{}writer}\PY{p}{(}\PY{p}{)}
-    \PY{n}{parts}\PY{p}{:} \PY{n+nb}{list}\PY{p}{[}\PY{n+nb}{str}\PY{p}{]} \PY{o}{=} \PY{p}{[}\PY{p}{]}
-    \PY{k}{async} \PY{k}{for} \PY{n}{chunk} \PY{o+ow}{in} \PY{n}{get\PYZus{}model}\PY{p}{(}\PY{n}{ctx}\PY{o}{.}\PY{n}{model} \PY{o+ow}{or} \PY{k+kc}{None}\PY{p}{)}\PY{o}{.}\PY{n}{astream}\PY{p}{(}\PY{p}{[}\PY{n}{SystemMessage}\PY{p}{(}\PY{n}{content}\PY{o}{=}\PY{n}{system}\PY{p}{)}\PY{p}{,} \PY{o}{*}\PY{n}{history}\PY{p}{]}\PY{p}{)}\PY{p}{:}
-        \PY{k}{if} \PY{n}{chunk}\PY{o}{.}\PY{n}{text}\PY{p}{:}
-            \PY{n}{parts}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{chunk}\PY{o}{.}\PY{n}{text}\PY{p}{)}
-            \PY{n}{write}\PY{p}{(}\PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{type}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{token}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{text}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{chunk}\PY{o}{.}\PY{n}{text}\PY{p}{\PYZcb{}}\PY{p}{)}
-    \PY{n}{text} \PY{o}{=} \PY{n}{keep\PYZus{}known\PYZus{}cites}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{parts}\PY{p}{)}\PY{p}{,} \PY{p}{\PYZob{}}\PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{k}{for} \PY{n}{item} \PY{o+ow}{in} \PY{n}{evidence}\PY{p}{\PYZcb{}}\PY{p}{)}
-    \PY{c+c1}{\PYZsh{} ...}
+    \PY{n}{answer} \PY{o}{=} \PY{k}{await} \PY{n}{stream\PYZus{}answer}\PY{p}{(}\PY{n}{system}\PY{p}{,} \PY{n}{history}\PY{p}{,} \PY{n}{ctx}\PY{p}{)}
+    \PY{n}{text} \PY{o}{=} \PY{n}{keep\PYZus{}known\PYZus{}cites}\PY{p}{(}\PY{n}{answer}\PY{p}{,} \PY{p}{\PYZob{}}\PY{n}{item}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{k}{for} \PY{n}{item} \PY{o+ow}{in} \PY{n}{evidence}\PY{p}{\PYZcb{}}\PY{p}{)}
+    \PY{c+c1}{\PYZsh{} nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model}
+    \PY{n}{content} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+se}{\PYZbs{}n}\PY{l+s+se}{\PYZbs{}n}\PY{l+s+s2}{\PYZdq{}}\PY{o}{.}\PY{n}{join}\PY{p}{(}\PY{n}{part} \PY{k}{for} \PY{n}{part} \PY{o+ow}{in} \PY{p}{(}\PY{n}{text}\PY{p}{,} \PY{n}{render\PYZus{}sources}\PY{p}{(}\PY{n}{text}\PY{p}{,} \PY{n}{evidence}\PY{p}{)}\PY{p}{,} \PY{n}{DISCLAIMER}\PY{p}{)} \PY{k}{if} \PY{n}{part}\PY{p}{)}
     \PY{k}{return} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{messages}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{p}{[}\PY{n}{AIMessage}\PY{p}{(}\PY{n}{content}\PY{o}{=}\PY{n}{content}\PY{p}{)}\PY{p}{]}\PY{p}{\PYZcb{}}
 \end{Verbatim}

@@ -6,19 +6,21 @@ async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> d
     if ctx.image_keys:
         image_lines, top_labels = await analyze_images(ctx)
         # ...
+    query = await rewrite_query(history, ctx)
+    # chào hỏi, cảm ơn: trả lời luôn, không tra sách nên không gắn nguồn và câu miễn trừ
+    if query == NO_LOOKUP and not ctx.image_keys:
+        reply = await stream_answer(SMALL_TALK_SYSTEM, history, ctx)
+        return {"messages": [AIMessage(content=reply)]}
     # chỉ gửi ảnh không kèm chữ thì tra theo nhãn của CNN
-    query = await rewrite_query(history, ctx) or " ".join(top_labels)
+    if not query or query == NO_LOOKUP:
+        query = " ".join(top_labels)
     evidence: list[dict[str, Any]] = []
     if query:
         evidence = await search_book(query)
         # ...
     system = ANSWER_SYSTEM.replace("{context}", build_answer_context(evidence, image_lines))
-    write = get_stream_writer()
-    parts: list[str] = []
-    async for chunk in get_model(ctx.model or None).astream([SystemMessage(content=system), *history]):
-        if chunk.text:
-            parts.append(chunk.text)
-            write({"type": "token", "text": chunk.text})
-    text = keep_known_cites("".join(parts), {item["id"] for item in evidence})
-    # ...
+    answer = await stream_answer(system, history, ctx)
+    text = keep_known_cites(answer, {item["id"] for item in evidence})
+    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
+    content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
     return {"messages": [AIMessage(content=content)]}

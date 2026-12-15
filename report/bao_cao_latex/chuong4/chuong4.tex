@@ -436,7 +436,11 @@ Trước khi tìm kiếm, dịch vụ AI dùng LLM trích xuất các thực th�
 \subsection{Truy xuất trên đồ thị tri thức theo mẫu truy vấn}
 \label{sec:c4-truy-xuat-do-thi}
 
-Truy xuất trên đồ thị dùng các mẫu truy vấn Cypher định sẵn (Hình~\ref{fig:c4-truy-xuat-theo-mau}). Dữ kiện đầu vào được đổi sang nút trong đồ thị theo tên hoặc từ đồng nghĩa, sau đó dịch vụ tri thức chạy mẫu phù hợp và trả kết quả kèm câu trích làm dẫn chứng.
+Khác với kho tài liệu tìm đoạn gần nghĩa, truy xuất trên đồ thị đi theo các quan hệ đã nạp bằng những mẫu truy vấn Cypher định sẵn. Mỗi mẫu quy định trước điểm xuất phát, đường đi và dữ liệu trả về, nên kết quả nào cũng truy ngược được tới câu trích trong giáo trình.
+
+\subsubsection{Cơ chế chung}
+
+Mỗi lần truy xuất gồm bốn bước (Hình~\ref{fig:c4-truy-xuat-theo-mau}). Đầu vào có thể là cách gọi của một biểu hiện, mã bệnh hoặc mã xét nghiệm.
 
 \begin{figure}[H]
   \centering
@@ -456,32 +460,75 @@ Truy xuất trên đồ thị dùng các mẫu truy vấn Cypher định sẵn (
   \label{fig:c4-truy-xuat-theo-mau}
 \end{figure}
 
-Dịch vụ tri thức có năm mẫu truy vấn:
+Với đầu vào là cách gọi, hệ thống đổi nó thành nút trong đồ thị trước khi truy vấn. Loại nút được chọn theo vai trò của dữ kiện, ví dụ màu sắc chỉ tra trong các nút đặc điểm thuộc khía cạnh màu. Tên được so theo tên tiếng Việt, tên tiếng Anh và từ đồng nghĩa. Hệ thống khớp nguyên dấu trước rồi mới bỏ dấu, vì khi bỏ dấu ``mông'' và ``móng'' trở thành một. Nếu một cách gọi khớp nhiều nút, hệ thống để trống và không đoán.
 
-\begin{itemize}
-  \item Tra mã thuật ngữ: từ vai trò và cách gọi của một dữ kiện, trả nút tương ứng nếu khớp đúng một nút.
-  \item Xếp hạng bệnh ứng viên: từ tổn thương, đặc điểm, vị trí, triệu chứng, tác nhân và yếu tố khởi phát tìm tới bệnh. Quan hệ \texttt{PART\_OF} và \texttt{IS\_A} giúp khớp giá trị cụ thể với giá trị rộng hơn.
-  \item Bổ sung điểm từ xét nghiệm: đối chiếu kết quả với diễn giải xét nghiệm để cộng hoặc trừ điểm (Mục~\ref{sec:c5-diem-tri-thuc}).
-  \item Lấy kết quả xét nghiệm: từ một xét nghiệm, trả các kết quả đã có diễn giải để biểu mẫu khám cho chọn.
-  \item Mở rộng hồ sơ bệnh: lấy tổn thương, đặc điểm và dẫn chứng của bệnh đã biết cùng các thể bệnh con.
-\end{itemize}
+Người bệnh và sách thường dùng mức chi tiết khác nhau. Hệ thống theo quan hệ \texttt{PART\_OF} và \texttt{IS\_A} để một giá trị cụ thể như ``lòng bàn tay'' khớp được với giá trị rộng hơn là ``bàn tay''. Dữ kiện phủ định không mở rộng lên nút cha, vì không bị ở lòng bàn tay chưa nói gì về cả bàn tay. Các cạnh sách ghi là không có cũng được giữ riêng để xét dữ kiện trái ngược.
 
-Ví dụ, dữ kiện \emph{bọng nước} được đổi thành nút \texttt{Lesion:bulla}, rồi đi ngược qua nút \emph{chốc $\cdot$ Bọng nước} tới bệnh chốc (Hình~\ref{fig:c4-output-graph}). Vì nhiều bệnh cùng có bọng nước, riêng dữ kiện này chưa đủ để đưa chốc vào danh sách ứng viên; cần thêm ít nhất một dữ kiện đặc hiệu hơn.
+\subsubsection{Các mẫu truy vấn}
+
+Bảng~\ref{tab:c4-mau-truy-van} liệt kê các mẫu truy vấn của dịch vụ tri thức.
+
+\begin{table}[htbp]
+\centering
+\caption{Các mẫu truy vấn trên đồ thị tri thức}
+\label{tab:c4-mau-truy-van}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}@{}}
+\toprule
+\textbf{Mẫu truy vấn} & \textbf{Đầu vào} & \textbf{Kết quả} & \textbf{Nơi dùng} \\
+\midrule
+Tra mã thuật ngữ & Vai trò và cách gọi & Một nút giá trị hoặc để trống & Chuẩn hóa dữ kiện \\
+Xếp hạng bệnh ứng viên & Các dữ kiện của người bệnh & Tối đa 10 bệnh, nút khớp và câu trích & Gợi ý bệnh \\
+Điểm xét nghiệm & Xét nghiệm và kết quả & Điểm cộng hoặc trừ, cảnh báo & Gợi ý cho bác sĩ \\
+Kết quả xét nghiệm & Một xét nghiệm & Các kết quả đã có diễn giải & Biểu mẫu khám \\
+Mở rộng hồ sơ bệnh & Mã bệnh & Tổn thương, điều trị, chăm sóc và câu trích & Đối chiếu và soạn báo cáo \\
+Lấy đoạn giáo trình & Thực thể trong câu hỏi & Các đoạn đã tạo ra quan hệ & Tìm kiếm hỗn hợp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mẫu xếp hạng đọc đồ thị theo hai loại đường đi. Loại thứ nhất đi qua biểu hiện tổn thương, từ bệnh tới nút \texttt{DiseaseLesion} rồi tới loại tổn thương và đặc điểm (Hình~\ref{lst:c4-doc-bieu-hien}). Truy vấn gom các thành phần theo từng biểu hiện, nhờ đó hệ thống biết những đặc điểm nào cùng mô tả một tổn thương.
+
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:180-195
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong4/code/load_lesion_rows}{Đọc biểu hiện tổn thương, thành phần và dẫn chứng}{lst:c4-doc-bieu-hien}
+\end{minipage}
+
+Loại thứ hai nối thẳng từ một nút giá trị tới bệnh, dùng cho vị trí hay gặp, triệu chứng, đặc điểm chung, tác nhân gây bệnh và yếu tố khởi phát (Hình~\ref{lst:c4-duong-toi-benh}). Mỗi đường đi được khai báo thành một mẫu riêng, nên thêm một loại quan hệ mới chỉ cần thêm một mẫu. Đường đi nào chưa có quan hệ trong đồ thị thì được bỏ qua.
+
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:41-50
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong4/code/graph_paths}{Các đường đi trực tiếp từ nút giá trị tới bệnh}{lst:c4-duong-toi-benh}
+\end{minipage}
+
+Sau khi đọc dữ liệu, hệ thống ghép từng dữ kiện với các nút khớp, gom theo bệnh và giữ lại câu trích của từng cạnh. Cách tính trọng số, điều kiện vào danh sách và thứ tự xếp hạng được trình bày ở Mục~\ref{sec:c5-diem-tri-thuc}.
+
+Hai mẫu về xét nghiệm đọc các diễn giải nối một kết quả xét nghiệm với bệnh. Biểu mẫu khám chỉ cho chọn những kết quả đã có diễn giải. Mẫu mở rộng hồ sơ bệnh nhận mã của một hoặc nhiều bệnh, lấy cả các thể bệnh con qua \texttt{IS\_A}, và gồm hai phần. Phần biểu hiện trả từng tổn thương kèm câu trích. Phần hướng xử trí đọc các quan hệ \texttt{TREATS}, \texttt{ADVISED\_FOR}, \texttt{WORKUP} và \texttt{DIFFERENTIAL\_OF}, gắn nhãn cho từng câu trích rồi gom theo đoạn giáo trình; phần này dùng khi soạn báo cáo. Mẫu cuối đi từ thực thể tới đoạn giáo trình và được mô tả ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}.
+
+\subsubsection{Ví dụ mở rộng hồ sơ bệnh chốc}
+
+Khi đối chiếu ứng viên hoặc soạn báo cáo, hệ thống đã biết mã bệnh và cần lấy những gì sách mô tả về bệnh đó. Với mã của bệnh chốc, phần biểu hiện trả về hai bệnh: chốc với mười biểu hiện tổn thương, và thể con chốc bọng nước với ba biểu hiện. Thể con được lấy kèm nhờ quan hệ \texttt{IS\_A}.
+
+Mỗi biểu hiện gồm loại tổn thương, các đặc điểm đi cùng và câu trích. Chẳng hạn, biểu hiện ``chốc $\cdot$ Vảy tiết'' có loại tổn thương vảy tiết với ba màu là nâu nhạt, vàng nâu và vàng mật ong. Một trong các câu trích đi kèm lấy từ trang 9 tài liệu Bộ Y tế: \emph{Bọng nước nhanh chóng dập vỡ, đóng vảy tiết màu vàng nâu hoặc nâu nhạt giống màu mật ong}. Biểu hiện ``chốc $\cdot$ Bọng nước'' có đặc điểm nhăn nheo (Hình~\ref{fig:c4-output-graph} là một phần đồ thị của bệnh này). Vì dữ liệu được gom theo từng biểu hiện, đặc điểm của vảy tiết không bị gán nhầm cho bọng nước.
+
+Khi soạn báo cáo, phần hướng xử trí lấy thêm điều trị và chăm sóc của cùng bệnh. Về điều trị, sách nêu chấm dung dịch màu lên bọng nước, bọng mủ và dùng kháng sinh khi tổn thương nhiều, lan tỏa. Về chăm sóc, các câu trích gồm \emph{Rửa tay trẻ thường xuyên và cắt ngắn móng tay} (giáo trình Đại học Y Dược Huế, trang 55) và \emph{Tránh côn trùng đốt} (tài liệu Bộ Y tế, trang 13). Các nội dung này chỉ dùng để bác sĩ tham khảo khi soạn hướng xử trí.
 
 \subsection{Phối hợp các luồng truy xuất}
 \label{sec:c4-phoi-hop-truy-xuat}
 
-Tìm kiếm hỗn hợp (\textit{hybrid search}) kết hợp nhánh ngữ nghĩa với nhánh BM25, rồi gộp hai danh sách đoạn thành một tập ứng viên.
+Tìm kiếm hỗn hợp (\textit{hybrid search}) kết hợp ba nhánh: ngữ nghĩa, BM25 và đồ thị. Cả ba nhánh đều trả về đoạn giáo trình, nên câu trả lời luôn dẫn được sách và trang.
 
-Gộp hạng nghịch đảo (Reciprocal Rank Fusion, RRF) dựa trên vị trí nên không phụ thuộc thang điểm của từng nhánh~\cite{cormack2009rrf}. Đoạn $d$ có hạng $r_i(d)$ trong danh sách $i$ được cộng $1/(k+r_i(d))$, nên đoạn đứng cao ở cả hai nhánh được ưu tiên.
+Nhánh đồ thị tìm các nút có tên hoặc từ đồng nghĩa trùng với thực thể trong câu hỏi. Từ các nút này, hệ thống lấy những đoạn giáo trình đã dùng để tạo quan hệ. Đoạn gắn với nhiều thực thể của câu hỏi được xếp trước.
+
+Gộp hạng nghịch đảo (Reciprocal Rank Fusion, RRF) dựa trên vị trí nên không phụ thuộc thang điểm của từng nhánh~\cite{cormack2009rrf}. Đoạn $d$ có hạng $r_i(d)$ trong danh sách $i$ được cộng $1/(k+r_i(d))$, nên đoạn đứng cao ở nhiều nhánh được ưu tiên.
 
 Sau đó, mô hình xếp hạng lại (\textit{reranking}) đọc truy vấn cùng từng đoạn và chấm lại điểm. Bước này tốn chi phí nên chỉ chạy trên tập ứng viên đã rút gọn.
 
-Hệ thống chạy song song hai nhánh, gộp bằng RRF ($k=60$), giữ tối đa 20 đoạn rồi xếp hạng lại (Hình~\ref{lst:c4-gop-xep-hang}).
+Hệ thống chạy song song ba nhánh, gộp bằng RRF ($k=60$), giữ tối đa 20 đoạn rồi xếp hạng lại (Hình~\ref{lst:c4-gop-xep-hang}).
 
 % Nguồn: ai_service/app/tools/hybrid_retrieval/fusion.py:6-12
-% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:97-116
-\codeblock{chuong4/code/merge_rerank}{Gộp hai nhánh bằng RRF và xếp hạng lại}{lst:c4-gop-xep-hang}
+% Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:84-104
+\codeblock{chuong4/code/merge_rerank}{Gộp ba nhánh bằng RRF và xếp hạng lại}{lst:c4-gop-xep-hang}
 
 \clearpage
 \section{Hạn chế và vấn đề tồn tại}
@@ -502,4 +549,4 @@ Hệ thống chạy song song hai nhánh, gộp bằng RRF ($k=60$), giữ tối
 \section{Kết luận}
 \label{sec:c4-ket-luan}
 
-Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa và từ khóa, truy vấn đồ thị theo mẫu định sẵn. Nhóm đã rà soát ngẫu nhiên dữ liệu trích và danh mục thuật ngữ, nhưng chưa kiểm chứng toàn bộ.
+Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa, từ khóa và đồ thị, đồng thời truy vấn đồ thị theo mẫu định sẵn. Nhóm đã rà soát ngẫu nhiên dữ liệu trích và danh mục thuật ngữ, nhưng chưa kiểm chứng toàn bộ.
