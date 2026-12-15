@@ -4,14 +4,14 @@
 \addcontentsline{toc}{chapter}{\MakeUppercase{Kết luận}}
 \section*{1. Kết quả đạt được}
 
-Qua quá trình nghiên cứu và triển khai thực nghiệm, đề tài đã hoàn thành các mục tiêu đề ra với những kết quả chính sau:
+Qua quá trình nghiên cứu và triển khai thực nghiệm, đồ án hệ thống hỗ trợ tiền chẩn đoán bệnh về da đã hoàn thành các mục tiêu đề ra với những kết quả chính sau:
 
 \begin{itemize}
-  \item Kiến trúc và luồng khám: Phân tích, thiết kế và cài đặt hệ thống theo kiến trúc vi dịch vụ (gồm cổng API, các dịch vụ nghiệp vụ và giao diện web), hỗ trợ trọn vẹn một lượt khám từ đặt lịch, gửi ảnh, lễ tân check-in đến khi bác sĩ khám và chốt báo cáo.
-  \item Mô hình thị giác máy tính: Đề xuất khối tích chập đa kích thước nhân trên nền ResNet-18, đối chiếu nhiều mô hình trên các bộ dữ liệu ảnh và tích hợp toàn bộ vào hệ thống.
-  \item Số hóa tài liệu và đồ thị tri thức: Xây dựng quy trình số hóa giáo trình tiếng Việt thành kho đoạn văn bản, đồng thời xây dựng đồ thị tri thức lưu kèm câu trích đối chiếu và mô tả tổn thương cho các bệnh lý.
-  \item Hỗ trợ bác sĩ: Gợi ý danh sách bệnh dựa trên thông số khám và ảnh da, đồng thời tự động soạn bản nháp báo cáo để bác sĩ rà soát và chỉnh sửa.
-  \item Hỗ trợ bệnh nhân: Phát triển chatbot hỏi đáp dựa trên giáo trình kèm trích dẫn nguồn tham khảo.
+  \item Đồ án phân tích, thiết kế và cài đặt hệ thống theo kiến trúc vi dịch vụ (gồm cổng API, các dịch vụ nghiệp vụ và giao diện web), hỗ trợ trọn vẹn một lượt khám từ đặt lịch, gửi ảnh, lễ tân check-in đến khi bác sĩ khám và chốt báo cáo.
+  \item Đồ án so sánh năm mô hình trên bốn bộ dữ liệu ảnh tổn thương da và thử thêm khối tích chập đa kernel thích nghi (AMKC) vào ResNet-18, có tiến hành đánh giá nhưng chưa đầy đủ nên chưa đủ căn cứ để kết luận AMKC tốt hơn các mô hình đối chiếu.
+  \item Đồ án xây dựng quy trình số hóa giáo trình tiếng Việt thành kho đoạn văn bản, đồng thời xây dựng đồ thị tri thức lưu kèm câu trích đối chiếu và mô tả tổn thương cho các bệnh lý.
+  \item Hỗ trợ bác sĩ: Ở quy trình truyền thống, bác sĩ chẩn đoán dựa vào hồ sơ bệnh án và kết quả cận lâm sàng như xét nghiệm, chụp chiếu. Đồ án hỗ trợ gợi ý bệnh cho bác sĩ từ thông tin khám và ảnh da để bác sĩ đối chiếu với chẩn đoán của mình và kết quả cận lâm sàng, từ đó có kết luận chính xác hơn; đồng thời tự động soạn bản nháp báo cáo để bác sĩ rà soát và chỉnh sửa.
+  \item Hỗ trợ bệnh nhân: Thay vì tự tra cứu thông tin trên mạng, đồ án hỗ trợ bệnh nhân có thể khai thông tin để được nhận lời khuyên và hỏi đáp với chatbot trả lời theo giáo trình da liễu kèm nguồn tham khảo; khi gửi ảnh, chatbot kết hợp thêm gợi ý từ mô hình ảnh.
 \end{itemize}
 
 \section*{2. Hạn chế và hướng phát triển}
@@ -19,10 +19,9 @@ Qua quá trình nghiên cứu và triển khai thực nghiệm, đề tài đã 
 Bên cạnh các kết quả đạt được, đề tài vẫn tồn tại một số hạn chế và hướng phát triển sau:
 
 \begin{itemize}
-  \item Mô hình ảnh: Chưa vượt ResNet-18 gốc và giảm độ chính xác trên ảnh khác nguồn; hướng tới cải thiện mô hình và thử nghiệm trên ảnh chụp từ điện thoại.
-  \item Cơ sở tri thức: Mới khai thác từ ba giáo trình và chưa phủ hết nội dung sách; cần bổ sung giáo trình và thuật ngữ để mở rộng số lượng bệnh.
-  \item Ngưỡng và trọng số: Còn chọn thủ công và mới đo trên tập ca nhỏ; cần phối hợp bác sĩ da liễu xây dựng bộ ca chuẩn để đánh giá và hiệu chỉnh.
-  \item Đánh giá từng phần: Chưa đo riêng khâu trích dữ kiện, tìm kiếm, sinh bản nháp báo cáo và chatbot; cần xây dựng bộ mẫu và bộ câu hỏi kiểm thử cho từng thành phần.
-  \item Chatbot: Mới tra cứu trên giáo trình; có thể tích hợp thêm đồ thị tri thức sau khi đo được hiệu quả.
-  \item Kiểm định chuyên môn: Nội dung tri thức và kết quả AI chưa được bác sĩ chuyên khoa kiểm định, chỉ dùng để tham khảo và không thay thế chẩn đoán y khoa.
+  \item Cơ sở tri thức: Đồ thị tri thức và kho đoạn văn bản mới được số hóa từ ba giáo trình, chưa phủ hết nội dung sách và còn thiếu nhiều thuật ngữ. Thời gian tới cần bổ sung thêm giáo trình và chuẩn hóa thuật ngữ để mở rộng số lượng bệnh được hỗ trợ.
+
+  \item Ngưỡng và trọng số: Các ngưỡng và trọng số trong luồng gợi ý bệnh đang được chọn thủ công và mới đo trên tập ca nhỏ gồm 75 ca thuộc tám bệnh. Để dùng ổn định trong thực tế cần phối hợp bác sĩ da liễu xây dựng bộ ca chuẩn để đánh giá và hiệu chỉnh lại.
+
+  \item Kiểm định chuyên môn: Nội dung tri thức và kết quả do AI đưa ra chưa được bác sĩ chuyên khoa kiểm định. Vì vậy hệ thống chỉ dùng để tham khảo trong quá trình khám, không thay thế chẩn đoán y khoa của bác sĩ.
 \end{itemize}
