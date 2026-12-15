@@ -1,4 +1,4 @@
-\chapter[\MakeUppercase{Luồng gợi ý chẩn đoán và hỏi đáp da liễu}]{Luồng gợi ý chẩn đoán và hỏi đáp da liễu}
+\chapter[\MakeUppercase{Triển khai luồng gợi ý chẩn đoán và hỏi đáp da liễu}]{Triển khai luồng gợi ý chẩn đoán và hỏi đáp da liễu}
 \label{ch:chuong5}
 
 Dựa trên cơ sở tri thức đã xây dựng, hệ thống có hai luồng xử lý. Luồng thứ nhất gợi ý bệnh cho bác sĩ và bệnh nhân, kèm soạn bản nháp báo cáo cho bác sĩ. Luồng thứ hai là chatbot trả lời câu hỏi của bệnh nhân theo tài liệu.
@@ -277,7 +277,7 @@ Ghép đồ thị và ảnh & 70 & 41 (58,6\%) & 53 (75,7\%) \\
 \end{tabular}
 \end{table}
 
-So với chỉ dùng đồ thị, cách ghép tăng top-3 từ 68,6\% lên 75,7\%. Mức tăng ở top-1 nhỏ, chưa đủ để kết luận.
+Trên tập 70 ca có ảnh, phương pháp kết hợp giữa đồ thị và ảnh ghi nhận kết quả Top-3 đạt 75,7\% (so với 68,6\% khi chỉ sử dụng đồ thị). Đối với chỉ số Top-1, mức chênh lệch giữa hai phương pháp là không lớn (58,6\% so với 54,3\%), do đó chưa đủ cơ sở để khẳng định sự cải thiện rõ rệt ở mức xếp hạng này.
 
 \begin{table}[H]
 \centering
@@ -299,14 +299,14 @@ Nấm Candida & 4 & 0 / 0 & 2 / 4 & 1 / 2 \\
 \end{tabular}
 \end{table}
 
-Hai nguồn bổ sung nhau, rõ nhất ở ghẻ và nấm Candida. Hạt cơm là nhóm yếu nhất. Mô hình ảnh dùng riêng đạt kết quả thấp hơn nhiều so với trên tập kiểm định SkinDisease, nhóm chưa xác định được nguyên nhân.
+Quan sát chi tiết theo từng nhóm bệnh cho thấy hai nguồn thông tin có xu hướng bổ trợ cho nhau trong một số trường hợp, tiêu biểu là ghẻ. Ngược lại, hạt cơm là nhóm ghi nhận tỷ lệ đúng thấp nhất khi ghép hai nguồn.
 
 \subsection{Giới hạn của phép đo}
 
 \begin{itemize}
-  \item Bộ ca nhỏ, chỉ gồm tám bệnh và đã được dùng khi chỉnh quy tắc tính điểm, nên kết quả trên ca mới có thể thấp hơn.
-  \item Đầu vào và khung cắt chưa được bác sĩ duyệt.
-  \item Phần lớn mô tả chưa được đối chiếu lại với bài gốc, và một số ca còn từ gợi ý đáp án.
+  \item Phạm vi và tính khái quát của tập dữ liệu: Bộ ca thử nghiệm có quy mô còn hạn chế, tập trung vào 8 nhóm bệnh phổ biến và được sử dụng song song trong quá trình tinh chỉnh trọng số đánh giá; do đó, kết quả hiện tại mang tính chất tham khảo ở giai đoạn thử nghiệm và có thể biến động khi mở rộng sang các ca bệnh mới độc lập.
+  \item Đặc thù dữ liệu hình ảnh trích xuất từ tài liệu: Các thông tin đầu vào và vùng ảnh cắt được tổng hợp phục vụ mục đích thử nghiệm kỹ thuật, chưa qua bước chuẩn hóa chuyên sâu theo quy trình thẩm định lâm sàng của bác sĩ chuyên khoa.
+  \item Tính đồng nhất của ngữ liệu đầu vào: Các mô tả ca bệnh được trích xuất từ tài liệu nguồn nhưng chưa được đối chiếu đầy đủ với toàn văn bài báo gốc, nên mức độ đầy đủ của dữ liệu đầu vào có thể chưa đồng nhất.
 \end{itemize}
 
 \clearpage

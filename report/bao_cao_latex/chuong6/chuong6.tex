@@ -42,7 +42,6 @@ Toàn bộ thành phần chạy được trên một máy, không cần GPU. Má
   AI Service & 3055 & Chatbot, gợi ý bệnh, soạn báo cáo, CNN \\ \hline
   Encounter Service & 3056 & Lần khám, ảnh khám, báo cáo kết luận \\ \hline
   PostgreSQL & 5432 & Sáu database của các service \\ \hline
-  RabbitMQ & 5672, 15672 & Hàng đợi bước số hóa giáo trình và giao diện quản trị \\ \hline
   Redis & 6379 & Token, cờ dừng pipeline, stream sự kiện \\ \hline
   Qdrant & 6333, 6334 & REST và gRPC \\ \hline
   Neo4j & 17475, 17688 & Neo4j Browser và giao thức Bolt \\ \hline
@@ -88,7 +87,7 @@ Năm service Spring trả trạng thái \texttt{UP}, hai service Python trả t�
 
 Các hình dưới được chụp theo thứ tự một lượt khám: bệnh nhân hỏi chatbot và đặt lịch, lễ tân check-in, bác sĩ khám với gợi ý của AI.
 
-\subsection{Đăng nhập}
+\subsection{Người dùng đăng nhập}
 
 Người dùng nhập tên đăng nhập và mật khẩu; hệ thống chuyển vào khu theo vai trò. Bệnh nhân mới chuyển sang thẻ ``Đăng ký'', điền họ tên, ngày sinh, giới tính, tên đăng nhập và mật khẩu (Hình~\ref{fig:gd-dang-nhap}).
 

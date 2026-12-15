@@ -566,7 +566,7 @@ Dịch vụ định danh tổ chức ba controller cho tài khoản, bác sĩ v�
 {\texttt{PatientProfileController}} nhận yêu cầu quản lý hồ sơ bệnh nhân của tài khoản, kèm các endpoint nội bộ để service khác đọc hồ sơ. Các phương thức công khai: \texttt{list} liệt kê hồ sơ bệnh nhân của tài khoản đang đăng nhập; \texttt{create} tạo hồ sơ bệnh nhân mới cho tài khoản; \texttt{update} cập nhật thông tin một hồ sơ bệnh nhân; \texttt{delete} xoá hồ sơ bệnh nhân thuộc tài khoản; \texttt{getProfilesOfUser} lấy hồ sơ của một tài khoản cho service khác (nội bộ); \texttt{getProfiles} lấy nhiều hồ sơ theo danh sách id (nội bộ).
 
 \textbf{ConversationService}\par\nobreak
-Dịch vụ hội thoại tách controller cho hội thoại, tin nhắn, luồng sự kiện SSE và tệp đính kèm; service điều phối một lượt hỏi đáp với dịch vụ AI qua RabbitMQ và Redis Stream (Hình~\ref{fig:uml_conversation}).
+Dịch vụ hội thoại tách controller cho hội thoại, tin nhắn, luồng sự kiện SSE và tệp đính kèm; service gọi dịch vụ AI qua REST cho mỗi lượt hỏi đáp và đọc diễn biến của lượt từ Redis Stream (Hình~\ref{fig:uml_conversation}).
 
 \begin{figure}[H]
   \centering
