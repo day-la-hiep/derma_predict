@@ -17,13 +17,18 @@ class ConversationClient:
         response.raise_for_status()
         return response.json()["data"]
 
+    async def add_suggestion(self, conversation_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        response = await self._http.post(f"/internal/conversations/{conversation_id}/suggestions", json=body)
+        response.raise_for_status()
+        return response.json()["data"]
+
     async def post_turn_result(self, message_id: str, body: dict[str, Any]) -> None:
         response = await self._http.post(f"/internal/turns/{message_id}/result", json=body)
         response.raise_for_status()
 
 
 class KnowledgeClient:
-    """Gọi knowledge để tra giáo trình (semantic, BM25); lỗi HTTP ném lên cho `run_hybrid` ghi chú."""
+    """Gọi knowledge để tra giáo trình (semantic, BM25, đồ thị); lỗi HTTP ném lên cho `run_hybrid` ghi chú."""
 
     def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http
@@ -43,3 +48,6 @@ class KnowledgeClient:
 
     async def search_bm25(self, query: str, limit: int) -> list[dict[str, Any]]:
         return await self._post("/internal/search/bm25", {"corpus": "document", "query": query, "limit": limit, "eq": {}})
+
+    async def search_graph(self, terms: list[str], limit: int) -> list[dict[str, Any]]:
+        return await self._post("/internal/graph/search-chunks", {"terms": terms, "limit": limit})

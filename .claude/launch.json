@@ -4,14 +4,92 @@
     {
       "name": "fe",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "fe", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "fe",
+        "dev"
+      ],
       "port": 3010
     },
     {
       "name": "cnn-demo",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["--directory", "ml/cnn_demo", "run", "streamlit", "run", "app.py", "--server.port", "8601", "--server.headless", "true"],
+      "runtimeArgs": [
+        "--directory",
+        "ml/cnn_demo",
+        "run",
+        "streamlit",
+        "run",
+        "app.py",
+        "--server.port",
+        "8601",
+        "--server.headless",
+        "true"
+      ],
       "port": 8601
+    },
+    {
+      "name": "gateway",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd gateway_service && exec ./mvnw -q spring-boot:run"
+      ],
+      "port": 3040
+    },
+    {
+      "name": "identity",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd identity_service && exec ./mvnw -q spring-boot:run"
+      ],
+      "port": 3051
+    },
+    {
+      "name": "conversation",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd conversation_service && exec ./mvnw -q spring-boot:run"
+      ],
+      "port": 3052
+    },
+    {
+      "name": "clinical",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd clinical_service && exec ./mvnw -q spring-boot:run"
+      ],
+      "port": 3053
+    },
+    {
+      "name": "encounter",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd encounter_service && exec ./mvnw -q spring-boot:run"
+      ],
+      "port": 3056
+    },
+    {
+      "name": "knowledge",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd knowledge_service && exec uv run python -m app.main"
+      ],
+      "port": 3054
+    },
+    {
+      "name": "ai",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ai_service && exec uv run python -m app.main"
+      ],
+      "port": 3055
     }
   ]
 }

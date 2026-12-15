@@ -16,6 +16,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.controller.diagnosis_controller import router as diagnosis_router
+from app.controller.suggestion_controller import router as suggestion_router
 from app.flows.chat import chat_graph
 from app.langgraph_postgres_persistence import postgres_persistence
 from app.controller.internal_controller import router as internal_router
@@ -51,6 +52,7 @@ async def handle_app_error(_: Request, exc: Exception) -> JSONResponse:
 
 app.include_router(internal_router)
 app.include_router(diagnosis_router)
+app.include_router(suggestion_router)
 
 if __name__ == "__main__":
     uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=False, loop="asyncio")

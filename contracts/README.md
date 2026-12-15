@@ -37,6 +37,7 @@ Không qua gateway; mọi lời gọi kèm header `X-Internal-Key` (cấu hình 
 | identity | `GET /internal/users/{id}` | tên và vai trò tài khoản: `data: {id, full_name, role}`; 404 nếu không có |
 | identity | `GET /internal/patient-profiles?ids=a,b` | thông tin nhiều hồ sơ cùng lúc: `data: [{id, user_id, full_name, dob, gender, relationship, phone}]` (id không tồn tại thì bỏ qua) |
 | conversation | `GET /internal/conversations/{id}` | agent lấy `{model, image_model}` của hội thoại (`model` là id ngắn như `gemma4-26b`; không có gì về người dùng / hồ sơ vì chat không cá nhân hoá); 404 khi không còn |
+| conversation | `POST /internal/conversations/{id}/suggestions` | agent ghi gợi ý bệnh: `user_id`, `user_content`, `attached_files`, `ai_content`; 404 nếu không phải chủ hội thoại, 409 khi đang có lượt chạy |
 | conversation | `POST /internal/turns/{message_id}/result` | agent trả kết quả cuối: `conversation_id`, `content`, `status` (`done`), `reasoning` |
 | encounter | `GET /internal/patients/{id}/has-data` | identity hỏi hồ sơ đã có lần khám chưa trước khi xoá: `data: {has_data: bool}` (chat AI không gắn hồ sơ nên conversation không còn endpoint này) |
 | encounter | `POST /internal/encounters` | clinical mở lần khám khi bác sĩ bắt đầu khám: body `{appointment_id, patient_profile_id, doctor_id}` → `data: {id, status}`; cùng `appointment_id` trả lần khám cũ |

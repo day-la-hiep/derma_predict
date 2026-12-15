@@ -44,26 +44,9 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_sc
     except Exception as exc:
         logger.warning("Không chuẩn hoá được trường bổ sung: %s", exc)
         warning = "Chưa chuẩn hoá được trường bổ sung; đang so khớp các thuật ngữ đã chọn."
-    prediction = CorePrediction.model_validate(
-        await knowledge._post("/internal/graph/rank-diseases", intake.model_dump())
-    )
-    warning = " ".join(filter(None, [warning, *prediction.warnings])) or None
-    concepts = get_concept_table()
-    graph_ids = {c.disease_id: sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]}) for c in prediction.candidates}
     cnn_scores = cnn_scores or []
-    max_graph = max((c.score for c in prediction.candidates), default=0.0)
-    entries = [(c, *get_cnn_probability(graph_ids[c.disease_id], cnn_scores)) for c in prediction.candidates]
-    for label in get_unlisted_labels(cnn_scores, list(graph_ids.values())):
-        ids = sorted({concepts.resolve(i) for i in label.disease_ids})
-        graph_ids[ids[0]] = ids
-        placeholder = DiseaseCandidate(
-            disease_id=ids[0], name=label.disease, score=0.0, matches=[],
-            evidence=BookEvidence(id="", document_id="", title="", original_page=0, quote=""),
-        )
-        entries.append((placeholder, label.confidence, label))
-    blended = {c.disease_id: blend_scores(c.score, p, max_graph, bool(cnn_scores)) for c, p, _ in entries}
-    # bằng điểm thì giữ nguyên thứ tự knowledge trả về
-    entries.sort(key=lambda entry: -blended[entry[0].disease_id])
+    prediction, entries, blended, graph_ids = await rank_candidates(intake, knowledge, cnn_scores)
+    warning = " ".join(filter(None, [warning, *prediction.warnings])) or None
     candidates = [c for c, _, _ in entries[:3]]
     image_labels = {c.disease_id: label for c, _, label in entries}
     probabilities = {c.disease_id: p for c, p, _ in entries}
@@ -170,6 +153,31 @@ async def run_diagnosis(form: DiagnosisInput, knowledge: KnowledgeClient, cnn_sc
         "warning": warning,
         "disclaimer": DISCLAIMER,
     }
+
+
+# xếp hạng ứng viên từ đồ thị, gộp điểm ảnh; dùng chung cho luồng bác sĩ và bệnh nhân
+async def rank_candidates(
+    intake: CorePredictionInput, knowledge: KnowledgeClient, cnn_scores: list[CnnScore]
+) -> tuple[CorePrediction, list[tuple[DiseaseCandidate, float, CnnScore | None]], dict[str, float], dict[str, list[str]]]:
+    prediction = CorePrediction.model_validate(
+        await knowledge._post("/internal/graph/rank-diseases", intake.model_dump())
+    )
+    concepts = get_concept_table()
+    graph_ids = {c.disease_id: sorted({concepts.resolve(i) for i in [c.disease_id, *c.ancestor_ids]}) for c in prediction.candidates}
+    max_graph = max((c.score for c in prediction.candidates), default=0.0)
+    entries = [(c, *get_cnn_probability(graph_ids[c.disease_id], cnn_scores)) for c in prediction.candidates]
+    for label in get_unlisted_labels(cnn_scores, list(graph_ids.values())):
+        ids = sorted({concepts.resolve(i) for i in label.disease_ids})
+        graph_ids[ids[0]] = ids
+        placeholder = DiseaseCandidate(
+            disease_id=ids[0], name=label.disease, score=0.0, matches=[],
+            evidence=BookEvidence(id="", document_id="", title="", original_page=0, quote=""),
+        )
+        entries.append((placeholder, label.confidence, label))
+    blended = {c.disease_id: blend_scores(c.score, p, max_graph, bool(cnn_scores)) for c, p, _ in entries}
+    # bằng điểm thì giữ nguyên thứ tự knowledge trả về
+    entries.sort(key=lambda entry: -blended[entry[0].disease_id])
+    return prediction, entries, blended, graph_ids
 
 
 # lấy xác suất CNN của bệnh; CNN không có lớp cho bệnh thì coi như đoán ngẫu nhiên
@@ -345,11 +353,12 @@ async def normalize_extra_fields(
         "/internal/graph/resolve-values", {"items": [{"role": f.role, "text": f.text} for f in facts]}
     )
     unresolved = set(raw)
-    for fact, value in zip(facts, resolved["items"], strict=True):
+    for number, (fact, value) in enumerate(zip(facts, resolved["items"], strict=True)):
         if not value.get("graph_id"):
             continue
         component = PatientComponent(
-            fact_id=fact.source_ref,
+            # một ô tự do cho ra nhiều dữ kiện cùng source_ref: mã phải riêng, knowledge gom điểm theo mã này
+            fact_id=f"{fact.source_ref}#{number}",
             role=fact.role,
             text=fact.text,
             present=fact.present,

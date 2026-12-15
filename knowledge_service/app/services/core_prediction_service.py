@@ -74,7 +74,8 @@ def is_citable_evidence(item: dict[str, Any]) -> bool:
 
 async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientPresentation],
                               findings: list[PatientComponent] | None = None,
-                              tests: list[PatientTestResult] | None = None) -> CorePrediction:
+                              tests: list[PatientTestResult] | None = None,
+                              min_specificity: float | None = None) -> CorePrediction:
     findings = findings or []
     if not presentations and not findings:
         return CorePrediction(candidates=[])
@@ -144,7 +145,8 @@ async def rank_disease_candidates(neo: Neo4jClient, presentations: list[PatientP
     for disease_id, matches_by_key in matches.items():
         candidate = build_candidate(disease_id, names[disease_id], keep_nearest_sites(matches_by_key.values(), site_chains),
                                     best_patterns.get(disease_id),
-                                    disease_ancestors.get(disease_id, []), weights)
+                                    disease_ancestors.get(disease_id, []), weights,
+                                    MIN_SPECIFICITY if min_specificity is None else min_specificity)
         if candidate:
             candidates.append(candidate)
     warnings: list[str] = []
@@ -259,14 +261,14 @@ def get_value_name(node: dict[str, Any]) -> str:
 
 # chấm điểm một bệnh từ các dữ kiện khớp, trả None nếu bệnh không đủ điều kiện gợi ý
 def build_candidate(disease_id: str, name: str, matches: list[GraphMatch], pattern: PresentationMatch | None,
-                    ancestor_ids: list[str], weights: dict[str, float]) -> DiseaseCandidate | None:
+                    ancestor_ids: list[str], weights: dict[str, float], min_specificity: float) -> DiseaseCandidate | None:
     # phải có ít nhất một dữ kiện người bệnh có và sách cũng ghi có
     supporting = [match for match in matches if match.agrees and match.present]
     if not supporting:
         return None
     # chỉ khớp các dữ kiện phổ biến thì chưa đủ để gợi ý bệnh
     most_specific = max(supporting, key=lambda match: match.specificity)
-    if most_specific.specificity < MIN_SPECIFICITY:
+    if most_specific.specificity < min_specificity:
         return None
 
     evidence = pattern.evidence if pattern else None

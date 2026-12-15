@@ -13,7 +13,7 @@ from app.common.llm import get_model
 from app.common.messages import get_dialogue_history, message_text
 from app.context.agent_context import AgentContext
 from app.middleware.tool_step_events import emit_tool_step
-from app.prompt.chat_prompt import ANSWER_SYSTEM, DISCLAIMER, REWRITE_SYSTEM
+from app.prompt.chat_prompt import ANSWER_SYSTEM, DISCLAIMER, NO_LOOKUP, REWRITE_SYSTEM, SMALL_TALK_SYSTEM
 from app.state.chat_state import ChatState
 from app.tools.hybrid_retrieval.pipeline import run_hybrid
 from app.tools.skin_image.analysis import predict_skin_image_labels
@@ -49,8 +49,14 @@ async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> d
             ctx, "Phân tích ảnh", {"images": len(ctx.image_keys)}, "\n".join(image_lines) or "không phân tích được ảnh"
         )
 
+    query = await rewrite_query(history, ctx)
+    # chào hỏi, cảm ơn: trả lời luôn, không tra sách nên không gắn nguồn và câu miễn trừ
+    if query == NO_LOOKUP and not ctx.image_keys:
+        reply = await stream_answer(SMALL_TALK_SYSTEM, history, ctx)
+        return {"messages": [AIMessage(content=reply)]}
     # chỉ gửi ảnh không kèm chữ thì tra theo nhãn của CNN
-    query = await rewrite_query(history, ctx) or " ".join(top_labels)
+    if not query or query == NO_LOOKUP:
+        query = " ".join(top_labels)
     evidence: list[dict[str, Any]] = []
     if query:
         evidence = await search_book(query)
@@ -58,24 +64,30 @@ async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> d
         await emit_tool_step(ctx, "Tra cứu tài liệu", {"query": query}, found or "không tìm thấy đoạn nào")
 
     system = ANSWER_SYSTEM.replace("{context}", build_answer_context(evidence, image_lines))
+    answer = await stream_answer(system, history, ctx)
+    text = keep_known_cites(answer, {item["id"] for item in evidence})
+    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
+    content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
+    return {"messages": [AIMessage(content=content)]}
+
+
+async def stream_answer(system: str, history: list[AnyMessage], ctx: AgentContext) -> str:
     write = get_stream_writer()
     parts: list[str] = []
     async for chunk in get_model(ctx.model or None).astream([SystemMessage(content=system), *history]):
         if chunk.text:
             parts.append(chunk.text)
             write({"type": "token", "text": chunk.text})
-    text = keep_known_cites("".join(parts), {item["id"] for item in evidence})
-    if not text:
+    answer = "".join(parts).strip()
+    if not answer:
         raise ValueError("model trả lời rỗng")
-    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
-    content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
-    return {"messages": [AIMessage(content=content)]}
+    return answer
 
 
 async def rewrite_query(history: list[AnyMessage], ctx: AgentContext) -> str:
     """Câu tiếp nối ("bệnh đó có lây không?") phải thay đại từ thì tra sách mới trúng."""
     question = strip_image_block(message_text(history[-1]))
-    if len(history) == 1 or not question:
+    if not question:
         return question
     transcript: list[str] = []
     for message in history[-HISTORY_MESSAGES:]:
@@ -88,7 +100,8 @@ async def rewrite_query(history: list[AnyMessage], ctx: AgentContext) -> str:
     except Exception as exc:  # noqa: BLE001
         logger.warning("không viết lại được câu tra cứu, dùng nguyên câu hỏi: %s", exc)
         return question
-    return reply.text.strip() or question
+    query = reply.text.strip()
+    return NO_LOOKUP if NO_LOOKUP in query else query or question
 
 
 async def analyze_images(ctx: AgentContext) -> tuple[list[str], list[str]]:

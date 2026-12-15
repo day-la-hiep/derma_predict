@@ -3,7 +3,8 @@
 Code: `ai_service/app/flows/chat.py` (node `qa`), prompt `ai_service/app/prompt/chat_prompt.py`.
 
 ## Quy tắc
-- **Chat graph là `START → qa → END`.** Mỗi lượt: viết lại câu hỏi theo hội thoại → `run_hybrid` (semantic + BM25 trên sách, rerank) → LLM trả lời có `[E#]`. Code tự thêm khối "Nguồn tham khảo" và `DISCLAIMER` sau câu trả lời. Không còn triage, tiền chẩn đoán v3, hỏi lại để thu thập triệu chứng.
+- **Chat graph là `START → qa → END`.** Mỗi lượt: viết lại câu hỏi theo hội thoại → `run_hybrid` (semantic + BM25 + graph trên sách, rerank; xem `hybrid-graph-leg.md`) → LLM trả lời có `[E#]`. Code tự thêm khối "Nguồn tham khảo" và `DISCLAIMER` sau câu trả lời. Không còn triage, tiền chẩn đoán v3, hỏi lại để thu thập triệu chứng.
+- **Trò chuyện thông thường không tra sách.** Bước viết lại câu hỏi (giờ chạy cả ở lượt đầu, thêm một lần gọi LLM) trả `KHONG_TRA_CUU` cho lời chào, cảm ơn, câu ngoài da liễu; khi đó trả lời bằng `SMALL_TALK_SYSTEM`, không nguồn, không `DISCLAIMER`. Model viết lại lỗi thì coi như câu hỏi thường. Tin có ảnh luôn đi luồng tra cứu.
 - **Không lưu gì về bệnh nhân từ chat.** ai không gọi `knowledge /internal/patient-facts/apply` và không gọi `clinical /internal/episodes/apply-turn` nữa. Chat không tạo dữ kiện, giả thuyết, dự đoán CNN hay đợt bệnh.
 - **Ảnh chỉ là ngữ cảnh của lượt đó.** CNN top-3 đưa vào prompt, không lưu. Chỉ gửi ảnh mà không viết gì thì tra sách theo nhãn top-1 của CNN.
 - **Không cá nhân hoá, phạm vi là một hội thoại.** AI chỉ đọc tin của chính hội thoại đó (checkpoint theo `conversation_id`), không đọc hồ sơ, tiền sử hay hội thoại khác. `AgentContext` không có `user_id` / `patient_profile_id`. Hội thoại chat AI cũng không gắn hồ sơ: consultation migration `V4` cho `patient_profile_id` được null, tạo chat không nhận hồ sơ, `/internal/conversations/{id}` chỉ trả `model`, `image_model`. FE bỏ chọn hồ sơ (`/chats/new`) và không lọc sidebar theo hồ sơ.

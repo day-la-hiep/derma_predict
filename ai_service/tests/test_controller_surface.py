@@ -11,4 +11,5 @@ class ApiSurfaceTest(unittest.TestCase):
             "/api/v1/doctor/diagnosis/predict",
             "/api/v1/doctor/diagnosis/report",
             "/api/v1/doctor/diagnosis/classify-images",
+            "/api/v1/patient/suggestion",
         })

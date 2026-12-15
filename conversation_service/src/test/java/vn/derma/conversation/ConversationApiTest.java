@@ -232,6 +232,21 @@ class ConversationApiTest {
     }
 
     @Test
+    void suggestionIsStoredAsAFinishedExchangeForItsOwnerOnly() throws Exception {
+        String id = json.readTree(call(post("/api/v1/conversations"), token("u-suggest"), Map.of("content", "")).andReturn()
+                .getResponse().getContentAsString()).at("/data/id").asString();
+        Map<String, Object> body = Map.of("user_id", "u-suggest", "user_content", "Vị trí: tay.", "ai_content", "Có thể là vảy nến");
+        Map<String, Object> other = Map.of("user_id", "u-other", "user_content", "a", "ai_content", "b");
+
+        internal(post("/internal/conversations/" + id + "/suggestions"), other).andExpect(status().isNotFound());
+        internal(post("/internal/conversations/" + id + "/suggestions"), body).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.assistant_message.status").value("done"))
+                .andExpect(jsonPath("$.data.assistant_message.metadata.booking_description").value("Vị trí: tay."));
+        call(get("/api/v1/conversations/" + id + "/messages"), token("u-suggest"), null)
+                .andExpect(jsonPath("$.data.length()").value(2)).andExpect(jsonPath("$.data[0].role").value("patient"));
+    }
+
+    @Test
     void internalConversationServesAi() throws Exception {
         String[] ids = createConversation("u-int", "Da tôi ngứa");
         finishTurn(ids[1]);

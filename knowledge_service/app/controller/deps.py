@@ -126,6 +126,10 @@ def require_admin(request: Request) -> dict:
     return _claims_with_role(request, ("admin",))
 
 
+def require_user(request: Request) -> dict:
+    return _claims_with_role(request, ("patient", "doctor", "admin"))
+
+
 def require_doctor_or_admin(request: Request) -> dict:
     return _claims_with_role(request, ("doctor", "admin"))
 

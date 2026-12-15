@@ -60,6 +60,8 @@ class PatientTestResult(BaseModel):
 class CorePredictionInput(BaseModel):
     tests: list[PatientTestResult] = Field(default_factory=list)
     presentations: list[PatientPresentation]
+    # bỏ trống thì dùng ngưỡng của luồng bác sĩ; luồng bệnh nhân hạ xuống vì lời mô tả thường ít có dấu hiệu hiếm
+    min_specificity: float | None = Field(default=None, ge=0)
     # dữ kiện không thuộc nhóm tổn thương nào (triệu chứng chung, thuốc, bệnh đã mắc, thời gian): khớp mọi đường đi trừ việc ghép mẫu
     findings: list[PatientComponent] = Field(default_factory=lambda: list[PatientComponent]())
 

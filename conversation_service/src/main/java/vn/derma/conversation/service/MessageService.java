@@ -23,6 +23,7 @@ import vn.derma.conversation.dto.MessageDtos.FileDto;
 import vn.derma.conversation.dto.MessageDtos.MessageOutput;
 import vn.derma.conversation.dto.MessageDtos.SendMessageInput;
 import vn.derma.conversation.dto.MessageDtos.SendMessageResult;
+import vn.derma.conversation.dto.MessageDtos.SuggestionInput;
 import vn.derma.conversation.dto.MessageDtos.TurnResultInput;
 import vn.derma.conversation.mapper.ConversationMapper;
 import vn.derma.conversation.entity.Conversation;
@@ -89,6 +90,26 @@ public class MessageService {
         dispatch(new AiClient.TurnRequest("turn", conversationId, turn.assistant().id, turn.user().id, input.clientMessageId(), input.content(),
                 imagesForAi(attachments)));
         return new SendMessageResult(toOutput(turn.user(), attachments), toOutput(messages.findById(turn.assistant().id).orElse(turn.assistant())));
+    }
+
+    public SendMessageResult addSuggestion(String conversationId, SuggestionInput input) {
+        getOwned(conversationId, input.userId());
+        if (messages.existsByConversationIdAndRoleAndStatusIn(conversationId, "ai", ACTIVE_TURN)) {
+            throw AppException.conflict("Trợ lý đang trả lời hoặc đang chờ bạn trả lời câu hỏi, vui lòng đợi.");
+        }
+        List<StoredFile> attachments = resolveAttachments(input.attachedFiles());
+        Turn turn = tx.execute(status -> {
+            Message user = saveUserMessage(conversationId, "patient", input.userContent(), attachments).user();
+            Message answer = new Message();
+            answer.conversationId = conversationId;
+            answer.role = "ai";
+            answer.status = "done";
+            answer.content = input.aiContent();
+            // FE dựa vào đây để hiện nút đặt lịch kèm mô tả điền sẵn
+            answer.metadata = json.writeValueAsString(Map.of("booking_description", input.userContent()));
+            return new Turn(user, messages.save(answer), attachments);
+        });
+        return new SendMessageResult(toOutput(turn.user(), attachments), toOutput(turn.assistant()));
     }
 
     /** Lượt đầu của hội thoại vừa tạo (có nội dung). */

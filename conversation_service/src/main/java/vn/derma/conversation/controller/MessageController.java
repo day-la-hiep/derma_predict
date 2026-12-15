@@ -18,6 +18,7 @@ import vn.derma.conversation.common.CurrentUser;
 import vn.derma.conversation.dto.MessageDtos.MessageOutput;
 import vn.derma.conversation.dto.MessageDtos.SendMessageInput;
 import vn.derma.conversation.dto.MessageDtos.SendMessageResult;
+import vn.derma.conversation.dto.MessageDtos.SuggestionInput;
 import vn.derma.conversation.dto.MessageDtos.TurnResultInput;
 import vn.derma.conversation.service.ConversationService;
 import vn.derma.conversation.service.MessageService;
@@ -49,6 +50,12 @@ public class MessageController {
     ApiResponse<Void> cancel(@CurrentUser AuthenticatedUser user, @PathVariable String conversationId) {
         messages.cancel(conversationId, user.id());
         return new ApiResponse<>(null);
+    }
+
+    /** ai ghi kết quả gợi ý bệnh của bệnh nhân vào hội thoại. */
+    @PostMapping("/internal/conversations/{conversationId}/suggestions")
+    ApiResponse<SendMessageResult> postSuggestion(@PathVariable String conversationId, @Valid @RequestBody SuggestionInput body) {
+        return new ApiResponse<>(messages.addSuggestion(conversationId, body));
     }
 
     /** ai trả kết quả lượt chat; chỉ conversation ghi tin nhắn xuống DB. */

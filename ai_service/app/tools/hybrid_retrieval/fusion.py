@@ -12,11 +12,8 @@ def rrf(*rankings: list[str]) -> dict[str, float]:
     return scores
 
 
-def merge_by_id(
-    semantic: list[dict[str, Any]], bm25: list[dict[str, Any]], limit: int
-) -> list[dict[str, Any]]:
-    """Payload của hai nhánh, khử trùng theo `chunk_id`, xếp theo điểm RRF giảm dần, lấy `limit` đầu."""
-    legs = [semantic, bm25]
+def merge_by_id(*legs: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    """Payload của các nhánh, khử trùng theo `chunk_id`, xếp theo điểm RRF giảm dần, lấy `limit` đầu."""
     payload_by_id: dict[str, dict[str, Any]] = {}
     rankings: list[list[str]] = []
     for leg in legs:

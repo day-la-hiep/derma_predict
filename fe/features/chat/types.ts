@@ -60,6 +60,8 @@ export interface ChatMessage {
   status: MessageStatus;
   /** `consultation_*` = tin mốc đầu/cuối phiên bác sĩ, hiện thành đường chia thay vì bubble */
   messageType?: string;
+  /** có ở câu trả lời gợi ý bệnh: mô tả và ảnh để điền sẵn khi đặt lịch; ảnh chỉ còn trong phiên đang mở */
+  booking?: { description: string; photos: File[] };
 }
 
 export interface Conversation {

@@ -59,6 +59,12 @@ class QaGraphTest(unittest.TestCase):
         _, queries = self.run_graph(model, history)
         self.assertEqual(queries, ["Vảy nến có lây không"])
 
+    def test_small_talk_skips_search_sources_and_disclaimer(self) -> None:
+        model = FakeModel("Chào bạn!", rewrite="KHONG_TRA_CUU")
+        content, queries = self.run_graph(model, [HumanMessage(content="xin chào")])
+        self.assertEqual(queries, [])
+        self.assertEqual(content, "Chào bạn!")
+
 
 if __name__ == "__main__":
     unittest.main()

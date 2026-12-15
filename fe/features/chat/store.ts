@@ -3,7 +3,8 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import { chatService } from "@/services";
-import { toChatMessage, type ApiChatMessage } from "@/services/apiAdapters";
+import { toChatMessage, toSendMessageResult, type ApiChatMessage } from "@/services/apiAdapters";
+import { getSuggestionError, requestSuggestion, type SuggestionInput } from "@/features/suggestion/api";
 import { getCurrentUserId } from "@/services/client";
 import { MODEL_OPTIONS, IMAGE_MODEL_OPTIONS } from "./constants";
 import type {
@@ -67,6 +68,8 @@ interface ChatState {
     convId: string | null,
     patch: Partial<ConversationInputState>
   ) => void;
+  /** gửi phiếu gợi ý bệnh: lựa chọn hiện thành tin của bệnh nhân, kết quả thành tin trả lời */
+  sendSuggestion: (input: Omit<SuggestionInput, "conversation_id" | "file_keys">, photos: File[]) => Promise<void>;
   sendMessage: (
     content: string,
     options?: {
@@ -493,6 +496,70 @@ export const useChatStore = create<ChatState>((set, get) => {
         });
       } catch {
         // lỗi mạng tạm thời, lần nối lại kế tiếp sẽ thử lại
+      }
+    },
+
+    async sendSuggestion(input, photos) {
+      let conversationId = get().activeId;
+      if (!conversationId) {
+        const conversation = await chatService.createConversation({
+          userId: getCurrentUserId(),
+          content: "",
+          title: "Gợi ý bệnh",
+        });
+        conversationId = conversation.id;
+        set((s) => ({
+          conversations: [conversation, ...s.conversations],
+          activeId: conversation.id,
+          messagesByConversation: { ...s.messagesByConversation, [conversation.id]: [] },
+        }));
+      }
+      const id = conversationId;
+      const createdAt = new Date().toISOString();
+      const userId = `user-${generateId()}`;
+      const answerId = generateId();
+      const attachments = photos.map((photo) => ({
+        id: generateId(),
+        name: photo.name,
+        size: photo.size,
+        type: photo.type,
+        url: URL.createObjectURL(photo),
+      }));
+      set((s) => ({
+        messagesByConversation: {
+          ...s.messagesByConversation,
+          [id]: [
+            ...(s.messagesByConversation[id] ?? []),
+            { id: userId, conversationId: id, role: "user", content: input.message, attachments, createdAt, status: "done" },
+            { id: answerId, conversationId: id, role: "assistant", content: "", createdAt, status: "streaming" },
+          ],
+        },
+        activeStreams: { ...s.activeStreams, [id]: (s.activeStreams[id] ?? 0) + 1 },
+      }));
+      try {
+        const uploaded = await Promise.all(photos.map((photo) => chatService.uploadAttachment(photo)));
+        const response = await requestSuggestion(
+          { ...input, conversation_id: id, file_keys: uploaded.map((file) => file.id) },
+          photos,
+        );
+        const { userMessage, assistantMessage } = toSendMessageResult(response);
+        set((s) => ({
+          messagesByConversation: {
+            ...s.messagesByConversation,
+            [id]: (s.messagesByConversation[id] ?? []).map((m) => {
+              if (m.id === userId) return userMessage;
+              if (m.id === answerId && assistantMessage) {
+                return { ...assistantMessage, booking: { description: input.message, photos } };
+              }
+              return m;
+            }),
+          },
+        }));
+      } catch (error) {
+        console.error("Không lấy được gợi ý bệnh", error);
+        patchMessage(answerId, (m) => ({ ...m, status: "done", content: getSuggestionError(error) }));
+      } finally {
+        set((s) => ({ activeStreams: { ...s.activeStreams, [id]: Math.max(0, (s.activeStreams[id] ?? 0) - 1) } }));
       }
     },
 

@@ -21,6 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatDate } from "@/lib/utils";
 import { RELATIONSHIP_LABELS } from "@/features/patient-profile/constants";
+import { useBookingDraft } from "@/features/suggestion/bookingDraft";
 import type { PatientProfile } from "@/features/patient-profile/types";
 import { useBookAppointment, useDoctors, useSlots } from "../hooks";
 import type { Doctor, Slot } from "../types";
@@ -440,13 +441,16 @@ export function BookingPanel({
   const [slot, setSlot] = useState<Slot | null>(null);
   const [step, setStep] = useState(0);
   const [symptoms, setSymptoms] = useState<string[]>([]);
-  const [description, setDescription] = useState("");
+  // điền sẵn những gì người bệnh đã nhập ở popup gợi ý bệnh
+  const [description, setDescription] = useState(() => useBookingDraft.getState().description);
   const [onset, setOnset] = useState("");
   const [allergy, setAllergy] = useState("");
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<File[]>(() => useBookingDraft.getState().photos);
   const [photoError, setPhotoError] = useState("");
   const { data: doctors = [], isLoading } = useDoctors();
   const book = useBookAppointment();
+
+  useEffect(() => useBookingDraft.getState().clearDraft(), []);
 
   const q = query.trim().toLowerCase();
   // chỉ bác sĩ còn suất trong ca đã chọn

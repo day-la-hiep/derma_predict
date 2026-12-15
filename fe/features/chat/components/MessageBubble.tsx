@@ -1,6 +1,10 @@
 "use client";
 
-import { FileText, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, FileText, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useBookingDraft } from "@/features/suggestion/bookingDraft";
+import { chatPaths } from "../routes";
 import type { ChatMessage } from "../types";
 import { ImageThumbnail } from "./ImageThumbnail";
 import { MarkdownMessage } from "./MarkdownMessage";
@@ -39,6 +43,14 @@ function parseQAPairs(content: string): QAPair[] {
 export function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
   const streaming = message.status === "streaming";
+  const router = useRouter();
+  const setBookingDraft = useBookingDraft((s) => s.setDraft);
+
+  const book = () => {
+    if (!message.booking) return;
+    setBookingDraft(message.booking.description.slice(0, 700), message.booking.photos);
+    router.push(chatPaths.appointments);
+  };
 
   if (isUser) {
     const isChoiceAnswerMessage =
@@ -141,6 +153,11 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
               <Sparkles className="size-4 animate-spin text-brand" />
               <span>Đang suy nghĩ câu trả lời...</span>
             </div>
+          )}
+          {message.booking && (
+            <Button type="button" variant="brand" className="mt-3" onClick={book}>
+              <CalendarDays /> Đặt lịch khám
+            </Button>
           )}
         </div>
       </div>

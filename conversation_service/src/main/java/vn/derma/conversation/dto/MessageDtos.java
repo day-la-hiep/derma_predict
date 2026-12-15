@@ -34,6 +34,11 @@ public final class MessageDtos {
     }
 
 
+    /** Gợi ý bệnh do ai tính xong: ghi thành một cặp tin đã hoàn tất, không mở lượt agent. */
+    public record SuggestionInput(@NotBlank String userId, @NotBlank String userContent, List<AttachedFile> attachedFiles,
+            @NotBlank String aiContent) {
+    }
+
     public record ConversationInfo(String model, String imageModel) {
     }
 }

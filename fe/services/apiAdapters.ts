@@ -66,6 +66,7 @@ export interface ApiMessageMetadata {
   reasoning?: ApiReasoningStep[] | null;
   attached_files?: ApiFileAttachment[] | null;
   message_type?: string | null;
+  booking_description?: string | null;
 }
 
 export interface ApiChatMessage {
@@ -134,6 +135,7 @@ export function toChatMessage(a: ApiChatMessage): ChatMessage {
     status: a.status,
     reasoning,
     messageType: meta?.message_type ?? undefined,
+    booking: meta?.booking_description ? { description: meta.booking_description, photos: [] } : undefined,
     attachments:
       role === "user" && meta?.attached_files ? meta.attached_files.map(toFileAttachment) : undefined,
   };

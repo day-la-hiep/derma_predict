@@ -25,6 +25,7 @@ import { ImageThumbnail } from "./ImageThumbnail";
 import { useComposerStore } from "../composerStore";
 import type { FileAttachment } from "../types";
 import { Button } from "@/components/ui/button";
+import { SuggestionDialog } from "@/features/suggestion/SuggestionDialog";
 import { Hint } from "@/components/ui/hint";
 import {
   DropdownMenu,
@@ -508,6 +509,8 @@ export function ChatInput({
                 accept=".pdf,.doc,.docx,.txt,.md,.xls,.xlsx,.jpg,.jpeg,.png"
                 onChange={(e) => handleFiles(e.target.files)}
               />
+
+              <SuggestionDialog />
 
               {/* Model selector dropdown */}
               <DropdownMenu>
