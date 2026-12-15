@@ -416,23 +416,7 @@ Mối quan hệ giữa các lớp thực thể phản ánh quy trình nghiệp v
 
 Phần này trình bày thiết kế các lớp thực thể, kiến trúc microservice và cơ sở dữ liệu theo từng dịch vụ.
 
-\subsection{Thiết kế biểu đồ lớp thực thể hệ thống}
-\label{sec:c2-lop-thuc-the-thiet-ke}
-
-Các lớp được bổ sung thuộc tính id: trừ các lớp Doctor, Admin, Receptionist.
-
-Thuộc tính của các lớp được bổ sung thuộc tính theo kiểu của ngôn ngữ lập trình
-
-Chuyển các quan hệ Association sang Aggregation hoặc Composition.
-
-\begin{figure}[H]
-  \centering
-  \rotatebox{90}{\includegraphics[width=0.62\textheight,height=0.9\textwidth,keepaspectratio]{chuong2/hinh/so_do_lop_thiet_ke.jpg}}
-  \caption{Biểu đồ lớp thực thể của hệ thống}
-  \label{fig:so_do_lop_thiet_ke}
-\end{figure}
-
-\subsection{Thiết kế kiến trúc microservice}
+\subsection{Thiết kế tổng quan kiến trúc microservice}
 \label{sec:c2-kien-truc-microservice}
 
 Hai dịch vụ \dbname{knowledge\_service} và \dbname{ai\_service} không sở hữu nghiệp vụ khám chữa bệnh và không có lớp thực thể nghiệp vụ: \dbname{ai\_service} không lưu dữ liệu nghiệp vụ (chỉ lưu checkpoint của đồ thị LangGraph), \dbname{knowledge\_service} chỉ lưu dữ liệu công cụ của pipeline số hoá sách (tài liệu, tệp, trạng thái bước và phần ghi đè của người duyệt). Chúng được trình bày cùng thuật toán ở chương~4 (cơ sở tri thức và cơ chế truy xuất) và chương~5 (hai luồng xử lý).
@@ -451,7 +435,7 @@ Người dùng chỉ làm việc với API Gateway; gateway định tuyến yêu
 \begingroup
 \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
 
-\subsubsection{Thiết kế cơ sở dữ liệu theo từng dịch vụ}
+\subsection{Thiết kế cơ sở dữ liệu theo từng dịch vụ}
 \label{sec:c2-csdl-theo-dich-vu}
 
 Mỗi dịch vụ nghiệp vụ sử dụng cơ sở dữ liệu riêng. Dữ liệu giữa các dịch vụ liên kết bằng mã tham chiếu; API Gateway không lưu dữ liệu nghiệp vụ.
@@ -502,7 +486,7 @@ Dịch vụ tri thức lưu tài liệu, trạng thái từng bước và phần
 \textbf{AIService}\par\nobreak
 Dịch vụ AI không có bảng nghiệp vụ; nó chỉ lưu checkpoint của đồ thị LangGraph để tiếp tục một lượt hội thoại đang dở, được trình bày ở chương~5.
 
-\subsubsection{Biểu đồ lớp pha thiết kế theo từng dịch vụ}
+\subsection{Biểu đồ lớp pha thiết kế theo từng dịch vụ}
 \label{sec:c2-lop-thiet-ke-theo-dich-vu}
 
 Biểu đồ lớp pha thiết kế mô tả các thành phần xử lý và quan hệ giữa chúng trong phạm vi từng dịch vụ.
@@ -534,36 +518,36 @@ Dịch vụ định danh tổ chức ba controller cho tài khoản, bác sĩ v�
   \label{fig:code_user_auth}
 \end{figure}
 
-{\texttt{UserController}} nhận yêu cầu đăng ký, đăng nhập, làm mới token, đăng xuất và cập nhật tài khoản. Các phương thức công khai: \texttt{register} đăng ký tài khoản mới; \texttt{login} đăng nhập và trả về cặp token; \texttt{refresh} đổi refresh token lấy cặp token mới; \texttt{logout} thu hồi refresh token khi đăng xuất; \texttt{getAccount} lấy thông tin tài khoản đang đăng nhập; \texttt{updateAccount} cập nhật tên hiển thị và mật khẩu; \texttt{getUser} lấy người dùng theo id cho service khác (nội bộ).
+Khối code 1 thể hiện lớp {\texttt{UserController}} nhận yêu cầu đăng ký, đăng nhập, làm mới token, đăng xuất và cập nhật tài khoản. Các phương thức: \texttt{register} đăng ký tài khoản mới; \texttt{login} đăng nhập và trả về cặp token; \texttt{refresh} đổi refresh token lấy cặp token mới; \texttt{logout} thu hồi refresh token khi đăng xuất; \texttt{getAccount} lấy thông tin tài khoản đang đăng nhập; \texttt{updateAccount} cập nhật tên hiển thị và mật khẩu; \texttt{getUser} lấy người dùng theo id cho service khác (nội bộ).
 
-{\texttt{AuthService}} xử lý xác thực, cấp và thu hồi token, đọc và cập nhật tài khoản. Các phương thức công khai: \texttt{register} kiểm tra trùng tên, băm mật khẩu rồi tạo User và token; \texttt{login} xác thực mật khẩu và cấp cặp token; \texttt{refresh} kiểm tra refresh token trong Redis rồi cấp lại token; \texttt{logout} xoá refresh token khỏi Redis; \texttt{getAccount} đọc tài khoản và role để trả về thông tin; \texttt{updateAccount} cập nhật tên, mật khẩu và lưu lại; \texttt{getRole} suy ra role của người dùng từ bảng vai trò.  
+Khối code 2 thể hiện lớp {\texttt{AuthService}} xử lý xác thực, cấp và thu hồi token, đọc và cập nhật tài khoản. Các phương thức: \texttt{register} kiểm tra trùng tên, băm mật khẩu rồi tạo User và token; \texttt{login} xác thực mật khẩu và cấp cặp token; \texttt{refresh} kiểm tra refresh token trong Redis rồi cấp lại token; \texttt{logout} xoá refresh token khỏi Redis; \texttt{getAccount} đọc tài khoản và role để trả về thông tin; \texttt{updateAccount} cập nhật tên, mật khẩu và lưu lại; \texttt{getRole} suy ra role của người dùng từ bảng vai trò.  
 
 \begin{figure}[H]
   \centering
   \begin{minipage}[t]{0.48\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio]{chuong2/hinh/code/code_doctor_controller.jpg}
+    \includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio]{chuong2/hinh/code/code_patient_profile_controller.jpg}
   \end{minipage}\hfill
   \begin{minipage}[t]{0.48\linewidth}
     \centering
     \includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio]{chuong2/hinh/code/code_patient_profile_service.jpg}
   \end{minipage}
-  \caption{Khung code lớp DoctorController và PatientProfileService}
-  \label{fig:code_doctor_profile_service}
-\end{figure}
-
-{\texttt{DoctorController}} cung cấp danh sách bác sĩ cho màn hình chọn bác sĩ khi đặt lịch. Các phương thức công khai: \texttt{list} liệt kê bác sĩ kèm tên hiển thị cho bộ lọc đặt lịch.
-
-{\texttt{PatientProfileService}} quản lý hồ sơ bệnh nhân và các dữ kiện sức khoẻ đi kèm. Các phương thức công khai: \texttt{list} lấy hồ sơ của tài khoản kèm fact và mô tả; \texttt{create} tạo hồ sơ, kiểm tra số điện thoại và lưu fact; \texttt{update} cập nhật hồ sơ và thay thế danh sách fact; \texttt{delete} xoá hồ sơ nếu thuộc tài khoản; \texttt{describe} dựng ProfileDetail từ hồ sơ.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.72\linewidth,height=0.38\textheight,keepaspectratio]{chuong2/hinh/code/code_patient_profile_controller.jpg}
-  \caption{Khung code lớp PatientProfileController}
+  \caption{Khung code lớp PatientProfileController và PatientProfileService}
   \label{fig:code_patient_profile_controller}
 \end{figure}
 
-{\texttt{PatientProfileController}} nhận yêu cầu quản lý hồ sơ bệnh nhân của tài khoản, kèm các endpoint nội bộ để service khác đọc hồ sơ. Các phương thức công khai: \texttt{list} liệt kê hồ sơ bệnh nhân của tài khoản đang đăng nhập; \texttt{create} tạo hồ sơ bệnh nhân mới cho tài khoản; \texttt{update} cập nhật thông tin một hồ sơ bệnh nhân; \texttt{delete} xoá hồ sơ bệnh nhân thuộc tài khoản; \texttt{getProfilesOfUser} lấy hồ sơ của một tài khoản cho service khác (nội bộ); \texttt{getProfiles} lấy nhiều hồ sơ theo danh sách id (nội bộ).
+Khối code 3 thể hiện lớp {\texttt{PatientProfileController}} nhận yêu cầu quản lý hồ sơ bệnh nhân của tài khoản, kèm các endpoint nội bộ để service khác đọc hồ sơ. Các phương thức: \texttt{list} liệt kê hồ sơ bệnh nhân của tài khoản đang đăng nhập; \texttt{create} tạo hồ sơ bệnh nhân mới cho tài khoản; \texttt{update} cập nhật thông tin một hồ sơ bệnh nhân; \texttt{delete} xoá hồ sơ bệnh nhân thuộc tài khoản; \texttt{getProfilesOfUser} lấy hồ sơ của một tài khoản cho service khác (nội bộ); \texttt{getProfiles} lấy nhiều hồ sơ theo danh sách id (nội bộ).
+
+Khối code 4 thể hiện lớp {\texttt{PatientProfileService}} quản lý hồ sơ bệnh nhân và các dữ kiện sức khoẻ đi kèm. Các phương thức: \texttt{list} lấy hồ sơ của tài khoản kèm fact và mô tả; \texttt{create} tạo hồ sơ, kiểm tra số điện thoại và lưu fact; \texttt{update} cập nhật hồ sơ và thay thế danh sách fact; \texttt{delete} xoá hồ sơ nếu thuộc tài khoản; \texttt{describe} dựng ProfileDetail từ hồ sơ.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth,height=0.38\textheight,keepaspectratio]{chuong2/hinh/code/code_doctor_controller.jpg}
+  \caption{Khung code lớp DoctorController}
+  \label{fig:code_doctor_controller}
+\end{figure}
+
+Khối code 5 thể hiện lớp {\texttt{DoctorController}} cung cấp danh sách bác sĩ cho màn hình chọn bác sĩ khi đặt lịch. Các phương thức: \texttt{list} liệt kê bác sĩ kèm tên hiển thị cho bộ lọc đặt lịch.
 
 \textbf{ConversationService}\par\nobreak
 Dịch vụ hội thoại tách controller cho hội thoại, tin nhắn, luồng sự kiện SSE và tệp đính kèm; service gọi dịch vụ AI qua REST cho mỗi lượt hỏi đáp và đọc diễn biến của lượt từ Redis Stream (Hình~\ref{fig:uml_conversation}).
@@ -589,9 +573,9 @@ Dịch vụ hội thoại tách controller cho hội thoại, tin nhắn, luồn
   \label{fig:code_conversation}
 \end{figure}
 
-{\texttt{ConversationController}} nhận yêu cầu tạo, liệt kê hội thoại và đổi model. Các phương thức công khai: \texttt{listModels} liệt kê model chat được phép dùng; \texttt{listImageModels} liệt kê model ảnh được phép dùng; \texttt{list} liệt kê hội thoại của người dùng; \texttt{create} tạo hội thoại mới; \texttt{getConversation} lấy thông tin hội thoại cho service khác (nội bộ).
+Khối code 1 thể hiện lớp {\texttt{ConversationController}} nhận yêu cầu tạo, liệt kê hội thoại và đổi model. Các phương thức: \texttt{listModels} liệt kê model chat được phép dùng; \texttt{listImageModels} liệt kê model ảnh được phép dùng; \texttt{list} liệt kê hội thoại của người dùng; \texttt{create} tạo hội thoại mới; \texttt{getConversation} lấy thông tin hội thoại cho service khác (nội bộ).
 
-{\texttt{ConversationService}} nghiệp vụ hội thoại: kiểm tra quyền truy cập và danh sách model được phép. Các phương thức công khai: \texttt{listModels} trả danh sách model chat trong cấu hình; \texttt{listImageModels} trả danh sách model ảnh trong cấu hình; \texttt{list} lấy hội thoại của người dùng; \texttt{create} tạo hội thoại với model mặc định.
+Khối code 2 thể hiện lớp {\texttt{ConversationService}} nghiệp vụ hội thoại: kiểm tra quyền truy cập và danh sách model được phép. Các phương thức: \texttt{listModels} trả danh sách model chat trong cấu hình; \texttt{listImageModels} trả danh sách model ảnh trong cấu hình; \texttt{list} lấy hội thoại của người dùng; \texttt{create} tạo hội thoại với model mặc định.
 
 \begin{figure}[H]
   \centering
@@ -607,9 +591,9 @@ Dịch vụ hội thoại tách controller cho hội thoại, tin nhắn, luồn
   \label{fig:code_message}
 \end{figure}
 
-{\texttt{MessageController}} nhận yêu cầu gửi, huỷ, liệt kê tin nhắn và nhận kết quả lượt từ ai\_service. Các phương thức công khai: \texttt{listMessages} liệt kê tin nhắn trong hội thoại; \texttt{sendMessage} gửi tin nhắn người dùng và mở lượt trả lời; \texttt{cancel} huỷ lượt trả lời đang chạy; \texttt{postTurnResult} nhận kết quả lượt chat từ ai\_service.
+Khối code 3 thể hiện lớp {\texttt{MessageController}} nhận yêu cầu gửi, huỷ, liệt kê tin nhắn và nhận kết quả lượt từ ai\_service. Các phương thức: \texttt{listMessages} liệt kê tin nhắn trong hội thoại; \texttt{sendMessage} gửi tin nhắn người dùng và mở lượt trả lời; \texttt{cancel} huỷ lượt trả lời đang chạy; \texttt{postTurnResult} nhận kết quả lượt chat từ ai\_service.
 
-{\texttt{MessageService}} nghiệp vụ tin nhắn: mở lượt, gửi sang AI, ghi kết quả và phát sự kiện. Các phương thức công khai: \texttt{listForRoom} lấy tin nhắn của hội thoại kèm file đính kèm; \texttt{send} lưu tin nhắn người dùng rồi gửi lượt sang ai\_service; \texttt{startFirstTurn} tạo lượt trả lời đầu tiên cho hội thoại mới; \texttt{cancel} đánh dấu huỷ lượt đang chạy; \texttt{applyTurnResult} cập nhật tin nhắn theo kết quả lượt chat.
+Khối code 4 thể hiện lớp {\texttt{MessageService}} nghiệp vụ tin nhắn: mở lượt, gửi sang AI, ghi kết quả và phát sự kiện. Các phương thức: \texttt{listForRoom} lấy tin nhắn của hội thoại kèm file đính kèm; \texttt{send} lưu tin nhắn người dùng rồi gửi lượt sang ai\_service; \texttt{startFirstTurn} tạo lượt trả lời đầu tiên cho hội thoại mới; \texttt{cancel} đánh dấu huỷ lượt đang chạy; \texttt{applyTurnResult} cập nhật tin nhắn theo kết quả lượt chat.
 
 \begin{figure}[H]
   \centering
@@ -625,9 +609,9 @@ Dịch vụ hội thoại tách controller cho hội thoại, tin nhắn, luồn
   \label{fig:code_stream_file}
 \end{figure}
 
-{\texttt{MessageStreamController}} mở SSE và bơm sự kiện từ Redis Stream về client. Các phương thức công khai: \texttt{stream} mở SSE stream sự kiện của hội thoại. Các hàm hỗ trợ nội bộ: \texttt{pump} đọc Redis stream và đẩy sự kiện ra SSE.
+Khối code 5 thể hiện lớp {\texttt{MessageStreamController}} mở SSE và bơm sự kiện từ Redis Stream về client. Các phương thức: \texttt{stream} mở SSE stream sự kiện của hội thoại. Các hàm hỗ trợ nội bộ: \texttt{pump} đọc Redis stream và đẩy sự kiện ra SSE.
 
-{\texttt{StoredFileController}} nhận ảnh đính kèm và chuyển hướng sang URL ký sẵn. Các phương thức công khai: \texttt{upload} kiểm tra định dạng, kích thước rồi lưu ảnh tải lên; \texttt{view} chuyển hướng sang URL ký sẵn của file.
+Khối code 6 thể hiện lớp {\texttt{StoredFileController}} nhận ảnh đính kèm và chuyển hướng sang URL ký sẵn. Các phương thức: \texttt{upload} kiểm tra định dạng, kích thước rồi lưu ảnh tải lên; \texttt{view} chuyển hướng sang URL ký sẵn của file.
 
 \textbf{ClinicalService}\par\nobreak
 Dịch vụ lịch khám gói toàn bộ nghiệp vụ đặt lịch, check-in và khởi tạo lần khám trong một lớp service, gọi dịch vụ định danh để lấy hồ sơ và dịch vụ lần khám để mở lần khám (Hình~\ref{fig:uml_clinical}).
@@ -653,7 +637,7 @@ Dịch vụ lịch khám gói toàn bộ nghiệp vụ đặt lịch, check-in v
   \label{fig:code_appointment_controller}
 \end{figure}
 
-{\texttt{AppointmentController}} nhận yêu cầu đặt lịch, check-in, bắt đầu và kết thúc ca khám. Các phương thức công khai: \texttt{book} đặt lịch hẹn mới; \texttt{listSlots} liệt kê khung giờ trống theo ngày; \texttt{listMine} liệt kê lịch hẹn của bệnh nhân; \texttt{cancelMine} bệnh nhân huỷ lịch hẹn; \texttt{listForDoctor} liệt kê lịch hẹn của bác sĩ theo khoảng thời gian; \texttt{detail} xem chi tiết lịch hẹn cho bác sĩ; \texttt{cancelByDoctor} bác sĩ huỷ lịch hẹn; \texttt{start} bắt đầu ca khám; \texttt{listForReception} liệt kê lịch hẹn cho lễ tân; \texttt{checkIn} đánh dấu bệnh nhân đã đến; \texttt{complete} đánh dấu hoàn thành lịch hẹn.
+Khối code 1 thể hiện lớp {\texttt{AppointmentController}} nhận yêu cầu đặt lịch, check-in, bắt đầu và kết thúc ca khám. Các phương thức: \texttt{book} đặt lịch hẹn mới; \texttt{listSlots} liệt kê khung giờ trống theo ngày; \texttt{listMine} liệt kê lịch hẹn của bệnh nhân; \texttt{cancelMine} bệnh nhân huỷ lịch hẹn; \texttt{listForDoctor} liệt kê lịch hẹn của bác sĩ theo khoảng thời gian; \texttt{detail} xem chi tiết lịch hẹn cho bác sĩ; \texttt{cancelByDoctor} bác sĩ huỷ lịch hẹn; \texttt{start} bắt đầu ca khám; \texttt{listForReception} liệt kê lịch hẹn cho lễ tân; \texttt{checkIn} đánh dấu bệnh nhân đã đến; \texttt{complete} đánh dấu hoàn thành lịch hẹn.
 
 \begin{figure}[H]
   \centering
@@ -669,7 +653,7 @@ Dịch vụ lịch khám gói toàn bộ nghiệp vụ đặt lịch, check-in v
   \label{fig:code_clinical_service}
 \end{figure}
 
-{\texttt{ClinicalService}} nghiệp vụ lịch hẹn: tính khung giờ trống, kiểm tra hồ sơ và đổi trạng thái. Các phương thức công khai: \texttt{book} kiểm tra hồ sơ, khung giờ rồi tạo lịch hẹn; \texttt{listSlots} tính khung giờ trống từ ca làm việc; \texttt{listMine} lấy lịch hẹn của bệnh nhân; \texttt{cancelMine} huỷ lịch hẹn của bệnh nhân kèm lý do; \texttt{listForDoctor} lấy lịch hẹn của bác sĩ theo bộ lọc; \texttt{detail} dựng chi tiết lịch hẹn cho bác sĩ; \texttt{cancelByDoctor} bác sĩ huỷ lịch hẹn; \texttt{startEncounter} mở encounter khi bắt đầu khám; \texttt{complete} đánh dấu lịch hẹn hoàn thành; \texttt{listForReception} lấy lịch hẹn cho lễ tân theo ngày; \texttt{checkIn} đánh dấu bệnh nhân đã đến; 
+Khối code 2 thể hiện lớp {\texttt{ClinicalService}} nghiệp vụ lịch hẹn: tính khung giờ trống, kiểm tra hồ sơ và đổi trạng thái. Các phương thức: \texttt{book} kiểm tra hồ sơ, khung giờ rồi tạo lịch hẹn; \texttt{listSlots} tính khung giờ trống từ ca làm việc; \texttt{listMine} lấy lịch hẹn của bệnh nhân; \texttt{cancelMine} huỷ lịch hẹn của bệnh nhân kèm lý do; \texttt{listForDoctor} lấy lịch hẹn của bác sĩ theo bộ lọc; \texttt{detail} dựng chi tiết lịch hẹn cho bác sĩ; \texttt{cancelByDoctor} bác sĩ huỷ lịch hẹn; \texttt{startEncounter} mở encounter khi bắt đầu khám; \texttt{complete} đánh dấu lịch hẹn hoàn thành; \texttt{listForReception} lấy lịch hẹn cho lễ tân theo ngày; \texttt{checkIn} đánh dấu bệnh nhân đã đến; 
 
 \textbf{EncounterService}\par\nobreak
 Dịch vụ lần khám giữ hồ sơ của một ca khám trong một lớp entity gốc: lần khám chứa tổn thương, xét nghiệm, ảnh và báo cáo kết luận; service lo ghi chú lâm sàng, bản nháp và chốt báo cáo (Hình~\ref{fig:uml_encounter}).
@@ -695,9 +679,9 @@ Dịch vụ lần khám giữ hồ sơ của một ca khám trong một lớp en
   \label{fig:code_encounter}
 \end{figure}
 
-{\texttt{EncounterController}} nhận yêu cầu mở lần khám, lưu ghi chú, ảnh tổn thương và chốt báo cáo. Các phương thức công khai: \texttt{open} mở encounter cho lịch hẹn; \texttt{clinicalNotes} lấy ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng; \texttt{addImage} tải ảnh tổn thương; \texttt{removeImage} xoá ảnh tổn thương; \texttt{draftForEncounter} lấy bản nháp báo cáo của encounter; \texttt{finalizeEncounter} chốt báo cáo kết luận.
+Khối code 1 thể hiện lớp {\texttt{EncounterController}} nhận yêu cầu mở lần khám, lưu ghi chú, ảnh tổn thương và chốt báo cáo. Các phương thức: \texttt{open} mở encounter cho lịch hẹn; \texttt{clinicalNotes} lấy ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng; \texttt{addImage} tải ảnh tổn thương; \texttt{removeImage} xoá ảnh tổn thương; \texttt{draftForEncounter} lấy bản nháp báo cáo của encounter; \texttt{finalizeEncounter} chốt báo cáo kết luận.
 
-{\texttt{EncounterService}} nghiệp vụ của aggregate lần khám: mở, ghi nhận thăm khám, chốt và đọc kết luận. Các phương thức công khai: \texttt{open} tạo encounter cho lịch hẹn; \texttt{clinicalNotes} đọc ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng và bản nháp báo cáo; \texttt{addImage} lưu ảnh tổn thương vào MinIO và DB; \texttt{removeImage} xoá ảnh tổn thương khỏi MinIO và DB; \texttt{draftForEncounter} dựng bản nháp báo cáo từ dữ liệu khám; \texttt{finalizeEncounter} chốt báo cáo, lưu snapshot và đóng encounter.
+Khối code 2 thể hiện lớp {\texttt{EncounterService}} nghiệp vụ của aggregate lần khám: mở, ghi nhận thăm khám, chốt và đọc kết luận. Các phương thức: \texttt{open} tạo encounter cho lịch hẹn; \texttt{clinicalNotes} đọc ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng và bản nháp báo cáo; \texttt{addImage} lưu ảnh tổn thương vào MinIO và DB; \texttt{removeImage} xoá ảnh tổn thương khỏi MinIO và DB; \texttt{draftForEncounter} dựng bản nháp báo cáo từ dữ liệu khám; \texttt{finalizeEncounter} chốt báo cáo, lưu snapshot và đóng encounter.
 
 \begin{figure}[H]
   \centering
@@ -706,7 +690,7 @@ Dịch vụ lần khám giữ hồ sơ của một ca khám trong một lớp en
   \label{fig:code_final_report_controller}
 \end{figure}
 
-{\texttt{FinalReportController}} trả phiếu kết luận cho bác sĩ, bệnh nhân và service khác. Các phương thức công khai: \texttt{listForPatient} liệt kê báo cáo cho bệnh nhân; \texttt{listMine} liệt kê báo cáo bác sĩ đã chốt; \texttt{listForProfile} liệt kê báo cáo theo hồ sơ.
+Khối code 3 thể hiện lớp {\texttt{FinalReportController}} trả phiếu kết luận cho bác sĩ, bệnh nhân và service khác. Các phương thức: \texttt{listForPatient} liệt kê báo cáo cho bệnh nhân; \texttt{listMine} liệt kê báo cáo bác sĩ đã chốt; \texttt{listForProfile} liệt kê báo cáo theo hồ sơ.
 
 \textbf{KnowledgeService}\par\nobreak
 Dịch vụ tri thức viết bằng Python, các lớp xử lý là service và repository của pipeline số hoá sách, được trình bày ở chương~4.

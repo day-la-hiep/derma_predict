@@ -1,4 +1,5 @@
 % Mở đầu (không đánh số chương)
+\newlength{\mucindent}\setlength{\mucindent}{\parindent}
 \frontchapter{Mở đầu}
 \addcontentsline{toc}{chapter}{\MakeUppercase{Mở đầu}}
 
@@ -34,23 +35,23 @@ Tóm lại, đề tài hướng đến việc thu hẹp khoảng cách tiếp c�
 
 \section*{Nội dung thực hiện của đề tài}
 
-Đề tài được thực hiện theo bốn nội dung.
+Đồ án xây dựng hệ thống hỗ trợ tiền chẩn đoán bệnh về da phục vụ hai đối tượng chính: người bệnh hỏi đáp về bệnh da kèm dẫn chứng từ tài liệu y khoa và đặt lịch khám; bác sĩ nhận gợi ý bệnh có căn cứ từ ảnh và thông tin lâm sàng, soạn bản nháp báo cáo kết luận và xử lý ca khám. Từ đó, đề tài được triển khai theo bốn nội dung sau:
 
-\subsection*{Phân tích yêu cầu của hệ thống}
+\subsection*{\hspace*{\mucindent}1. Phân tích yêu cầu của hệ thống}
 \begin{itemize}
   \item Khảo sát nghiệp vụ đặt lịch, tiếp nhận và khám bệnh da liễu.
   \item Xác định các tác nhân, yêu cầu chức năng và yêu cầu phi chức năng.
   \item Mô hình hóa nghiệp vụ bằng biểu đồ use case, biểu đồ lớp và biểu đồ tuần tự.
 \end{itemize}
 
-\subsection*{Thiết kế hệ thống}
+\subsection*{\hspace*{\mucindent}2. Thiết kế hệ thống}
 \begin{itemize}
   \item Thiết kế kiến trúc microservice: các dịch vụ nghiệp vụ và dịch vụ AI chạy độc lập, truy cập qua một API Gateway.
   \item Thiết kế lưu trữ: PostgreSQL cho dữ liệu nghiệp vụ, Qdrant cho kho đoạn giáo trình, Neo4j cho đồ thị tri thức, MinIO cho ảnh và tài liệu.
   \item Thiết kế giao diện cho người bệnh, lễ tân, bác sĩ và quản trị viên.
 \end{itemize}
 
-\subsection*{Phát triển hệ thống}
+\subsection*{\hspace*{\mucindent}3. Phát triển hệ thống}
 \begin{itemize}
   \item Huấn luyện mô hình phân loại ảnh tổn thương da và tích hợp vào dịch vụ AI.
   \item Xây dựng quy trình số hóa giáo trình: đọc chữ, nhận mục lục, chia đoạn, lập chỉ mục và nạp đồ thị.
@@ -58,7 +59,7 @@ Tóm lại, đề tài hướng đến việc thu hẹp khoảng cách tiếp c�
   \item Phát triển các dịch vụ nghiệp vụ bằng Spring Boot, dịch vụ tri thức và AI bằng Python, giao diện bằng Next.js.
 \end{itemize}
 
-\subsection*{Đánh giá mô hình Chatbot AI và hệ thống}
+\subsection*{\hspace*{\mucindent}4. Đánh giá mô hình Chatbot AI và hệ thống}
 
 Nhóm tiến hành các thử nghiệm nghiêm ngặt trong môi trường kiểm nghiệm để đánh giá chất lượng toàn diện của từng phân hệ:
 \begin{itemize}
