@@ -419,7 +419,7 @@ Phần này trình bày thiết kế các lớp thực thể, kiến trúc micro
 \subsection{Thiết kế tổng quan kiến trúc microservice}
 \label{sec:c2-kien-truc-microservice}
 
-Hai dịch vụ \dbname{knowledge\_service} và \dbname{ai\_service} không sở hữu nghiệp vụ khám chữa bệnh và không có lớp thực thể nghiệp vụ: \dbname{ai\_service} không lưu dữ liệu nghiệp vụ (chỉ lưu checkpoint của đồ thị LangGraph), \dbname{knowledge\_service} chỉ lưu dữ liệu công cụ của pipeline số hoá sách (tài liệu, tệp, trạng thái bước và phần ghi đè của người duyệt). Chúng được trình bày cùng thuật toán ở chương~4 (cơ sở tri thức và cơ chế truy xuất) và chương~5 (hai luồng xử lý).
+Hai dịch vụ \dbname{knowledge\_service} và \dbname{ai\_service} không sở hữu nghiệp vụ khám chữa bệnh và không có lớp thực thể nghiệp vụ: \dbname{ai\_service} không lưu dữ liệu nghiệp vụ (chỉ lưu trạng thái của lượt hội thoại), \dbname{knowledge\_service} chỉ lưu dữ liệu công cụ của pipeline số hoá sách (tài liệu, tệp, trạng thái bước và phần ghi đè của người duyệt). Chúng được trình bày cùng thuật toán ở Chương~\ref{ch:chuong4}.
 
 Hệ thống gồm API Gateway và sáu dịch vụ: định danh, hội thoại, lịch khám, lần khám, tri thức và AI. Mỗi dịch vụ quản lý dữ liệu thuộc phạm vi nghiệp vụ của mình.
 
@@ -430,7 +430,7 @@ Hệ thống gồm API Gateway và sáu dịch vụ: định danh, hội thoại
   \label{fig:kien_truc_tong_the}
 \end{figure}
 
-Người dùng chỉ làm việc với API Gateway; gateway định tuyến yêu cầu tới dịch vụ sở hữu nghiệp vụ tương ứng. Bốn dịch vụ định danh, hội thoại, lịch khám và lần khám giữ dữ liệu nghiệp vụ trong PostgreSQL riêng. Hai dịch vụ tri thức và AI không có cơ sở dữ liệu nghiệp vụ: dịch vụ tri thức lưu tài liệu và vector trong MinIO, Qdrant, Neo4j, dịch vụ AI chỉ lưu checkpoint của đồ thị LangGraph.
+Người dùng chỉ làm việc với API Gateway; gateway định tuyến yêu cầu tới dịch vụ sở hữu nghiệp vụ tương ứng. Bốn dịch vụ định danh, hội thoại, lịch khám và lần khám giữ dữ liệu nghiệp vụ trong PostgreSQL riêng. Hai dịch vụ tri thức và AI không có cơ sở dữ liệu nghiệp vụ: dịch vụ tri thức lưu tài liệu và vector trong MinIO, Qdrant, Neo4j, dịch vụ AI chỉ lưu trạng thái của lượt hội thoại.
 
 \begingroup
 \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
@@ -484,7 +484,7 @@ Dịch vụ lần khám lưu một lần khám cùng tổn thương, xét nghi�
 Dịch vụ tri thức lưu tài liệu, trạng thái từng bước và phần ghi đè của người duyệt trong PostgreSQL, còn nội dung tệp ở MinIO, vector ở Qdrant và đồ thị ở Neo4j. Hai kho dữ liệu sau không phải bảng quan hệ nên được trình bày cùng cơ chế truy xuất ở chương~4.
 
 \textbf{AIService}\par\nobreak
-Dịch vụ AI không có bảng nghiệp vụ; nó chỉ lưu checkpoint của đồ thị LangGraph để tiếp tục một lượt hội thoại đang dở, được trình bày ở chương~5.
+Dịch vụ AI không có bảng nghiệp vụ; nó chỉ lưu trạng thái để tiếp tục một lượt hội thoại đang dở. Các luồng xử lý của dịch vụ này được trình bày ở Chương~\ref{ch:chuong4}.
 
 \subsection{Biểu đồ lớp pha thiết kế theo từng dịch vụ}
 \label{sec:c2-lop-thiet-ke-theo-dich-vu}
@@ -696,6 +696,6 @@ Khối code 3 thể hiện lớp {\texttt{FinalReportController}} trả phiếu 
 Dịch vụ tri thức viết bằng Python, các lớp xử lý là service và repository của pipeline số hoá sách, được trình bày ở chương~4.
 
 \textbf{AIService}\par\nobreak
-Dịch vụ AI gồm các hàm cấp module và node của đồ thị LangGraph; phần này được trình bày ở chương~5.
+Dịch vụ AI gồm các hàm xử lý theo từng luồng; phần này được trình bày ở Chương~\ref{ch:chuong4}.
 
 \endgroup

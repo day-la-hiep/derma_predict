@@ -179,6 +179,8 @@
 \pagenumbering{roman}
 \input{loi_cam_on/loi_cam_on}
 \clearpage
+\input{nhan_xet/nhan_xet}
+\clearpage
 \frontchapter{Mục lục}
 \tableofcontents
 \clearpage
@@ -206,5 +208,11 @@
 \input{ket_luan/ket_luan}
 
 \input{tai_lieu_tham_khao/tai_lieu_tham_khao}
+
+\clearpage
+\appendix
+\renewcommand{\chaptername}{Phụ lục}
+\addtocontents{toc}{\protect\renewcommand{\protect\cftchappresnum}{PHỤ LỤC~}}
+\input{phu_luc/phu_luc}
 
 \end{document}

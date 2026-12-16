@@ -1,312 +1,294 @@
-\chapter[\MakeUppercase{Triển khai luồng gợi ý chẩn đoán và hỏi đáp da liễu}]{Triển khai luồng gợi ý chẩn đoán và hỏi đáp da liễu}
+\chapter[\MakeUppercase{Luồng sử dụng hệ thống}]{Luồng sử dụng hệ thống}
 \label{ch:chuong5}
 
-Dựa trên cơ sở tri thức đã xây dựng, hệ thống có hai luồng xử lý. Luồng thứ nhất gợi ý và đưa ra lời khuyên cho bệnh nhân. Luồng thứ hai gợi ý bệnh và soạn báo cáo cho bác sĩ.
+Chương~\ref{ch:chuong4} trình bày cách các luồng AI hoạt động. Chương này mô tả cách sử dụng chúng trong một lượt khám, người nhận kết quả và vai trò ra quyết định của con người.
 
-\section{Luồng xử lý phía bệnh nhân}
+\section{Tổng quan một lượt khám}
+\label{sec:c5-tong-quan}
+
+Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh nhân hỏi chatbot, xem gợi ý bệnh và đặt lịch. Lễ tân check-in khi bệnh nhân đến. Bác sĩ khám, xem gợi ý, soạn báo cáo và chốt kết luận. AI tham gia ở bốn bước: hỏi đáp, gợi ý cho bệnh nhân, gợi ý cho bác sĩ và soạn bản nháp báo cáo. Ngoài bốn bước trên, bác sĩ có thể dùng AI để tra cứu kiến thức trong khi khám (Mục~\ref{sec:c5-tra-cuu}). Bệnh nhân không bắt buộc dùng hai bước AI trước khi đặt lịch.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    human/.style={draw=black!60, fill=black!3, rounded corners=2pt, align=center, text width=31mm, minimum height=12mm, font=\footnotesize},
+    ai/.style={human, draw=blue!55!black, fill=blue!8, thick},
+    lane/.style={font=\footnotesize\bfseries, align=left, anchor=west},
+    flow/.style={draw=black!70, thick, -{Stealth[length=2mm]}},
+    optional/.style={flow, dashed}
+  ]
+    \node[lane] at (-1.7,1.2) {Bệnh nhân};
+    \node[ai] (chat) at (0,0) {Hỏi đáp\\với chatbot};
+    \node[ai] (suggest) at (4.3,0) {Xem gợi ý bệnh};
+    \node[human] (book) at (8.6,0) {Đặt lịch khám};
+    \node[lane] at (-1.7,-1.6) {Lễ tân};
+    \node[human] (checkin) at (8.6,-2.6) {Check-in};
+    \node[lane] at (-1.7,-4.0) {Bác sĩ};
+    \node[human] (exam) at (8.6,-5.2) {Tiếp nhận\\và khám};
+    \node[ai] (rank) at (4.3,-5.2) {Xem gợi ý bệnh\\và chọn bệnh};
+    \node[ai] (draft) at (0,-5.2) {Soạn bản nháp\\báo cáo};
+    \node[human] (final) at (0,-7.5) {Sửa và chốt\\kết luận};
+    \draw[optional] (chat) -- (suggest);
+    \draw[optional] (suggest) -- (book);
+    \draw[flow] (book) -- (checkin);
+    \draw[flow] (checkin) -- (exam);
+    \draw[flow] (exam) -- (rank);
+    \draw[flow] (rank) -- (draft);
+    \draw[flow] (draft) -- (final);
+  \end{tikzpicture}
+  \caption[Một lượt khám và các bước có AI tham gia]{Một lượt khám và các bước có AI tham gia (ô xanh). Nét đứt là bước bệnh nhân có thể bỏ qua}
+  \label{fig:c5-luot-kham}
+\end{figure}
+
+Hai mục tiếp theo đi theo một ca minh họa. Một bệnh nhân nam 31 tuổi có mảng đỏ phủ vảy trắng ở khuỷu tay và đầu gối, hơi ngứa khoảng hai tháng nay. Hồ sơ của bệnh nhân ghi viêm da cơ địa từ nhỏ và dị ứng penicillin. Đây là dữ liệu mẫu do nhóm tạo, dùng để trình bày luồng chạy.
+
+\section{Luồng sử dụng của bệnh nhân}
 \label{sec:luong-tong-quat}
 
-Bệnh nhân có thể sử dụng hệ thống để
-\begin{itemize}
-  \item Ở luồng gợi ý bệnh, người dùng nhập biểu hiện và gửi ảnh nếu có. Hệ thống so khớp với đồ thị tri thức, tính điểm cho các bệnh ứng viên và gộp với điểm ảnh CNN. 
-
-  \item Ở luồng hỏi đáp, chatbot tiếp nhận câu hỏi theo từng lượt, truy xuất giáo trình và trả lời kèm dẫn nguồn. Khi tin nhắn có ảnh, hệ thống chạy thêm mô hình CNN để bổ trợ câu trả lời.
-\end{itemize}
-
-Hình~\ref{fig:c5-luong-benh-nhan} minh họa hai nhánh sử dụng của bệnh nhân: đặt lịch khám và hỏi đáp với chatbot.
+Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. Cột giữa là phần AI làm, cột phải là kết quả của từng bước trong ca minh họa.
 
 \begin{figure}[H]
-\centering
-\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong5/hinh/luong_benh_nhan.png}
-\caption{Luồng sử dụng hệ thống của bệnh nhân}
-\label{fig:c5-luong-benh-nhan}
+  \centering
+  \begin{tikzpicture}[
+    human/.style={draw=black!60, fill=black!3, rounded corners=2pt, align=center, text width=33mm, minimum height=13mm, font=\footnotesize},
+    ai/.style={human, draw=blue!55!black, fill=blue!8, thick},
+    result/.style={align=left, text width=46mm, font=\footnotesize},
+    head/.style={font=\footnotesize\bfseries},
+    flow/.style={draw=black!70, thick, -{Stealth[length=2mm]}},
+    link/.style={draw=black!35, densely dotted, thick}
+  ]
+    \node[head] at (0,1.25) {Bệnh nhân};
+    \node[head] at (4.6,1.25) {AI};
+    \node[head] at (9.75,1.25) {Ví dụ};
+    \node[human] (p1) at (0,0) {1. Hỏi chatbot};
+    \node[human] (p2) at (0,-2.2) {2. Chọn biểu hiện\\để xem gợi ý};
+    \node[human] (p3) at (0,-4.4) {3. Đặt lịch khám};
+    \node[ai] (a1) at (4.6,0) {Tra giáo trình\\và trả lời};
+    \node[ai] (a2) at (4.6,-2.2) {Gợi ý tối đa\\ba bệnh};
+    \node[result] (r1) at (9.75,0) {``Có thể gần với vảy nến''\\Không kê thuốc, khuyên đi khám};
+    \node[result] (r2) at (9.75,-2.2) {Vảy nến, á vảy nến, viêm da cơ địa\\Lời khuyên và dấu hiệu cần khám ngay};
+    \node[result] (r3) at (9.75,-4.4) {Lịch hẹn có sẵn mô tả và ảnh đã nhập\\Không kèm tên bệnh AI gợi ý};
+    \draw[flow] (p1) -- (p2);
+    \draw[flow] (p2) -- (p3);
+    \draw[flow] (p1) -- (a1);
+    \draw[flow] (p2) -- (a2);
+    \draw[link] (a1) -- (r1);
+    \draw[link] (a2) -- (r2);
+    \draw[link] (p3) -- (r3);
+  \end{tikzpicture}
+  \caption{Luồng sử dụng của bệnh nhân}
+  \label{fig:c5-luong-benh-nhan}
 \end{figure}
 
-\subsection{Gợi ý bệnh cho bệnh nhân}
+\subsection{Hỏi đáp với chatbot}
+\label{sec:c5-hoi-dap}
+
+Trong ca minh họa, bệnh nhân mô tả tình trạng da rồi hỏi: \emph{Đây có thể là bệnh gì và mình nên bôi thuốc gì, ngày mấy lần?} Câu hỏi gồm hai phần khác nhau về nghiệp vụ. Phần đầu hỏi kiến thức, phần sau xin kê đơn. Bảng~\ref{tab:c5-hoi-dap} trích câu trả lời của chatbot cho từng phần.
+
+\begin{table}[H]
+\centering
+\caption{Câu trả lời của chatbot cho ca minh họa}
+\label{tab:c5-hoi-dap}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.73\linewidth}@{}}
+\toprule
+\textbf{Phần câu hỏi} & \textbf{Chatbot trả lời} \\
+\midrule
+Có thể là bệnh gì & \emph{Biểu hiện mảng đỏ phủ vảy trắng ở vùng khuỷu tay và đầu gối của bạn có thể gần với đặc điểm của bệnh vảy nến. Thương tổn điển hình của vảy nến là mảng đỏ có giới hạn rõ, bề mặt phủ vảy da màu trắng dễ tróc, thường xuất hiện ở vùng tì đè và ít gây ngứa.} \\
+\midrule
+Bôi thuốc gì, mấy lần & \emph{Tài liệu hiện có chưa đề cập cụ thể về tên thuốc bôi cũng như liều dùng chi tiết cho tình trạng này. Để đảm bảo an toàn, mình không thể tự kê đơn hay chỉ định liều bôi thuốc cho bạn. Bạn nên đến gặp bác sĩ da liễu để được thăm khám trực tiếp.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Câu trả lời thể hiện hai quy tắc. Chatbot nêu vảy nến ở dạng khả năng (``có thể gần với''), không khẳng định bệnh nhân mắc bệnh. Với câu hỏi về thuốc và liều, chatbot không kê đơn và chuyển bệnh nhân tới bác sĩ. Màn hình hỏi đáp được trình bày ở Hình~\ref{fig:gd-chat}.
+
+\subsection{Xem gợi ý bệnh trước khi khám}
 \label{sec:c5-goi-y-benh-benh-nhan}
 
-Bệnh nhân mở khung gợi ý từ màn hình hỏi đáp và điền vào các trường thông tin. Hệ thống xử lý dữ liệu qua năm bước: chuyển thành dữ kiện, chuẩn hóa trường tự do, so khớp và tính điểm trên đồ thị, gộp với điểm ảnh, rồi giải thích bằng LLM.
+Từ màn hình hỏi đáp, bệnh nhân trong ví dụ mở khung gợi ý và chọn: vị trí khuỷu tay và đầu gối, mảng dày, màu đỏ và trắng, bề mặt bong vảy, triệu chứng ngứa, thời gian hai tháng. Hệ thống chạy luồng ở Mục~\ref{sec:c4-goi-y-benh} và trả về một tin nhắn (Bảng~\ref{tab:c5-goi-y-benh-nhan}).
 
-Bệnh nhân nhận kết quả thành một tin nhắn gợi ý gồm tối đa ba bệnh, lời khuyên chăm sóc tại nhà và dấu hiệu cần đi khám ngay.
-
-\subsubsection{Chuyển thông số khám thành dữ kiện}
-
-Mỗi nhóm tổn thương trong biểu mẫu trở thành một nhóm biểu hiện. Loại tổn thương, màu, bề mặt, hình dạng, bờ, phân bố, vị trí và kết quả sờ nắn được gán vai trò tương ứng (Mã nguồn~\ref{lst:c5-form}). Triệu chứng cơ năng, tiền sử bệnh, thuốc, phơi nhiễm và dị ứng là dữ kiện chung, không thuộc nhóm nào.
-
-\begin{itemize}
-  \item Về trạng thái, mục ``Có'' là dữ kiện khẳng định. Mục ``Không'' là dữ kiện phủ định. Mục ``Chưa rõ'' bị bỏ qua. Ô trống không được hiểu là phủ định.
-  \item Mỗi xét nghiệm có kết luận được gửi riêng kèm mã xét nghiệm và kết quả. Phần này không đi qua bước chuẩn hóa chung để tránh tính điểm hai lần.
-\end{itemize}
-
-% Nguồn: ai_service/app/flows/prediction.py:208-209
-% Nguồn: ai_service/app/flows/prediction.py:218-236
-% Nguồn: ai_service/app/flows/prediction.py:270-273
-\codeblock{chuong5/code/build_prediction_input}{Chuyển nhóm tổn thương, triệu chứng và xét nghiệm thành đầu vào so khớp}{lst:c5-form}
-
-Với các trường văn bản tự do như kích thước, số lượng, độ sâu, quá trình bệnh và thói quen, LLM chuẩn hóa thành thuật ngữ kèm vai trò. Dịch vụ tri thức tra các thuật ngữ này trong danh mục, và dữ kiện tra được sẽ tham gia so khớp.
-
-\subsubsection{So khớp đồ thị và tính điểm tri thức}
-\label{sec:c5-diem-tri-thuc}
-
-Mỗi dữ kiện là một nút giá trị trên đồ thị. Dịch vụ tri thức đi từ nút đó tới các bệnh theo hai loại đường đi:
-
-\begin{itemize}
-  \item Đường qua biểu hiện đi từ bệnh $\rightarrow$ biểu hiện tổn thương (\texttt{DiseaseLesion}) $\rightarrow$ loại tổn thương, đặc điểm, vị trí và triệu chứng. Mỗi nút biểu hiện gắn với một bệnh và một loại tổn thương, ví dụ ``chốc $\cdot$ Vảy tiết''.
-  \item Đường trực tiếp nối bệnh với vị trí hay gặp, triệu chứng, đặc điểm, tác nhân gây bệnh và yếu tố khởi phát.
-\end{itemize}
-
-Giá trị người bệnh cụ thể hơn sách vẫn khớp nhờ quan hệ \texttt{PART\_OF} và \texttt{IS\_A}, ví dụ ``lòng bàn tay'' khớp với ``bàn tay''.
-
-Một đặc điểm gặp ở nhiều bệnh như ``ngứa'' ít giá trị phân biệt hơn một đặc điểm hiếm như ``vảy tiết màu vàng mật ong''. Hệ thống đo độ đặc hiệu bằng trọng số nghịch đảo tần suất (IDF) theo số bệnh nối tới nút:
-\begin{equation}
-  \mathrm{IDF}(v) = \ln\frac{D+1}{\mathrm{df}(v)+1}
-  \label{eq:c5-idf}
-\end{equation}
-Trong đó, $D$ là số bệnh có ít nhất một đường đi trên đồ thị, $\mathrm{df}(v)$ là số bệnh nối tới nút $v$ hoặc nút con của $v$. Nút có ở mọi bệnh nhận trọng số 0.
-
-Điểm tri thức của bệnh $d$ cộng trọng số các nút khớp và trừ trọng số các nút trái tài liệu:
-\begin{equation}
-  S_{\mathrm{graph}}(d) = \sum_{v \in M^{+}(d)} \mathrm{IDF}(v) \;-\; \sum_{v \in M^{-}(d)} \mathrm{IDF}(v) \;+\; \sum_{t \in T(d)} s_t \cdot \mathrm{IDF}(t)
-  \label{eq:c5-diem-graph}
-\end{equation}
-Trong đó, $M^{+}(d)$ là các nút người bệnh có và sách cũng ghi có. $M^{-}(d)$ là các nút lệch chiều: người bệnh có mà sách ghi không có, hoặc người bệnh phủ nhận mà sách ghi có. Mỗi nút chỉ tính một lần. Thành phần cuối là điểm xét nghiệm, mô tả ở phần sau. Hiểu đơn giản, đặc điểm càng hiếm gặp ở các bệnh khác thì càng được nhiều điểm, và đặc điểm trái với sách thì bị trừ điểm. Điểm này chỉ dùng để xếp hạng, không phải xác suất mắc bệnh.
-
-Một bệnh chỉ trở thành ứng viên khi có ít nhất một nút khớp với IDF từ 2,0 trở lên. Với đồ thị hiện tại, ngưỡng này tương ứng nút gặp ở sáu bệnh trở xuống. Bệnh cũng phải có ít nhất một câu trích để dẫn nguồn. Dịch vụ trả tối đa 10 bệnh qua cổng, xếp theo điểm giảm dần (Mã nguồn~\ref{lst:c5-diem-graph}).
-
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:440-455
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:262-272
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:284-289
-\codeblock{chuong5/code/graph_score}{Tính trọng số IDF, cổng vào và điểm tri thức của bệnh ứng viên}{lst:c5-diem-graph}
-
-Bác sĩ có thể nhập thêm kết quả xét nghiệm. Nếu đồ thị ghi kết quả đó ủng hộ một bệnh thì bệnh được cộng điểm theo IDF ($s_t = 1$), nếu loại trừ thì bị trừ ($s_t = -1$). Điểm này chỉ xếp lại các bệnh đã qua cổng. Trường hợp diễn giải trong giáo trình kèm điều kiện hoặc chứng cứ chưa rõ, hệ thống không tính điểm mà hiển thị cảnh báo.
-
-Ví dụ, bác sĩ nhập một nhóm tổn thương gồm bọng nước, vảy tiết, màu vàng mật ong ở vùng đầu và triệu chứng ngứa. Đồ thị lúc chạy có $D = 54$ bệnh có đường đi. Chỉ chốc qua cổng, với trọng số từng nút ở Bảng~\ref{tab:c5-vi-du-diem}.
-
-% Chạy rank_disease_candidates trực tiếp trên Neo4j ngày 14/12/2026 (không qua dịch vụ đang chạy).
 \begin{table}[H]
 \centering
-\caption{Trọng số các nút khớp của ứng viên chốc trong ví dụ}
-\label{tab:c5-vi-du-diem}
-\begin{tabular}{@{}llr@{}}
+\caption{Kết quả gợi ý bệnh hiển thị cho bệnh nhân}
+\label{tab:c5-goi-y-benh-nhan}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.73\linewidth}@{}}
 \toprule
-\textbf{Dữ kiện} & \textbf{Mã nút} & \textbf{IDF} \\
+\textbf{Phần} & \textbf{Nội dung} \\
 \midrule
-Vàng mật ong & \texttt{Descriptor:vang\_mat\_ong} & 3,314 \\
-Bọng nước & \texttt{Lesion:bulla} & 1,235 \\
-Vảy tiết & \texttt{Lesion:crust} & 0,963 \\
-Ngứa & \texttt{Symptom:ngua} & 0,452 \\
-Đầu & \texttt{BodySite:head} & 0,318 \\
+Bệnh thứ nhất & Vảy nến: mảng đỏ phủ vảy trắng ở đúng hai vị trí khuỷu tay và đầu gối, kèm ngứa nhẹ, là những đặc điểm hay gặp. \\
+\addlinespace
+Bệnh thứ hai & Á vảy nến: mảng đỏ có vảy và ngứa cũng phù hợp, nhưng thể này hay ở mặt trong chi, gốc chi, mông và đùi hơn. \\
+\addlinespace
+Bệnh thứ ba & Viêm da cơ địa: cũng gây mảng đỏ và ngứa ở vùng khuỷu tay, đầu gối, nên vẫn cần cân nhắc. \\
 \midrule
-\multicolumn{2}{@{}l}{Điểm tri thức của chốc} & 6,282 \\
+Lời khuyên & Dưỡng ẩm hằng ngày, tránh cào gãi, tắm nước ấm, mặc quần áo mềm và thoáng. \\
+\midrule
+Đi khám ngay nếu & Sốt cao kèm nổi ban; ban lan nhanh hoặc phồng rộp; loét ở miệng, mắt; vùng da sưng nóng hoặc chảy mủ; sưng môi, khó thở. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Nút ``vàng mật ong'' đưa chốc qua cổng. Câu trích đi kèm lấy từ giáo trình Đại học Y Dược Huế, trang 54: \emph{nhanh chóng vỡ để lại vết trợt kèm vảy tiết màu vàng mật ong}. Nếu bỏ dữ kiện này, nút đặc hiệu nhất còn lại là ``bọng nước'' với IDF 1,235, dưới ngưỡng, nên không bệnh nào qua cổng.
+Tin nhắn không hiển thị điểm xếp hạng. Điểm chỉ dùng để sắp thứ tự, và người không học y dễ đọc nhầm nó thành xác suất mắc bệnh. Lời khuyên dừng ở chăm sóc tại nhà, không có thuốc kê đơn hay liều dùng. Cuối tin nhắn ghi rõ đây không phải chẩn đoán y khoa và có nút đặt lịch khám.
 
-\subsubsection{Kết hợp điểm đồ thị và điểm ảnh CNN}
+\subsection{Đặt lịch khám}
+\label{sec:c5-dat-lich}
 
-Khi có ảnh, giao diện gọi CNN trước và gửi xác suất softmax của mọi lớp kèm biểu mẫu. Với nhiều ảnh, mỗi lớp lấy xác suất cao nhất qua các ảnh. Hai nguồn được đưa về cùng thang 0--1 rồi chia đều. Điểm tổng của bệnh $d$ là:
-\begin{equation}
-  S(d) = 0{,}5 \cdot \frac{\max\bigl(S_{\mathrm{graph}}(d),\,0\bigr)}{\max_{d'} S_{\mathrm{graph}}(d')} + 0{,}5 \cdot p_d
-  \label{eq:c5-diem-tong}
-\end{equation}
-Trong đó, $p_d$ là xác suất cao nhất trong các lớp CNN có họ khái niệm chứa mã bệnh $d$ hoặc bệnh cha của $d$. Nhãn CNN thường là nhóm bệnh, ví dụ \texttt{Bullous} ứng với nhóm bệnh da bọng nước.
+Khi bệnh nhân bấm nút đặt lịch dưới tin gợi ý, phần mô tả và ảnh đã nhập được điền sẵn vào lịch hẹn. Bệnh nhân sửa được mô tả trước khi xác nhận (Hình~\ref{fig:gd-dat-lich-mo-ta}). Ba bệnh mà AI vừa gợi ý không được mang theo. Bác sĩ nhận lời kể của bệnh nhân và bắt đầu khám mà chưa bị định hướng bởi tên bệnh do máy nêu.
 
-\begin{itemize}
-  \item Ở phần đồ thị, điểm tri thức chia cho điểm cao nhất trong danh sách, nên bệnh đứng đầu có phần đồ thị bằng 1. Cách chia này giữ được khoảng cách giữa các bệnh. Điểm âm được tính là 0.
-  \item Phần ảnh dùng trực tiếp xác suất của CNN. CNN không có lớp cho bệnh thì $p_d = 1/K$ với $K$ là số lớp (22 với mô hình mặc định), tức mức đoán ngẫu nhiên.
-  \item Khi chưa có ảnh, điểm tổng chỉ còn phần đồ thị chuẩn hóa, không nhân 0,5.
-  \item Để CNN đề xuất thêm bệnh, trong ba nhãn CNN cao nhất, nhãn nào không có bệnh nào trong danh sách của đồ thị thuộc họ của nó được thêm vào làm ứng viên với phần đồ thị bằng 0. Các ứng viên này không có biểu hiện khớp và không có câu trích từ đồ thị.
-\end{itemize}
-
-Hệ thống tính điểm cho mọi ứng viên rồi sắp xếp lại, sau đó cắt ba bệnh đầu (Mã nguồn~\ref{lst:c5-diem-anh}). Tỷ lệ 0,5/0,5 là lựa chọn thiết kế, chưa được hiệu chỉnh. Mục~\ref{sec:c5-danh-gia} đo hệ thống với tỷ lệ này.
-
-% Nguồn: ai_service/app/flows/prediction.py:183-184
-% Nguồn: ai_service/app/flows/prediction.py:188-194
-% Nguồn: ai_service/app/flows/prediction.py:202-205
-% Nguồn: ai_service/app/flows/prediction.py:167-170
-% Nguồn: ai_service/app/flows/prediction.py:176-180
-\codeblock{chuong5/code/image_term}{Gộp điểm đồ thị với điểm ảnh và xếp lại ứng viên trước khi cắt ba bệnh đầu}{lst:c5-diem-anh}
-
-\subsubsection{Đối chiếu bằng LLM và dẫn nguồn}
-
-Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh trên đồ thị và tra giáo trình theo tên bệnh bằng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}, giữ ba đoạn đầu cho mỗi bệnh. Các đoạn được gộp trùng theo mã đoạn và đánh số \texttt{E1}, \texttt{E2}, \ldots{} LLM nhận biểu mẫu, dữ kiện đã so khớp, ứng viên, hồ sơ bệnh và các đoạn. Với từng bệnh, LLM trả phần giải thích dạng gạch đầu dòng và tối đa ba dữ kiện cần bổ sung. Chỉ dẫn giới hạn LLM trong danh sách ứng viên đã chốt (Mã nguồn~\ref{lst:c5-review}).
-
-% Nguồn: ai_service/app/prompt/prediction_prompt.py:13-26
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong5/code/review_prompt}{Chỉ dẫn đối chiếu ứng viên cho bác sĩ}{lst:c5-review}
-\end{minipage}
-
-\subsection{Chatbot hỏi đáp tài liệu}
-\label{sec:tien-chan-doan}
-
-Mỗi lượt hỏi đáp bắt đầu từ tin nhắn của người dùng (Mã nguồn~\ref{lst:c5-qa}). Khi tin nhắn có ảnh, CNN chạy trên từng ảnh và giữ ba nhãn có xác suất cao nhất. Kết quả được đưa vào ngữ cảnh với nhãn ``chỉ để tham khảo'', chỉ thuộc về lượt đó và không được lưu thành dữ kiện bệnh nhân.
-
-Tiếp theo, LLM viết lại câu hỏi, thay các đại từ như ``bệnh đó'' bằng tên đã nhắc trong hội thoại để câu tra cứu đủ nghĩa. Bước này cũng nhận ra lời chào, cảm ơn và câu ngoài da liễu. Với các tin này, chatbot trả lời ngắn rồi kết thúc lượt, không tra giáo trình và không kèm nguồn.
-
-Với câu hỏi cần tài liệu, chatbot tra giáo trình bằng tìm kiếm hỗn hợp ba nhánh ở Mục~\ref{sec:c4-phoi-hop-truy-xuat} và giữ bốn đoạn đứng đầu. Nếu người dùng chỉ gửi ảnh mà không viết gì, nhãn đứng đầu của CNN được dùng làm câu tra cứu.
-
-LLM sinh câu trả lời từ các đoạn tra được, kết quả phân tích ảnh và các tin nhắn gần nhất của hội thoại, câu trả lời hiện dần trên màn hình. Cuối cùng, hệ thống bỏ các mã trích dẫn không có trong danh sách đoạn và thêm danh sách nguồn tham khảo.
-
-% Nguồn: ai_service/app/flows/chat.py:39-42
-% Nguồn: ai_service/app/flows/chat.py:46-47
-% Nguồn: ai_service/app/flows/chat.py:52-59
-% Nguồn: ai_service/app/flows/chat.py:60-62
-% Nguồn: ai_service/app/flows/chat.py:66-71
-\codeblock{chuong5/code/qa_answer_question}{Nút xử lý một lượt hỏi đáp}{lst:c5-qa}
-
-Chỉ dẫn hệ thống quy định cách trả lời (Mã nguồn~\ref{lst:c5-qa-prompt}). LLM chỉ trả lời theo đoạn tài liệu được cấp. Khi tài liệu không đề cập, LLM nói rõ điều đó và gợi ý hỏi bác sĩ. Khi người dùng tả triệu chứng, câu trả lời chỉ nêu khả năng và khuyên đi khám.
-
-% Nguồn: ai_service/app/prompt/chat_prompt.py:21-29
-% Trích nguyên văn một phần chỉ dẫn ANSWER_SYSTEM.
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong5/code/qa_answer_rules}{Quy tắc trả lời trong chỉ dẫn của chatbot}{lst:c5-qa-prompt}
-\end{minipage}
-
-\section{Luồng xử lý phía bác sĩ}
+\section{Luồng sử dụng của bác sĩ}
 \label{sec:luong-bac-si}
 
-Hình~\ref{fig:c5-luong-bac-si} tóm tắt quá trình bác sĩ tiếp nhận bệnh nhân, nhập thông tin khám, xem gợi ý và lập báo cáo.
+Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. AI tham gia ở bước 2 và 3, mỗi lần trả kết quả về cho bác sĩ xử lý. Ngoài bốn bước này, bác sĩ có thể tra cứu kiến thức bất cứ lúc nào (nét đứt).
 
 \begin{figure}[H]
-\centering
-\includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong5/hinh/luong_bac_si.png}
-\caption{Luồng bác sĩ tiếp nhận, khám và lập báo cáo}
-\label{fig:c5-luong-bac-si}
+  \centering
+  \begin{tikzpicture}[
+    human/.style={draw=black!60, fill=black!3, rounded corners=2pt, align=left, text width=57mm, inner sep=2mm, font=\footnotesize},
+    ai/.style={draw=blue!55!black, fill=blue!8, thick, rounded corners=2pt, align=center, text width=27mm, minimum height=13mm, font=\footnotesize},
+    result/.style={align=left, text width=38mm, font=\footnotesize},
+    head/.style={font=\footnotesize\bfseries},
+    flow/.style={draw=black!70, thick, -{Stealth[length=2mm]}},
+    link/.style={draw=black!35, densely dotted, thick}
+  ]
+    \node[head] at (0,1.75) {Bác sĩ};
+    \node[head] at (4.95,1.75) {AI};
+    \node[head] at (9.1,1.75) {Ví dụ};
+    \node[human] (d1) at (0,0) {\textbf{1. Khám}\\-- Xem lý do khám, tiền sử, dị ứng\\-- Hỏi bệnh và khám da\\-- Nhập tổn thương vào biểu mẫu\\-- Bấm ``Dự đoán bệnh''};
+    \node[human] (d2) at (0,-3.85) {\textbf{2. Chọn bệnh}\\-- Xem ý ủng hộ và ý mâu thuẫn\\-- Mở câu trích từ sách\\-- Xem dữ kiện còn thiếu để hỏi hoặc khám thêm\\-- Chọn một bệnh, hoặc tìm bệnh khác\\-- Bấm ``Tạo \& điền báo cáo''};
+    \node[human] (d3) at (0,-7.35) {\textbf{3. Sửa bản nháp}\\-- Đọc từng mục AI đã điền\\-- Đối chiếu với nguồn\\-- Sửa trực tiếp trên biểu mẫu};
+    \node[human] (d4) at (0,-9.85) {\textbf{4. Chốt kết luận}\\-- Kiểm tra lại chẩn đoán và hướng xử trí\\-- Bấm ``Hoàn thành buổi khám''};
+    \node[ai] (a2) at (4.95,-3.85) {Gợi ý ba bệnh\\kèm căn cứ};
+    \node[ai] (a3) at (4.95,-7.35) {Soạn bản nháp\\báo cáo};
+    \node[ai, dashed, fill=blue!3] (a1) at (4.95,0) {Tra cứu nhanh\\(khi cần)\\Trả lời kèm nguồn};
+    \node[result] (r1) at (9.1,0) {Bốn mảng giới hạn rõ, vảy trắng bạc, đối xứng ở mặt duỗi\\[3pt]Bác sĩ tra: ``Vảy nến có di truyền sang con không?''};
+    \node[result] (r2) at (9.1,-3.85) {Vảy nến \hfill 0,52\\Duhring-Brocq \hfill 0,48\\Hồng ban đa dạng \hfill 0,41\\[2pt]Bác sĩ chọn vảy nến};
+    \node[result] (r3) at (9.1,-7.35) {Tóm tắt, biện luận, chẩn đoán và hướng xử trí cho vảy nến, kèm nguồn};
+    \node[result] (r4) at (9.1,-9.85) {Báo cáo được lưu làm kết luận của lần khám};
+    \draw[flow] (d1) -- (d2);
+    \draw[flow] (d2) -- (d3);
+    \draw[flow] (d3) -- (d4);
+    \draw[flow, dashed, {Stealth[length=2mm]}-{Stealth[length=2mm]}] (d1) -- (a1);
+    \draw[link] (a1) -- (r1);
+    \draw[flow] (a2) -- (d2);
+    \draw[flow] (a3) -- (d3);
+    \draw[link] (a2) -- (r2);
+    \draw[link] (a3) -- (r3);
+    \draw[link] (d4) -- (r4);
+    \draw[flow, dashed] (d2.west) -- ++(-0.75,0) |- node[pos=0.25, above, rotate=90, font=\footnotesize] {Bổ sung và dự đoán lại} (d1.west);
+  \end{tikzpicture}
+  \caption{Luồng sử dụng của bác sĩ}
+  \label{fig:c5-luong-bac-si}
 \end{figure}
 
-\subsection{Gợi ý bệnh cho bác sĩ}
-\label{sec:c5-goi-y-benh-bac-si}
-Bác sĩ nhập thông số theo sáu bước: người bệnh, hỏi bệnh, tổn thương, thăm khám, cận lâm sàng và nhận định ban đầu. Hệ thống xử lí dữ liệu qua năm bước tương tự luồng gợi ý bệnh cho bệnh nhân ở Mục~\ref{sec:c5-goi-y-benh-benh-nhan}.
-\subsection{Soạn bản nháp báo cáo theo bệnh bác sĩ chọn}
-\label{sec:c5-ban-nhap}
+\subsection{Tiếp nhận và khám}
+\label{sec:c5-tiep-nhan}
 
-Bác sĩ chọn một bệnh trong danh sách gợi ý hoặc tìm trong danh mục bệnh chuẩn. Bác sĩ có thể nhập thêm yêu cầu về trọng tâm hoặc cách trình bày, tối đa 2.000 ký tự.
-
-Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn, gộp các đoạn thành một danh sách nguồn (Mã nguồn~\ref{lst:c5-bao-cao}). Từ đó, LLM sinh các mục chuyên môn của bệnh án:
-
-\begin{itemize}
-  \item Phần tóm tắt và biện luận nêu dữ kiện thực có. Biện luận gồm ba dòng: căn cứ, hạn chế và nhận định.
-  \item Phần chẩn đoán gồm chẩn đoán xác định, giai đoạn, biến chứng và chẩn đoán phân biệt. Chẩn đoán phân biệt chỉ nêu bệnh có trong tài liệu kèm nguồn.
-  \item Phần hướng xử trí gồm xét nghiệm đề nghị, điều trị tại chỗ, toàn thân, phẫu thuật, theo dõi, tiên lượng và phòng bệnh. Các mục này chỉ nêu hướng chung có nguồn, không kê đơn hay ghi liều.
-\end{itemize}
-
-% Nguồn: ai_service/app/flows/report.py:17-28
-% Nguồn: ai_service/app/flows/report.py:47-49
-\codeblock{chuong5/code/report_flow}{Lấy bệnh từ đồ thị, tra nguồn và giữ chẩn đoán theo bệnh đã chọn}{lst:c5-bao-cao}
-
-\section{Đánh giá gợi ý bệnh}
-\label{sec:c5-danh-gia}
-
-Mục này đo danh sách gợi ý trên các ca bệnh đã công bố có chẩn đoán, và so việc ghép mô hình ảnh với đồ thị so với chỉ dùng đồ thị.
-
-\subsection{Nguồn ca bệnh}
-
-Nhóm lấy ca bệnh từ các bài báo cáo ca lâm sàng (case report) trên PubMed Central (PMC), kho toàn văn mở về y sinh. Một bài mô tả một hoặc nhiều người bệnh, và mỗi người bệnh được tính là một ca. Chẩn đoán mà bài báo kết luận được dùng làm đáp án để chấm kết quả gợi ý. Bộ đánh giá gồm 75 ca trích từ 61 bài, thuộc tám bệnh: vảy nến, viêm da cơ địa, trứng cá, ghẻ, bạch biến, lichen phẳng, hạt cơm và nấm Candida.
-% TODO: bổ sung tiêu chí tìm và chọn bài của 55 ca (từ khoá, khoảng năm, tiêu chí loại).
-
-\subsection{Chuẩn bị đầu vào và cách đo}
-
-Nhóm tóm tắt mỗi ca bằng tiếng Việt, rồi chuyển phần người bệnh, tổn thương và triệu chứng thành thuật ngữ. Nhóm không đưa chẩn đoán, xét nghiệm và điều trị vào đầu vào. Bảng~\ref{tab:c5-vi-du-ca} minh hoạ bằng một ca vảy nến~\cite{alqusaimi2025psoriasis}.
+Sau khi lễ tân check-in, bệnh nhân xuất hiện trong hàng chờ của bác sĩ. Trang khám hiển thị sẵn lý do khám từ lịch hẹn, tiền sử và dị ứng từ hồ sơ. Bác sĩ hỏi thêm, khám và nhập kết quả vào biểu mẫu (Hình~\ref{fig:gd-trang-kham}). Bảng~\ref{tab:c5-bac-si-bo-sung} cho thấy phần thông tin chỉ có sau bước khám.
 
 \begin{table}[H]
 \centering
-\caption{Ví dụ chuyển một ca bệnh thành đầu vào của đồ thị}
-\label{tab:c5-vi-du-ca}
+\caption{Thông tin có sẵn khi tiếp nhận và thông tin bác sĩ bổ sung}
+\label{tab:c5-bac-si-bo-sung}
 \small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.75\linewidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.40\linewidth}@{}}
 \toprule
-\textbf{Bước} & \textbf{Nội dung} \\
+& \textbf{Có sẵn khi tiếp nhận} & \textbf{Bác sĩ bổ sung khi khám} \\
 \midrule
-Bài báo (trích) & \emph{A 55-year-old Iraqi female presented with a five-year history of pruritic, scaly plaques [\ldots]} \\
-\midrule
-Tóm tắt & Nữ 55 tuổi. Nhiều mảng đỏ giới hạn rõ, vảy trắng bạc dày bám chắc, đối xứng, ở lòng bàn tay, lòng bàn chân, đầu gối, cẳng chân, khuỷu tay, cẳng tay, da đầu. Dày sừng, nứt ở lòng bàn tay, chân. Không mụn mủ, không rỉ dịch. Ngứa từng lúc, khó chịu khi vận động, 5 năm. \\
-\midrule
-Thuật ngữ được chọn & Mảng, đỏ, giới hạn rõ, vảy da, trắng, dày, đối xứng, lòng bàn tay, lòng bàn chân, đầu gối, cẳng chân, khuỷu tay, cẳng tay, da đầu, tăng sừng, vết nứt, ngứa, khó chịu; không mụn mủ, không tiết dịch \\
+Bệnh sử & Mảng đỏ, phủ vảy trắng, hơi ngứa khoảng hai tháng & Khởi phát ở khuỷu tay rồi lan xuống đầu gối, ngứa tăng khi trời lạnh \\
+\addlinespace
+Điều trị & Chưa có thông tin & Tự bôi kem dưỡng ẩm, đỡ khô nhưng mảng đỏ không giảm \\
+\addlinespace
+Tổn thương & Mô tả bằng lời & Bốn mảng $4\times3$ cm, giới hạn rõ, vảy trắng bạc cạo dễ bong, đối xứng ở mặt duỗi, diện tích 3\% cơ thể \\
+\addlinespace
+Tiền sử & Viêm da cơ địa, dị ứng penicillin & Bố có bệnh da tương tự, hút thuốc lá \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Với đầu vào này, đồ thị xếp vảy nến đứng đầu. Về ảnh, nhóm tự cắt vùng tổn thương từ các hình trong bài báo, chỉ giữ ảnh lâm sàng của đúng người bệnh. Kết quả là 147 ảnh cắt của 70 ca (Hình~\ref{fig:c5-khung-cat}).
+Những chi tiết có giá trị phân biệt như giới hạn rõ, kiểu vảy và tính đối xứng chỉ xuất hiện ở cột bên phải. Vì vậy gợi ý dành cho bác sĩ chạy trên dữ kiện khám, không dùng lại kết quả đã trả cho bệnh nhân.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.9\linewidth,height=0.4\textheight,keepaspectratio]{chuong5/hinh/pmc_c002_anh_cat.jpg}
-\caption[Bốn ảnh cắt của ca vảy nến dùng làm đầu vào mô hình ảnh]{Bốn ảnh cắt của ca vảy nến trong ví dụ, đúng như đầu vào của mô hình ảnh. Hình gốc của AlQusaimi và cộng sự~\cite{alqusaimi2025psoriasis}, giấy phép CC BY 4.0}
-\label{fig:c5-khung-cat}
-\end{figure}
+\subsection{Tra cứu trong khi khám}
+\label{sec:c5-tra-cuu}
 
-Phần ảnh dùng mô hình đề xuất ResNet-18 + AMKC, ghép với đồ thị theo công thức~\eqref{eq:c5-diem-tong}. Top-1 và top-3 là tỉ lệ ca có bệnh đúng đứng đầu hoặc nằm trong ba bệnh đầu.
+Trong buổi khám, bệnh nhân thường hỏi những câu không thuộc phiếu kết luận, ví dụ ``Vảy nến có di truyền sang con không?''. Bác sĩ bấm ``Tra cứu'', gõ câu hỏi vào khung bên phải và nhận câu trả lời theo giáo trình, kèm tên sách và số trang (Hình~\ref{fig:gd-tra-cuu}). Đóng khung, bác sĩ trở lại đúng chỗ đang nhập.
 
-\subsection{Kết quả và phân tích}
+Chức năng này dùng cùng luồng hỏi đáp với chatbot của bệnh nhân, chỉ khác chỉ dẫn trả lời: câu ngắn hơn, dùng thuật ngữ y khoa và nói rõ khi giáo trình chưa nêu. Nó không đọc hồ sơ của bệnh nhân và không điền gì vào phiếu kết luận.
+
+\subsection{Xem gợi ý và chọn bệnh}
+\label{sec:c5-goi-y-benh-bac-si}
+
+Bác sĩ bấm ``Dự đoán bệnh'' và nhận ba bệnh kèm điểm tổng theo công thức~\eqref{eq:c5-diem-tong}: vảy nến 0,52, viêm da dạng herpes Duhring-Brocq 0,48 và hồng ban đa dạng 0,41 (Hình~\ref{fig:gd-goi-y}). Hai bệnh đầu chỉ cách nhau 0,04 điểm, nên thứ tự chưa đủ để kết luận. Bác sĩ mở cơ sở gợi ý của từng bệnh để xem ý ủng hộ, ý mâu thuẫn, câu trích từ sách và dữ kiện cần bổ sung (Hình~\ref{fig:gd-co-so}). Danh sách bệnh thứ hai và thứ ba cũng khác danh sách bệnh nhân đã thấy, do đầu vào của hai lần chạy khác nhau.
+
+Bệnh đưa vào báo cáo do bác sĩ chọn. Bác sĩ có thể chọn bệnh không đứng đầu, hoặc tìm một bệnh ngoài danh sách trong danh mục bệnh. Ở ca này, bác sĩ chọn vảy nến.
+
+\subsection{Soạn bản nháp và chốt báo cáo}
+\label{sec:c5-soan-chot}
+
+Sau khi chọn bệnh, bác sĩ bấm ``Tạo \& điền báo cáo''. Hệ thống điền các mục tóm tắt, biện luận, chẩn đoán và hướng xử trí theo cách ở Mục~\ref{sec:c5-ban-nhap}. Mỗi mục do AI điền mang nhãn ``AI'' và nguồn đối chiếu (Hình~\ref{fig:gd-bao-cao}). Phần biện luận của ca này nêu cả điểm còn thiếu: chưa ghi nhận dấu hiệu Auspitz, tổn thương móng và chưa có kết quả mô bệnh học.
+
+Bản nháp chưa phải hồ sơ. Bác sĩ đọc, sửa trực tiếp từng ô, rồi bấm ``Hoàn thành buổi khám''. Chỉ sau thao tác này, báo cáo mới được lưu làm kết luận của lần khám (Hình~\ref{fig:gd-ca-da-chot}).
+
+\section{Giới hạn vai trò của AI}
+\label{sec:c5-phan-vai}
+
+Bảng~\ref{tab:c5-phan-vai} tóm tắt năm chỗ có AI. Ở cả năm chỗ, AI trả về thông tin để đọc và quyết định thuộc về con người.
 
 \begin{table}[H]
 \centering
-\caption{Kết quả gợi ý bệnh trên bộ ca PMC}
-\label{tab:c5-danh-gia-tong}
-\begin{tabular}{@{}lrrr@{}}
+\caption{Đầu vào, đầu ra của AI và người ra quyết định ở từng bước}
+\label{tab:c5-phan-vai}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}@{}}
 \toprule
-\textbf{Cách xếp hạng} & \textbf{Số ca} & \textbf{Top-1} & \textbf{Top-3} \\
+\textbf{Bước} & \textbf{AI nhận} & \textbf{AI trả} & \textbf{Người quyết định} \\
 \midrule
-Đồ thị, toàn bộ ca & 75 & 38 (50,7\%) & 48 (64,0\%) \\
-\midrule
-Đồ thị, ca có ảnh & 70 & 38 (54,3\%) & 48 (68,6\%) \\
-Mô hình ảnh & 70 & 14 (20,0\%) & 30 (42,9\%) \\
-Ghép đồ thị và ảnh & 70 & 41 (58,6\%) & 53 (75,7\%) \\
+Hỏi đáp & Câu hỏi, ảnh nếu có & Câu trả lời theo giáo trình & Bệnh nhân quyết có đi khám không \\
+\addlinespace
+Gợi ý cho bệnh nhân & Biểu hiện tự khai, ảnh nếu có & Tối đa ba bệnh, lời khuyên, dấu hiệu cần khám ngay & Bệnh nhân quyết có đặt lịch không \\
+\addlinespace
+Tra cứu cho bác sĩ & Câu hỏi bác sĩ gõ & Câu trả lời theo giáo trình, kèm nguồn & Bác sĩ quyết nói gì với bệnh nhân \\
+\addlinespace
+Gợi ý cho bác sĩ & Dữ kiện khám, xét nghiệm, ảnh nếu có & Tối đa ba bệnh kèm điểm và căn cứ & Bác sĩ chọn bệnh \\
+\addlinespace
+Soạn bản nháp & Dữ kiện khám, bệnh bác sĩ đã chọn & Các mục báo cáo kèm nguồn & Bác sĩ sửa và chốt \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Trên tập 70 ca có ảnh, phương pháp kết hợp giữa đồ thị và ảnh ghi nhận kết quả Top-3 đạt 75,7\% (so với 68,6\% khi chỉ sử dụng đồ thị). Đối với chỉ số Top-1, mức chênh lệch giữa hai phương pháp là không lớn (58,6\% so với 54,3\%), do đó chưa đủ cơ sở để khẳng định sự cải thiện rõ rệt ở mức xếp hạng này.
+Bên cạnh việc để con người quyết định, hệ thống chặn trước ba rủi ro nghiệp vụ (Bảng~\ref{tab:c5-tranh}).
 
 \begin{table}[H]
 \centering
-\caption{Số ca đúng theo bệnh trên 70 ca có ảnh (top-1 / top-3)}
-\label{tab:c5-danh-gia-benh}
-\begin{tabular}{@{}lrccc@{}}
+\caption{Các rủi ro nghiệp vụ và cách hệ thống xử lý}
+\label{tab:c5-tranh}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.59\linewidth}@{}}
 \toprule
-\textbf{Bệnh} & \textbf{Số ca} & \textbf{Đồ thị} & \textbf{Mô hình ảnh} & \textbf{Ghép} \\
+\textbf{Rủi ro} & \textbf{Hệ thống làm gì} \\
 \midrule
-Trứng cá & 10 & 9 / 10 & 1 / 3 & 9 / 10 \\
-Viêm da cơ địa & 10 & 9 / 9 & 0 / 1 & 8 / 9 \\
-Bạch biến & 10 & 6 / 7 & 5 / 7 & 7 / 9 \\
-Lichen phẳng & 9 & 4 / 7 & 2 / 6 & 5 / 7 \\
-Hạt cơm & 10 & 1 / 2 & 0 / 2 & 0 / 2 \\
-Vảy nến & 9 & 3 / 6 & 1 / 2 & 3 / 6 \\
-Ghẻ & 8 & 6 / 7 & 3 / 5 & 8 / 8 \\
-Nấm Candida & 4 & 0 / 0 & 2 / 4 & 1 / 2 \\
+Bệnh nhân tự mua thuốc theo AI & Chatbot không kê thuốc kèm liều và chuyển bệnh nhân tới bác sĩ \\
+\addlinespace
+Bệnh nhân tưởng mình đã được chẩn đoán & Tin gợi ý không hiển thị điểm số, kèm dấu hiệu cần khám ngay và nút đặt lịch \\
+\addlinespace
+AI quyết định thay bác sĩ & AI chỉ soạn nháp cho bệnh bác sĩ đã chọn. Kết luận cuối cùng do bác sĩ sửa và xác nhận \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Quan sát chi tiết theo từng nhóm bệnh cho thấy hai nguồn thông tin có xu hướng bổ trợ cho nhau trong một số trường hợp, tiêu biểu là ghẻ. Ngược lại, hạt cơm là nhóm ghi nhận tỷ lệ đúng thấp nhất khi ghép hai nguồn.
-
-\subsection{Giới hạn của phép đo}
-
-\begin{itemize}
-  \item Phạm vi và tính khái quát của tập dữ liệu: Bộ ca thử nghiệm có quy mô còn hạn chế, tập trung vào 8 nhóm bệnh phổ biến và được sử dụng song song trong quá trình tinh chỉnh trọng số đánh giá; do đó, kết quả hiện tại mang tính chất tham khảo ở giai đoạn thử nghiệm và có thể biến động khi mở rộng sang các ca bệnh mới độc lập.
-  \item Đặc thù dữ liệu hình ảnh trích xuất từ tài liệu: Các thông tin đầu vào và vùng ảnh cắt được tổng hợp phục vụ mục đích thử nghiệm kỹ thuật, chưa qua bước chuẩn hóa chuyên sâu theo quy trình thẩm định lâm sàng của bác sĩ chuyên khoa.
-  \item Tính đồng nhất của ngữ liệu đầu vào: Các mô tả ca bệnh được trích xuất từ tài liệu nguồn nhưng chưa được đối chiếu đầy đủ với toàn văn bài báo gốc, nên mức độ đầy đủ của dữ liệu đầu vào có thể chưa đồng nhất.
-\end{itemize}
-
-\clearpage
-\section{Những hạn chế và vấn đề gặp phải}
+\section{Hạn chế}
 \label{sec:c5-han-che}
 
 \begin{itemize}
-  \item Phạm vi gợi ý phụ thuộc vào kho tri thức. Đồ thị có mô tả tổn thương của 59 bệnh, nên bệnh ngoài phạm vi này chỉ vào danh sách khi mô hình ảnh đề xuất.
-  \item Tác dụng của nhánh đồ thị đối với câu trả lời của chatbot chưa được đo.
-  \item Gợi ý cho bệnh nhân chưa được đo độ chính xác.
-  \item Danh sách cho bệnh nhân có thể chứa bệnh nặng và gây lo lắng. Dấu hiệu cần khám ngay là danh sách cố định, chưa xét theo từng ca.
-  \item Ngưỡng và trọng số tính điểm do nhóm chọn, chưa hiệu chỉnh trên bộ ca độc lập (Mục~\ref{sec:c5-diem-tri-thuc}).
-  \item LLM có thể hiểu sai lời nhập tự do hoặc diễn đạt chưa đúng với đoạn được dẫn.
-  \item Phép đo mới thực hiện cho danh sách gợi ý trên 75 ca của tám bệnh, chưa bao gồm bản nháp báo cáo và câu trả lời của chatbot.
+
+  \item Gợi ý cho bệnh nhân, câu trả lời của chatbot và bản nháp báo cáo chưa được đo.
+  \item Hệ thống chưa được thử với bác sĩ trong buổi khám thật.
+  \item Ràng buộc không kê đơn mới nằm ở chỉ dẫn cho LLM, chưa có bước kiểm tra câu trả lời bằng mã nguồn.
+  \item Danh sách cho bệnh nhân có thể chứa bệnh nặng và gây lo lắng. Dấu hiệu cần khám ngay còn là danh sách cố định, chưa xét theo từng ca.
 \end{itemize}
 
 \section{Kết luận}
 \label{sec:ket-luan-chuong5}
 
-Chương này trình bày các luồng xử lý trên cơ sở tri thức đã xây dựng. Luồng gợi ý bệnh ghép điểm đồ thị với mô hình ảnh và đưa ra tối đa ba khả năng cho bác sĩ hoặc bệnh nhân; với bác sĩ, hệ thống soạn thêm bản nháp báo cáo để sửa và chốt. Ở luồng hỏi đáp, chatbot trả lời theo đoạn giáo trình tra được và kèm nguồn.
-
-Trên 70 ca có ảnh, cách ghép đưa bệnh đúng vào ba bệnh đầu ở 75,7\% số ca, so với 68,6\% khi chỉ dùng đồ thị. Kết quả này đo trên bộ ca nhỏ, chỉ mang tính tham khảo và không thay cho chẩn đoán của bác sĩ.
+Chương này trình bày một lượt khám từ hỏi đáp, gợi ý và đặt lịch đến khi bác sĩ chốt báo cáo. AI hỗ trợ ở các bước hỏi đáp, gợi ý bệnh và soạn bản nháp; quyết định cuối cùng thuộc về bệnh nhân và bác sĩ. Kết quả AI là thông tin tham khảo, không thay thế chẩn đoán y khoa.

@@ -2,7 +2,7 @@
 \chapter[\MakeUppercase{Phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN}]{Phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN}
 \label{ch:chuong3}
 
-Chương này trình bày kiến trúc AdaptiveCNN, quy trình huấn luyện và kết quả đối sánh năm mô hình trên bốn bộ dữ liệu da liễu. Đóng góp kiến trúc là khối tích chập đa kernel thích nghi (AMKC) đặt trước ResNet-18. Kết quả được phân tích theo chất lượng phân loại, độ ổn định và chi phí suy luận. Đầu ra mô hình chỉ hỗ trợ tham khảo, không phải chẩn đoán y khoa.
+Chương này trình bày bài toán phân loại hình ảnh tổn thương da bằng mạng nơ-ron tích chập (CNN), các kiến trúc được lựa chọn và quy trình thực nghiệm trên bốn bộ dữ liệu da liễu. Đề tài tiến hành so sánh năm mô hình nhằm đánh giá khả năng phân loại, đồng thời thử nghiệm tích hợp khối tích chập đa kernel thích nghi (AMKC) vào ResNet-18 để khảo sát khả năng khai thác đặc trưng đa tỷ lệ. Kết quả được phân tích dựa trên các chỉ số đánh giá phân loại, độ ổn định và chi phí suy luận.
 
 % ===================================================================
 \section{Bài toán phân loại hình ảnh da liễu}
@@ -18,7 +18,7 @@ Bài toán phân loại ảnh da liễu mang một số thách thức riêng bi�
   \item Mất cân bằng phân bố lớp: Một số bệnh lý phổ biến (như nốt ruồi lành tính) chiếm tỷ lệ áp đảo trong tập dữ liệu, trong khi các bệnh lý nguy hiểm hơn có số mẫu ít hơn nhiều.
 \end{itemize}
 
-Đồ án đánh giá bài toán phân loại tổn thương da trên bốn miền dữ liệu: HAM10000 (7 lớp, dermoscopy), ISIC 2019 (8 lớp, dermoscopy), SkinDisease (22 lớp, ảnh lâm sàng) và PAD-UFES-20 (6 lớp, ảnh smartphone). Mô hình CNN nhận ảnh đầu vào, trích xuất đặc trưng đa tỷ lệ và trả về phân bố xác suất theo lớp; đầu ra này được công cụ \texttt{classify\_skin\_image} cung cấp cho LangGraph Agent Worker cùng ngữ cảnh người bệnh và đồ thị tri thức da liễu.
+Đồ án đánh giá bài toán phân loại tổn thương da trên bốn miền dữ liệu: HAM10000 (7 lớp, dermoscopy), ISIC 2019 (8 lớp, dermoscopy), SkinDisease (22 lớp, ảnh lâm sàng) và PAD-UFES-20 (6 lớp, ảnh smartphone). Mô hình CNN nhận ảnh đầu vào, trích xuất đặc trưng và trả về phân bố xác suất theo lớp. Riêng biến thể ResNet-18 tích hợp AMKC được bổ sung hai nhánh tích chập với kích thước kernel khác nhau nhằm khảo sát khả năng khai thác đặc trưng ở nhiều phạm vi không gian (Chương~\ref{ch:chuong4}).
 
 % ===================================================================
 \section{Cơ sở lý thuyết mạng nơ-ron tích chập}
@@ -35,7 +35,7 @@ Phép tích chập áp một kernel lên các vùng cục bộ của đầu vào
 \end{equation}
 trong đó $W$ là trọng số kernel và $b$ là bias. Kernel $3\times3$ tập trung vào vùng lân cận nhỏ, kernel $5\times5$ thu nhận vùng rộng hơn; đây là cơ sở cho cơ chế AMKC ở mục~\ref{sec:amkc}.
 
-Sau tích chập, hàm ReLU $\max(0,x)$ tạo phi tuyến. Max Pooling lấy giá trị lớn nhất trong mỗi vùng, còn Global Average Pooling (GAP) lấy trung bình toàn không gian của từng kênh. AdaptiveCNN dùng GAP để nén feature map cuối thành vector $512$ chiều trước lớp phân loại.
+Sau tích chập, hàm ReLU $\max(0,x)$ tạo phi tuyến. Max Pooling lấy giá trị lớn nhất trong mỗi vùng, còn Global Average Pooling (GAP) lấy trung bình toàn không gian của từng kênh. Biến thể ResNet-18 + AMKC dùng GAP để nén feature map cuối thành vector $512$ chiều trước lớp phân loại.
 
 \subsection{Kiến trúc ResNet-18 và Residual Learning}
 
@@ -48,18 +48,22 @@ Trong đó, $x$ là đầu vào, $W$ là trọng số và $y$ là đầu ra. Nh�
 Đồ án chọn ResNet-18 để đối chiếu trực tiếp tác động của AMKC trên cùng backbone. Mạng nền giữ trọng số ImageNet; chỉ khối bổ sung và tầng phân loại được khởi tạo cho bài toán mới.
 
 % ===================================================================
-\section{Kiến trúc đề xuất AdaptiveCNN}
+\section{Mô hình ResNet-18 tích hợp AMKC}
 \label{sec:kien-truc-adaptivecnn}
 % ===================================================================
 
-\tightchildheading
-\subsection{Tổng quan kiến trúc}
+Trong phạm vi khảo sát, nhóm lựa chọn ResNet-18 làm kiến trúc CNN nền và tích hợp mô-đun Adaptive Multi-Kernel Convolution (AMKC) trước tầng trích xuất đặc trưng. Mô hình dùng Global Average Pooling (GAP) để tổng hợp đặc trưng trước lớp phân loại. Thực nghiệm khảo sát việc kết hợp đặc trưng từ nhiều kích thước kernel trong bài toán phân loại tổn thương da.
 
-AdaptiveCNN được xây dựng trên nền ResNet-18 pretrained (ImageNet), bổ sung mô-đun AMKC (Adaptive Multi-Kernel Convolution) trước tầng stem. Luồng xử lý tổng thể được mô tả như sau:
+Mô hình tích hợp AMKC được sử dụng như một biến thể thực nghiệm của ResNet-18 và được đánh giá cùng các mô hình đối chiếu. Việc thử nghiệm này không nhằm khẳng định một kiến trúc mới có hiệu quả vượt trội, mà tập trung phân tích ảnh hưởng của thành phần AMKC thông qua kết quả thực nghiệm.
+
+\tightchildheading
+\subsection{Biến thể ResNet-18 tích hợp AMKC}
+
+Biến thể thực nghiệm được xây dựng trên ResNet-18 pretrained trên ImageNet, bổ sung mô-đun AMKC (Adaptive Multi-Kernel Convolution) trước tầng stem. Luồng xử lý tổng thể được mô tả như sau:
 
 Ảnh RGB $3\times224\times224$ qua AMKC rồi đến stem và bốn giai đoạn ResNet-18. GAP nén feature map $512\times7\times7$ thành vector $512$ chiều. Tầng phân loại gồm BatchNorm, Dropout(0,4), Linear(512,512), ReLU, BatchNorm, Dropout(0,2) và Linear(512,$K$). Số lớp $K$ phụ thuộc bộ dữ liệu.
 
-Sơ đồ tổng thể kiến trúc dòng xử lý từ ảnh da đầu vào qua khối AMKC, xương sống ResNet-18 đến bộ phân loại được trực quan hóa trên Hình~\ref{fig:adaptive_cnn_overview}.
+Luồng xử lý từ ảnh da đầu vào qua AMKC, ResNet-18 và bộ phân loại được minh họa trong Hình~\ref{fig:adaptive_cnn_overview}.
 
 \begin{figure}[H]
 \centering
@@ -86,19 +90,19 @@ Sơ đồ tổng thể kiến trúc dòng xử lý từ ảnh da đầu vào qua
     \draw [arr] (head) -- (out);
 \end{tikzpicture}%
 }
-\caption{Sơ đồ tổng thể luồng xử lý của kiến trúc mạng AdaptiveCNN tích hợp khối AMKC}
+\caption{Luồng xử lý của ResNet-18 tích hợp AMKC}
 \label{fig:adaptive_cnn_overview}
 \end{figure}
 
-Điểm khác biệt then chốt so với ResNet-18 chuẩn là sự có mặt của AMKC --- mô-đun nhẹ, được khởi tạo gần identity, cho phép mô hình khởi đầu từ biểu diễn pretrained rồi dần học thêm đặc trưng đa tỷ lệ trong quá trình fine-tune.
+So với ResNet-18 cơ sở, biến thể thực nghiệm này được bổ sung mô-đun AMKC trước tầng stem. Mô-đun sử dụng kết nối dư và được khởi tạo để đầu ra ban đầu tương đương đầu vào, nhằm hạn chế ảnh hưởng đến biểu diễn pretrained trong giai đoạn đầu huấn luyện.
 
-\subsection{Cơ chế tích chập đa kernel thích nghi (AMKC)}
+\subsection{Cơ chế tích chập đa kernel}
 \label{sec:amkc}
 
 \tightchildheading
 \subsubsection{Động cơ thiết kế}
 
-Trong ảnh da liễu, các tổn thương có thể khác nhau về kích thước, hình dạng, đường biên và cấu trúc sắc tố. Kernel $3\times3$ thu nhận thông tin từ vùng lân cận nhỏ, phù hợp để phát hiện chi tiết cục bộ như kết cấu bề mặt và biên tổn thương. Kernel $5\times5$ mở rộng vùng tiếp nhận không gian, giúp nắm bắt cấu trúc lớn hơn và mối quan hệ giữa các vùng lân cận.
+Trong ảnh da liễu, các tổn thương có thể khác nhau về kích thước, hình dạng, đường biên và cấu trúc sắc tố. Kernel $3\times3$ thu nhận thông tin từ vùng lân cận nhỏ, phù hợp để phát hiện chi tiết cục bộ như kết cấu bề mặt và biên tổn thương. Kernel $5\times5$ mở rộng vùng tiếp nhận không gian, mở rộng vùng tiếp nhận không gian, cho phép mô hình tổng hợp thông tin từ phạm vi lân cận rộng hơn.
 
 AMKC được thiết kế nhằm kết hợp đồng thời đầu ra từ hai nhánh convolution có kích thước kernel khác nhau thông qua các cổng điều chỉnh có thể học, bổ sung đặc trưng đa phạm vi không gian ngay từ tầng đầu vào mà không thay đổi kiến trúc backbone.
 
@@ -187,16 +191,16 @@ Chi tiết cấu trúc mô-đun AMKC, luồng dữ liệu song song của hai nh
 \codeblock{chuong3/code/amkc_module}{Cài đặt mô-đun tích chập đa kernel thích nghi (AMKC)}{lst:amkc-module}
 
 
-\subsubsection{Khởi tạo zero-init và vai trò trong AdaptiveCNN}
+\subsubsection{Khởi tạo zero-init và vai trò của AMKC trong mô hình}
 
 Các trọng số convolution trong AMKC được khởi tạo bằng không (\texttt{nn.init.zeros\_}). Kết hợp với hệ số $\lambda=0{,}10$ nhỏ, tại thời điểm bắt đầu huấn luyện $F_3(x)=F_5(x)=0$ nên $y=x$: mô-đun hoạt động như ánh xạ đồng nhất, không phá vỡ biểu diễn pretrained của ResNet-18. Trong quá trình fine-tune, trọng số và cổng dần được cập nhật để bổ sung đặc trưng đa kernel.
 
 AMKC được đặt trước stem, hoạt động như một ``bộ tiền xử lý có thể học'': kernel $3\times3$ nắm bắt chi tiết cục bộ, kernel $5\times5$ nắm bắt cấu trúc rộng hơn. Mức cải thiện thực tế được kiểm chứng bằng so sánh với ResNet-18 cơ sở trong cùng điều kiện huấn luyện.
 
-\subsection{Cài đặt kiến trúc mô hình AdaptiveCNN}
+\subsection{Cài đặt ResNet-18 tích hợp AMKC}
 Mô hình hoàn chỉnh gồm AMKC đặt trước stem, ResNet-18 pretrained, GAP và một head thay cho lớp \texttt{fc}: BatchNorm $\rightarrow$ Dropout(0,4) $\rightarrow$ Linear(512,512) + ReLU $\rightarrow$ BatchNorm $\rightarrow$ Dropout(0,2) $\rightarrow$ Linear(512, $K$). Hai tầng Dropout nhằm hạn chế overfitting trên tập dữ liệu y tế quy mô hữu hạn; GAP không thêm tham số và nén $512\times7\times7$ thành vector $512$ chiều.
 
-\codeblock{chuong3/code/adaptive_cnn}{Cài đặt kiến trúc AdaptiveCNN (ResNet-18 + AMKC + GAP)}{lst:adaptive-cnn}
+\codeblock{chuong3/code/adaptive_cnn}{Cài đặt ResNet-18 tích hợp AMKC}{lst:adaptive-cnn}
 
 % ===================================================================
 \section{Huấn luyện và tối ưu mô hình}
@@ -289,7 +293,6 @@ Bảng~\ref{tab:adaptivecnn_selected_config} tổng hợp cấu hình dùng cho 
         Thành phần & Giá trị khảo sát & Giá trị lựa chọn \\
         \hline
         Hệ số $\lambda$ & 0,05; 0,1; 0,2 & 0,1 \\
-        Gộp đặc trưng & GAP / GeM & GAP \\
         LR Backbone & $10^{-5}$; $2 \times 10^{-5}$; $3 \times 10^{-5}$ & $3 \times 10^{-5}$ \\
         LR Head & $10^{-4}$; $2 \times 10^{-4}$ & $10^{-4}$ \\
         \hline
@@ -311,7 +314,7 @@ Trên mỗi bộ dữ liệu, đề tài tiến hành huấn luyện và đánh 
 
 \begin{itemize}
   \item ResNet-18 Baseline~\cite{he2016resnet}: Kiến trúc mạng thặng dư 18 tầng nguyên bản, sử dụng tầng stem tích chập đơn kích thước $7\times7$ truyền thống kết hợp Global Average Pooling ($11{,}45$M tham số, $1{,}81$ GFLOPs).
-  \item ResNet-18 + AMKC (Kiến trúc đề xuất): Tích hợp mô-đun tích chập đa kernel thích nghi (AMKC với hai nhánh kernel $3\times3$ và $5\times5$, $\lambda = 0{,}10$, learnable gates qua hàm $\tanh$ và khởi tạo Zero-Init) đặt trước stem của ResNet-18, kết hợp Global Average Pooling ($11{,}45$M tham số, $1{,}83$ GFLOPs).
+  \item ResNet-18 + AMKC (biến thể thực nghiệm): Tích hợp mô-đun tích chập đa kernel thích nghi (AMKC với hai nhánh kernel $3\times3$ và $5\times5$, $\lambda = 0{,}10$, cổng học được qua hàm $\tanh$ và khởi tạo zero-init) trước stem ResNet-18, kết hợp Global Average Pooling ($11{,}45$M tham số, $1{,}83$ GFLOPs).
   \item ResNet-50~\cite{he2016resnet}: Kiến trúc mạng thặng dư sâu hơn với các khối Bottleneck ba tầng ($24{,}57$M tham số, $4{,}09$ GFLOPs).
   \item EfficientNet-B0~\cite{tan2019efficientnet}: Kiến trúc tối ưu hóa theo tỷ lệ cân bằng với các khối tích chập đảo ngược MBConv và cơ chế chú ý SE ($4{,}68$M tham số, $0{,}39$ GFLOPs).
   \item DenseNet-121~\cite{huang2017densenet}: Kiến trúc kết nối dày đặc liên tục giữa các tầng ($7{,}49$M tham số, $2{,}83$ GFLOPs).
@@ -639,7 +642,7 @@ Kết quả ablation không cho thấy lợi ích nhất quán của AMKC đầy
 \subsection{Phân tích đánh đổi (Trade-off Analysis) và lựa chọn mô hình}
 \label{sec:tradeoff}
 
-Mô hình không chạy trên GPU: công cụ \texttt{classify\_skin\_image} của Agent Worker nạp checkpoint với \texttt{map\_location="cpu"} (mục~\ref{sec:tichhop}). Vì vậy, ngoài số đo trên GPU Kaggle dùng cho huấn luyện, đề tài đo lại độ trễ trên CPU --- đúng môi trường phục vụ: batch 1, ảnh $224\times224$, 4 luồng, trung bình 30 lần sau 10 lần khởi động, không TTA (Bảng~\ref{tab:tradeoff_cpu}).
+Mô hình không chạy trên GPU: dịch vụ AI nạp checkpoint với \texttt{map\_location="cpu"} (mục~\ref{sec:tichhop}). Vì vậy, ngoài số đo trên GPU Kaggle dùng cho huấn luyện, đề tài đo lại độ trễ trên CPU --- đúng môi trường phục vụ: batch 1, ảnh $224\times224$, 4 luồng, trung bình 30 lần sau 10 lần khởi động, không TTA (Bảng~\ref{tab:tradeoff_cpu}).
 
 \begin{table}[H]
 \centering
@@ -673,7 +676,7 @@ Hình~\ref{fig:cpu_gpu_tradeoffs} cho thấy EfficientNet-B0 nhanh nhất trên 
 Hai nhận xét:
 
 \begin{enumerate}
-  \item Độ chính xác đổi lấy độ trễ. ResNet-50 và DenseNet-121 cao hơn nhóm còn lại $1{,}4 - 3{,}6$ điểm \% Accuracy nhưng chậm hơn $2{,}2 - 2{,}9$ lần trên CPU và chiếm $29 - 94$ MB. Trong Agent Worker còn phải giữ mô hình embedding, kết nối Neo4j, Qdrant và luồng SSE, nhân đôi thời gian suy luận cho mỗi ảnh là chi phí lớn so với mức tăng chưa tới $4$ điểm \%.
+  \item Độ chính xác đổi lấy độ trễ. ResNet-50 và DenseNet-121 cao hơn nhóm còn lại $1{,}4 - 3{,}6$ điểm \% Accuracy nhưng chậm hơn $2{,}2 - 2{,}9$ lần trên CPU và chiếm $29 - 94$ MB. Dịch vụ AI chạy mô hình ảnh trên CPU cùng các luồng xử lý khác, nên nhân đôi thời gian suy luận cho mỗi ảnh là chi phí lớn so với mức tăng chưa tới $4$ điểm \%.
 
   \item Không mô hình nào thắng mọi tiêu chí. EfficientNet-B0 nhanh và nhỏ nhất nhưng kém ResNet-50 $2{,}7$ điểm \% Accuracy; AMKC thuộc nhóm độ trễ GPU thấp nhưng Macro-F1 thấp nhất trên cả bốn bộ; ResNet-50 chính xác nhất nhưng nặng gấp $5{,}2$ lần EfficientNet-B0. Vì vậy hệ thống đóng gói cả năm mô hình và cho chọn theo hội thoại (mục~\ref{sec:tichhop}).
 \end{enumerate}
@@ -710,7 +713,7 @@ Accuracy validation lưu trong checkpoint phục vụ chọn mô hình khi huấ
 
 \begin{itemize}
   \item Thống kê: Chỉ HAM10000 có ba seed; ba bộ còn lại có một seed nên chưa đánh giá được dao động giữa các lần chạy.
-  \item Đóng góp AMKC: Macro-F1 thấp hơn baseline trên cả bốn bộ. Chưa có thí nghiệm loại bỏ từng nhánh kernel hoặc thay hệ số $\lambda$.
+  \item Đóng góp AMKC: Macro-F1 thấp hơn baseline trên cả bốn bộ.
   \item Ngoài miền: Chưa huấn luyện trên bộ này rồi kiểm thử trên bộ khác, nên chưa kết luận khả năng tổng quát hóa ngoài miền.
   \item Độ trễ: Benchmark CPU chưa tính đọc ảnh, tiền xử lý và tranh chấp tài nguyên. Thời gian xử lý thực tế có thể cao hơn.
 \end{itemize}

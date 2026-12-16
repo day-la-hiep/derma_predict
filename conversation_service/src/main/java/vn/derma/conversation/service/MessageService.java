@@ -88,7 +88,7 @@ public class MessageService {
         Turn turn = openTurn(conversationId, input.content(), attachments);
         announce(turn.user(), attachments);
         dispatch(new AiClient.TurnRequest("turn", conversationId, turn.assistant().id, turn.user().id, input.clientMessageId(), input.content(),
-                imagesForAi(attachments)));
+                imagesForAi(attachments), user.role()));
         return new SendMessageResult(toOutput(turn.user(), attachments), toOutput(messages.findById(turn.assistant().id).orElse(turn.assistant())));
     }
 
@@ -116,7 +116,7 @@ public class MessageService {
     public void startFirstTurn(Conversation conversation, String content) {
         Turn turn = openTurn(conversation.id, content, List.of());
         announce(turn.user(), List.of());
-        dispatch(new AiClient.TurnRequest("turn", conversation.id, turn.assistant().id, turn.user().id, null, content, null));
+        dispatch(new AiClient.TurnRequest("turn", conversation.id, turn.assistant().id, turn.user().id, null, content, null, null));
     }
 
     public void cancel(String conversationId, String userId) {
