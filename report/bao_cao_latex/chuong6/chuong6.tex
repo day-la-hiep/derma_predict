@@ -2,7 +2,7 @@
 \chapter[\MakeUppercase{Cài đặt, triển khai và kết quả hệ thống}]{Cài đặt, triển khai và kết quả hệ thống}
 \label{ch:chuong6}
 
-Chương này trình bày yêu cầu, cách cài đặt và giao diện của hệ thống. Chương liệt kê công cụ, cổng mặc định và các bước khởi động hạ tầng, dịch vụ và giao diện. Chương mô tả các màn hình chính của ba nhóm người dùng trên bộ dữ liệu mẫu.
+Chương này trình bày yêu cầu, cách cài đặt và giao diện của hệ thống. Chương liệt kê công cụ, cổng mặc định và các bước khởi động hạ tầng, dịch vụ và giao diện. Các mục giao diện lần lượt mô tả giao diện chung người dùng gồm đăng ký, đăng nhập và giao diện riêng của bệnh nhân, lễ tân, bác sĩ trên bộ dữ liệu mẫu. Các hình được chụp theo thứ tự một lượt khám: bệnh nhân hỏi chatbot và đặt lịch, lễ tân check-in, bác sĩ khám với gợi ý của AI.
 
 \section{Yêu cầu hệ thống}
 
@@ -83,13 +83,15 @@ Năm service Spring trả trạng thái \texttt{UP}, hai service Python trả t�
 \end{figure}
 
 
-\section{Giao diện hệ thống}
+\section{Giao diện chung người dùng}
 
-Các hình dưới được chụp theo thứ tự một lượt khám: bệnh nhân hỏi chatbot và đặt lịch, lễ tân check-in, bác sĩ khám với gợi ý của AI.
+\subsection{Đăng nhập}
 
-\subsection{Người dùng đăng nhập}
+Người dùng nhập tên đăng nhập và mật khẩu; hệ thống kiểm tra và chuyển vào khu theo vai trò (Hình~\ref{fig:gd-dang-nhap}a).
 
-Người dùng nhập tên đăng nhập và mật khẩu; hệ thống chuyển vào khu theo vai trò. Bệnh nhân mới chuyển sang thẻ ``Đăng ký'', điền họ tên, ngày sinh, giới tính, tên đăng nhập và mật khẩu (Hình~\ref{fig:gd-dang-nhap}).
+\subsection{Đăng ký}
+
+Bệnh nhân mới chuyển sang thẻ ``Đăng ký'', điền họ tên, ngày sinh, giới tính, tên đăng nhập và mật khẩu (Hình~\ref{fig:gd-dang-nhap}b).
 
 \begin{figure}[H]
   \centering
@@ -102,7 +104,11 @@ Người dùng nhập tên đăng nhập và mật khẩu; hệ thống chuyển
   \label{fig:gd-dang-nhap}
 \end{figure}
 
-\subsection{Bệnh nhân hỏi đáp với chatbot}
+\section{Giao diện của bệnh nhân}
+
+Giao diện bệnh nhân gồm ba nhóm màn hình: hỏi đáp với chatbot, xem gợi ý bệnh và đặt lịch khám.
+
+\subsection{Hỏi đáp với chatbot}
 
 Bệnh nhân gõ câu hỏi và bấm gửi. Câu trả lời hiện dần; cuối câu trả lời có mục ``Nguồn tham khảo'' ghi sách và trang (Hình~\ref{fig:gd-chat}).
 
@@ -122,7 +128,7 @@ Bệnh nhân bấm ``Đính kèm'' để gửi ảnh tổn thương. Chatbot ph�
   \label{fig:gd-chat-anh}
 \end{figure}
 
-\subsection{Bệnh nhân xem gợi ý bệnh}
+\subsection{Xem gợi ý bệnh}
 
 Bệnh nhân bấm ``Gợi ý bệnh'' dưới ô nhập tin nhắn. Bệnh nhân gõ để tìm rồi chọn các biểu hiện, khai thêm diễn biến và gửi ảnh nếu có (Hình~\ref{fig:gd-bn-goi-y-nhap}).
 
@@ -142,7 +148,7 @@ Lựa chọn của bệnh nhân hiện thành một tin nhắn, còn kết quả
   \label{fig:gd-bn-goi-y-ket-qua}
 \end{figure}
 
-\subsection{Bệnh nhân đặt lịch khám}
+\subsection{Đặt lịch khám}
 
 Đặt lịch gồm ba bước. Ở bước 1, bệnh nhân chọn ngày khám và một ca hai giờ (Hình~\ref{fig:gd-dat-lich-ca}). Ca đã đủ người không hiện.
 
@@ -180,7 +186,7 @@ Hệ thống giữ lịch ngay và chuyển về trang hồ sơ. Lịch mới n�
   \label{fig:gd-dat-lich-ket-qua}
 \end{figure}
 
-\subsection{Lễ tân check-in}
+\section{Giao diện của lễ tân}
 
 Lễ tân xem danh sách lịch trong ngày, chọn lịch của người đến khám để đối chiếu rồi bấm ``Xác nhận check-in'' (Hình~\ref{fig:gd-le-tan}).
 
@@ -191,7 +197,9 @@ Lễ tân xem danh sách lịch trong ngày, chọn lịch của người đến
   \label{fig:gd-le-tan}
 \end{figure}
 
-\subsection{Bác sĩ khám bệnh}
+\section{Giao diện của bác sĩ}
+
+\subsection{Hàng chờ và trang khám}
 
 Bác sĩ chọn ca, xem các bệnh nhân đã check-in và bấm ``Tiếp nhận khám'' (Hình~\ref{fig:gd-hang-cho}).
 
@@ -216,6 +224,8 @@ Trang khám hiện thông tin tiếp nhận ở trên, biểu mẫu thăm khám 
   \label{fig:gd-trang-kham}
 \end{figure}
 
+\subsection{Gợi ý bệnh cho bác sĩ}
+
 Bác sĩ bấm ``Dự đoán bệnh'' để nhận ba bệnh gợi ý kèm điểm tổng, rồi chọn một bệnh cho báo cáo (Hình~\ref{fig:gd-goi-y}). Ca trong hình có mảng đỏ, giới hạn rõ, dễ bong ở khuỷu tay và đầu gối; vảy nến đứng đầu.
 
 \begin{figure}[H]
@@ -233,6 +243,8 @@ Bác sĩ mở ``Cơ sở gợi ý'' để xem điểm tri thức, điểm ảnh,
   \caption{Cơ sở gợi ý của bệnh được chọn}
   \label{fig:gd-co-so}
 \end{figure}
+
+\subsection{Lập và chốt báo cáo}
 
 Bác sĩ bấm ``Tạo \& điền báo cáo''. AI điền các trường kết luận trong phiếu, mỗi trường gắn nhãn ``AI'' và nguồn đối chiếu. Bác sĩ bấm ``Thu gọn khung khám'' để phiếu rộng hết trang, rồi đọc và sửa trực tiếp trong từng ô (Hình~\ref{fig:gd-bao-cao}).
 
@@ -254,4 +266,4 @@ Bác sĩ bấm ``Hoàn thành buổi khám'' để chốt. Lần khám đã ch�
 
 \section{Kết luận}
 
-Chương này trình bày cách cài đặt và giao diện của hệ thống. Hệ thống khởi động theo năm bước: cấu hình, hạ tầng, database, service và giao diện. Các màn hình đi theo một lượt khám từ bệnh nhân, lễ tân đến bác sĩ. Kết quả AI trên giao diện kèm nguồn để đối chiếu.
+Chương này trình bày cách cài đặt và giao diện của hệ thống. Hệ thống khởi động theo năm bước: cấu hình, hạ tầng, database, service và giao diện. Giao diện gồm phần chung người dùng (đăng ký, đăng nhập) và phần riêng của bệnh nhân, lễ tân, bác sĩ theo một lượt khám. Kết quả AI trên giao diện kèm nguồn để đối chiếu.

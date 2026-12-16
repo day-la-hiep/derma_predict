@@ -1,0 +1,34 @@
+% Hai trang nhận xét, đánh giá, cho điểm của giảng viên hướng dẫn và giảng viên phản biện.
+% Đặt sau Lời cảm ơn, trước Mục lục; không đưa vào mục lục.
+
+\newcommand{\nhanxetline}{%
+  \noindent\makebox[\linewidth]{\dotfill}\par\vspace{0.3cm}}
+
+\newcommand{\nhanxetpage}[1]{%
+  \thispagestyle{empty}%
+  \begin{center}
+    {\fontsize{16pt}{19pt}\selectfont\bfseries NHẬN XÉT, ĐÁNH GIÁ, CHO ĐIỂM\par}
+    \vspace{0.25cm}
+    {\fontsize{13pt}{16pt}\selectfont\bfseries (Của giảng viên #1)\par}
+  \end{center}
+  \vspace{0.35cm}
+  \begingroup
+  \setstretch{1.0}%
+  \nhanxetline \nhanxetline \nhanxetline \nhanxetline
+  \nhanxetline \nhanxetline \nhanxetline \nhanxetline
+  \nhanxetline \nhanxetline \nhanxetline \nhanxetline
+  \nhanxetline \nhanxetline \nhanxetline \nhanxetline
+  \endgroup
+  \vspace{0.1cm}
+  \noindent\textbf{Điểm:}.....................(Bằng Chữ )
+  \par\vspace{0.35cm}
+  \noindent\hspace*{1.2cm}\textbf{Đồng ý/không đồng ý cho sinh viên bảo vệ trước hội đồng chấm tốt nghiệp?}
+  \par\vspace{0.9cm}
+  \begin{flushright}
+    Hà Nội, ngày.... tháng.... năm 20..\\[0.7cm]
+    \textbf{CÁN BỘ - GIẢNG VIÊN #1}
+  \end{flushright}}
+
+\nhanxetpage{hướng dẫn}
+\clearpage
+\nhanxetpage{phản biện}
