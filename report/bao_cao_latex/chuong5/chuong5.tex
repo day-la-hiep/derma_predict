@@ -40,15 +40,50 @@ Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh
   \label{fig:c5-luot-kham}
 \end{figure}
 
-Hai mục tiếp theo đi theo một ca minh họa. Anh An, 31 tuổi, có mảng đỏ phủ vảy trắng ở khuỷu tay và đầu gối, hơi ngứa khoảng hai tháng nay. Hồ sơ của anh ghi viêm da cơ địa từ nhỏ và dị ứng penicillin. Đây là dữ liệu mẫu do nhóm tạo, dùng để trình bày luồng chạy.
+Hai mục tiếp theo đi theo một ca minh họa. Một bệnh nhân nam 31 tuổi có mảng đỏ phủ vảy trắng ở khuỷu tay và đầu gối, hơi ngứa khoảng hai tháng nay. Hồ sơ của bệnh nhân ghi viêm da cơ địa từ nhỏ và dị ứng penicillin. Đây là dữ liệu mẫu do nhóm tạo, dùng để trình bày luồng chạy.
 
 \section{Luồng sử dụng của bệnh nhân}
 \label{sec:luong-tong-quat}
 
+Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. Cột giữa là phần AI làm, cột phải là kết quả của từng bước trong ca minh họa.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    human/.style={draw=black!60, fill=black!3, rounded corners=2pt, align=center, text width=33mm, minimum height=13mm, font=\footnotesize},
+    ai/.style={human, draw=blue!55!black, fill=blue!8, thick},
+    result/.style={align=left, text width=46mm, font=\footnotesize},
+    head/.style={font=\footnotesize\bfseries},
+    flow/.style={draw=black!70, thick, -{Stealth[length=2mm]}},
+    link/.style={draw=black!35, densely dotted, thick}
+  ]
+    \node[head] at (0,1.25) {Bệnh nhân};
+    \node[head] at (4.6,1.25) {AI};
+    \node[head] at (9.75,1.25) {Ví dụ};
+    \node[human] (p1) at (0,0) {1. Hỏi chatbot};
+    \node[human] (p2) at (0,-2.2) {2. Chọn biểu hiện\\để xem gợi ý};
+    \node[human] (p3) at (0,-4.4) {3. Đặt lịch khám};
+    \node[ai] (a1) at (4.6,0) {Tra giáo trình\\và trả lời};
+    \node[ai] (a2) at (4.6,-2.2) {Gợi ý tối đa\\ba bệnh};
+    \node[result] (r1) at (9.75,0) {``Có thể gần với vảy nến'', kèm nguồn\\Không kê thuốc, khuyên đi khám};
+    \node[result] (r2) at (9.75,-2.2) {Vảy nến, á vảy nến, viêm da cơ địa\\Lời khuyên và dấu hiệu cần khám ngay};
+    \node[result] (r3) at (9.75,-4.4) {Lịch hẹn có sẵn mô tả và ảnh đã nhập\\Không kèm tên bệnh AI gợi ý};
+    \draw[flow] (p1) -- (p2);
+    \draw[flow] (p2) -- (p3);
+    \draw[flow] (p1) -- (a1);
+    \draw[flow] (p2) -- (a2);
+    \draw[link] (a1) -- (r1);
+    \draw[link] (a2) -- (r2);
+    \draw[link] (p3) -- (r3);
+  \end{tikzpicture}
+  \caption{Luồng sử dụng của bệnh nhân}
+  \label{fig:c5-luong-benh-nhan}
+\end{figure}
+
 \subsection{Hỏi đáp với chatbot}
 \label{sec:c5-hoi-dap}
 
-Anh An mô tả tình trạng da rồi hỏi: \emph{Đây có thể là bệnh gì và mình nên bôi thuốc gì, ngày mấy lần?} Câu hỏi gồm hai phần khác nhau về nghiệp vụ. Phần đầu hỏi kiến thức, phần sau xin kê đơn. Bảng~\ref{tab:c5-hoi-dap} trích câu trả lời của chatbot cho từng phần.
+Trong ca minh họa, bệnh nhân mô tả tình trạng da rồi hỏi: \emph{Đây có thể là bệnh gì và mình nên bôi thuốc gì, ngày mấy lần?} Câu hỏi gồm hai phần khác nhau về nghiệp vụ. Phần đầu hỏi kiến thức, phần sau xin kê đơn. Bảng~\ref{tab:c5-hoi-dap} trích câu trả lời của chatbot cho từng phần.
 
 \begin{table}[H]
 \centering
@@ -68,12 +103,12 @@ Nguồn tham khảo & [E1] Giáo trình Bệnh da liễu, Đại học Y Dược
 \end{tabular}
 \end{table}
 
-Câu trả lời thể hiện hai quy tắc. Chatbot nêu vảy nến ở dạng khả năng (``có thể gần với''), không khẳng định anh mắc bệnh. Với câu hỏi về thuốc và liều, chatbot không kê đơn và chuyển anh tới bác sĩ. Màn hình hỏi đáp được trình bày ở Hình~\ref{fig:gd-chat}.
+Câu trả lời thể hiện hai quy tắc. Chatbot nêu vảy nến ở dạng khả năng (``có thể gần với''), không khẳng định bệnh nhân mắc bệnh. Với câu hỏi về thuốc và liều, chatbot không kê đơn và chuyển bệnh nhân tới bác sĩ. Màn hình hỏi đáp được trình bày ở Hình~\ref{fig:gd-chat}.
 
 \subsection{Xem gợi ý bệnh trước khi khám}
 \label{sec:c5-goi-y-benh-benh-nhan}
 
-Từ màn hình hỏi đáp, anh An mở khung gợi ý và chọn: vị trí khuỷu tay và đầu gối, mảng dày, màu đỏ và trắng, bề mặt bong vảy, triệu chứng ngứa, thời gian hai tháng. Hệ thống chạy luồng ở Mục~\ref{sec:c4-goi-y-benh} và trả về một tin nhắn (Bảng~\ref{tab:c5-goi-y-benh-nhan}).
+Từ màn hình hỏi đáp, bệnh nhân trong ví dụ mở khung gợi ý và chọn: vị trí khuỷu tay và đầu gối, mảng dày, màu đỏ và trắng, bề mặt bong vảy, triệu chứng ngứa, thời gian hai tháng. Hệ thống chạy luồng ở Mục~\ref{sec:c4-goi-y-benh} và trả về một tin nhắn (Bảng~\ref{tab:c5-goi-y-benh-nhan}).
 
 \begin{table}[H]
 \centering
@@ -102,15 +137,55 @@ Tin nhắn không hiển thị điểm xếp hạng. Điểm chỉ dùng để s
 \subsection{Đặt lịch khám}
 \label{sec:c5-dat-lich}
 
-Khi anh An bấm nút đặt lịch dưới tin gợi ý, phần mô tả và ảnh anh đã nhập được điền sẵn vào lịch hẹn. Anh sửa được mô tả trước khi xác nhận (Hình~\ref{fig:gd-dat-lich-mo-ta}). Ba bệnh mà AI vừa gợi ý không được mang theo. Bác sĩ nhận lời kể của bệnh nhân và bắt đầu khám mà chưa bị định hướng bởi tên bệnh do máy nêu.
+Khi bệnh nhân bấm nút đặt lịch dưới tin gợi ý, phần mô tả và ảnh đã nhập được điền sẵn vào lịch hẹn. Bệnh nhân sửa được mô tả trước khi xác nhận (Hình~\ref{fig:gd-dat-lich-mo-ta}). Ba bệnh mà AI vừa gợi ý không được mang theo. Bác sĩ nhận lời kể của bệnh nhân và bắt đầu khám mà chưa bị định hướng bởi tên bệnh do máy nêu.
 
 \section{Luồng sử dụng của bác sĩ}
 \label{sec:luong-bac-si}
 
+Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. AI tham gia ở bước 2 và 3, mỗi lần trả kết quả về cho bác sĩ xử lý.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    human/.style={draw=black!60, fill=black!3, rounded corners=2pt, align=left, text width=57mm, inner sep=2mm, font=\footnotesize},
+    ai/.style={draw=blue!55!black, fill=blue!8, thick, rounded corners=2pt, align=center, text width=27mm, minimum height=13mm, font=\footnotesize},
+    result/.style={align=left, text width=38mm, font=\footnotesize},
+    head/.style={font=\footnotesize\bfseries},
+    flow/.style={draw=black!70, thick, -{Stealth[length=2mm]}},
+    link/.style={draw=black!35, densely dotted, thick}
+  ]
+    \node[head] at (0,1.75) {Bác sĩ};
+    \node[head] at (4.95,1.75) {AI};
+    \node[head] at (9.1,1.75) {Ví dụ};
+    \node[human] (d1) at (0,0) {\textbf{1. Khám}\\-- Xem lý do khám, tiền sử, dị ứng\\-- Hỏi bệnh và khám da\\-- Nhập tổn thương vào biểu mẫu\\-- Bấm ``Dự đoán bệnh''};
+    \node[human] (d2) at (0,-3.85) {\textbf{2. Chọn bệnh}\\-- Xem ý ủng hộ và ý mâu thuẫn\\-- Mở câu trích từ sách\\-- Xem dữ kiện còn thiếu để hỏi hoặc khám thêm\\-- Chọn một bệnh, hoặc tìm bệnh khác\\-- Bấm ``Tạo \& điền báo cáo''};
+    \node[human] (d3) at (0,-7.35) {\textbf{3. Sửa bản nháp}\\-- Đọc từng mục AI đã điền\\-- Đối chiếu với nguồn\\-- Sửa trực tiếp trên biểu mẫu};
+    \node[human] (d4) at (0,-9.85) {\textbf{4. Chốt kết luận}\\-- Kiểm tra lại chẩn đoán và hướng xử trí\\-- Bấm ``Hoàn thành buổi khám''};
+    \node[ai] (a2) at (4.95,-3.85) {Gợi ý ba bệnh\\kèm căn cứ};
+    \node[ai] (a3) at (4.95,-7.35) {Soạn bản nháp\\báo cáo};
+    \node[result] (r1) at (9.1,0) {Bốn mảng giới hạn rõ, vảy trắng bạc, đối xứng ở mặt duỗi};
+    \node[result] (r2) at (9.1,-3.85) {Vảy nến \hfill 0,52\\Duhring-Brocq \hfill 0,48\\Hồng ban đa dạng \hfill 0,41\\[2pt]Bác sĩ chọn vảy nến};
+    \node[result] (r3) at (9.1,-7.35) {Tóm tắt, biện luận, chẩn đoán và hướng xử trí cho vảy nến, kèm nguồn};
+    \node[result] (r4) at (9.1,-9.85) {Báo cáo được lưu làm kết luận của lần khám};
+    \draw[flow] (d1) -- (d2);
+    \draw[flow] (d2) -- (d3);
+    \draw[flow] (d3) -- (d4);
+    \draw[flow] (a2) -- (d2);
+    \draw[flow] (a3) -- (d3);
+    \draw[link] (d1) -- (r1);
+    \draw[link] (a2) -- (r2);
+    \draw[link] (a3) -- (r3);
+    \draw[link] (d4) -- (r4);
+    \draw[flow, dashed] (d2.west) -- ++(-0.75,0) |- node[pos=0.25, above, rotate=90, font=\footnotesize] {Bổ sung và dự đoán lại} (d1.west);
+  \end{tikzpicture}
+  \caption{Luồng sử dụng của bác sĩ}
+  \label{fig:c5-luong-bac-si}
+\end{figure}
+
 \subsection{Tiếp nhận và khám}
 \label{sec:c5-tiep-nhan}
 
-Sau khi lễ tân check-in, anh An xuất hiện trong hàng chờ của bác sĩ. Trang khám hiển thị sẵn lý do khám từ lịch hẹn, tiền sử và dị ứng từ hồ sơ. Bác sĩ hỏi thêm, khám và nhập kết quả vào biểu mẫu (Hình~\ref{fig:gd-trang-kham}). Bảng~\ref{tab:c5-bac-si-bo-sung} cho thấy phần thông tin chỉ có sau bước khám.
+Sau khi lễ tân check-in, bệnh nhân xuất hiện trong hàng chờ của bác sĩ. Trang khám hiển thị sẵn lý do khám từ lịch hẹn, tiền sử và dị ứng từ hồ sơ. Bác sĩ hỏi thêm, khám và nhập kết quả vào biểu mẫu (Hình~\ref{fig:gd-trang-kham}). Bảng~\ref{tab:c5-bac-si-bo-sung} cho thấy phần thông tin chỉ có sau bước khám.
 
 \begin{table}[H]
 \centering
