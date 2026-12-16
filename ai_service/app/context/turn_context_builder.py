@@ -12,4 +12,5 @@ async def build_context(req: TurnRequest) -> AgentContext:
         image_keys=[a.storage_key for a in (req.attached_files or []) if a.content_type.startswith("image/")],
         model=settings.AGENT_MODEL_CHOICES.get(conversation.get("model") or "", ""),
         image_model=conversation.get("image_model") or settings.SKIN_CNN_DEFAULT_MODEL,
+        audience=req.audience or "",
     )

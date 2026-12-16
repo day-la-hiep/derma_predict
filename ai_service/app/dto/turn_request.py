@@ -22,3 +22,4 @@ class TurnRequest(BaseModel):
     corr_id: str | None = None
     content: str | None = None  # bắt buộc khi type="turn"
     attached_files: list[TurnAttachment] | None = None
+    audience: str | None = None  # vai trò người hỏi; "doctor" thì trả lời bằng prompt cho bác sĩ
