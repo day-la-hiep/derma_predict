@@ -1,0 +1,44 @@
+\chapter[\MakeUppercase{Mã nguồn minh họa}]{Mã nguồn minh họa}
+\label{app:ma-nguon}
+
+Phụ lục này gồm các đoạn mã cài đặt được dẫn từ Chương~\ref{ch:chuong4}. Các đoạn thể hiện quyết định thiết kế chính được giữ trong chương.
+
+% Nguồn: knowledge_service/app/infra/bm25/sparse.py:10-11
+% Nguồn: knowledge_service/app/infra/bm25/sparse.py:14-14
+% Nguồn: knowledge_service/app/infra/bm25/sparse.py:25-36
+\codeblock{chuong4/code/bm25_encode}{Tính thành phần tần suất BM25 cho đoạn giáo trình}{lst:c4-bm25}
+
+% Nguồn: knowledge_service/app/scripts/load_graph_vocabulary.py:28-33, cụ thể hóa nhãn BodySite.
+% Nguồn: knowledge_service/app/scripts/load_graph_vocabulary.py:56-59, cụ thể hóa cạnh PART_OF giữa hai nút BodySite.
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong4/code/cypher_nap_nut_va_phan_cap}{Ví dụ nạp các vị trí trên cơ thể và quan hệ bộ phận giữa chúng}{lst:c4-cypher-nap-tu-vung}
+\end{minipage}
+
+% Nguồn: knowledge_service/app/services/standard_graph_service.py:109-110, 117-119, 135-136
+% Các câu lệnh sinh cho DiseaseLesion và HAS_LESION, xuống dòng lại để trình bày.
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong4/code/cypher_nap_do_thi_giao_trinh}{Hợp nhất nút tổn thương của bệnh và cập nhật dẫn chứng trên cạnh}{lst:c4-cypher-nap-giao-trinh}
+\end{minipage}
+
+% Nguồn: knowledge_service/app/infra/embedding_client.py:19-24, 157-158
+% Nguồn: knowledge_service/app/services/retrieval_service.py:44-57
+\codeblock{chuong4/code/semantic_search}{Mã hóa truy vấn kèm chỉ dẫn và tìm theo vector dense}{lst:c4-tim-ngu-nghia}
+
+% Nguồn: knowledge_service/app/infra/bm25/sparse.py:16, 39-47
+% Nguồn: knowledge_service/app/services/retrieval_service.py:59-67
+\codeblock{chuong4/code/bm25_search}{Mã hóa truy vấn BM25 và tìm theo vector thưa}{lst:c4-tim-bm25}
+
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:180-195
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong4/code/load_lesion_rows}{Đọc biểu hiện tổn thương, thành phần và dẫn chứng}{lst:c4-doc-bieu-hien}
+\end{minipage}
+
+% Nguồn: ai_service/app/flows/prediction.py:208-209
+% Nguồn: ai_service/app/flows/prediction.py:218-236
+% Nguồn: ai_service/app/flows/prediction.py:270-273
+\codeblock{chuong5/code/build_prediction_input}{Chuyển nhóm tổn thương, triệu chứng và xét nghiệm thành đầu vào so khớp}{lst:c5-form}
+
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:41-50
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong4/code/graph_paths}{Các đường đi trực tiếp từ nút giá trị tới bệnh}{lst:c4-duong-toi-benh}
+\end{minipage}

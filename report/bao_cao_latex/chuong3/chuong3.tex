@@ -18,7 +18,7 @@ Bài toán phân loại ảnh da liễu mang một số thách thức riêng bi�
   \item Mất cân bằng phân bố lớp: Một số bệnh lý phổ biến (như nốt ruồi lành tính) chiếm tỷ lệ áp đảo trong tập dữ liệu, trong khi các bệnh lý nguy hiểm hơn có số mẫu ít hơn nhiều.
 \end{itemize}
 
-Đồ án đánh giá bài toán phân loại tổn thương da trên bốn miền dữ liệu: HAM10000 (7 lớp, dermoscopy), ISIC 2019 (8 lớp, dermoscopy), SkinDisease (22 lớp, ảnh lâm sàng) và PAD-UFES-20 (6 lớp, ảnh smartphone). Mô hình CNN nhận ảnh đầu vào, trích xuất đặc trưng đa tỷ lệ và trả về phân bố xác suất theo lớp; đầu ra này được công cụ \texttt{classify\_skin\_image} cung cấp cho LangGraph Agent Worker cùng ngữ cảnh người bệnh và đồ thị tri thức da liễu.
+Đồ án đánh giá bài toán phân loại tổn thương da trên bốn miền dữ liệu: HAM10000 (7 lớp, dermoscopy), ISIC 2019 (8 lớp, dermoscopy), SkinDisease (22 lớp, ảnh lâm sàng) và PAD-UFES-20 (6 lớp, ảnh smartphone). Mô hình CNN nhận ảnh đầu vào, trích xuất đặc trưng đa tỷ lệ và trả về phân bố xác suất theo lớp; dịch vụ AI dùng đầu ra này để bổ trợ câu trả lời của chatbot và ghép với điểm đồ thị tri thức khi gợi ý bệnh (Chương~\ref{ch:chuong4}).
 
 % ===================================================================
 \section{Cơ sở lý thuyết mạng nơ-ron tích chập}
@@ -639,7 +639,7 @@ Kết quả ablation không cho thấy lợi ích nhất quán của AMKC đầy
 \subsection{Phân tích đánh đổi (Trade-off Analysis) và lựa chọn mô hình}
 \label{sec:tradeoff}
 
-Mô hình không chạy trên GPU: công cụ \texttt{classify\_skin\_image} của Agent Worker nạp checkpoint với \texttt{map\_location="cpu"} (mục~\ref{sec:tichhop}). Vì vậy, ngoài số đo trên GPU Kaggle dùng cho huấn luyện, đề tài đo lại độ trễ trên CPU --- đúng môi trường phục vụ: batch 1, ảnh $224\times224$, 4 luồng, trung bình 30 lần sau 10 lần khởi động, không TTA (Bảng~\ref{tab:tradeoff_cpu}).
+Mô hình không chạy trên GPU: dịch vụ AI nạp checkpoint với \texttt{map\_location="cpu"} (mục~\ref{sec:tichhop}). Vì vậy, ngoài số đo trên GPU Kaggle dùng cho huấn luyện, đề tài đo lại độ trễ trên CPU --- đúng môi trường phục vụ: batch 1, ảnh $224\times224$, 4 luồng, trung bình 30 lần sau 10 lần khởi động, không TTA (Bảng~\ref{tab:tradeoff_cpu}).
 
 \begin{table}[H]
 \centering
@@ -673,7 +673,7 @@ Hình~\ref{fig:cpu_gpu_tradeoffs} cho thấy EfficientNet-B0 nhanh nhất trên 
 Hai nhận xét:
 
 \begin{enumerate}
-  \item Độ chính xác đổi lấy độ trễ. ResNet-50 và DenseNet-121 cao hơn nhóm còn lại $1{,}4 - 3{,}6$ điểm \% Accuracy nhưng chậm hơn $2{,}2 - 2{,}9$ lần trên CPU và chiếm $29 - 94$ MB. Trong Agent Worker còn phải giữ mô hình embedding, kết nối Neo4j, Qdrant và luồng SSE, nhân đôi thời gian suy luận cho mỗi ảnh là chi phí lớn so với mức tăng chưa tới $4$ điểm \%.
+  \item Độ chính xác đổi lấy độ trễ. ResNet-50 và DenseNet-121 cao hơn nhóm còn lại $1{,}4 - 3{,}6$ điểm \% Accuracy nhưng chậm hơn $2{,}2 - 2{,}9$ lần trên CPU và chiếm $29 - 94$ MB. Dịch vụ AI chạy mô hình ảnh trên CPU cùng các luồng xử lý khác, nên nhân đôi thời gian suy luận cho mỗi ảnh là chi phí lớn so với mức tăng chưa tới $4$ điểm \%.
 
   \item Không mô hình nào thắng mọi tiêu chí. EfficientNet-B0 nhanh và nhỏ nhất nhưng kém ResNet-50 $2{,}7$ điểm \% Accuracy; AMKC thuộc nhóm độ trễ GPU thấp nhưng Macro-F1 thấp nhất trên cả bốn bộ; ResNet-50 chính xác nhất nhưng nặng gấp $5{,}2$ lần EfficientNet-B0. Vì vậy hệ thống đóng gói cả năm mô hình và cho chọn theo hội thoại (mục~\ref{sec:tichhop}).
 \end{enumerate}

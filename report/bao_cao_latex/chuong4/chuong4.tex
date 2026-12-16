@@ -1,7 +1,7 @@
-\chapter[\MakeUppercase{Cơ sở tri thức knowledge graph và cơ chế truy xuất RAG}]{Cơ sở tri thức knowledge graph và cơ chế truy xuất RAG}
+\chapter[\MakeUppercase{Cơ sở tri thức và các luồng xử lý AI}]{Cơ sở tri thức và các luồng xử lý AI}
 \label{ch:chuong4}
 
-Chương này trình bày cách xây dựng cơ sở tri thức và cách truy xuất trên đó cho các luồng xử lý ở Chương~\ref{ch:chuong5}. Mục~\ref{sec:c4-ly-thuyet} nêu nền tảng về LLM và RAG. Mục~\ref{sec:c4-luoc-do} mô tả cấu trúc dữ liệu, danh mục thuật ngữ trong quy trình nạp giáo trình vào Qdrant và Neo4j. Mục~\ref{sec:c4-khai-thac} trình bày truy xuất ngữ nghĩa, truy xuất BM25, truy xuất trên đồ thị và cách phối hợp các nguồn. Cuối chương nêu các hạn chế còn tồn tại.
+Chương này trình bày cách xây dựng cơ sở tri thức, cách truy xuất trên đó và ba luồng xử lý AI sử dụng nó. Mục~\ref{sec:c4-ly-thuyet} nêu nền tảng về LLM và RAG. Mục~\ref{sec:c4-luoc-do} mô tả cấu trúc dữ liệu, danh mục thuật ngữ trong quy trình nạp giáo trình vào Qdrant và Neo4j. Mục~\ref{sec:c4-khai-thac} trình bày truy xuất ngữ nghĩa, truy xuất BM25, truy xuất trên đồ thị và cách phối hợp các nguồn. Ba mục tiếp theo mô tả gợi ý bệnh (Mục~\ref{sec:c4-goi-y-benh}), chatbot hỏi đáp (Mục~\ref{sec:tien-chan-doan}) và soạn bản nháp báo cáo (Mục~\ref{sec:c5-ban-nhap}). Cuối chương nêu các hạn chế còn tồn tại. Cách người dùng đi qua các luồng này được trình bày ở Chương~\ref{ch:chuong5}.
 
 \section{Nền tảng lý thuyết về LLM và RAG}
 \label{sec:c4-ly-thuyet}
@@ -313,12 +313,9 @@ Mỗi dòng văn bản thuộc về đề mục bắt đầu gần nhất phía 
   \label{fig:c4-doan-kem-ngu-canh}
 \end{figure}
 
-Mỗi đoạn kèm đường dẫn đề mục được biểu diễn bằng hai vector: vector dense phục vụ tìm kiếm theo ngữ nghĩa và vector thưa theo BM25 để tìm kiếm theo từ khóa. Ở nhánh BM25, văn bản được chuẩn hóa lỗi OCR, tách từ tiếng Việt và bổ sung dạng không dấu để hỗ trợ truy vấn tiếng Việt (công thức~\eqref{eq:c4-bm25}, Hình~\ref{lst:c4-bm25}). Cả hai vector này sau đó được lưu cùng thông tin nguồn như ở Mục~\ref{sec:c4-qdrant}.
+Mỗi đoạn kèm đường dẫn đề mục được biểu diễn bằng hai vector: vector dense phục vụ tìm kiếm theo ngữ nghĩa và vector thưa theo BM25 để tìm kiếm theo từ khóa. Ở nhánh BM25, văn bản được chuẩn hóa lỗi OCR, tách từ tiếng Việt và bổ sung dạng không dấu để hỗ trợ truy vấn tiếng Việt (công thức~\eqref{eq:c4-bm25}, Hình~\ref{lst:c4-bm25} ở Phụ lục~\ref{app:ma-nguon}). Cả hai vector này sau đó được lưu cùng thông tin nguồn như ở Mục~\ref{sec:c4-qdrant}.
 
-% Nguồn: knowledge_service/app/infra/bm25/sparse.py:10-11
-% Nguồn: knowledge_service/app/infra/bm25/sparse.py:14-14
-% Nguồn: knowledge_service/app/infra/bm25/sparse.py:25-36
-\codeblock{chuong4/code/bm25_encode}{Tính thành phần tần suất BM25 cho đoạn giáo trình}{lst:c4-bm25}
+
 
 \subsubsection{Bước 3. Trích và nạp tri thức vào đồ thị}
 \label{sec:c4-trich-nap-do-thi}
@@ -352,19 +349,11 @@ Mỗi mục kèm một câu trích nguyên văn từ sách làm căn cứ. Hình
 
 Trước khi nạp, hệ thống kiểm tra từng mục: câu trích phải đúng nguyên văn trong sách, thuật ngữ phải có trong câu trích, và loại nút, loại quan hệ phải đúng lược đồ. Mục không đạt được gửi lại LLM sửa một lượt, nếu vẫn lỗi thì không được nạp.
 
-Khi nạp vào Neo4j, hệ thống gộp các mục đã qua kiểm tra thành nút và cạnh. Trước tiên, hệ thống nạp nút thuật ngữ và quan hệ phân cấp (Hình~\ref{lst:c4-cypher-nap-tu-vung}). Sau đó, hệ thống nạp tri thức bằng \texttt{MERGE} và gộp dẫn chứng vào cạnh, nên chạy lại không sinh trùng (Hình~\ref{lst:c4-cypher-nap-giao-trinh}). Hình~\ref{fig:c4-output-graph} là kết quả nạp từ câu trích trong ví dụ trên.
+Khi nạp vào Neo4j, hệ thống gộp các mục đã qua kiểm tra thành nút và cạnh. Trước tiên, hệ thống nạp nút thuật ngữ và quan hệ phân cấp (Hình~\ref{lst:c4-cypher-nap-tu-vung} ở Phụ lục~\ref{app:ma-nguon}). Sau đó, hệ thống nạp tri thức bằng \texttt{MERGE} và gộp dẫn chứng vào cạnh, nên chạy lại không sinh trùng (Hình~\ref{lst:c4-cypher-nap-giao-trinh} ở Phụ lục~\ref{app:ma-nguon}). Hình~\ref{fig:c4-output-graph} là kết quả nạp từ câu trích trong ví dụ trên.
 
-% Nguồn: knowledge_service/app/scripts/load_graph_vocabulary.py:28-33, cụ thể hóa nhãn BodySite.
-% Nguồn: knowledge_service/app/scripts/load_graph_vocabulary.py:56-59, cụ thể hóa cạnh PART_OF giữa hai nút BodySite.
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong4/code/cypher_nap_nut_va_phan_cap}{Ví dụ nạp các vị trí trên cơ thể và quan hệ bộ phận giữa chúng}{lst:c4-cypher-nap-tu-vung}
-\end{minipage}
 
-% Nguồn: knowledge_service/app/services/standard_graph_service.py:109-110, 117-119, 135-136
-% Các câu lệnh sinh cho DiseaseLesion và HAS_LESION, xuống dòng lại để trình bày.
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong4/code/cypher_nap_do_thi_giao_trinh}{Hợp nhất nút tổn thương của bệnh và cập nhật dẫn chứng trên cạnh}{lst:c4-cypher-nap-giao-trinh}
-\end{minipage}
+
+
 
 \begin{figure}[H]
   \centering
@@ -407,16 +396,14 @@ Kho tài liệu nhận đầu vào là truy vấn dạng văn bản. Mô hình n
 \end{equation}
 $\mathbf{q}$ và $\mathbf{d}$ lần lượt là vector của truy vấn và đoạn văn. Hai vector gần cùng hướng có điểm cao hơn. Cách tìm này có thể đưa đoạn dùng cách diễn đạt khác vào danh sách ứng viên. Điểm cosine cũng có thể cao với đoạn cùng chủ đề nhưng thiếu dấu hiệu cụ thể mà truy vấn đề cập.
 
-Truy vấn được định dạng theo mẫu ``Yêu cầu: \ldots{} Truy vấn: \ldots'' và mã hóa thành vector 4.096 chiều bằng mô hình embedding, đồng nhất với mô hình sử dụng ở bước lập chỉ mục. Trong quá trình tìm kiếm, hệ thống bỏ qua các bộ sưu tập không khớp số chiều. Sau đó, Qdrant xếp hạng các đoạn phù hợp theo độ tương đồng cosine và trả về tối đa 20 đoạn (Hình~\ref{lst:c4-tim-ngu-nghia}). Ví dụ, câu hỏi ``Bệnh chốc điều trị thế nào?'' được gửi tới mô hình dưới dạng:\par
+Truy vấn được định dạng theo mẫu ``Yêu cầu: \ldots{} Truy vấn: \ldots'' và mã hóa thành vector 4.096 chiều bằng mô hình embedding, đồng nhất với mô hình sử dụng ở bước lập chỉ mục. Trong quá trình tìm kiếm, hệ thống bỏ qua các bộ sưu tập không khớp số chiều. Sau đó, Qdrant xếp hạng các đoạn phù hợp theo độ tương đồng cosine và trả về tối đa 20 đoạn (Hình~\ref{lst:c4-tim-ngu-nghia} ở Phụ lục~\ref{app:ma-nguon}). Ví dụ, câu hỏi ``Bệnh chốc điều trị thế nào?'' được gửi tới mô hình dưới dạng:\par
 \begin{quote}
 \small
 Yêu cầu: Cho một câu hỏi da liễu bằng tiếng Việt, hãy truy xuất các đoạn giáo trình liên quan có thể trả lời câu hỏi đó\\
 Truy vấn: Bệnh chốc điều trị thế nào?
 \end{quote}
 
-% Nguồn: knowledge_service/app/infra/embedding_client.py:19-24, 157-158
-% Nguồn: knowledge_service/app/services/retrieval_service.py:44-57
-\codeblock{chuong4/code/semantic_search}{Mã hóa truy vấn kèm chỉ dẫn và tìm theo vector dense}{lst:c4-tim-ngu-nghia}
+
 
 \subsection{Truy xuất từ khóa bằng BM25}
 
@@ -427,48 +414,16 @@ BM25 chấm điểm theo các từ xuất hiện chung giữa truy vấn và đo
 \end{equation}
 $f(t,d)$ là số lần mục từ $t$ xuất hiện trong đoạn $d$. $|d|$ là độ dài của đoạn theo số mục từ. $\ell_{\mathrm{ref}}$ là độ dài tham chiếu, thường lấy theo độ dài trung bình của các đoạn. $k_1$ điều chỉnh mức bão hòa của tần suất, còn $b$ điều chỉnh ảnh hưởng của độ dài. $w_q(t)$ là trọng số của mục từ trong truy vấn. $\mathrm{IDF}(t)$ biểu thị độ hiếm của mục từ trong chỉ mục.
 
-Trước khi tìm kiếm, dịch vụ AI dùng LLM trích xuất các thực thể y khoa trong câu hỏi kèm tên chuẩn tiếng Việt; những tên chưa xuất hiện sẽ được nối thêm vào truy vấn BM25 để tăng độ phủ khi đối chiếu với giáo trình. Tiếp đó, truy vấn được tách từ thành vector thưa với trọng số 1 cho từ chính và 0,3 cho biến thể bỏ dấu, giúp hệ thống vẫn khớp được khi người dùng gõ không dấu. Cuối cùng, nhánh này trả về tối đa 20 đoạn phù hợp (Hình~\ref{lst:c4-tim-bm25}).
+Trước khi tìm kiếm, dịch vụ AI dùng LLM trích xuất các thực thể y khoa trong câu hỏi kèm tên chuẩn tiếng Việt; những tên chưa xuất hiện sẽ được nối thêm vào truy vấn BM25 để tăng độ phủ khi đối chiếu với giáo trình. Tiếp đó, truy vấn được tách từ thành vector thưa với trọng số 1 cho từ chính và 0,3 cho biến thể bỏ dấu, giúp hệ thống vẫn khớp được khi người dùng gõ không dấu. Cuối cùng, nhánh này trả về tối đa 20 đoạn phù hợp (Hình~\ref{lst:c4-tim-bm25} ở Phụ lục~\ref{app:ma-nguon}).
 
-% Nguồn: knowledge_service/app/infra/bm25/sparse.py:16, 39-47
-% Nguồn: knowledge_service/app/services/retrieval_service.py:59-67
-\codeblock{chuong4/code/bm25_search}{Mã hóa truy vấn BM25 và tìm theo vector thưa}{lst:c4-tim-bm25}
 
-\subsection{Truy xuất trên đồ thị tri thức theo mẫu truy vấn}
+
+\subsection{Truy xuất trên đồ thị tri thức}
 \label{sec:c4-truy-xuat-do-thi}
 
-Khác với kho tài liệu tìm đoạn gần nghĩa, truy xuất trên đồ thị đi theo các quan hệ đã nạp bằng những mẫu truy vấn Cypher định sẵn. Mỗi mẫu quy định trước điểm xuất phát, đường đi và dữ liệu trả về, nên kết quả nào cũng truy ngược được tới câu trích trong giáo trình.
+Kho tài liệu tìm đoạn gần nghĩa, còn đồ thị được truy vấn bằng các mẫu Cypher định sẵn. Trước khi truy vấn, hệ thống đổi cách gọi của từng dữ kiện thành nút tương ứng theo tên và từ đồng nghĩa. Bảng~\ref{tab:c4-mau-truy-van} liệt kê các mẫu truy vấn; mã của mẫu xếp hạng ở Hình~\ref{lst:c4-doc-bieu-hien} và Hình~\ref{lst:c4-duong-toi-benh}, Phụ lục~\ref{app:ma-nguon}.
 
-\subsubsection{Cơ chế chung}
-
-Mỗi lần truy xuất gồm bốn bước (Hình~\ref{fig:c4-truy-xuat-theo-mau}). Đầu vào có thể là cách gọi của một biểu hiện, mã bệnh hoặc mã xét nghiệm.
-
-\begin{figure}[H]
-  \centering
-  \begin{tikzpicture}[
-    querybox/.style={draw=blue!55!black, fill=blue!4, rounded corners=2pt, align=center, text width=29mm, minimum height=13mm, font=\footnotesize},
-    flow/.style={draw=black!70, thick, -{Stealth[length=2mm]}}
-  ]
-    \node[querybox] (input) at (0,0) {Nhận yêu cầu\\tra cứu};
-    \node[querybox] (params) at (3.6,0) {Chuẩn bị và\\gán tham số};
-    \node[querybox] (query) at (7.2,0) {Chạy mẫu Cypher\\trên Neo4j};
-    \node[querybox] (output) at (10.8,0) {Xử lý và\\trả kết quả};
-    \draw[flow] (input) -- (params);
-    \draw[flow] (params) -- (query);
-    \draw[flow] (query) -- (output);
-  \end{tikzpicture}
-  \caption{Cơ chế truy xuất trên đồ thị bằng mẫu Cypher}
-  \label{fig:c4-truy-xuat-theo-mau}
-\end{figure}
-
-Với đầu vào là cách gọi, hệ thống đổi nó thành nút trong đồ thị trước khi truy vấn. Loại nút được chọn theo vai trò của dữ kiện, ví dụ màu sắc chỉ tra trong các nút đặc điểm thuộc khía cạnh màu. Tên được so theo tên tiếng Việt, tên tiếng Anh và từ đồng nghĩa. Hệ thống khớp nguyên dấu trước rồi mới bỏ dấu, vì khi bỏ dấu ``mông'' và ``móng'' trở thành một. Nếu một cách gọi khớp nhiều nút, hệ thống để trống và không đoán.
-
-Người bệnh và sách thường dùng mức chi tiết khác nhau. Hệ thống theo quan hệ \texttt{PART\_OF} và \texttt{IS\_A} để một giá trị cụ thể như ``lòng bàn tay'' khớp được với giá trị rộng hơn là ``bàn tay''. Dữ kiện phủ định không mở rộng lên nút cha, vì không bị ở lòng bàn tay chưa nói gì về cả bàn tay. Các cạnh sách ghi là không có cũng được giữ riêng để xét dữ kiện trái ngược.
-
-\subsubsection{Các mẫu truy vấn}
-
-Bảng~\ref{tab:c4-mau-truy-van} liệt kê các mẫu truy vấn của dịch vụ tri thức.
-
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Các mẫu truy vấn trên đồ thị tri thức}
 \label{tab:c4-mau-truy-van}
@@ -487,31 +442,7 @@ Lấy đoạn giáo trình & Thực thể trong câu hỏi & Các đoạn đã t
 \end{tabular}
 \end{table}
 
-Mẫu xếp hạng đọc đồ thị theo hai loại đường đi. Loại thứ nhất đi qua biểu hiện tổn thương, từ bệnh tới nút \texttt{DiseaseLesion} rồi tới loại tổn thương và đặc điểm (Hình~\ref{lst:c4-doc-bieu-hien}). Truy vấn gom các thành phần theo từng biểu hiện, nhờ đó hệ thống biết những đặc điểm nào cùng mô tả một tổn thương.
-
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:180-195
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong4/code/load_lesion_rows}{Đọc biểu hiện tổn thương, thành phần và dẫn chứng}{lst:c4-doc-bieu-hien}
-\end{minipage}
-
-Loại thứ hai nối thẳng từ một nút giá trị tới bệnh, dùng cho vị trí hay gặp, triệu chứng, đặc điểm chung, tác nhân gây bệnh và yếu tố khởi phát (Hình~\ref{lst:c4-duong-toi-benh}). Mỗi đường đi được khai báo thành một mẫu riêng, nên thêm một loại quan hệ mới chỉ cần thêm một mẫu. Đường đi nào chưa có quan hệ trong đồ thị thì được bỏ qua.
-
-% Nguồn: knowledge_service/app/services/core_prediction_service.py:41-50
-\noindent\begin{minipage}{\linewidth}
-\codeblock{chuong4/code/graph_paths}{Các đường đi trực tiếp từ nút giá trị tới bệnh}{lst:c4-duong-toi-benh}
-\end{minipage}
-
-Sau khi đọc dữ liệu, hệ thống ghép từng dữ kiện với các nút khớp, gom theo bệnh và giữ lại câu trích của từng cạnh. Cách tính trọng số, điều kiện vào danh sách và thứ tự xếp hạng được trình bày ở Mục~\ref{sec:c5-diem-tri-thuc}.
-
-Hai mẫu về xét nghiệm đọc các diễn giải nối một kết quả xét nghiệm với bệnh. Biểu mẫu khám chỉ cho chọn những kết quả đã có diễn giải. Mẫu mở rộng hồ sơ bệnh nhận mã của một hoặc nhiều bệnh, lấy cả các thể bệnh con qua \texttt{IS\_A}, và gồm hai phần. Phần biểu hiện trả từng tổn thương kèm câu trích. Phần hướng xử trí đọc các quan hệ \texttt{TREATS}, \texttt{ADVISED\_FOR}, \texttt{WORKUP} và \texttt{DIFFERENTIAL\_OF}, gắn nhãn cho từng câu trích rồi gom theo đoạn giáo trình; phần này dùng khi soạn báo cáo. Mẫu cuối đi từ thực thể tới đoạn giáo trình và được mô tả ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}.
-
-\subsubsection{Ví dụ mở rộng hồ sơ bệnh chốc}
-
-Khi đối chiếu ứng viên hoặc soạn báo cáo, hệ thống đã biết mã bệnh và cần lấy những gì sách mô tả về bệnh đó. Với mã của bệnh chốc, phần biểu hiện trả về hai bệnh: chốc với mười biểu hiện tổn thương, và thể con chốc bọng nước với ba biểu hiện. Thể con được lấy kèm nhờ quan hệ \texttt{IS\_A}.
-
-Mỗi biểu hiện gồm loại tổn thương, các đặc điểm đi cùng và câu trích. Chẳng hạn, biểu hiện ``chốc $\cdot$ Vảy tiết'' có loại tổn thương vảy tiết với ba màu là nâu nhạt, vàng nâu và vàng mật ong. Một trong các câu trích đi kèm lấy từ trang 9 tài liệu Bộ Y tế: \emph{Bọng nước nhanh chóng dập vỡ, đóng vảy tiết màu vàng nâu hoặc nâu nhạt giống màu mật ong}. Biểu hiện ``chốc $\cdot$ Bọng nước'' có đặc điểm nhăn nheo (Hình~\ref{fig:c4-output-graph} là một phần đồ thị của bệnh này). Vì dữ liệu được gom theo từng biểu hiện, đặc điểm của vảy tiết không bị gán nhầm cho bọng nước.
-
-Khi soạn báo cáo, phần hướng xử trí lấy thêm điều trị và chăm sóc của cùng bệnh. Về điều trị, sách nêu chấm dung dịch màu lên bọng nước, bọng mủ và dùng kháng sinh khi tổn thương nhiều, lan tỏa. Về chăm sóc, các câu trích gồm \emph{Rửa tay trẻ thường xuyên và cắt ngắn móng tay} (giáo trình Đại học Y Dược Huế, trang 55) và \emph{Tránh côn trùng đốt} (tài liệu Bộ Y tế, trang 13). Các nội dung này chỉ dùng để bác sĩ tham khảo khi soạn hướng xử trí.
+Ví dụ, với bệnh chốc, mẫu mở rộng hồ sơ trả về mười biểu hiện tổn thương của chốc và ba biểu hiện của thể con chốc bọng nước. Kết quả được gom theo từng tổn thương: ``chốc $\cdot$ Vảy tiết'' mang màu vàng mật ong, còn ``chốc $\cdot$ Bọng nước'' mang đặc điểm nhăn nheo. Nhờ vậy, đặc điểm của vảy tiết không bị gán nhầm cho bọng nước. Cùng mẫu này lấy thêm điều trị và lời khuyên chăm sóc kèm câu trích để soạn bản nháp báo cáo.
 
 \subsection{Phối hợp các luồng truy xuất}
 \label{sec:c4-phoi-hop-truy-xuat}
@@ -530,23 +461,162 @@ Hệ thống chạy song song ba nhánh, gộp bằng RRF ($k=60$), giữ tối 
 % Nguồn: ai_service/app/tools/hybrid_retrieval/pipeline.py:84-104
 \codeblock{chuong4/code/merge_rerank}{Gộp ba nhánh bằng RRF và xếp hạng lại}{lst:c4-gop-xep-hang}
 
+\section{Gợi ý bệnh từ cơ sở tri thức}
+\label{sec:c4-goi-y-benh}
+
+Bệnh nhân và bác sĩ dùng chung một luồng gợi ý bệnh, chỉ khác biểu mẫu đầu vào và cách trình bày kết quả. Luồng gồm năm bước: chuyển biểu mẫu thành dữ kiện, chuẩn hóa trường tự do, so khớp và tính điểm trên đồ thị, gộp với điểm ảnh, rồi giải thích bằng LLM. Kết quả là tối đa ba bệnh để tham khảo, không phải chẩn đoán y khoa.
+
+\subsection{Tính điểm trên đồ thị tri thức}
+\label{sec:c5-diem-tri-thuc}
+
+Mỗi mục trong biểu mẫu khám trở thành một dữ kiện có vai trò, ví dụ màu sắc, vị trí hay triệu chứng (Hình~\ref{lst:c5-form} ở Phụ lục~\ref{app:ma-nguon}). Các đặc điểm của cùng một tổn thương được giữ chung một nhóm. Mục ``Không'' là dữ kiện phủ định, còn ô trống và ``Chưa rõ'' bị bỏ qua. Với các trường nhập tự do, LLM chuẩn hóa lời nhập thành thuật ngữ trong danh mục.
+
+Mỗi dữ kiện là một nút giá trị trên đồ thị. Dịch vụ tri thức đi từ nút đó tới các bệnh theo hai loại đường đi:
+
+\begin{itemize}
+  \item Đường qua biểu hiện đi từ bệnh $\rightarrow$ biểu hiện tổn thương (\texttt{DiseaseLesion}) $\rightarrow$ loại tổn thương, đặc điểm, vị trí và triệu chứng. Mỗi nút biểu hiện gắn với một bệnh và một loại tổn thương, ví dụ ``chốc $\cdot$ Vảy tiết''.
+  \item Đường trực tiếp nối bệnh với vị trí hay gặp, triệu chứng, đặc điểm, tác nhân gây bệnh và yếu tố khởi phát.
+\end{itemize}
+
+Giá trị người bệnh cụ thể hơn sách vẫn khớp nhờ quan hệ \texttt{PART\_OF} và \texttt{IS\_A}, ví dụ ``lòng bàn tay'' khớp với ``bàn tay''.
+
+Một đặc điểm gặp ở nhiều bệnh như ``ngứa'' ít giá trị phân biệt hơn một đặc điểm hiếm như ``vảy tiết màu vàng mật ong''. Hệ thống đo độ đặc hiệu bằng trọng số nghịch đảo tần suất (IDF) theo số bệnh nối tới nút:
+\begin{equation}
+  \mathrm{IDF}(v) = \ln\frac{D+1}{\mathrm{df}(v)+1}
+  \label{eq:c5-idf}
+\end{equation}
+Trong đó, $D$ là số bệnh có ít nhất một đường đi trên đồ thị, $\mathrm{df}(v)$ là số bệnh nối tới nút $v$ hoặc nút con của $v$. Nút có ở mọi bệnh nhận trọng số 0.
+
+Điểm tri thức của bệnh $d$ cộng trọng số các nút khớp và trừ trọng số các nút trái tài liệu:
+\begin{equation}
+  S_{\mathrm{graph}}(d) = \sum_{v \in M^{+}(d)} \mathrm{IDF}(v) \;-\; \sum_{v \in M^{-}(d)} \mathrm{IDF}(v) \;+\; \sum_{t \in T(d)} s_t \cdot \mathrm{IDF}(t)
+  \label{eq:c5-diem-graph}
+\end{equation}
+Trong đó, $M^{+}(d)$ là các nút người bệnh có và sách cũng ghi có. $M^{-}(d)$ là các nút lệch chiều: người bệnh có mà sách ghi không có, hoặc người bệnh phủ nhận mà sách ghi có. Mỗi nút chỉ tính một lần. Thành phần cuối là điểm xét nghiệm, mô tả ở phần sau. Hiểu đơn giản, đặc điểm càng hiếm gặp ở các bệnh khác thì càng được nhiều điểm, và đặc điểm trái với sách thì bị trừ điểm. Điểm này chỉ dùng để xếp hạng, không phải xác suất mắc bệnh.
+
+Một bệnh chỉ trở thành ứng viên khi có ít nhất một nút khớp với IDF từ 2,0 trở lên. Với đồ thị hiện tại, ngưỡng này tương ứng nút gặp ở sáu bệnh trở xuống. Bệnh cũng phải có ít nhất một câu trích để dẫn nguồn. Dịch vụ trả tối đa 10 bệnh qua cổng, xếp theo điểm giảm dần (Mã nguồn~\ref{lst:c5-diem-graph}).
+
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:440-455
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:262-272
+% Nguồn: knowledge_service/app/services/core_prediction_service.py:284-289
+\codeblock{chuong5/code/graph_score}{Tính trọng số IDF, cổng vào và điểm tri thức của bệnh ứng viên}{lst:c5-diem-graph}
+
+Bác sĩ có thể nhập thêm kết quả xét nghiệm. Kết quả này được gửi riêng, không qua bước chuẩn hóa chung, để tránh tính điểm hai lần. Nếu đồ thị ghi kết quả đó ủng hộ một bệnh thì bệnh được cộng điểm theo IDF ($s_t = 1$), nếu loại trừ thì bị trừ ($s_t = -1$). Điểm này chỉ xếp lại các bệnh đã qua cổng. Trường hợp diễn giải trong giáo trình kèm điều kiện hoặc chứng cứ chưa rõ, hệ thống không tính điểm mà hiển thị cảnh báo.
+
+Ví dụ, bác sĩ nhập một nhóm tổn thương gồm bọng nước, vảy tiết, màu vàng mật ong ở vùng đầu và triệu chứng ngứa. Đồ thị lúc chạy có $D = 54$ bệnh có đường đi. Chỉ chốc qua cổng, với trọng số từng nút ở Bảng~\ref{tab:c5-vi-du-diem}.
+
+% Chạy rank_disease_candidates trực tiếp trên Neo4j ngày 14/12/2026 (không qua dịch vụ đang chạy).
+\begin{table}[H]
+\centering
+\caption{Trọng số các nút khớp của ứng viên chốc trong ví dụ}
+\label{tab:c5-vi-du-diem}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Dữ kiện} & \textbf{Mã nút} & \textbf{IDF} \\
+\midrule
+Vàng mật ong & \texttt{Descriptor:vang\_mat\_ong} & 3,314 \\
+Bọng nước & \texttt{Lesion:bulla} & 1,235 \\
+Vảy tiết & \texttt{Lesion:crust} & 0,963 \\
+Ngứa & \texttt{Symptom:ngua} & 0,452 \\
+Đầu & \texttt{BodySite:head} & 0,318 \\
+\midrule
+\multicolumn{2}{@{}l}{Điểm tri thức của chốc} & 6,282 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nút ``vàng mật ong'' đưa chốc qua cổng. Câu trích đi kèm lấy từ giáo trình Đại học Y Dược Huế, trang 54: \emph{nhanh chóng vỡ để lại vết trợt kèm vảy tiết màu vàng mật ong}. Nếu bỏ dữ kiện này, nút đặc hiệu nhất còn lại là ``bọng nước'' với IDF 1,235, dưới ngưỡng, nên không bệnh nào qua cổng.
+
+\subsection{Kết hợp điểm đồ thị và điểm ảnh CNN}
+
+Khi có ảnh, giao diện gọi CNN trước và gửi xác suất softmax của mọi lớp kèm biểu mẫu. Với nhiều ảnh, mỗi lớp lấy xác suất cao nhất qua các ảnh. Hai nguồn được đưa về cùng thang 0--1 rồi chia đều. Điểm tổng của bệnh $d$ là:
+\begin{equation}
+  S(d) = 0{,}5 \cdot \frac{\max\bigl(S_{\mathrm{graph}}(d),\,0\bigr)}{\max_{d'} S_{\mathrm{graph}}(d')} + 0{,}5 \cdot p_d
+  \label{eq:c5-diem-tong}
+\end{equation}
+Trong đó, $p_d$ là xác suất cao nhất trong các lớp CNN có họ khái niệm chứa mã bệnh $d$ hoặc bệnh cha của $d$. Nhãn CNN thường là nhóm bệnh, ví dụ \texttt{Bullous} ứng với nhóm bệnh da bọng nước.
+
+\begin{itemize}
+  \item Ở phần đồ thị, điểm tri thức chia cho điểm cao nhất trong danh sách, nên bệnh đứng đầu có phần đồ thị bằng 1. Cách chia này giữ được khoảng cách giữa các bệnh. Điểm âm được tính là 0.
+  \item Phần ảnh dùng trực tiếp xác suất của CNN. CNN không có lớp cho bệnh thì $p_d = 1/K$ với $K$ là số lớp (22 với mô hình mặc định), tức mức đoán ngẫu nhiên.
+  \item Khi chưa có ảnh, điểm tổng chỉ còn phần đồ thị chuẩn hóa, không nhân 0,5.
+  \item Để CNN đề xuất thêm bệnh, trong ba nhãn CNN cao nhất, nhãn nào không có bệnh nào trong danh sách của đồ thị thuộc họ của nó được thêm vào làm ứng viên với phần đồ thị bằng 0. Các ứng viên này không có biểu hiện khớp và không có câu trích từ đồ thị.
+\end{itemize}
+
+Hệ thống tính điểm cho mọi ứng viên rồi sắp xếp lại, sau đó cắt ba bệnh đầu (Mã nguồn~\ref{lst:c5-diem-anh}). Tỷ lệ 0,5/0,5 là lựa chọn thiết kế, chưa được hiệu chỉnh. Mục~\ref{sec:c5-danh-gia} đo hệ thống với tỷ lệ này.
+
+% Nguồn: ai_service/app/flows/prediction.py:183-184
+% Nguồn: ai_service/app/flows/prediction.py:188-194
+% Nguồn: ai_service/app/flows/prediction.py:202-205
+% Nguồn: ai_service/app/flows/prediction.py:167-170
+% Nguồn: ai_service/app/flows/prediction.py:176-180
+\codeblock{chuong5/code/image_term}{Gộp điểm đồ thị với điểm ảnh và xếp lại ứng viên trước khi cắt ba bệnh đầu}{lst:c5-diem-anh}
+
+\subsection{Đối chiếu bằng LLM và dẫn nguồn}
+
+Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh trên đồ thị và tra giáo trình theo tên bệnh bằng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}, giữ ba đoạn đầu cho mỗi bệnh. Các đoạn được gộp trùng theo mã đoạn và đánh số \texttt{E1}, \texttt{E2}, \ldots{} LLM nhận biểu mẫu, dữ kiện đã so khớp, ứng viên, hồ sơ bệnh và các đoạn. Với từng bệnh, LLM trả phần giải thích dạng gạch đầu dòng và tối đa ba dữ kiện cần bổ sung. Chỉ dẫn giới hạn LLM trong danh sách ứng viên đã chốt (Mã nguồn~\ref{lst:c5-review}).
+
+% Nguồn: ai_service/app/prompt/prediction_prompt.py:13-26
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong5/code/review_prompt}{Chỉ dẫn đối chiếu ứng viên cho bác sĩ}{lst:c5-review}
+\end{minipage}
+
+\section{Chatbot hỏi đáp tài liệu}
+\label{sec:tien-chan-doan}
+
+Mỗi lượt hỏi đáp bắt đầu từ tin nhắn của người dùng (Mã nguồn~\ref{lst:c5-qa}). Khi tin nhắn có ảnh, CNN chạy trên từng ảnh và giữ ba nhãn có xác suất cao nhất. Kết quả được đưa vào ngữ cảnh với nhãn ``chỉ để tham khảo'', chỉ thuộc về lượt đó và không được lưu thành dữ kiện bệnh nhân.
+
+Tiếp theo, LLM viết lại câu hỏi, thay các đại từ như ``bệnh đó'' bằng tên đã nhắc trong hội thoại để câu tra cứu đủ nghĩa. Bước này cũng nhận ra lời chào, cảm ơn và câu ngoài da liễu. Với các tin này, chatbot trả lời ngắn rồi kết thúc lượt, không tra giáo trình và không kèm nguồn.
+
+Với câu hỏi cần tài liệu, chatbot tra giáo trình bằng tìm kiếm hỗn hợp ba nhánh ở Mục~\ref{sec:c4-phoi-hop-truy-xuat} và giữ bốn đoạn đứng đầu. Nếu người dùng chỉ gửi ảnh mà không viết gì, nhãn đứng đầu của CNN được dùng làm câu tra cứu.
+
+LLM sinh câu trả lời từ các đoạn tra được, kết quả phân tích ảnh và các tin nhắn gần nhất của hội thoại, câu trả lời hiện dần trên màn hình. Cuối cùng, hệ thống bỏ các mã trích dẫn không có trong danh sách đoạn và thêm danh sách nguồn tham khảo.
+
+% Nguồn: ai_service/app/flows/chat.py:39-42
+% Nguồn: ai_service/app/flows/chat.py:46-47
+% Nguồn: ai_service/app/flows/chat.py:52-59
+% Nguồn: ai_service/app/flows/chat.py:60-62
+% Nguồn: ai_service/app/flows/chat.py:66-71
+\codeblock{chuong5/code/qa_answer_question}{Nút xử lý một lượt hỏi đáp}{lst:c5-qa}
+
+Chỉ dẫn hệ thống quy định cách trả lời (Mã nguồn~\ref{lst:c5-qa-prompt}). LLM chỉ trả lời theo đoạn tài liệu được cấp. Khi tài liệu không đề cập, LLM nói rõ điều đó và gợi ý hỏi bác sĩ. Khi người dùng tả triệu chứng, câu trả lời chỉ nêu khả năng và khuyên đi khám.
+
+% Nguồn: ai_service/app/prompt/chat_prompt.py:21-29
+% Trích nguyên văn một phần chỉ dẫn ANSWER_SYSTEM.
+\noindent\begin{minipage}{\linewidth}
+\codeblock{chuong5/code/qa_answer_rules}{Quy tắc trả lời trong chỉ dẫn của chatbot}{lst:c5-qa-prompt}
+\end{minipage}
+
+\section{Soạn bản nháp báo cáo theo bệnh bác sĩ chọn}
+\label{sec:c5-ban-nhap}
+
+Bác sĩ chọn một bệnh trong danh sách gợi ý hoặc tìm trong danh mục bệnh chuẩn. Bác sĩ có thể nhập thêm yêu cầu về trọng tâm hoặc cách trình bày, tối đa 2.000 ký tự.
+
+Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn, gộp các đoạn thành một danh sách nguồn (Mã nguồn~\ref{lst:c5-bao-cao}). Từ đó, LLM sinh các mục chuyên môn của bệnh án:
+
+\begin{itemize}
+  \item Phần tóm tắt và biện luận nêu dữ kiện thực có. Biện luận gồm ba dòng: căn cứ, hạn chế và nhận định.
+  \item Phần chẩn đoán gồm chẩn đoán xác định, giai đoạn, biến chứng và chẩn đoán phân biệt. Chẩn đoán phân biệt chỉ nêu bệnh có trong tài liệu kèm nguồn.
+  \item Phần hướng xử trí gồm xét nghiệm đề nghị, điều trị tại chỗ, toàn thân, phẫu thuật, theo dõi, tiên lượng và phòng bệnh. Các mục này chỉ nêu hướng chung có nguồn, không kê đơn hay ghi liều.
+\end{itemize}
+
+% Nguồn: ai_service/app/flows/report.py:17-28
+% Nguồn: ai_service/app/flows/report.py:47-49
+\codeblock{chuong5/code/report_flow}{Lấy bệnh từ đồ thị, tra nguồn và giữ chẩn đoán theo bệnh đã chọn}{lst:c5-bao-cao}
+
 \clearpage
-\section{Hạn chế và vấn đề tồn tại}
+\section{Hạn chế}
 \label{sec:c4-han-che}
 
 \begin{itemize}
-  \item Tri thức mới được xây dựng từ ba giáo trình, với dàn ý soạn trước dùng để xác định ranh giới đề mục.
-  \item Bệnh chủ thể được xác định theo tiêu đề và cách gọi trong tài liệu, nên các đoạn nhắc ngầm định có thể bị gán sai.
-  \item LLM xử lý độc lập từng nhóm đoạn liền nhau có giới hạn độ dài của cùng một bệnh. Quan hệ cần ngữ cảnh ở nhóm khác có thể chưa được trích hết, và đồ thị chưa thể hiện thứ tự diễn tiến của tổn thương.
-  \item Bước kiểm tra kiểm chứng câu trích và lược đồ, nhưng chưa bảo đảm LLM hiểu đúng hoàn toàn quan hệ trong câu.
-  \item Danh mục thuật ngữ do LLM trích từ sách mới được nhóm rà soát ngẫu nhiên, chưa được bác sĩ duyệt, nên còn trùng nhóm và chồng nghĩa. Ví dụ, ``phù'' nằm ở cả tổn thương, đặc điểm và triệu chứng; ``dát hồng ban'' đứng riêng cùng ``dát'' và ``đỏ'' làm một biểu hiện có thể ghi theo hai cách.
-  \item Phần lớn thuật ngữ chưa gắn mã chuẩn quốc tế nên chưa đối chiếu được với các chuẩn ngoài sách.
-  \item Khi các nguồn đưa ra thông tin trái ngược, hệ thống giữ thông tin nạp trước mà chưa đánh giá độ ưu tiên giữa các nguồn.
-  \item Mức độ thường gặp đã lưu nhưng chưa được dùng khi xếp hạng, và đồ thị chưa có cơ chế thu hồi hay quản lý phiên bản.
-  \item Dữ kiện trích xuất mới được rà soát ngẫu nhiên. Độ chính xác của chúng và chất lượng truy xuất giáo trình chưa được đo trên một bộ mẫu.
+  \item Phạm vi: tri thức mới xây từ ba giáo trình và đồ thị có mô tả tổn thương của 59 bệnh. Bệnh ngoài phạm vi này chỉ vào danh sách gợi ý khi mô hình ảnh đề xuất.
+  \item Trích xuất: LLM xử lý từng nhóm đoạn nên có thể bỏ sót hoặc gán sai quan hệ. Dữ kiện mới được rà soát ngẫu nhiên, chưa đo độ chính xác trên một bộ mẫu.
+  \item Thuật ngữ: danh mục chưa được bác sĩ duyệt, còn trùng nghĩa và phần lớn chưa gắn mã chuẩn quốc tế.
+  \item Cập nhật tri thức: chưa xử lý mâu thuẫn giữa các nguồn, chưa có cơ chế thu hồi hay quản lý phiên bản.
+  \item Suy luận: ngưỡng và trọng số tính điểm do nhóm chọn, chưa hiệu chỉnh trên bộ ca độc lập. LLM có thể hiểu sai lời nhập tự do hoặc diễn đạt chưa đúng với đoạn được dẫn.
 \end{itemize}
 
 \section{Kết luận}
 \label{sec:c4-ket-luan}
 
-Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa, từ khóa và đồ thị, đồng thời truy vấn đồ thị theo mẫu định sẵn. Nhóm đã rà soát ngẫu nhiên dữ liệu trích và danh mục thuật ngữ, nhưng chưa kiểm chứng toàn bộ.
+Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa, từ khóa và đồ thị. Trên nền đó, luồng gợi ý bệnh ghép điểm đồ thị với điểm ảnh, chatbot trả lời theo đoạn giáo trình kèm nguồn, và luồng soạn báo cáo sinh bản nháp cho bệnh bác sĩ đã chọn. Dữ liệu trích xuất mới được rà soát ngẫu nhiên và danh mục thuật ngữ chưa được bác sĩ duyệt.
