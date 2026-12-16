@@ -128,7 +128,7 @@ export function MessageList({
           <Fragment key={message.id}>
             {hasReasoning && (
               <ReasoningSection
-                steps={message.reasoning!}
+                steps={message.reasoning!.map((step) => (step.title === "Tra cứu tài liệu" ? { ...step, content: "" } : step))}
                 streaming={message.status === "streaming"}
               />
             )}

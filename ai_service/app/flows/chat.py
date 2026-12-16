@@ -1,5 +1,7 @@
 import logging
+import re
 from typing import Any
+from urllib.parse import quote
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 from langgraph.checkpoint.memory import InMemorySaver
@@ -8,12 +10,12 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.runtime import Runtime
 
-from app.common.evidence import EVIDENCE_CHARS, get_cited_ids, keep_known_cites
+from app.common.evidence import CITE, EVIDENCE_CHARS, get_cited_ids, keep_known_cites
 from app.common.llm import get_model
 from app.common.messages import get_dialogue_history, message_text
 from app.context.agent_context import AgentContext
 from app.middleware.tool_step_events import emit_tool_step
-from app.prompt.chat_prompt import ANSWER_SYSTEM, DISCLAIMER, NO_LOOKUP, REWRITE_SYSTEM, SMALL_TALK_SYSTEM
+from app.prompt.chat_prompt import ANSWER_SYSTEM, DISCLAIMER, DOCTOR_ANSWER_SYSTEM, NO_LOOKUP, REWRITE_SYSTEM, SMALL_TALK_SYSTEM
 from app.state.chat_state import ChatState
 from app.tools.hybrid_retrieval.pipeline import run_hybrid
 from app.tools.skin_image.analysis import predict_skin_image_labels
@@ -34,6 +36,10 @@ def build_chat_graph() -> CompiledStateGraph[Any, AgentContext, Any, Any]:
     graph.add_edge("qa", END)
     # Bản RAM dùng cho test và lúc import; `main.py` thay bằng Postgres khi khởi động.
     return graph.compile(checkpointer=InMemorySaver())
+
+
+# nuốt cả dấu phẩy giữa các mã đứng liền nhau, nếu không sẽ sót "vảy nến,."
+CITE_RUN = re.compile(rf"[ \t]*{CITE.pattern}(?:[ \t]*,?[ \t]*{CITE.pattern})*")
 
 
 # trả lời một lượt hỏi: phân tích ảnh, tra tài liệu rồi sinh câu trả lời
@@ -61,13 +67,20 @@ async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> d
     if query:
         evidence = await search_book(query)
         found = "\n".join(f"[{item['id']}] {item['title']} {item['pages']}" for item in evidence)
+        if evidence and ctx.audience != "doctor":
+            found = f"tìm thấy {len(evidence)} đoạn liên quan"
         await emit_tool_step(ctx, "Tra cứu tài liệu", {"query": query}, found or "không tìm thấy đoạn nào")
 
-    system = ANSWER_SYSTEM.replace("{context}", build_answer_context(evidence, image_lines))
+    template = DOCTOR_ANSWER_SYSTEM if ctx.audience == "doctor" else ANSWER_SYSTEM
+    system = template.replace("{context}", build_answer_context(evidence, image_lines))
     answer = await stream_answer(system, history, ctx)
-    text = keep_known_cites(answer, {item["id"] for item in evidence})
-    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
-    content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
+    # nguồn chỉ dành cho bác sĩ; bệnh nhân thì gỡ cả mã [E#] phòng khi model vẫn viết
+    if ctx.audience == "doctor":
+        text = keep_known_cites(answer, {item["id"] for item in evidence})
+        parts = (text, render_sources(text, evidence), DISCLAIMER)
+    else:
+        parts = (CITE_RUN.sub("", answer).strip(), DISCLAIMER)
+    content = "\n\n".join(part for part in parts if part)
     return {"messages": [AIMessage(content=content)]}
 
 
@@ -129,6 +142,10 @@ async def search_book(query: str) -> list[dict[str, Any]]:
                 "section": candidate.get("section"),
                 "pages": candidate.get("pages"),
                 "text": candidate.get("text") or "",
+                "document_id": candidate.get("document_id"),
+                "chunk_id": candidate.get("chunk_id"),
+                "page_start": candidate.get("page_start"),
+                "page_end": candidate.get("page_end"),
             }
         )
     return evidence
@@ -153,7 +170,14 @@ def render_sources(text: str, evidence: list[dict[str, Any]]) -> str:
     lines: list[str] = []
     for item in evidence:
         if item["id"] in cited:
-            lines.append(f"- [{item['id']}] {item['title']} {item['pages'] or ''}".rstrip())
+            label = f"{item['title']} {item['pages'] or ''}".rstrip()
+            if item.get("document_id") and item.get("page_start"):
+                # FE đọc link này để mở đúng đoạn OCR và trang PDF
+                ref = [item["document_id"], item.get("chunk_id") or "", item["page_start"], item.get("page_end") or item["page_start"]]
+                target = "/".join(quote(str(part), safe="") for part in ref)
+                lines.append(f"- [{item['id']} · {label}](#cite/{target})")
+            else:
+                lines.append(f"- [{item['id']}] {label}")
     if not lines:
         return ""
     return "**Nguồn tham khảo**\n" + "\n".join(lines)

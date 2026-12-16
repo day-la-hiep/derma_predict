@@ -9,6 +9,13 @@ import type { ChatMessage } from "../types";
 import { ImageThumbnail } from "./ImageThumbnail";
 import { MarkdownMessage } from "./MarkdownMessage";
 
+// tin cũ đã lưu kèm nguồn, mà bệnh nhân không xem nguồn
+function stripSources(content: string): string {
+  return content
+    .replace(/\*\*Nguồn tham khảo\*\*\n(?:- .*(?:\n|$))+/, "")
+    .replace(/[ \t]*\[E\d+(?:\s*,\s*E\d+)*\](?:[ \t]*,?[ \t]*\[E\d+(?:\s*,\s*E\d+)*\])*/g, "");
+}
+
 interface QAPair {
   question: string;
   answer: string;
@@ -143,7 +150,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
         <div className="w-full text-foreground">
           {message.content ? (
             <div className="text-sm sm:text-base leading-relaxed text-foreground">
-              <MarkdownMessage content={message.content} />
+              <MarkdownMessage content={stripSources(message.content)} />
               {streaming && (
                 <span className="inline-block size-2 rounded-full bg-brand ml-1.5 animate-pulse" />
               )}

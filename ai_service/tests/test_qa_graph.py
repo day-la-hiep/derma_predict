@@ -31,7 +31,7 @@ def make_hybrid() -> list[dict[str, Any]]:
 
 
 class QaGraphTest(unittest.TestCase):
-    def run_graph(self, model: FakeModel, messages: list[Any]) -> tuple[str, list[str]]:
+    def run_graph(self, model: FakeModel, messages: list[Any], audience: str = "") -> tuple[str, list[str]]:
         queries: list[str] = []
 
         async def fake_hybrid(query: str) -> list[dict[str, Any]]:
@@ -39,14 +39,22 @@ class QaGraphTest(unittest.TestCase):
             return make_hybrid()
 
         graph = chat_graph.build_chat_graph()
-        ctx = AgentContext(conversation_id="")
+        ctx = AgentContext(conversation_id="", audience=audience)
         with patch.object(chat_graph, "get_model", lambda *_: model), patch.object(chat_graph, "run_hybrid", fake_hybrid):
             state = asyncio.run(graph.ainvoke({"messages": messages}, config=build_run_config("c-qa"), context=ctx))
         return state["messages"][-1].text, queries
 
-    def test_answer_keeps_known_cites_and_adds_sources_and_disclaimer(self) -> None:
+    def test_patient_answer_has_no_cites_or_sources(self) -> None:
+        model = FakeModel("Vảy nến không lây [E1], [E2].")
+        content, _ = self.run_graph(model, [HumanMessage(content="Vảy nến có lây không?")])
+        self.assertIn("Vảy nến không lây.", content)
+        self.assertNotIn("E1", content)
+        self.assertNotIn("Nguồn", content)
+        self.assertTrue(content.endswith(DISCLAIMER))
+
+    def test_doctor_answer_keeps_known_cites_and_adds_sources_and_disclaimer(self) -> None:
         model = FakeModel("Vảy nến không lây [E1] [E9].")
-        content, queries = self.run_graph(model, [HumanMessage(content="Vảy nến có lây không?")])
+        content, queries = self.run_graph(model, [HumanMessage(content="Vảy nến có lây không?")], audience="doctor")
         self.assertEqual(queries, ["Vảy nến có lây không?"])
         self.assertIn("[E1]", content)
         self.assertNotIn("E9", content)

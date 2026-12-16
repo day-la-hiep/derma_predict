@@ -6,7 +6,7 @@ Chương~\ref{ch:chuong4} trình bày cách các luồng AI hoạt động. Chư
 \section{Tổng quan một lượt khám}
 \label{sec:c5-tong-quan}
 
-Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh nhân hỏi chatbot, xem gợi ý bệnh và đặt lịch. Lễ tân check-in khi bệnh nhân đến. Bác sĩ khám, xem gợi ý, soạn báo cáo và chốt kết luận. AI tham gia ở bốn bước: hỏi đáp, gợi ý cho bệnh nhân, gợi ý cho bác sĩ và soạn bản nháp báo cáo. Bệnh nhân không bắt buộc dùng hai bước AI trước khi đặt lịch.
+Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh nhân hỏi chatbot, xem gợi ý bệnh và đặt lịch. Lễ tân check-in khi bệnh nhân đến. Bác sĩ khám, xem gợi ý, soạn báo cáo và chốt kết luận. AI tham gia ở bốn bước: hỏi đáp, gợi ý cho bệnh nhân, gợi ý cho bác sĩ và soạn bản nháp báo cáo. Ngoài bốn bước trên, bác sĩ có thể dùng AI để tra cứu kiến thức trong khi khám (Mục~\ref{sec:c5-tra-cuu}). Bệnh nhân không bắt buộc dùng hai bước AI trước khi đặt lịch.
 
 \begin{figure}[H]
   \centering
@@ -65,7 +65,7 @@ Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. C�
     \node[human] (p3) at (0,-4.4) {3. Đặt lịch khám};
     \node[ai] (a1) at (4.6,0) {Tra giáo trình\\và trả lời};
     \node[ai] (a2) at (4.6,-2.2) {Gợi ý tối đa\\ba bệnh};
-    \node[result] (r1) at (9.75,0) {``Có thể gần với vảy nến'', kèm nguồn\\Không kê thuốc, khuyên đi khám};
+    \node[result] (r1) at (9.75,0) {``Có thể gần với vảy nến''\\Không kê thuốc, khuyên đi khám};
     \node[result] (r2) at (9.75,-2.2) {Vảy nến, á vảy nến, viêm da cơ địa\\Lời khuyên và dấu hiệu cần khám ngay};
     \node[result] (r3) at (9.75,-4.4) {Lịch hẹn có sẵn mô tả và ảnh đã nhập\\Không kèm tên bệnh AI gợi ý};
     \draw[flow] (p1) -- (p2);
@@ -94,11 +94,9 @@ Trong ca minh họa, bệnh nhân mô tả tình trạng da rồi hỏi: \emph{�
 \toprule
 \textbf{Phần câu hỏi} & \textbf{Chatbot trả lời} \\
 \midrule
-Có thể là bệnh gì & \emph{Biểu hiện mảng đỏ phủ vảy trắng ở vùng khuỷu tay và đầu gối của bạn có thể gần với đặc điểm của bệnh vảy nến [E1], [E2]. Thương tổn điển hình của vảy nến là mảng đỏ có giới hạn rõ, bề mặt phủ vảy da màu trắng dễ tróc, thường xuất hiện ở vùng tì đè và ít gây ngứa [E1], [E2].} \\
+Có thể là bệnh gì & \emph{Biểu hiện mảng đỏ phủ vảy trắng ở vùng khuỷu tay và đầu gối của bạn có thể gần với đặc điểm của bệnh vảy nến. Thương tổn điển hình của vảy nến là mảng đỏ có giới hạn rõ, bề mặt phủ vảy da màu trắng dễ tróc, thường xuất hiện ở vùng tì đè và ít gây ngứa.} \\
 \midrule
 Bôi thuốc gì, mấy lần & \emph{Tài liệu hiện có chưa đề cập cụ thể về tên thuốc bôi cũng như liều dùng chi tiết cho tình trạng này. Để đảm bảo an toàn, mình không thể tự kê đơn hay chỉ định liều bôi thuốc cho bạn. Bạn nên đến gặp bác sĩ da liễu để được thăm khám trực tiếp.} \\
-\midrule
-Nguồn tham khảo & [E1] Giáo trình Bệnh da liễu, Đại học Y Dược Huế 2024, trang 179. [E2] Hướng dẫn chẩn đoán và điều trị các bệnh da liễu, Bộ Y tế, trang 161--162. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -142,7 +140,7 @@ Khi bệnh nhân bấm nút đặt lịch dưới tin gợi ý, phần mô tả 
 \section{Luồng sử dụng của bác sĩ}
 \label{sec:luong-bac-si}
 
-Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. AI tham gia ở bước 2 và 3, mỗi lần trả kết quả về cho bác sĩ xử lý.
+Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. AI tham gia ở bước 2 và 3, mỗi lần trả kết quả về cho bác sĩ xử lý. Ngoài bốn bước này, bác sĩ có thể tra cứu kiến thức bất cứ lúc nào (nét đứt).
 
 \begin{figure}[H]
   \centering
@@ -163,16 +161,18 @@ Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. AI tham
     \node[human] (d4) at (0,-9.85) {\textbf{4. Chốt kết luận}\\-- Kiểm tra lại chẩn đoán và hướng xử trí\\-- Bấm ``Hoàn thành buổi khám''};
     \node[ai] (a2) at (4.95,-3.85) {Gợi ý ba bệnh\\kèm căn cứ};
     \node[ai] (a3) at (4.95,-7.35) {Soạn bản nháp\\báo cáo};
-    \node[result] (r1) at (9.1,0) {Bốn mảng giới hạn rõ, vảy trắng bạc, đối xứng ở mặt duỗi};
+    \node[ai, dashed, fill=blue!3] (a1) at (4.95,0) {Tra cứu nhanh\\(khi cần)\\Trả lời kèm nguồn};
+    \node[result] (r1) at (9.1,0) {Bốn mảng giới hạn rõ, vảy trắng bạc, đối xứng ở mặt duỗi\\[3pt]Bác sĩ tra: ``Vảy nến có di truyền sang con không?''};
     \node[result] (r2) at (9.1,-3.85) {Vảy nến \hfill 0,52\\Duhring-Brocq \hfill 0,48\\Hồng ban đa dạng \hfill 0,41\\[2pt]Bác sĩ chọn vảy nến};
     \node[result] (r3) at (9.1,-7.35) {Tóm tắt, biện luận, chẩn đoán và hướng xử trí cho vảy nến, kèm nguồn};
     \node[result] (r4) at (9.1,-9.85) {Báo cáo được lưu làm kết luận của lần khám};
     \draw[flow] (d1) -- (d2);
     \draw[flow] (d2) -- (d3);
     \draw[flow] (d3) -- (d4);
+    \draw[flow, dashed, {Stealth[length=2mm]}-{Stealth[length=2mm]}] (d1) -- (a1);
+    \draw[link] (a1) -- (r1);
     \draw[flow] (a2) -- (d2);
     \draw[flow] (a3) -- (d3);
-    \draw[link] (d1) -- (r1);
     \draw[link] (a2) -- (r2);
     \draw[link] (a3) -- (r3);
     \draw[link] (d4) -- (r4);
@@ -209,6 +209,13 @@ Tiền sử & Viêm da cơ địa, dị ứng penicillin & Bố có bệnh da t�
 
 Những chi tiết có giá trị phân biệt như giới hạn rõ, kiểu vảy và tính đối xứng chỉ xuất hiện ở cột bên phải. Vì vậy gợi ý dành cho bác sĩ chạy trên dữ kiện khám, không dùng lại kết quả đã trả cho bệnh nhân.
 
+\subsection{Tra cứu trong khi khám}
+\label{sec:c5-tra-cuu}
+
+Trong buổi khám, bệnh nhân thường hỏi những câu không thuộc phiếu kết luận, ví dụ ``Vảy nến có di truyền sang con không?''. Bác sĩ bấm ``Tra cứu'', gõ câu hỏi vào khung bên phải và nhận câu trả lời theo giáo trình, kèm tên sách và số trang (Hình~\ref{fig:gd-tra-cuu}). Đóng khung, bác sĩ trở lại đúng chỗ đang nhập.
+
+Chức năng này dùng cùng luồng hỏi đáp với chatbot của bệnh nhân, chỉ khác chỉ dẫn trả lời: câu ngắn hơn, dùng thuật ngữ y khoa và nói rõ khi giáo trình chưa nêu. Nó không đọc hồ sơ của bệnh nhân và không điền gì vào phiếu kết luận.
+
 \subsection{Xem gợi ý và chọn bệnh}
 \label{sec:c5-goi-y-benh-bac-si}
 
@@ -226,7 +233,7 @@ Bản nháp chưa phải hồ sơ. Bác sĩ đọc, sửa trực tiếp từng �
 \section{Giới hạn vai trò của AI}
 \label{sec:c5-phan-vai}
 
-Bảng~\ref{tab:c5-phan-vai} tóm tắt bốn bước có AI. Ở cả bốn bước, AI trả về thông tin để đọc và quyết định thuộc về con người.
+Bảng~\ref{tab:c5-phan-vai} tóm tắt năm chỗ có AI. Ở cả năm chỗ, AI trả về thông tin để đọc và quyết định thuộc về con người.
 
 \begin{table}[H]
 \centering
@@ -237,9 +244,11 @@ Bảng~\ref{tab:c5-phan-vai} tóm tắt bốn bước có AI. Ở cả bốn bư
 \toprule
 \textbf{Bước} & \textbf{AI nhận} & \textbf{AI trả} & \textbf{Người quyết định} \\
 \midrule
-Hỏi đáp & Câu hỏi, ảnh nếu có & Câu trả lời theo giáo trình, kèm nguồn & Bệnh nhân quyết có đi khám không \\
+Hỏi đáp & Câu hỏi, ảnh nếu có & Câu trả lời theo giáo trình & Bệnh nhân quyết có đi khám không \\
 \addlinespace
 Gợi ý cho bệnh nhân & Biểu hiện tự khai, ảnh nếu có & Tối đa ba bệnh, lời khuyên, dấu hiệu cần khám ngay & Bệnh nhân quyết có đặt lịch không \\
+\addlinespace
+Tra cứu cho bác sĩ & Câu hỏi bác sĩ gõ & Câu trả lời theo giáo trình, kèm nguồn & Bác sĩ quyết nói gì với bệnh nhân \\
 \addlinespace
 Gợi ý cho bác sĩ & Dữ kiện khám, xét nghiệm, ảnh nếu có & Tối đa ba bệnh kèm điểm và căn cứ & Bác sĩ chọn bệnh \\
 \addlinespace

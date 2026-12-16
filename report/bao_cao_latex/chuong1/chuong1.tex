@@ -220,7 +220,7 @@ Truy xuất tăng cường sinh văn bản (Retrieval-Augmented Generation -- RA
 
 Trong đề tài, giáo trình được số hóa, chia đoạn theo cấu trúc mục lục và lập chỉ mục. Người duyệt kiểm tra kết quả của các bước số hóa. Mỗi đoạn lưu thông tin nguồn để hỗ trợ truy vết tài liệu và số trang.
 
-Khi nhận truy vấn, hệ thống kết hợp tìm kiếm ngữ nghĩa với tìm kiếm từ khóa, sau đó hợp nhất và xếp hạng lại kết quả. Chatbot dùng các đoạn được chọn để tổng hợp câu trả lời kèm nguồn tham chiếu. Quá trình xây dựng và truy xuất kho tài liệu được trình bày ở Chương~\ref{ch:chuong4}.
+Khi nhận truy vấn, hệ thống kết hợp tìm kiếm ngữ nghĩa với tìm kiếm từ khóa, sau đó hợp nhất và xếp hạng lại kết quả. Chatbot dùng các đoạn được chọn để tổng hợp câu trả lời. Câu trả lời cho bác sĩ kèm nguồn tham chiếu, câu trả lời cho bệnh nhân không hiển thị nguồn. Quá trình xây dựng và truy xuất kho tài liệu được trình bày ở Chương~\ref{ch:chuong4}.
 
 \subsection{Đồ thị tri thức (Knowledge Graph)}
 \label{subsec:knowledge-graph}
@@ -234,9 +234,9 @@ Hệ thống có thể trích xuất quan hệ từ giáo trình và lưu nguồ
 \subsection{Chatbot hỏi đáp da liễu}
 \label{subsec:llm-agent}
 
-Chatbot sử dụng mô hình ngôn ngữ lớn (Large Language Model -- LLM) để hiểu câu hỏi bằng ngôn ngữ tự nhiên và sinh câu trả lời. Trong đề tài, chatbot phục vụ bệnh nhân hỏi đáp và tra cứu thông tin da liễu theo tài liệu.
+Chatbot sử dụng mô hình ngôn ngữ lớn (Large Language Model -- LLM) để hiểu câu hỏi bằng ngôn ngữ tự nhiên và sinh câu trả lời. Trong đề tài, chatbot phục vụ bệnh nhân hỏi đáp và bác sĩ tra cứu nhanh thông tin da liễu theo tài liệu.
 
-Mỗi lượt hỏi, chatbot viết lại câu hỏi cho đủ nghĩa theo hội thoại, truy xuất các đoạn giáo trình liên quan rồi tổng hợp câu trả lời kèm nguồn tham khảo. Nếu tin nhắn có ảnh, mô hình CNN phân loại ảnh để bổ sung thông tin cho câu trả lời. Kết quả là thông tin tham khảo, không phải chẩn đoán y khoa. Luồng xử lý được trình bày ở Chương~\ref{ch:chuong4}, cách sử dụng trong một lượt khám ở Chương~\ref{ch:chuong5}.
+Mỗi lượt hỏi, chatbot viết lại câu hỏi cho đủ nghĩa theo hội thoại, truy xuất các đoạn giáo trình liên quan rồi tổng hợp câu trả lời. Chỉ câu trả lời cho bác sĩ kèm nguồn tham khảo. Nếu tin nhắn có ảnh, mô hình CNN phân loại ảnh để bổ sung thông tin cho câu trả lời. Kết quả là thông tin tham khảo, không phải chẩn đoán y khoa. Luồng xử lý được trình bày ở Chương~\ref{ch:chuong4}, cách sử dụng trong một lượt khám ở Chương~\ref{ch:chuong5}.
 
 \section{Kết luận}
 \label{sec:ket-luan-chuong1}

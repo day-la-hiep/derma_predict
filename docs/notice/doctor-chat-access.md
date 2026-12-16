@@ -12,3 +12,13 @@ Quy tắc đầy đủ: [followup-channel.md](followup-channel.md).
 
 - Bác sĩ thấy dữ kiện lâm sàng của bệnh nhân qua lịch hẹn/lần khám (clinical), không qua chat AI.
 - Phiên tư vấn cũ (`consultation_sessions`) không còn tham gia kiểm quyền; tin cũ của phiên vẫn nằm trong hội thoại AI cũ.
+
+## Tra cứu nhanh của bác sĩ
+
+- Panel "Tra cứu" ở cổng bác sĩ là hội thoại `ai_chat` do chính tài khoản bác sĩ sở hữu, không gắn bệnh nhân hay lần khám.
+- conversation gửi vai trò người hỏi sang ai qua trường `audience` của `/internal/turns`; `doctor` thì dùng `DOCTOR_ANSWER_SYSTEM`,
+  còn lại dùng prompt cho bệnh nhân. Sửa prompt chatbot thì nhớ có hai bản.
+- Nguồn dẫn chỉ có ở câu trả lời cho bác sĩ. Bệnh nhân vẫn được trả lời theo giáo trình nhưng ai không gắn `[E#]` hay danh sách nguồn;
+  fe gỡ thêm nguồn trong tin cũ khi hiển thị.
+- Panel đọc vị trí nguồn từ link `#cite/<document_id>/<chunk_id>/<trang đầu>/<trang cuối>` trong nội dung tin nhắn; đổi định dạng ở
+  `render_sources` thì đổi cả `LookupPanel`.
