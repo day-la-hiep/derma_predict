@@ -18,9 +18,14 @@ async def answer_question(state: ChatState, runtime: Runtime[AgentContext]) -> d
     if query:
         evidence = await search_book(query)
         # ...
-    system = ANSWER_SYSTEM.replace("{context}", build_answer_context(evidence, image_lines))
+    template = DOCTOR_ANSWER_SYSTEM if ctx.audience == "doctor" else ANSWER_SYSTEM
+    system = template.replace("{context}", build_answer_context(evidence, image_lines))
     answer = await stream_answer(system, history, ctx)
-    text = keep_known_cites(answer, {item["id"] for item in evidence})
-    # nguồn và câu miễn trừ do code thêm để luôn có, không phụ thuộc model
-    content = "\n\n".join(part for part in (text, render_sources(text, evidence), DISCLAIMER) if part)
+    # nguồn chỉ dành cho bác sĩ; bệnh nhân thì gỡ cả mã [E#] phòng khi model vẫn viết
+    if ctx.audience == "doctor":
+        text = keep_known_cites(answer, {item["id"] for item in evidence})
+        parts = (text, render_sources(text, evidence), DISCLAIMER)
+    else:
+        parts = (CITE_RUN.sub("", answer).strip(), DISCLAIMER)
+    content = "\n\n".join(part for part in parts if part)
     return {"messages": [AIMessage(content=content)]}

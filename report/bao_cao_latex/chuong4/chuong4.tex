@@ -570,18 +570,18 @@ Tiếp theo, LLM viết lại câu hỏi, thay các đại từ như ``bệnh đ
 
 Với câu hỏi cần tài liệu, chatbot tra giáo trình bằng tìm kiếm hỗn hợp ba nhánh ở Mục~\ref{sec:c4-phoi-hop-truy-xuat} và giữ bốn đoạn đứng đầu. Nếu người dùng chỉ gửi ảnh mà không viết gì, nhãn đứng đầu của CNN được dùng làm câu tra cứu.
 
-LLM sinh câu trả lời từ các đoạn tra được, kết quả phân tích ảnh và các tin nhắn gần nhất của hội thoại, câu trả lời hiện dần trên màn hình. Cuối cùng, hệ thống bỏ các mã trích dẫn không có trong danh sách đoạn và thêm danh sách nguồn tham khảo.
+LLM sinh câu trả lời từ các đoạn tra được, kết quả phân tích ảnh và các tin nhắn gần nhất của hội thoại, câu trả lời hiện dần trên màn hình. Bước cuối phụ thuộc người hỏi. Với bác sĩ, hệ thống dùng chỉ dẫn trả lời ngắn bằng thuật ngữ y khoa, bỏ các mã trích dẫn không có trong danh sách đoạn và thêm danh sách nguồn tham khảo. Với bệnh nhân, hệ thống gỡ mọi mã trích dẫn và không kèm nguồn.
 
-% Nguồn: ai_service/app/flows/chat.py:39-42
-% Nguồn: ai_service/app/flows/chat.py:46-47
-% Nguồn: ai_service/app/flows/chat.py:52-59
-% Nguồn: ai_service/app/flows/chat.py:60-62
-% Nguồn: ai_service/app/flows/chat.py:66-71
+% Nguồn: ai_service/app/flows/chat.py:45-48
+% Nguồn: ai_service/app/flows/chat.py:52-53
+% Nguồn: ai_service/app/flows/chat.py:58-65
+% Nguồn: ai_service/app/flows/chat.py:66-68
+% Nguồn: ai_service/app/flows/chat.py:74-84
 \codeblock{chuong5/code/qa_answer_question}{Nút xử lý một lượt hỏi đáp}{lst:c5-qa}
 
 Chỉ dẫn hệ thống quy định cách trả lời (Mã nguồn~\ref{lst:c5-qa-prompt}). LLM chỉ trả lời theo đoạn tài liệu được cấp. Khi tài liệu không đề cập, LLM nói rõ điều đó và gợi ý hỏi bác sĩ. Khi người dùng tả triệu chứng, câu trả lời chỉ nêu khả năng và khuyên đi khám.
 
-% Nguồn: ai_service/app/prompt/chat_prompt.py:21-29
+% Nguồn: ai_service/app/prompt/chat_prompt.py:21-29 (ANSWER_SYSTEM, bản cho bệnh nhân)
 % Trích nguyên văn một phần chỉ dẫn ANSWER_SYSTEM.
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong5/code/qa_answer_rules}{Quy tắc trả lời trong chỉ dẫn của chatbot}{lst:c5-qa-prompt}
@@ -619,4 +619,4 @@ Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn
 \section{Kết luận}
 \label{sec:c4-ket-luan}
 
-Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa, từ khóa và đồ thị. Trên nền đó, luồng gợi ý bệnh ghép điểm đồ thị với điểm ảnh, chatbot trả lời theo đoạn giáo trình kèm nguồn, và luồng soạn báo cáo sinh bản nháp cho bệnh bác sĩ đã chọn. Dữ liệu trích xuất mới được rà soát ngẫu nhiên và danh mục thuật ngữ chưa được bác sĩ duyệt.
+Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa, từ khóa và đồ thị. Trên nền đó, luồng gợi ý bệnh ghép điểm đồ thị với điểm ảnh, chatbot trả lời theo đoạn giáo trình và kèm nguồn cho bác sĩ, và luồng soạn báo cáo sinh bản nháp cho bệnh bác sĩ đã chọn. Dữ liệu trích xuất mới được rà soát ngẫu nhiên và danh mục thuật ngữ chưa được bác sĩ duyệt.
