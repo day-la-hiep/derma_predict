@@ -30,7 +30,7 @@ Từ những phân tích trên, bài toán đặt ra hai nhu cầu sử dụng c
 
 Hai nhu cầu trên có thể sử dụng chung các thành phần tri thức nhưng không bắt buộc dùng chung một quy trình tương tác. Với chức năng hội thoại, người dùng nhập câu hỏi hoặc mô tả bằng ngôn ngữ tự nhiên; chatbot tra cứu tài liệu rồi trả lời. Với chức năng tiền chẩn đoán, người dùng có thể nhập trực tiếp các trường dữ liệu lâm sàng và gửi yêu cầu đánh giá mà không cần duy trì hội thoại nhiều lượt. Hệ thống chuẩn hóa dữ liệu, phân tích ảnh nếu có, truy vấn đồ thị và truy xuất tài liệu phù hợp với loại dữ liệu đầu vào.
 
-Định hướng của đề tài là xây dựng hệ thống kết hợp Multi-scale CNN, Knowledge Graph và RAG. CNN đảm nhận phân loại ảnh trong phạm vi 22 lớp đã xác định; KG biểu diễn các thực thể và quan hệ lâm sàng; RAG truy xuất bằng chứng từ giáo trình và tài liệu chuyên ngành. LLM được sử dụng cho chatbot hỏi đáp, chuẩn hóa thông tin nhập tự do và diễn giải kết quả. Đầu ra của hệ thống là thông tin tham khảo hoặc gợi ý bệnh lý cần được xem xét, không phải chẩn đoán xác định và không thay thế đánh giá của bác sĩ chuyên khoa.
+Định hướng của đề tài là xây dựng hệ thống kết hợp CNN, Knowledge Graph và RAG. CNN đảm nhận phân tích và phân loại hình ảnh tổn thương da trong phạm vi các lớp bệnh được xác định từ dữ liệu huấn luyện. KG biểu diễn các thực thể và quan hệ lâm sàng; RAG truy xuất bằng chứng từ giáo trình và tài liệu chuyên ngành. LLM được sử dụng cho chatbot hỏi đáp, chuẩn hóa thông tin nhập tự do và diễn giải kết quả. Đầu ra của hệ thống là thông tin tham khảo hoặc gợi ý bệnh lý cần được xem xét, không phải chẩn đoán xác định và không thay thế đánh giá của bác sĩ chuyên khoa.
 
 \section{Kiến trúc hệ thống}
 
@@ -204,14 +204,14 @@ Docker Compose khai báo cấu hình vùng chứa, mạng và ổ lưu trữ c�
 \section{Các kỹ thuật và mô hình trí tuệ nhân tạo}
 \label{sec:ky-thuat-ai}
 
-\subsection{Phân loại ảnh da liễu bằng mạng CNN đa tỷ lệ}
+\subsection{Ứng dụng mạng CNN trong phân loại ảnh da liễu}
 \label{subsec:adaptive-cnn}
 
-Mạng nơ-ron tích chập (Convolutional Neural Network -- CNN) trích xuất đặc trưng không gian từ ảnh qua các tầng tích chập. Đối với ảnh tổn thương da, các đặc trưng có thể gồm màu sắc, bề mặt và đường viền. Tổn thương có kích thước và hình thái khác nhau, nên đề tài khảo sát việc kết hợp đặc trưng ở nhiều phạm vi không gian.
+Mạng nơ-ron tích chập (Convolutional Neural Network – CNN) có khả năng trích xuất đặc trưng không gian từ hình ảnh thông qua các tầng tích chập. Đối với ảnh tổn thương da, các đặc trưng được học có thể phản ánh màu sắc, bề mặt, hình dạng và đường viền của vùng tổn thương.
 
-Nhóm xây dựng AdaptiveCNN trên mạng nền ResNet-18~\cite{he2016resnet}. Mô hình bổ sung mô-đun tích chập đa kernel thích nghi (Adaptive Multi-Kernel Convolution -- AMKC) trước tầng đầu của ResNet-18. Các nhánh kernel $3\times3$ và $5\times5$ xử lý ảnh ở hai phạm vi để tạo đặc trưng đa tỷ lệ.
+Do tổn thương da có sự khác biệt về kích thước và hình thái, đề tài khảo sát các kiến trúc CNN có khả năng khai thác đặc trưng ở nhiều phạm vi không gian. Cụ thể, nhóm sử dụng ResNet-18 làm mô hình nền và thử nghiệm bổ sung mô-đun tích chập đa kernel (Adaptive Multi-Kernel Convolution – AMKC) trước các tầng trích xuất đặc trưng. Mô-đun này sử dụng các nhánh kernel 3 × 3 và 5 × 5 nhằm khảo sát khả năng kết hợp đặc trưng ở các phạm vi khác nhau.
 
-Mô hình tích hợp trong hệ thống phân loại ảnh theo 22 lớp của tập huấn luyện. Nhóm so sánh AdaptiveCNN với ResNet-18 cơ sở và các mô hình khác trong Chương~\ref{ch:chuong3}. Kết quả phân loại chỉ là gợi ý hỗ trợ, không phải chẩn đoán y khoa.
+Mô hình sau khi huấn luyện được sử dụng để phân loại hình ảnh theo các lớp bệnh trong tập dữ liệu. Hiệu quả của phương pháp được khảo sát thông qua việc so sánh với các kiến trúc CNN khác trên những bộ dữ liệu da liễu. 
 
 \subsection{Truy xuất tăng cường sinh văn bản (RAG)}
 \label{subsec:rag}
@@ -245,6 +245,6 @@ Chương này đã trình bày bối cảnh và đặc điểm của bài toán 
 
 Chương cũng phân tích khả năng và giới hạn của các hướng tiếp cận gồm CNN, LLM, RAG và Knowledge Graph. CNN hỗ trợ phân loại ảnh trong phạm vi lớp đã huấn luyện; RAG truy xuất bằng chứng từ tài liệu; KG biểu diễn quan hệ lâm sàng có cấu trúc; LLM hỗ trợ hỏi đáp bằng ngôn ngữ tự nhiên. Không thành phần nào trong số này, khi sử dụng riêng lẻ, có thể thay thế toàn bộ quá trình đánh giá chuyên môn.
 
-Trên cơ sở đó, đề tài đề xuất hệ thống gồm hai phương thức sử dụng: chatbot phục vụ hỏi đáp và tra cứu thông tin da liễu; chức năng hỗ trợ tiền chẩn đoán dựa trên dữ liệu lâm sàng do bệnh nhân hoặc bác sĩ nhập trực tiếp. Hệ thống sử dụng AdaptiveCNN, RAG và Knowledge Graph làm các thành phần xử lý tri thức, kết hợp với LLM và các dịch vụ ứng dụng. Kết quả được xác định là thông tin hỗ trợ, không phải chẩn đoán xác định và không thay thế kết luận của bác sĩ chuyên khoa.
+Trên cơ sở đó, đề tài đề xuất hệ thống gồm hai phương thức sử dụng: chatbot phục vụ hỏi đáp và tra cứu thông tin da liễu; chức năng hỗ trợ tiền chẩn đoán dựa trên dữ liệu lâm sàng do bệnh nhân hoặc bác sĩ nhập trực tiếp. Hệ thống sử dụng mô hình CNN để phân loại hình ảnh, Knowledge Graph để biểu diễn và đối chiếu tri thức lâm sàng, RAG để truy xuất bằng chứng từ tài liệu, kết hợp với LLM để xử lý ngôn ngữ tự nhiên và diễn giải kết quả. Kết quả được xác định là thông tin hỗ trợ, không phải chẩn đoán xác định và không thay thế kết luận của bác sĩ chuyên khoa.
 
 Các chương tiếp theo trình bày chi tiết quá trình xây dựng mô hình phân loại ảnh, xây dựng kho tài liệu và đồ thị tri thức, thiết kế chatbot, tích hợp hệ thống và đánh giá các chức năng đã triển khai.

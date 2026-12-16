@@ -1,7 +1,7 @@
-\chapter[\MakeUppercase{Luồng sử dụng hệ thống và đánh giá gợi ý bệnh}]{Luồng sử dụng hệ thống và đánh giá gợi ý bệnh}
+\chapter[\MakeUppercase{Luồng sử dụng hệ thống}]{Luồng sử dụng hệ thống}
 \label{ch:chuong5}
 
-Chương~\ref{ch:chuong4} trình bày cách các luồng AI hoạt động. Chương này trình bày chúng được dùng ở đâu trong một lượt khám, ai nhận kết quả và ai ra quyết định. Cuối chương là kết quả đánh giá gợi ý bệnh trên các ca bệnh đã công bố.
+Chương~\ref{ch:chuong4} trình bày cách các luồng AI hoạt động. Chương này mô tả cách sử dụng chúng trong một lượt khám, người nhận kết quả và vai trò ra quyết định của con người.
 
 \section{Tổng quan một lượt khám}
 \label{sec:c5-tong-quan}
@@ -268,106 +268,11 @@ AI quyết định thay bác sĩ & AI chỉ soạn nháp cho bệnh bác sĩ đ�
 \end{tabular}
 \end{table}
 
-\section{Đánh giá gợi ý bệnh}
-\label{sec:c5-danh-gia}
-
-Mục này đo danh sách gợi ý trên các ca bệnh đã công bố có chẩn đoán, và so việc ghép mô hình ảnh với đồ thị so với chỉ dùng đồ thị.
-
-\subsection{Nguồn ca bệnh}
-
-Nhóm lấy ca bệnh từ các bài báo cáo ca lâm sàng (case report) trên PubMed Central (PMC), kho toàn văn mở về y sinh. Một bài mô tả một hoặc nhiều người bệnh, và mỗi người bệnh được tính là một ca. Chẩn đoán mà bài báo kết luận được dùng làm đáp án để chấm kết quả gợi ý. Bộ đánh giá gồm 75 ca trích từ 61 bài, thuộc tám bệnh: vảy nến, viêm da cơ địa, trứng cá, ghẻ, bạch biến, lichen phẳng, hạt cơm và nấm Candida. Danh sách từng ca, kèm bài báo nguồn, dữ kiện đầu vào và kết quả xếp hạng, ở Phụ lục~\ref{app:ca-danh-gia}.
-% TODO: bổ sung tiêu chí tìm và chọn bài của 55 ca (từ khoá, khoảng năm, tiêu chí loại).
-
-\subsection{Chuẩn bị đầu vào và cách đo}
-
-Nhóm tóm tắt mỗi ca bằng tiếng Việt, rồi chuyển phần người bệnh, tổn thương và triệu chứng thành thuật ngữ. Nhóm không đưa chẩn đoán, xét nghiệm và điều trị vào đầu vào. Bảng~\ref{tab:c5-vi-du-ca} minh hoạ bằng một ca vảy nến~\cite{alqusaimi2025psoriasis}.
-
-\begin{table}[H]
-\centering
-\caption{Ví dụ chuyển một ca bệnh thành đầu vào của đồ thị}
-\label{tab:c5-vi-du-ca}
-\small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.75\linewidth}@{}}
-\toprule
-\textbf{Bước} & \textbf{Nội dung} \\
-\midrule
-Bài báo (trích) & \emph{A 55-year-old Iraqi female presented with a five-year history of pruritic, scaly plaques [\ldots]} \\
-\midrule
-Tóm tắt & Nữ 55 tuổi. Nhiều mảng đỏ giới hạn rõ, vảy trắng bạc dày bám chắc, đối xứng, ở lòng bàn tay, lòng bàn chân, đầu gối, cẳng chân, khuỷu tay, cẳng tay, da đầu. Dày sừng, nứt ở lòng bàn tay, chân. Không mụn mủ, không rỉ dịch. Ngứa từng lúc, khó chịu khi vận động, 5 năm. \\
-\midrule
-Thuật ngữ được chọn & Mảng, đỏ, giới hạn rõ, vảy da, trắng, dày, đối xứng, lòng bàn tay, lòng bàn chân, đầu gối, cẳng chân, khuỷu tay, cẳng tay, da đầu, tăng sừng, vết nứt, ngứa, khó chịu; không mụn mủ, không tiết dịch \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Với đầu vào này, đồ thị xếp vảy nến đứng đầu. Về ảnh, nhóm tự cắt vùng tổn thương từ các hình trong bài báo, chỉ giữ ảnh lâm sàng của đúng người bệnh. Kết quả là 147 ảnh cắt của 70 ca (Hình~\ref{fig:c5-khung-cat}).
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.9\linewidth,height=0.4\textheight,keepaspectratio]{chuong5/hinh/pmc_c002_anh_cat.jpg}
-\caption[Bốn ảnh cắt của ca vảy nến dùng làm đầu vào mô hình ảnh]{Bốn ảnh cắt của ca vảy nến trong ví dụ, đúng như đầu vào của mô hình ảnh. Hình gốc của AlQusaimi và cộng sự~\cite{alqusaimi2025psoriasis}, giấy phép CC BY 4.0}
-\label{fig:c5-khung-cat}
-\end{figure}
-
-Phần ảnh dùng EfficientNet-B0, mô hình mặc định của hệ thống. Điểm ảnh được ghép với điểm đồ thị theo công thức~\eqref{eq:c5-diem-tong}. Top-1 và top-3 là tỉ lệ ca có bệnh đúng đứng đầu hoặc nằm trong ba bệnh đầu.
-
-\subsection{Kết quả và phân tích}
-
-\begin{table}[H]
-\centering
-\caption{Kết quả gợi ý bệnh trên bộ ca PMC}
-\label{tab:c5-danh-gia-tong}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-\textbf{Cách xếp hạng} & \textbf{Số ca} & \textbf{Top-1} & \textbf{Top-3} \\
-\midrule
-Đồ thị, toàn bộ ca & 75 & 38 (50,7\%) & 48 (64,0\%) \\
-\midrule
-Đồ thị, ca có ảnh & 70 & 38 (54,3\%) & 48 (68,6\%) \\
-Mô hình ảnh & 70 & 16 (22,9\%) & 33 (47,1\%) \\
-Ghép đồ thị và ảnh & 70 & 41 (58,6\%) & 54 (77,1\%) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Trên tập 70 ca có ảnh, phương pháp kết hợp giữa đồ thị và ảnh ghi nhận kết quả Top-3 đạt 77,1\% (so với 68,6\% khi chỉ sử dụng đồ thị). Đối với chỉ số Top-1, mức chênh lệch giữa hai phương pháp là không lớn (58,6\% so với 54,3\%), do đó chưa đủ cơ sở để khẳng định sự cải thiện rõ rệt ở mức xếp hạng này.
-
-\begin{table}[H]
-\centering
-\caption{Số ca đúng theo bệnh trên 70 ca có ảnh (top-1 / top-3)}
-\label{tab:c5-danh-gia-benh}
-\begin{tabular}{@{}lrccc@{}}
-\toprule
-\textbf{Bệnh} & \textbf{Số ca} & \textbf{Đồ thị} & \textbf{Mô hình ảnh} & \textbf{Ghép} \\
-\midrule
-Trứng cá & 10 & 9 / 10 & 5 / 8 & 9 / 10 \\
-Viêm da cơ địa & 10 & 9 / 9 & 0 / 0 & 8 / 9 \\
-Bạch biến & 10 & 6 / 7 & 6 / 9 & 8 / 9 \\
-Lichen phẳng & 9 & 4 / 7 & 2 / 7 & 5 / 8 \\
-Hạt cơm & 10 & 1 / 2 & 1 / 3 & 0 / 2 \\
-Vảy nến & 9 & 3 / 6 & 0 / 0 & 3 / 6 \\
-Ghẻ & 8 & 6 / 7 & 0 / 3 & 7 / 8 \\
-Nấm Candida & 4 & 0 / 0 & 2 / 3 & 1 / 2 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Quan sát chi tiết theo từng nhóm bệnh cho thấy hai nguồn thông tin có xu hướng bổ trợ cho nhau trong một số trường hợp, tiêu biểu là bạch biến và ghẻ. Ngược lại, hạt cơm là nhóm ghi nhận tỷ lệ đúng thấp nhất khi ghép hai nguồn.
-
-\subsection{Giới hạn của phép đo}
-
-\begin{itemize}
-  \item Phạm vi và tính khái quát của tập dữ liệu: Bộ ca thử nghiệm có quy mô còn hạn chế, tập trung vào 8 nhóm bệnh phổ biến và được sử dụng song song trong quá trình tinh chỉnh trọng số đánh giá; do đó, kết quả hiện tại mang tính chất tham khảo ở giai đoạn thử nghiệm và có thể biến động khi mở rộng sang các ca bệnh mới độc lập.
-  \item Đặc thù dữ liệu hình ảnh trích xuất từ tài liệu: Các thông tin đầu vào và vùng ảnh cắt được tổng hợp phục vụ mục đích thử nghiệm kỹ thuật, chưa qua bước chuẩn hóa chuyên sâu theo quy trình thẩm định lâm sàng của bác sĩ chuyên khoa.
-  \item Tính đồng nhất của ngữ liệu đầu vào: Các mô tả ca bệnh được trích xuất từ tài liệu nguồn nhưng chưa được đối chiếu đầy đủ với toàn văn bài báo gốc, nên mức độ đầy đủ của dữ liệu đầu vào có thể chưa đồng nhất.
-\end{itemize}
-
-\clearpage
 \section{Hạn chế}
 \label{sec:c5-han-che}
 
 \begin{itemize}
-  \item Phép đo mới thực hiện cho danh sách gợi ý trên 75 ca của tám bệnh.
+
   \item Gợi ý cho bệnh nhân, câu trả lời của chatbot và bản nháp báo cáo chưa được đo.
   \item Hệ thống chưa được thử với bác sĩ trong buổi khám thật.
   \item Ràng buộc không kê đơn mới nằm ở chỉ dẫn cho LLM, chưa có bước kiểm tra câu trả lời bằng mã nguồn.
@@ -377,4 +282,4 @@ Quan sát chi tiết theo từng nhóm bệnh cho thấy hai nguồn thông tin 
 \section{Kết luận}
 \label{sec:ket-luan-chuong5}
 
-Chương này trình bày một lượt khám từ hỏi đáp, gợi ý, đặt lịch đến khi bác sĩ chốt báo cáo. AI tham gia ở bốn bước và không tự ra quyết định ở bước nào. Trên 70 ca có ảnh, cách ghép đồ thị và ảnh đưa bệnh đúng vào ba bệnh đầu ở 77,1\% số ca, so với 68,6\% khi chỉ dùng đồ thị. Kết quả này đo trên bộ ca nhỏ, chỉ mang tính tham khảo và không thay cho chẩn đoán của bác sĩ.
+Chương này trình bày một lượt khám từ hỏi đáp, gợi ý và đặt lịch đến khi bác sĩ chốt báo cáo. AI hỗ trợ ở các bước hỏi đáp, gợi ý bệnh và soạn bản nháp; quyết định cuối cùng thuộc về bệnh nhân và bác sĩ. Kết quả AI là thông tin tham khảo, không thay thế chẩn đoán y khoa.

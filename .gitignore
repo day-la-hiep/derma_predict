@@ -64,3 +64,7 @@ deploy/internal_data.tar.gz
 
 # Bản sao dữ liệu MinIO cục bộ
 /backup/
+
+# Bộ dữ liệu test và snapshot internal data cục bộ
+/test/
+/internal_data/

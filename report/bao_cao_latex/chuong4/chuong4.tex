@@ -543,7 +543,7 @@ Trong đó, $p_d$ là xác suất cao nhất trong các lớp CNN có họ khái
   \item Để CNN đề xuất thêm bệnh, trong ba nhãn CNN cao nhất, nhãn nào không có bệnh nào trong danh sách của đồ thị thuộc họ của nó được thêm vào làm ứng viên với phần đồ thị bằng 0. Các ứng viên này không có biểu hiện khớp và không có câu trích từ đồ thị.
 \end{itemize}
 
-Hệ thống tính điểm cho mọi ứng viên rồi sắp xếp lại, sau đó cắt ba bệnh đầu (Mã nguồn~\ref{lst:c5-diem-anh}). Tỷ lệ 0,5/0,5 là lựa chọn thiết kế, chưa được hiệu chỉnh. Mục~\ref{sec:c5-danh-gia} đo hệ thống với tỷ lệ này.
+Hệ thống tính điểm cho mọi ứng viên rồi sắp xếp lại, sau đó cắt ba bệnh đầu (Mã nguồn~\ref{lst:c5-diem-anh}). Tỷ lệ 0,5/0,5 là lựa chọn thiết kế, chưa được hiệu chỉnh qua đánh giá trên bộ ca độc lập.
 
 % Nguồn: ai_service/app/flows/prediction.py:183-184
 % Nguồn: ai_service/app/flows/prediction.py:188-194
