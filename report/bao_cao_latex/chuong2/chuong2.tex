@@ -48,7 +48,7 @@ Hệ thống được thiết kế để phục vụ sự tương tác của 4 t
 4 & \multirow[t]{2}{=}{Bác sĩ (Doctor)} & \actoractivity{Xem lịch hẹn và hàng chờ trong ca.} \\*
  &  & \actoractivity{Tiếp nhận bệnh nhân, xem hồ sơ, ảnh và lịch sử khám.} \\
  &  & \actoractivity{Ghi nhận thăm khám, kết quả xét nghiệm và ảnh tổn thương.} \\
- &  & \actoractivity{Tham khảo gợi ý bệnh, nguồn tài liệu và báo cáo do AI hỗ trợ.} \\
+ &  & \actoractivity{Tham khảo gợi ý bệnh, nguồn tài liệu và phiếu kết luận do AI hỗ trợ.} \\
  &  & \actoractivity{Tra cứu nhanh kiến thức da liễu từ giáo trình, kèm nguồn.} \\
  &  & \actoractivity{Lưu nháp dữ kiện khám và phiếu kết luận.} \\
  &  & \actoractivity{Hoàn thiện chẩn đoán, hướng xử trí và lưu phiếu kết luận.} \\ \hline
@@ -108,7 +108,7 @@ Xem hồ sơ và lịch sử khám & Cho phép bác sĩ xem thông tin người 
 Bác sĩ khám bệnh & Cho phép bác sĩ ghi nhận diễn biến, tổn thương, triệu chứng, dấu hiệu và kết quả xét nghiệm khi thăm khám. \\ \hline
 Quản lý ảnh trong lần khám & Cho phép bác sĩ thêm, xem và xóa ảnh tổn thương khi lần khám còn mở. \\ \hline
 Tham khảo gợi ý bệnh & Cho phép bác sĩ yêu cầu AI phân tích dữ kiện và ảnh, xem bệnh gợi ý cùng nguồn tham khảo. Kết quả không thay thế chẩn đoán của bác sĩ. \\ \hline
-Soạn báo cáo bằng AI & Cho phép bác sĩ chọn bệnh gợi ý và yêu cầu AI soạn nội dung báo cáo để kiểm tra, chỉnh sửa. \\ \hline
+Soạn phiếu kết luận bằng AI & Cho phép bác sĩ chọn bệnh gợi ý và yêu cầu AI soạn nội dung phiếu kết luận để kiểm tra, chỉnh sửa. \\ \hline
 Tra cứu nhanh kiến thức da liễu & Cho phép bác sĩ đặt câu hỏi kiến thức da liễu trong lúc làm việc và nhận câu trả lời theo giáo trình, kèm nguồn. Chức năng dùng chung cơ chế hỏi đáp với chatbot, không đọc hồ sơ bệnh nhân và không thay thế nhận định của bác sĩ. \\ \hline
 Lưu nháp thăm khám & Cho phép bác sĩ lưu dữ kiện khám và phiếu kết luận đang soạn để tiếp tục làm việc. \\ \hline
 Hoàn thành buổi khám & Cho phép bác sĩ chốt chẩn đoán, mã chẩn đoán, biện luận và hướng xử trí; lưu phiếu kết luận và đóng lần khám. \\ \hline
@@ -305,18 +305,18 @@ In phiếu kết luận & Cho phép bác sĩ in phiếu đã chốt hoặc lưu 
  & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Thông tin người khám, lý do đến khám, tiền sử, dị ứng và thuốc đang dùng.} \\
  & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Hình ảnh bệnh nhân gửi khi đặt lịch nếu có và lịch sử khám trước đây.} \\
  & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Khu vực ghi nhận thăm khám, bổ sung hình ảnh và kết quả xét nghiệm.} \\
- & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Chức năng hỗ trợ gợi ý bệnh và soạn báo cáo bằng AI.} \\
+ & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Chức năng hỗ trợ gợi ý bệnh và soạn phiếu kết luận bằng AI.} \\
  & \ucitem{2.3em}{\hspace*{1em}\textbullet}{Phiếu kết luận và các nút lưu nháp, hoàn thành buổi khám.} \\
  & \ucitem{1.6em}{5.}{Bác sĩ xem thông tin tiếp nhận, hỏi bệnh và khám trực tiếp. Bác sĩ nhập diễn biến, tổn thương, triệu chứng, dấu hiệu và kết quả xét nghiệm nếu có; bổ sung ảnh tổn thương khi cần.} \\
  & \ucitem{1.6em}{6.}{Nếu cần hỗ trợ, bác sĩ yêu cầu hệ thống gợi ý bệnh dựa trên dữ kiện thăm khám và hình ảnh đã chọn.} \\
  & \ucitem{1.6em}{7.}{Hệ thống phân tích dữ kiện, tra cứu tri thức y khoa và hiển thị các bệnh gợi ý cùng nguồn tham khảo nếu có. Kết quả AI chỉ mang tính tham khảo, không phải chẩn đoán y khoa.} \\
- & \ucitem{1.6em}{8.}{Bác sĩ có thể chọn bệnh gợi ý và yêu cầu hệ thống soạn báo cáo để tham khảo. Bác sĩ kiểm tra, chỉnh sửa hoặc tự nhập phiếu kết luận theo kết quả thăm khám.} \\
+ & \ucitem{1.6em}{8.}{Bác sĩ có thể chọn bệnh gợi ý và yêu cầu hệ thống soạn phiếu kết luận để tham khảo. Bác sĩ kiểm tra, chỉnh sửa hoặc tự nhập phiếu kết luận theo kết quả thăm khám.} \\
  & \ucitem{1.6em}{9.}{Hệ thống hiển thị phiếu kết luận để bác sĩ hoàn thiện chẩn đoán, mã chẩn đoán, biện luận, mô tả khám và hướng xử trí. Bác sĩ có thể lưu nháp trong quá trình làm việc.} \\
  & \ucitem{1.6em}{10.}{Bác sĩ kiểm tra nội dung và nhấn nút ``Hoàn thành buổi khám''.} \\
  & \ucitem{1.6em}{11.}{Hệ thống kiểm tra thông tin bắt buộc, lưu phiếu kết luận, đóng lần khám và chuyển lịch hẹn sang ``Hoàn thành''.} \\*
- & \ucitem{1.6em}{12.}{Hệ thống thông báo ``Đã lưu kết luận'' và hiển thị báo cáo đã chốt.} \\
+ & \ucitem{1.6em}{12.}{Hệ thống thông báo ``Đã lưu kết luận'' và hiển thị phiếu kết luận đã chốt.} \\
 \hline
-\textbf{Ngoại lệ} & \ucitem{2.3em}{7a.}{Hệ thống không thể tạo gợi ý bệnh hoặc soạn báo cáo bằng AI ở bước 8.} \\*
+\textbf{Ngoại lệ} & \ucitem{2.3em}{7a.}{Hệ thống không thể tạo gợi ý bệnh hoặc soạn phiếu kết luận bằng AI ở bước 8.} \\*
  & \ucitem{3em}{7a.1}{Hệ thống hiển thị thông báo lỗi và giữ dữ kiện bác sĩ đã nhập trên giao diện.} \\
  & \ucitem{3em}{7a.2}{Bác sĩ có thể thử lại hoặc tiếp tục tự hoàn thiện phiếu kết luận theo kết quả thăm khám.} \\
  & \ucitem{2.3em}{11a.}{Phiếu kết luận thiếu thông tin bắt buộc hoặc có dữ liệu không hợp lệ.} \\*
@@ -473,7 +473,7 @@ Dịch vụ lịch khám lưu lịch hẹn, ảnh đính kèm của lịch hẹn
 \end{figure}
 
 \textbf{EncounterService}\par\nobreak
-Dịch vụ lần khám lưu một lần khám cùng tổn thương, xét nghiệm, ảnh và báo cáo kết luận trong sáu bảng Encounters, ExamLesions, TestResults, TestParameters, PatientImages và FinalReports (Hình~\ref{fig:db_encounter}).
+Dịch vụ lần khám lưu một lần khám cùng tổn thương, xét nghiệm, ảnh và phiếu kết luận trong sáu bảng Encounters, ExamLesions, TestResults, TestParameters, PatientImages và FinalReports (Hình~\ref{fig:db_encounter}).
 
 \begin{figure}[H]
   \centering
@@ -658,7 +658,7 @@ Khối code 1 thể hiện lớp {\texttt{AppointmentController}} nhận yêu c�
 Khối code 2 thể hiện lớp {\texttt{ClinicalService}} nghiệp vụ lịch hẹn: tính khung giờ trống, kiểm tra hồ sơ và đổi trạng thái. Các phương thức: \texttt{book} kiểm tra hồ sơ, khung giờ rồi tạo lịch hẹn; \texttt{listSlots} tính khung giờ trống từ ca làm việc; \texttt{listMine} lấy lịch hẹn của bệnh nhân; \texttt{cancelMine} huỷ lịch hẹn của bệnh nhân kèm lý do; \texttt{listForDoctor} lấy lịch hẹn của bác sĩ theo bộ lọc; \texttt{detail} dựng chi tiết lịch hẹn cho bác sĩ; \texttt{cancelByDoctor} bác sĩ huỷ lịch hẹn; \texttt{startEncounter} mở encounter khi bắt đầu khám; \texttt{complete} đánh dấu lịch hẹn hoàn thành; \texttt{listForReception} lấy lịch hẹn cho lễ tân theo ngày; \texttt{checkIn} đánh dấu bệnh nhân đã đến; 
 
 \textbf{EncounterService}\par\nobreak
-Dịch vụ lần khám giữ hồ sơ của một ca khám trong một lớp entity gốc: lần khám chứa tổn thương, xét nghiệm, ảnh và báo cáo kết luận; service lo ghi chú lâm sàng, bản nháp và chốt báo cáo (Hình~\ref{fig:uml_encounter}).
+Dịch vụ lần khám giữ hồ sơ của một ca khám trong một lớp entity gốc: lần khám chứa tổn thương, xét nghiệm, ảnh và phiếu kết luận; service lo ghi chú lâm sàng, bản nháp và chốt phiếu kết luận (Hình~\ref{fig:uml_encounter}).
 
 \begin{figure}[H]
   \centering
@@ -681,9 +681,9 @@ Dịch vụ lần khám giữ hồ sơ của một ca khám trong một lớp en
   \label{fig:code_encounter}
 \end{figure}
 
-Khối code 1 thể hiện lớp {\texttt{EncounterController}} nhận yêu cầu mở lần khám, lưu ghi chú, ảnh tổn thương và chốt báo cáo. Các phương thức: \texttt{open} mở encounter cho lịch hẹn; \texttt{clinicalNotes} lấy ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng; \texttt{addImage} tải ảnh tổn thương; \texttt{removeImage} xoá ảnh tổn thương; \texttt{draftForEncounter} lấy bản nháp báo cáo của encounter; \texttt{finalizeEncounter} chốt báo cáo kết luận.
+Khối code 1 thể hiện lớp {\texttt{EncounterController}} nhận yêu cầu mở lần khám, lưu ghi chú, ảnh tổn thương và chốt phiếu kết luận. Các phương thức: \texttt{open} mở encounter cho lịch hẹn; \texttt{clinicalNotes} lấy ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng; \texttt{addImage} tải ảnh tổn thương; \texttt{removeImage} xoá ảnh tổn thương; \texttt{draftForEncounter} lấy bản nháp phiếu kết luận của encounter; \texttt{finalizeEncounter} chốt phiếu kết luận.
 
-Khối code 2 thể hiện lớp {\texttt{EncounterService}} nghiệp vụ của aggregate lần khám: mở, ghi nhận thăm khám, chốt và đọc kết luận. Các phương thức: \texttt{open} tạo encounter cho lịch hẹn; \texttt{clinicalNotes} đọc ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng và bản nháp báo cáo; \texttt{addImage} lưu ảnh tổn thương vào MinIO và DB; \texttt{removeImage} xoá ảnh tổn thương khỏi MinIO và DB; \texttt{draftForEncounter} dựng bản nháp báo cáo từ dữ liệu khám; \texttt{finalizeEncounter} chốt báo cáo, lưu snapshot và đóng encounter.
+Khối code 2 thể hiện lớp {\texttt{EncounterService}} nghiệp vụ của aggregate lần khám: mở, ghi nhận thăm khám, chốt và đọc kết luận. Các phương thức: \texttt{open} tạo encounter cho lịch hẹn; \texttt{clinicalNotes} đọc ghi chú lâm sàng của encounter; \texttt{saveClinicalNotes} lưu ghi chú lâm sàng và bản nháp phiếu kết luận; \texttt{addImage} lưu ảnh tổn thương vào MinIO và DB; \texttt{removeImage} xoá ảnh tổn thương khỏi MinIO và DB; \texttt{draftForEncounter} dựng bản nháp phiếu kết luận từ dữ liệu khám; \texttt{finalizeEncounter} chốt phiếu kết luận, lưu snapshot và đóng encounter.
 
 \begin{figure}[H]
   \centering
@@ -692,7 +692,7 @@ Khối code 2 thể hiện lớp {\texttt{EncounterService}} nghiệp vụ của
   \label{fig:code_final_report_controller}
 \end{figure}
 
-Khối code 3 thể hiện lớp {\texttt{FinalReportController}} trả phiếu kết luận cho bác sĩ, bệnh nhân và service khác. Các phương thức: \texttt{listForPatient} liệt kê báo cáo cho bệnh nhân; \texttt{listMine} liệt kê báo cáo bác sĩ đã chốt; \texttt{listForProfile} liệt kê báo cáo theo hồ sơ.
+Khối code 3 thể hiện lớp {\texttt{FinalReportController}} trả phiếu kết luận cho bác sĩ, bệnh nhân và service khác. Các phương thức: \texttt{listForPatient} liệt kê phiếu kết luận cho bệnh nhân; \texttt{listMine} liệt kê phiếu kết luận bác sĩ đã chốt; \texttt{listForProfile} liệt kê phiếu kết luận theo hồ sơ.
 
 \textbf{KnowledgeService}\par\nobreak
 Dịch vụ tri thức viết bằng Python, các lớp xử lý là service và repository của pipeline số hoá sách, được trình bày ở chương~4.

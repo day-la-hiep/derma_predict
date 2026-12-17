@@ -1,0 +1,36 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{Tác nhân và các hoạt động chính của hệ thống}}{17}{table.2.1}%
+\contentsline {table}{\numberline {2.2}{Danh sách các use case của hệ thống}}{19}{table.2.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Kết quả khảo sát hệ số $\lambda $ của khối AMKC trên tập xác thực SkinDisease}}{56}{table.3.1}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Kết quả khảo sát tốc độ học trên tập xác thực SkinDisease}}{56}{table.3.2}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Cấu hình được lựa chọn từ thực nghiệm khảo sát}}{57}{table.3.3}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Hai lớp ở hai đầu phân bố của HAM10000}}{57}{table.3.4}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Hai lớp ở hai đầu phân bố của SkinDiseaseDataset}}{58}{table.3.5}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Hai lớp ở hai đầu phân bố của PAD-UFES-20}}{58}{table.3.6}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces Hai lớp ở hai đầu phân bố của ISIC 2019}}{59}{table.3.7}%
+\contentsline {table}{\numberline {3.8}{\ignorespaces Kết quả đối sánh các mô hình trên tập kiểm thử HAM10000 (TTA, 3 seeds: $42, 123, 2026$)}}{61}{table.3.8}%
+\contentsline {table}{\numberline {3.9}{\ignorespaces Kết quả đối sánh các mô hình trên tập kiểm thử SkinDisease (22 lớp, Seed 42, TTA)}}{62}{table.3.9}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces Kết quả đối sánh các mô hình trên tập kiểm thử ISIC 2019 (Seed 42, TTA)}}{64}{table.3.10}%
+\contentsline {table}{\numberline {3.11}{\ignorespaces Kết quả đối sánh các mô hình trên tập kiểm thử PAD-UFES-20 (Seed 42, TTA)}}{64}{table.3.11}%
+\contentsline {table}{\numberline {3.12}{\ignorespaces Số mẫu kiểm thử và F1 từng lớp của ResNet-18 + AMKC trên PAD-UFES-20}}{65}{table.3.12}%
+\contentsline {table}{\numberline {3.13}{\ignorespaces Cấu hình các biến thể trong thí nghiệm loại bỏ thành phần AMKC}}{70}{table.3.13}%
+\contentsline {table}{\numberline {3.14}{\ignorespaces Kết quả thực nghiệm loại bỏ thành phần AMKC trên bộ dữ liệu SkinDisease}}{70}{table.3.14}%
+\contentsline {table}{\numberline {3.15}{\ignorespaces Độ trễ suy luận trên CPU (4 luồng, batch 1, không TTA) và dung lượng checkpoint}}{71}{table.3.15}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Các hệ lưu trữ của cơ sở tri thức}}{76}{table.4.1}%
+\contentsline {table}{\numberline {4.2}{Các loại nút trong đồ thị}}{78}{table.4.2}%
+\contentsline {table}{\numberline {4.3}{Các kiểu cạnh trong đồ thị}}{78}{table.4.3}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Chia đoạn theo đề mục trong phần Chẩn đoán của bệnh chốc}}{80}{table.4.4}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Các mẫu truy vấn trên đồ thị tri thức}}{85}{table.4.5}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Trọng số các nút khớp của ứng viên chốc trong ví dụ}}{89}{table.4.6}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Câu trả lời của chatbot cho ca minh họa}}{97}{table.5.1}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Kết quả gợi ý bệnh hiển thị cho bệnh nhân}}{97}{table.5.2}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Thông tin có sẵn khi tiếp nhận và thông tin bác sĩ bổ sung}}{100}{table.5.3}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Đầu vào, đầu ra của hệ thống hỗ trợ tự động và người ra quyết định ở từng bước}}{102}{table.5.4}%
+\contentsline {table}{\numberline {5.5}{\ignorespaces Các rủi ro nghiệp vụ và cách hệ thống xử lý}}{102}{table.5.5}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Công cụ cài đặt và phiên bản dùng trong đồ án}}{104}{table.6.1}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Cổng mặc định của các thành phần}}{105}{table.6.2}%

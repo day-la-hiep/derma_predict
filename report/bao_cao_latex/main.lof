@@ -1,0 +1,116 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Sơ đồ use case tổng quan của hệ thống}}{18}{figure.2.1}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Sơ đồ use case chi tiết -- UC1: Hỏi đáp với chatbot tiền chẩn đoán}}{21}{figure.2.2}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Sơ đồ use case chi tiết -- UC2: Đặt lịch khám}}{22}{figure.2.3}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Sơ đồ use case chi tiết -- UC3: Lễ tân check-in cho bệnh nhân}}{23}{figure.2.4}%
+\contentsline {figure}{\numberline {2.5}{\ignorespaces Sơ đồ use case chi tiết -- UC4: Bác sĩ khám bệnh}}{25}{figure.2.5}%
+\contentsline {figure}{\numberline {2.6}{\ignorespaces Sơ đồ lớp thực thể toàn hệ thống}}{29}{figure.2.6}%
+\contentsline {figure}{\numberline {2.7}{\ignorespaces Biểu đồ tuần tự UC1: Hỏi đáp với chatbot tiền chẩn đoán}}{30}{figure.2.7}%
+\contentsline {figure}{\numberline {2.8}{\ignorespaces Biểu đồ tuần tự UC2: Đặt lịch khám}}{31}{figure.2.8}%
+\contentsline {figure}{\numberline {2.9}{\ignorespaces Biểu đồ tuần tự UC3: Lễ tân check-in cho bệnh nhân}}{32}{figure.2.9}%
+\contentsline {figure}{\numberline {2.10}{\ignorespaces Biểu đồ tuần tự UC4: Bác sĩ khám bệnh}}{33}{figure.2.10}%
+\contentsline {figure}{\numberline {2.11}{\ignorespaces Kiến trúc tổng thể của hệ thống}}{34}{figure.2.11}%
+\contentsline {figure}{\numberline {2.12}{\ignorespaces Cơ sở dữ liệu dịch vụ định danh}}{35}{figure.2.12}%
+\contentsline {figure}{\numberline {2.13}{\ignorespaces Cơ sở dữ liệu dịch vụ hội thoại (database \texttt {consultation})}}{36}{figure.2.13}%
+\contentsline {figure}{\numberline {2.14}{\ignorespaces Cơ sở dữ liệu dịch vụ lịch khám}}{36}{figure.2.14}%
+\contentsline {figure}{\numberline {2.15}{\ignorespaces Cơ sở dữ liệu dịch vụ lần khám}}{37}{figure.2.15}%
+\contentsline {figure}{\numberline {2.16}{\ignorespaces Biểu đồ lớp pha thiết kế của dịch vụ định danh}}{38}{figure.2.16}%
+\contentsline {figure}{\numberline {2.17}{\ignorespaces Khung code lớp UserController và AuthService}}{39}{figure.2.17}%
+\contentsline {figure}{\numberline {2.18}{\ignorespaces Khung code lớp PatientProfileController và PatientProfileService}}{40}{figure.2.18}%
+\contentsline {figure}{\numberline {2.19}{\ignorespaces Khung code lớp DoctorController}}{40}{figure.2.19}%
+\contentsline {figure}{\numberline {2.20}{\ignorespaces Biểu đồ lớp pha thiết kế của dịch vụ hội thoại}}{41}{figure.2.20}%
+\contentsline {figure}{\numberline {2.21}{\ignorespaces Khung code lớp ConversationController và ConversationService}}{41}{figure.2.21}%
+\contentsline {figure}{\numberline {2.22}{\ignorespaces Khung code lớp MessageController và MessageService}}{42}{figure.2.22}%
+\contentsline {figure}{\numberline {2.23}{\ignorespaces Khung code lớp MessageStreamController và StoredFileController}}{42}{figure.2.23}%
+\contentsline {figure}{\numberline {2.24}{\ignorespaces Biểu đồ lớp pha thiết kế của dịch vụ lịch khám}}{43}{figure.2.24}%
+\contentsline {figure}{\numberline {2.25}{\ignorespaces Khung code lớp AppointmentController}}{44}{figure.2.25}%
+\contentsline {figure}{\numberline {2.26}{\ignorespaces Khung code lớp ClinicalService}}{44}{figure.2.26}%
+\contentsline {figure}{\numberline {2.27}{\ignorespaces Biểu đồ lớp pha thiết kế của dịch vụ lần khám}}{45}{figure.2.27}%
+\contentsline {figure}{\numberline {2.28}{\ignorespaces Khung code lớp EncounterController và EncounterService}}{46}{figure.2.28}%
+\contentsline {figure}{\numberline {2.29}{\ignorespaces Khung code lớp FinalReportController}}{47}{figure.2.29}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Luồng xử lý của ResNet-18 tích hợp AMKC}}{51}{figure.3.1}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Sơ đồ khối cấu trúc mô-đun tích chập đa kernel thích nghi (AMKC)}}{52}{figure.3.2}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Cài đặt mô-đun tích chập đa kernel thích nghi (AMKC)}}{53}{figure.3.3}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Cài đặt ResNet-18 tích hợp AMKC}}{54}{figure.3.4}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Cài đặt Mixup và Label Smoothing}}{55}{figure.3.5}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Cấu hình AdamW và lịch learning rate}}{55}{figure.3.6}%
+\contentsline {figure}{\numberline {3.7}{\ignorespaces Số ảnh theo lớp và ảnh mẫu của HAM10000}}{57}{figure.3.7}%
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Số ảnh theo lớp và ảnh mẫu của SkinDiseaseDataset}}{58}{figure.3.8}%
+\contentsline {figure}{\numberline {3.9}{\ignorespaces Số ảnh theo lớp và ảnh mẫu của PAD-UFES-20}}{58}{figure.3.9}%
+\contentsline {figure}{\numberline {3.10}{\ignorespaces Số ảnh theo lớp và ảnh mẫu của ISIC 2019}}{59}{figure.3.10}%
+\contentsline {figure}{\numberline {3.11}{\ignorespaces Tiến trình giá trị cổng thích nghi $\tanh (g)$ và chuẩn trọng số tích chập AMKC trên HAM10000}}{62}{figure.3.11}%
+\contentsline {figure}{\numberline {3.12}{\ignorespaces Tiến trình giá trị cổng thích nghi $\tanh (g)$ và chuẩn trọng số tích chập AMKC trên SkinDisease}}{63}{figure.3.12}%
+\contentsline {figure}{\numberline {3.13}{\ignorespaces Ma trận nhầm lẫn của ResNet-18 + AMKC trên tập kiểm thử SkinDisease}}{63}{figure.3.13}%
+\contentsline {figure}{\numberline {3.14}{\ignorespaces Ma trận nhầm lẫn của ResNet-18 + AMKC trên tập kiểm thử PAD-UFES-20}}{65}{figure.3.14}%
+\contentsline {figure}{\numberline {3.15}{\ignorespaces Biểu đồ radar so sánh bốn chỉ số trên bốn bộ dữ liệu}}{66}{figure.3.15}%
+\contentsline {figure}{\numberline {3.16}{\ignorespaces Validation Accuracy và checkpoint trên bốn bộ dữ liệu}}{67}{figure.3.16}%
+\contentsline {figure}{\numberline {3.17}{\ignorespaces Đánh đổi chất lượng, độ trễ CPU/GPU và số tham số}}{68}{figure.3.17}%
+\contentsline {figure}{\numberline {3.18}{\ignorespaces Đăng ký và nạp mô hình CNN theo lựa chọn}}{72}{figure.3.18}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Quy trình RAG tổng quát}}{75}{figure.4.1}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Trang bìa của ba tài liệu da liễu đã lập chỉ mục}}{76}{figure.4.2}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Hai luồng xây dựng cơ sở tri thức}}{76}{figure.4.3}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Lược đồ đồ thị tri thức (nét đứt: quan hệ chỉ để tra cứu)}}{77}{figure.4.4}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Đồ thị của bệnh vảy nến trên Neo4j Browser (rút gọn)}}{78}{figure.4.5}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Luồng xử lý giáo trình và nạp tri thức}}{79}{figure.4.6}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Dùng các mốc đã neo để gom nội dung theo đề mục}}{80}{figure.4.7}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Văn bản đầu vào của đoạn \texttt {c00004} khi lập chỉ mục}}{81}{figure.4.8}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Một thuật ngữ bổ sung từ sách trong danh mục thuật ngữ}}{81}{figure.4.9}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Một mục trích trước khi nạp (rút gọn)}}{82}{figure.4.10}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Đồ thị nạp từ câu trích trong ví dụ, căn cứ: tài liệu Bộ Y tế, trang 9}}{83}{figure.4.11}%
+\contentsline {figure}{\numberline {4.12}{\ignorespaces Gộp ba nhánh bằng RRF và xếp hạng lại}}{86}{figure.4.12}%
+\contentsline {figure}{\numberline {4.13}{\ignorespaces Tính trọng số IDF, cổng vào và điểm tri thức của bệnh ứng viên}}{88}{figure.4.13}%
+\contentsline {figure}{\numberline {4.14}{\ignorespaces Gộp điểm đồ thị với điểm ảnh và xếp lại ứng viên trước khi cắt ba bệnh đầu}}{90}{figure.4.14}%
+\contentsline {figure}{\numberline {4.15}{\ignorespaces Chỉ dẫn đối chiếu ứng viên cho bác sĩ}}{91}{figure.4.15}%
+\contentsline {figure}{\numberline {4.16}{\ignorespaces Nút xử lý một lượt hỏi đáp}}{92}{figure.4.16}%
+\contentsline {figure}{\numberline {4.17}{\ignorespaces Quy tắc trả lời trong chỉ dẫn của chatbot}}{92}{figure.4.17}%
+\contentsline {figure}{\numberline {4.18}{\ignorespaces Lấy bệnh từ đồ thị, tra nguồn và giữ chẩn đoán theo bệnh đã chọn}}{93}{figure.4.18}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Một lượt khám và các bước có hệ thống hỗ trợ tự động tham gia}}{95}{figure.5.1}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Luồng sử dụng của bệnh nhân}}{96}{figure.5.2}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Luồng sử dụng của bác sĩ}}{99}{figure.5.3}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Trạng thái các container hạ tầng}}{106}{figure.6.1}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Kiểm tra các service sau khi khởi động}}{106}{figure.6.2}%
+\contentsline {figure}{\numberline {6.3}{\ignorespaces Khung đăng nhập và đăng ký}}{107}{figure.6.3}%
+\contentsline {figure}{\numberline {6.4}{\ignorespaces Câu trả lời của chatbot cho bệnh nhân}}{108}{figure.6.4}%
+\contentsline {figure}{\numberline {6.5}{\ignorespaces Câu trả lời khi bệnh nhân gửi kèm ảnh tổn thương}}{109}{figure.6.5}%
+\contentsline {figure}{\numberline {6.6}{\ignorespaces Khung nhập biểu hiện để gợi ý bệnh}}{110}{figure.6.6}%
+\contentsline {figure}{\numberline {6.7}{\ignorespaces Kết quả gợi ý bệnh cho bệnh nhân}}{111}{figure.6.7}%
+\contentsline {figure}{\numberline {6.8}{\ignorespaces Bước 1: chọn ngày và ca khám}}{112}{figure.6.8}%
+\contentsline {figure}{\numberline {6.9}{\ignorespaces Bước 2: chọn bác sĩ}}{112}{figure.6.9}%
+\contentsline {figure}{\numberline {6.10}{\ignorespaces Bước 3: mô tả ban đầu trước khi khám}}{113}{figure.6.10}%
+\contentsline {figure}{\numberline {6.11}{\ignorespaces Lịch vừa đặt trong danh sách lượt khám}}{113}{figure.6.11}%
+\contentsline {figure}{\numberline {6.12}{\ignorespaces Màn tiếp nhận và check-in của lễ tân}}{114}{figure.6.12}%
+\contentsline {figure}{\numberline {6.13}{\ignorespaces Danh sách bệnh nhân đã check-in trong ca}}{115}{figure.6.13}%
+\contentsline {figure}{\numberline {6.14}{\ignorespaces Trang khám và biểu mẫu thăm khám}}{116}{figure.6.14}%
+\contentsline {figure}{\numberline {6.15}{\ignorespaces Tra cứu nhanh trong khi khám}}{117}{figure.6.15}%
+\contentsline {figure}{\numberline {6.16}{\ignorespaces Xem đoạn sách được trích dẫn}}{117}{figure.6.16}%
+\contentsline {figure}{\numberline {6.17}{\ignorespaces Ba bệnh gợi ý sau khi bác sĩ nhập tổn thương}}{118}{figure.6.17}%
+\contentsline {figure}{\numberline {6.18}{\ignorespaces Cơ sở gợi ý của bệnh được chọn}}{119}{figure.6.18}%
+\contentsline {figure}{\numberline {6.19}{\ignorespaces Phiếu kết luận sau khi hệ thống điền các trường}}{120}{figure.6.19}%
+\contentsline {figure}{\numberline {6.20}{\ignorespaces Phiếu kết luận của một lần khám đã chốt}}{120}{figure.6.20}%
+\contentsline {figure}{\numberline {21}{\ignorespaces Tính thành phần tần suất BM25 cho đoạn giáo trình}}{126}{figure.Alph0.21}%
+\contentsline {figure}{\numberline {22}{\ignorespaces Ví dụ nạp các vị trí trên cơ thể và quan hệ bộ phận giữa chúng}}{126}{figure.Alph0.22}%
+\contentsline {figure}{\numberline {23}{\ignorespaces Hợp nhất nút tổn thương của bệnh và cập nhật dẫn chứng trên cạnh}}{126}{figure.Alph0.23}%
+\contentsline {figure}{\numberline {24}{\ignorespaces Mã hóa truy vấn kèm chỉ dẫn và tìm theo vector dense}}{127}{figure.Alph0.24}%
+\contentsline {figure}{\numberline {25}{\ignorespaces Mã hóa truy vấn BM25 và tìm theo vector thưa}}{127}{figure.Alph0.25}%
+\contentsline {figure}{\numberline {26}{\ignorespaces Đọc biểu hiện tổn thương, thành phần và dẫn chứng}}{128}{figure.Alph0.26}%
+\contentsline {figure}{\numberline {27}{\ignorespaces Chuyển nhóm tổn thương, triệu chứng và xét nghiệm thành đầu vào so khớp}}{128}{figure.Alph0.27}%
+\contentsline {figure}{\numberline {28}{\ignorespaces Các đường đi trực tiếp từ nút giá trị tới bệnh}}{129}{figure.Alph0.28}%
+\contentsline {figure}{\numberline {29}{\ignorespaces Bản đồ nhiệt Macro-F1 theo mô hình và bộ dữ liệu}}{130}{figure.Alph0.29}%
+\contentsline {figure}{\numberline {30}{\ignorespaces Ma trận nhầm lẫn trên HAM10000}}{131}{figure.Alph0.30}%
+\contentsline {figure}{\numberline {31}{\ignorespaces F1 từng lớp trên HAM10000}}{131}{figure.Alph0.31}%
+\contentsline {figure}{\numberline {32}{\ignorespaces Diễn biến huấn luyện trên HAM10000}}{132}{figure.Alph0.32}%
+\contentsline {figure}{\numberline {33}{\ignorespaces Ma trận nhầm lẫn trên ISIC 2019}}{132}{figure.Alph0.33}%
+\contentsline {figure}{\numberline {34}{\ignorespaces F1 từng lớp trên ISIC 2019}}{133}{figure.Alph0.34}%
+\contentsline {figure}{\numberline {35}{\ignorespaces Diễn biến huấn luyện trên ISIC 2019}}{133}{figure.Alph0.35}%
+\contentsline {figure}{\numberline {36}{\ignorespaces F1 từng lớp trên SkinDisease}}{133}{figure.Alph0.36}%
+\contentsline {figure}{\numberline {37}{\ignorespaces Diễn biến huấn luyện trên SkinDisease}}{134}{figure.Alph0.37}%
+\contentsline {figure}{\numberline {38}{\ignorespaces F1 từng lớp trên PAD-UFES-20}}{134}{figure.Alph0.38}%
+\contentsline {figure}{\numberline {39}{\ignorespaces Diễn biến huấn luyện trên PAD-UFES-20}}{134}{figure.Alph0.39}%
+\contentsline {figure}{\numberline {40}{\ignorespaces Các nguyên nhân ảnh hưởng F1 trên PAD-UFES-20}}{135}{figure.Alph0.40}%
+\contentsline {figure}{\numberline {41}{\ignorespaces Theo dõi khối AMKC trên ISIC 2019}}{135}{figure.Alph0.41}%
+\contentsline {figure}{\numberline {42}{\ignorespaces Theo dõi khối AMKC trên PAD-UFES-20}}{135}{figure.Alph0.42}%

@@ -1,7 +1,7 @@
-\chapter[\MakeUppercase{Cơ sở tri thức và các luồng xử lý AI}]{Cơ sở tri thức và các luồng xử lý AI}
+\chapter[\MakeUppercase{Cơ sở tri thức và các luồng xử lý ngôn ngữ, gợi ý bệnh}]{Cơ sở tri thức và các luồng xử lý ngôn ngữ, gợi ý bệnh}
 \label{ch:chuong4}
 
-Chương này trình bày cách xây dựng cơ sở tri thức, cách truy xuất trên đó và ba luồng xử lý AI sử dụng nó. Mục~\ref{sec:c4-ly-thuyet} nêu nền tảng về LLM và RAG. Mục~\ref{sec:c4-luoc-do} mô tả cấu trúc dữ liệu, danh mục thuật ngữ trong quy trình nạp giáo trình vào Qdrant và Neo4j. Mục~\ref{sec:c4-khai-thac} trình bày truy xuất ngữ nghĩa, truy xuất BM25, truy xuất trên đồ thị và cách phối hợp các nguồn. Ba mục tiếp theo mô tả gợi ý bệnh (Mục~\ref{sec:c4-goi-y-benh}), chatbot hỏi đáp (Mục~\ref{sec:tien-chan-doan}) và soạn bản nháp báo cáo (Mục~\ref{sec:c5-ban-nhap}). Cuối chương nêu các hạn chế còn tồn tại. Cách người dùng đi qua các luồng này được trình bày ở Chương~\ref{ch:chuong5}.
+Chương này trình bày cách xây dựng cơ sở tri thức, cách truy xuất trên đó và ba luồng xử lý ngôn ngữ và gợi ý bệnh sử dụng nó. Mục~\ref{sec:c4-ly-thuyet} nêu nền tảng về LLM và RAG. Mục~\ref{sec:c4-luoc-do} mô tả cấu trúc dữ liệu, danh mục thuật ngữ trong quy trình nạp giáo trình vào Qdrant và Neo4j. Mục~\ref{sec:c4-khai-thac} trình bày truy xuất ngữ nghĩa, truy xuất BM25, truy xuất trên đồ thị và cách phối hợp các nguồn. Ba mục tiếp theo mô tả gợi ý bệnh (Mục~\ref{sec:c4-goi-y-benh}), chatbot hỏi đáp (Mục~\ref{sec:tien-chan-doan}) và soạn bản nháp phiếu kết luận (Mục~\ref{sec:c5-ban-nhap}). Cuối chương nêu các hạn chế còn tồn tại. Cách người dùng đi qua các luồng này được trình bày ở Chương~\ref{ch:chuong5}.
 
 \section{Nền tảng lý thuyết về LLM và RAG}
 \label{sec:c4-ly-thuyet}
@@ -436,13 +436,13 @@ Tra mã thuật ngữ & Vai trò và cách gọi & Một nút giá trị hoặc 
 Xếp hạng bệnh ứng viên & Các dữ kiện của người bệnh & Tối đa 10 bệnh, nút khớp và câu trích & Gợi ý bệnh \\
 Điểm xét nghiệm & Xét nghiệm và kết quả & Điểm cộng hoặc trừ, cảnh báo & Gợi ý cho bác sĩ \\
 Kết quả xét nghiệm & Một xét nghiệm & Các kết quả đã có diễn giải & Biểu mẫu khám \\
-Mở rộng hồ sơ bệnh & Mã bệnh & Tổn thương, điều trị, chăm sóc và câu trích & Đối chiếu và soạn báo cáo \\
+Mở rộng hồ sơ bệnh & Mã bệnh & Tổn thương, điều trị, chăm sóc và câu trích & Đối chiếu và soạn phiếu kết luận \\
 Lấy đoạn giáo trình & Thực thể trong câu hỏi & Các đoạn đã tạo ra quan hệ & Tìm kiếm hỗn hợp \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Ví dụ, với bệnh chốc, mẫu mở rộng hồ sơ trả về mười biểu hiện tổn thương của chốc và ba biểu hiện của thể con chốc bọng nước. Kết quả được gom theo từng tổn thương: ``chốc $\cdot$ Vảy tiết'' mang màu vàng mật ong, còn ``chốc $\cdot$ Bọng nước'' mang đặc điểm nhăn nheo. Nhờ vậy, đặc điểm của vảy tiết không bị gán nhầm cho bọng nước. Cùng mẫu này lấy thêm điều trị và lời khuyên chăm sóc kèm câu trích để soạn bản nháp báo cáo.
+Ví dụ, với bệnh chốc, mẫu mở rộng hồ sơ trả về mười biểu hiện tổn thương của chốc và ba biểu hiện của thể con chốc bọng nước. Kết quả được gom theo từng tổn thương: ``chốc $\cdot$ Vảy tiết'' mang màu vàng mật ong, còn ``chốc $\cdot$ Bọng nước'' mang đặc điểm nhăn nheo. Nhờ vậy, đặc điểm của vảy tiết không bị gán nhầm cho bọng nước. Cùng mẫu này lấy thêm điều trị và lời khuyên chăm sóc kèm câu trích để soạn bản nháp phiếu kết luận.
 
 \subsection{Phối hợp các luồng truy xuất}
 \label{sec:c4-phoi-hop-truy-xuat}
@@ -552,9 +552,9 @@ Hệ thống tính điểm cho mọi ứng viên rồi sắp xếp lại, sau đ
 % Nguồn: ai_service/app/flows/prediction.py:176-180
 \codeblock{chuong5/code/image_term}{Gộp điểm đồ thị với điểm ảnh và xếp lại ứng viên trước khi cắt ba bệnh đầu}{lst:c5-diem-anh}
 
-\subsection{Đối chiếu bằng LLM và dẫn nguồn}
+\subsection{Đối chiếu bằng mô hình và dẫn nguồn}
 
-Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh trên đồ thị và tra giáo trình theo tên bệnh bằng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}, giữ ba đoạn đầu cho mỗi bệnh. Các đoạn được gộp trùng theo mã đoạn và đánh số \texttt{E1}, \texttt{E2}, \ldots{} LLM nhận biểu mẫu, dữ kiện đã so khớp, ứng viên, hồ sơ bệnh và các đoạn. Với từng bệnh, LLM trả phần giải thích dạng gạch đầu dòng và tối đa ba dữ kiện cần bổ sung. Chỉ dẫn giới hạn LLM trong danh sách ứng viên đã chốt (Mã nguồn~\ref{lst:c5-review}).
+Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh trên đồ thị và tra giáo trình theo tên bệnh bằng tìm kiếm hỗn hợp ở Mục~\ref{sec:c4-phoi-hop-truy-xuat}, giữ ba đoạn đầu cho mỗi bệnh. Các đoạn được gộp trùng theo mã đoạn và đánh số \texttt{E1}, \texttt{E2}, \ldots{} Mô hình nhận biểu mẫu, dữ kiện đã so khớp, ứng viên, hồ sơ bệnh và các đoạn. Với từng bệnh, mô hình trả phần giải thích dạng gạch đầu dòng và tối đa ba dữ kiện cần bổ sung. Chỉ dẫn giới hạn mô hình trong danh sách ứng viên đã chốt (Mã nguồn~\ref{lst:c5-review}).
 
 % Nguồn: ai_service/app/prompt/prediction_prompt.py:13-26
 \noindent\begin{minipage}{\linewidth}
@@ -566,11 +566,11 @@ Với ba ứng viên cuối, hệ thống mở rộng hồ sơ từng bệnh tr�
 
 Mỗi lượt hỏi đáp bắt đầu từ tin nhắn của người dùng (Mã nguồn~\ref{lst:c5-qa}). Khi tin nhắn có ảnh, CNN chạy trên từng ảnh và giữ ba nhãn có xác suất cao nhất. Kết quả được đưa vào ngữ cảnh với nhãn ``chỉ để tham khảo'', chỉ thuộc về lượt đó và không được lưu thành dữ kiện bệnh nhân.
 
-Tiếp theo, LLM viết lại câu hỏi, thay các đại từ như ``bệnh đó'' bằng tên đã nhắc trong hội thoại để câu tra cứu đủ nghĩa. Bước này cũng nhận ra lời chào, cảm ơn và câu ngoài da liễu. Với các tin này, chatbot trả lời ngắn rồi kết thúc lượt, không tra giáo trình và không kèm nguồn.
+Tiếp theo, mô hình viết lại câu hỏi, thay các đại từ như ``bệnh đó'' bằng tên đã nhắc trong hội thoại để câu tra cứu đủ nghĩa. Bước này cũng nhận ra lời chào, cảm ơn và câu ngoài da liễu. Với các tin này, chatbot trả lời ngắn rồi kết thúc lượt, không tra giáo trình và không kèm nguồn.
 
 Với câu hỏi cần tài liệu, chatbot tra giáo trình bằng tìm kiếm hỗn hợp ba nhánh ở Mục~\ref{sec:c4-phoi-hop-truy-xuat} và giữ bốn đoạn đứng đầu. Nếu người dùng chỉ gửi ảnh mà không viết gì, nhãn đứng đầu của CNN được dùng làm câu tra cứu.
 
-LLM sinh câu trả lời từ các đoạn tra được, kết quả phân tích ảnh và các tin nhắn gần nhất của hội thoại, câu trả lời hiện dần trên màn hình. Bước cuối phụ thuộc người hỏi. Với bác sĩ, hệ thống dùng chỉ dẫn trả lời ngắn bằng thuật ngữ y khoa, bỏ các mã trích dẫn không có trong danh sách đoạn và thêm danh sách nguồn tham khảo. Với bệnh nhân, hệ thống gỡ mọi mã trích dẫn và không kèm nguồn.
+Mô hình sinh câu trả lời từ các đoạn tra được, kết quả phân tích ảnh và các tin nhắn gần nhất của hội thoại, câu trả lời hiện dần trên màn hình. Bước cuối phụ thuộc người hỏi. Với bệnh nhân, hệ thống trả lời theo đoạn tài liệu tra được. Với bác sĩ, câu trả lời có thêm trích dẫn nguồn để tra cứu.
 
 % Nguồn: ai_service/app/flows/chat.py:45-48
 % Nguồn: ai_service/app/flows/chat.py:52-53
@@ -579,7 +579,7 @@ LLM sinh câu trả lời từ các đoạn tra được, kết quả phân tíc
 % Nguồn: ai_service/app/flows/chat.py:74-84
 \codeblock{chuong5/code/qa_answer_question}{Nút xử lý một lượt hỏi đáp}{lst:c5-qa}
 
-Chỉ dẫn hệ thống quy định cách trả lời (Mã nguồn~\ref{lst:c5-qa-prompt}). LLM chỉ trả lời theo đoạn tài liệu được cấp. Khi tài liệu không đề cập, LLM nói rõ điều đó và gợi ý hỏi bác sĩ. Khi người dùng tả triệu chứng, câu trả lời chỉ nêu khả năng và khuyên đi khám.
+Chỉ dẫn hệ thống quy định cách trả lời (Mã nguồn~\ref{lst:c5-qa-prompt}). Mô hình chỉ trả lời theo đoạn tài liệu được cấp. Khi tài liệu không đề cập, mô hình nói rõ điều đó và gợi ý hỏi bác sĩ. Khi người dùng tả triệu chứng, câu trả lời chỉ nêu khả năng và khuyên đi khám.
 
 % Nguồn: ai_service/app/prompt/chat_prompt.py:21-29 (ANSWER_SYSTEM, bản cho bệnh nhân)
 % Trích nguyên văn một phần chỉ dẫn ANSWER_SYSTEM.
@@ -587,12 +587,12 @@ Chỉ dẫn hệ thống quy định cách trả lời (Mã nguồn~\ref{lst:c5-
 \codeblock{chuong5/code/qa_answer_rules}{Quy tắc trả lời trong chỉ dẫn của chatbot}{lst:c5-qa-prompt}
 \end{minipage}
 
-\section{Soạn bản nháp báo cáo theo bệnh bác sĩ chọn}
+\section{Soạn bản nháp phiếu kết luận theo bệnh bác sĩ chọn}
 \label{sec:c5-ban-nhap}
 
 Bác sĩ chọn một bệnh trong danh sách gợi ý hoặc tìm trong danh mục bệnh chuẩn. Bác sĩ có thể nhập thêm yêu cầu về trọng tâm hoặc cách trình bày, tối đa 2.000 ký tự.
 
-Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn, gộp các đoạn thành một danh sách nguồn (Mã nguồn~\ref{lst:c5-bao-cao}). Từ đó, LLM sinh các mục chuyên môn của bệnh án:
+Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn, gộp các đoạn thành một danh sách nguồn (Mã nguồn~\ref{lst:c5-bao-cao}). Từ đó, mô hình sinh các mục chuyên môn của phiếu kết luận:
 
 \begin{itemize}
   \item Phần tóm tắt và biện luận nêu dữ kiện thực có. Biện luận gồm ba dòng: căn cứ, hạn chế và nhận định.
@@ -610,13 +610,13 @@ Hệ thống tra giáo trình và đồ thị tri thức về bệnh đã chọn
 
 \begin{itemize}
   \item Phạm vi: tri thức mới xây từ ba giáo trình và đồ thị có mô tả tổn thương của 59 bệnh. Bệnh ngoài phạm vi này chỉ vào danh sách gợi ý khi mô hình ảnh đề xuất.
-  \item Trích xuất: LLM xử lý từng nhóm đoạn nên có thể bỏ sót hoặc gán sai quan hệ. Dữ kiện mới được rà soát ngẫu nhiên, chưa đo độ chính xác trên một bộ mẫu.
+  \item Trích xuất: mô hình xử lý từng nhóm đoạn nên có thể bỏ sót hoặc gán sai quan hệ. Dữ kiện mới được rà soát ngẫu nhiên, chưa đo độ chính xác trên một bộ mẫu.
   \item Thuật ngữ: danh mục chưa được bác sĩ duyệt, còn trùng nghĩa và phần lớn chưa gắn mã chuẩn quốc tế.
   \item Cập nhật tri thức: chưa xử lý mâu thuẫn giữa các nguồn, chưa có cơ chế thu hồi hay quản lý phiên bản.
-  \item Suy luận: ngưỡng và trọng số tính điểm do nhóm chọn, chưa hiệu chỉnh trên bộ ca độc lập. LLM có thể hiểu sai lời nhập tự do hoặc diễn đạt chưa đúng với đoạn được dẫn.
+  \item Suy luận: ngưỡng và trọng số tính điểm do nhóm chọn, chưa hiệu chỉnh trên bộ ca độc lập. Mô hình có thể hiểu sai lời nhập tự do hoặc diễn đạt chưa đúng với đoạn được dẫn.
 \end{itemize}
 
 \section{Kết luận}
 \label{sec:c4-ket-luan}
 
-Trên nền tảng LLM và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa, từ khóa và đồ thị. Trên nền đó, luồng gợi ý bệnh ghép điểm đồ thị với điểm ảnh, chatbot trả lời theo đoạn giáo trình và kèm nguồn cho bác sĩ, và luồng soạn báo cáo sinh bản nháp cho bệnh bác sĩ đã chọn. Dữ liệu trích xuất mới được rà soát ngẫu nhiên và danh mục thuật ngữ chưa được bác sĩ duyệt.
+Trên nền tảng mô hình ngôn ngữ lớn và RAG, chương này xây dựng cơ sở tri thức từ ba giáo trình da liễu tiếng Việt, gồm kho đoạn giáo trình trong Qdrant và đồ thị tri thức trong Neo4j. Hệ thống truy xuất đoạn theo ngữ nghĩa, từ khóa và đồ thị. Trên nền đó, luồng gợi ý bệnh ghép điểm đồ thị với điểm ảnh, chatbot trả lời theo đoạn giáo trình và kèm nguồn cho bác sĩ, và luồng soạn bản nháp phiếu kết luận cho bệnh bác sĩ đã chọn. Dữ liệu trích xuất mới được rà soát ngẫu nhiên và danh mục thuật ngữ chưa được bác sĩ duyệt.

@@ -1,12 +1,13 @@
+```latex
 \chapter[\MakeUppercase{Luồng sử dụng hệ thống}]{Luồng sử dụng hệ thống}
 \label{ch:chuong5}
 
-Chương~\ref{ch:chuong4} trình bày cách các luồng AI hoạt động. Chương này mô tả cách sử dụng chúng trong một lượt khám, người nhận kết quả và vai trò ra quyết định của con người.
+Chương~\ref{ch:chuong4} trình bày cách các luồng xử lý ngôn ngữ và gợi ý bệnh hoạt động. Chương này mô tả cách các chức năng đó được sử dụng trong một lượt khám, đối tượng tiếp nhận kết quả và vai trò ra quyết định của con người.
 
 \section{Tổng quan một lượt khám}
 \label{sec:c5-tong-quan}
 
-Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh nhân hỏi chatbot, xem gợi ý bệnh và đặt lịch. Lễ tân check-in khi bệnh nhân đến. Bác sĩ khám, xem gợi ý, soạn báo cáo và chốt kết luận. AI tham gia ở bốn bước: hỏi đáp, gợi ý cho bệnh nhân, gợi ý cho bác sĩ và soạn bản nháp báo cáo. Ngoài bốn bước trên, bác sĩ có thể dùng AI để tra cứu kiến thức trong khi khám (Mục~\ref{sec:c5-tra-cuu}). Bệnh nhân không bắt buộc dùng hai bước AI trước khi đặt lịch.
+Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh nhân hỏi chatbot, xem gợi ý bệnh và đặt lịch. Lễ tân check-in khi bệnh nhân đến. Bác sĩ khám, xem gợi ý, lập và chốt phiếu kết luận. Hệ thống hỗ trợ tự động ở bốn bước: hỏi đáp, gợi ý bệnh cho bệnh nhân, gợi ý bệnh cho bác sĩ và soạn bản nháp phiếu kết luận. Ngoài bốn bước trên, bác sĩ có thể sử dụng chức năng tra cứu kiến thức trong khi khám (Mục~\ref{sec:c5-tra-cuu}). Bệnh nhân không bắt buộc sử dụng hai bước hỗ trợ trước khi đặt lịch.
 
 \begin{figure}[H]
   \centering
@@ -26,7 +27,7 @@ Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh
     \node[lane] at (-1.7,-4.0) {Bác sĩ};
     \node[human] (exam) at (8.6,-5.2) {Tiếp nhận\\và khám};
     \node[ai] (rank) at (4.3,-5.2) {Xem gợi ý bệnh\\và chọn bệnh};
-    \node[ai] (draft) at (0,-5.2) {Soạn bản nháp\\báo cáo};
+    \node[ai] (draft) at (0,-5.2) {Soạn bản nháp\\phiếu kết luận};
     \node[human] (final) at (0,-7.5) {Sửa và chốt\\kết luận};
     \draw[optional] (chat) -- (suggest);
     \draw[optional] (suggest) -- (book);
@@ -36,7 +37,7 @@ Một lượt khám đi qua ba tác nhân (Hình~\ref{fig:c5-luot-kham}). Bệnh
     \draw[flow] (rank) -- (draft);
     \draw[flow] (draft) -- (final);
   \end{tikzpicture}
-  \caption[Một lượt khám và các bước có AI tham gia]{Một lượt khám và các bước có AI tham gia (ô xanh). Nét đứt là bước bệnh nhân có thể bỏ qua}
+  \caption[Một lượt khám và các bước có hệ thống hỗ trợ tự động tham gia]{Một lượt khám và các bước có hệ thống hỗ trợ tự động tham gia (ô xanh). Nét đứt là bước bệnh nhân có thể bỏ qua}
   \label{fig:c5-luot-kham}
 \end{figure}
 
@@ -45,7 +46,7 @@ Hai mục tiếp theo đi theo một ca minh họa. Một bệnh nhân nam 31 tu
 \section{Luồng sử dụng của bệnh nhân}
 \label{sec:luong-tong-quat}
 
-Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. Cột giữa là phần AI làm, cột phải là kết quả của từng bước trong ca minh họa.
+Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. Cột giữa là các chức năng xử lý tự động, cột phải là kết quả của từng bước trong ca minh họa.
 
 \begin{figure}[H]
   \centering
@@ -58,7 +59,7 @@ Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. C�
     link/.style={draw=black!35, densely dotted, thick}
   ]
     \node[head] at (0,1.25) {Bệnh nhân};
-    \node[head] at (4.6,1.25) {AI};
+    \node[head] at (4.6,1.25) {Thành phần xử lý};
     \node[head] at (9.75,1.25) {Ví dụ};
     \node[human] (p1) at (0,0) {1. Hỏi chatbot};
     \node[human] (p2) at (0,-2.2) {2. Chọn biểu hiện\\để xem gợi ý};
@@ -67,7 +68,7 @@ Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. C�
     \node[ai] (a2) at (4.6,-2.2) {Gợi ý tối đa\\ba bệnh};
     \node[result] (r1) at (9.75,0) {``Có thể gần với vảy nến''\\Không kê thuốc, khuyên đi khám};
     \node[result] (r2) at (9.75,-2.2) {Vảy nến, á vảy nến, viêm da cơ địa\\Lời khuyên và dấu hiệu cần khám ngay};
-    \node[result] (r3) at (9.75,-4.4) {Lịch hẹn có sẵn mô tả và ảnh đã nhập\\Không kèm tên bệnh AI gợi ý};
+    \node[result] (r3) at (9.75,-4.4) {Lịch hẹn có sẵn mô tả và ảnh đã nhập\\Không kèm tên bệnh được gợi ý};
     \draw[flow] (p1) -- (p2);
     \draw[flow] (p2) -- (p3);
     \draw[flow] (p1) -- (a1);
@@ -135,12 +136,12 @@ Tin nhắn không hiển thị điểm xếp hạng. Điểm chỉ dùng để s
 \subsection{Đặt lịch khám}
 \label{sec:c5-dat-lich}
 
-Khi bệnh nhân bấm nút đặt lịch dưới tin gợi ý, phần mô tả và ảnh đã nhập được điền sẵn vào lịch hẹn. Bệnh nhân sửa được mô tả trước khi xác nhận (Hình~\ref{fig:gd-dat-lich-mo-ta}). Ba bệnh mà AI vừa gợi ý không được mang theo. Bác sĩ nhận lời kể của bệnh nhân và bắt đầu khám mà chưa bị định hướng bởi tên bệnh do máy nêu.
+Khi bệnh nhân bấm nút đặt lịch dưới tin gợi ý, phần mô tả và ảnh đã nhập được điền sẵn vào lịch hẹn. Bệnh nhân sửa được mô tả trước khi xác nhận (Hình~\ref{fig:gd-dat-lich-mo-ta}). Ba bệnh được gợi ý trước đó không được mang theo. Bác sĩ nhận lời kể của bệnh nhân và bắt đầu khám mà chưa bị định hướng bởi tên bệnh được hệ thống gợi ý.
 
 \section{Luồng sử dụng của bác sĩ}
 \label{sec:luong-bac-si}
 
-Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. AI tham gia ở bước 2 và 3, mỗi lần trả kết quả về cho bác sĩ xử lý. Ngoài bốn bước này, bác sĩ có thể tra cứu kiến thức bất cứ lúc nào (nét đứt).
+Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. Hệ thống hỗ trợ tự động ở bước 2 và 3, mỗi lần trả kết quả về cho bác sĩ xử lý. Ngoài bốn bước này, bác sĩ có thể tra cứu kiến thức bất cứ lúc nào (nét đứt).
 
 \begin{figure}[H]
   \centering
@@ -153,19 +154,19 @@ Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. AI tham
     link/.style={draw=black!35, densely dotted, thick}
   ]
     \node[head] at (0,1.75) {Bác sĩ};
-    \node[head] at (4.95,1.75) {AI};
+    \node[head] at (4.95,1.75) {Thành phần xử lý};
     \node[head] at (9.1,1.75) {Ví dụ};
     \node[human] (d1) at (0,0) {\textbf{1. Khám}\\-- Xem lý do khám, tiền sử, dị ứng\\-- Hỏi bệnh và khám da\\-- Nhập tổn thương vào biểu mẫu\\-- Bấm ``Dự đoán bệnh''};
     \node[human] (d2) at (0,-3.85) {\textbf{2. Chọn bệnh}\\-- Xem ý ủng hộ và ý mâu thuẫn\\-- Mở câu trích từ sách\\-- Xem dữ kiện còn thiếu để hỏi hoặc khám thêm\\-- Chọn một bệnh, hoặc tìm bệnh khác\\-- Bấm ``Tạo \& điền báo cáo''};
-    \node[human] (d3) at (0,-7.35) {\textbf{3. Sửa bản nháp}\\-- Đọc từng mục AI đã điền\\-- Đối chiếu với nguồn\\-- Sửa trực tiếp trên biểu mẫu};
+    \node[human] (d3) at (0,-7.35) {\textbf{3. Sửa bản nháp}\\-- Đọc từng mục được tự động điền\\-- Đối chiếu với nguồn\\-- Sửa trực tiếp trên biểu mẫu};
     \node[human] (d4) at (0,-9.85) {\textbf{4. Chốt kết luận}\\-- Kiểm tra lại chẩn đoán và hướng xử trí\\-- Bấm ``Hoàn thành buổi khám''};
     \node[ai] (a2) at (4.95,-3.85) {Gợi ý ba bệnh\\kèm căn cứ};
-    \node[ai] (a3) at (4.95,-7.35) {Soạn bản nháp\\báo cáo};
+    \node[ai] (a3) at (4.95,-7.35) {Soạn bản nháp\\phiếu kết luận};
     \node[ai, dashed, fill=blue!3] (a1) at (4.95,0) {Tra cứu nhanh\\(khi cần)\\Trả lời kèm nguồn};
     \node[result] (r1) at (9.1,0) {Bốn mảng giới hạn rõ, vảy trắng bạc, đối xứng ở mặt duỗi\\[3pt]Bác sĩ tra: ``Vảy nến có di truyền sang con không?''};
     \node[result] (r2) at (9.1,-3.85) {Vảy nến \hfill 0,52\\Duhring-Brocq \hfill 0,48\\Hồng ban đa dạng \hfill 0,41\\[2pt]Bác sĩ chọn vảy nến};
     \node[result] (r3) at (9.1,-7.35) {Tóm tắt, biện luận, chẩn đoán và hướng xử trí cho vảy nến, kèm nguồn};
-    \node[result] (r4) at (9.1,-9.85) {Báo cáo được lưu làm kết luận của lần khám};
+    \node[result] (r4) at (9.1,-9.85) {Phiếu kết luận được lưu làm kết luận của lần khám};
     \draw[flow] (d1) -- (d2);
     \draw[flow] (d2) -- (d3);
     \draw[flow] (d3) -- (d4);
@@ -207,52 +208,52 @@ Tiền sử & Viêm da cơ địa, dị ứng penicillin & Bố có bệnh da t�
 \end{tabular}
 \end{table}
 
-Những chi tiết có giá trị phân biệt như giới hạn rõ, kiểu vảy và tính đối xứng chỉ xuất hiện ở cột bên phải. Vì vậy gợi ý dành cho bác sĩ chạy trên dữ kiện khám, không dùng lại kết quả đã trả cho bệnh nhân.
+Những chi tiết có giá trị phân biệt như giới hạn rõ, kiểu vảy và tính đối xứng chỉ xuất hiện ở cột bên phải. Vì vậy chức năng gợi ý bệnh dành cho bác sĩ sử dụng dữ kiện khám, không dùng lại kết quả đã trả cho bệnh nhân.
 
 \subsection{Tra cứu trong khi khám}
 \label{sec:c5-tra-cuu}
 
-Trong buổi khám, bệnh nhân thường hỏi những câu không thuộc phiếu kết luận, ví dụ ``Vảy nến có di truyền sang con không?''. Bác sĩ bấm ``Tra cứu'', gõ câu hỏi vào khung bên phải và nhận câu trả lời theo giáo trình, kèm tên sách và số trang (Hình~\ref{fig:gd-tra-cuu}). Đóng khung, bác sĩ trở lại đúng chỗ đang nhập.
+Trong buổi khám, bệnh nhân thường hỏi những câu không thuộc phiếu kết luận, ví dụ ``Vảy nến có di truyền sang con không?''. Bác sĩ bấm ``Tra cứu'', gõ câu hỏi vào khung bên phải và nhận câu trả lời được tạo từ giáo trình, kèm tên sách và số trang (Hình~\ref{fig:gd-tra-cuu}). Đóng khung, bác sĩ trở lại đúng chỗ đang nhập.
 
-Chức năng này dùng cùng luồng hỏi đáp với chatbot của bệnh nhân, chỉ khác chỉ dẫn trả lời: câu ngắn hơn, dùng thuật ngữ y khoa và nói rõ khi giáo trình chưa nêu. Nó không đọc hồ sơ của bệnh nhân và không điền gì vào phiếu kết luận.
+Chức năng này sử dụng cùng luồng hỏi đáp với chatbot của bệnh nhân, chỉ khác chỉ dẫn trả lời: câu ngắn hơn, dùng thuật ngữ y khoa và nói rõ khi giáo trình chưa nêu. Chức năng tra cứu sử dụng mô hình ngôn ngữ lớn để tạo câu trả lời từ tài liệu được truy xuất. Nó không đọc hồ sơ của bệnh nhân và không điền gì vào phiếu kết luận.
 
 \subsection{Xem gợi ý và chọn bệnh}
 \label{sec:c5-goi-y-benh-bac-si}
 
 Bác sĩ bấm ``Dự đoán bệnh'' và nhận ba bệnh kèm điểm tổng theo công thức~\eqref{eq:c5-diem-tong}: vảy nến 0,52, viêm da dạng herpes Duhring-Brocq 0,48 và hồng ban đa dạng 0,41 (Hình~\ref{fig:gd-goi-y}). Hai bệnh đầu chỉ cách nhau 0,04 điểm, nên thứ tự chưa đủ để kết luận. Bác sĩ mở cơ sở gợi ý của từng bệnh để xem ý ủng hộ, ý mâu thuẫn, câu trích từ sách và dữ kiện cần bổ sung (Hình~\ref{fig:gd-co-so}). Danh sách bệnh thứ hai và thứ ba cũng khác danh sách bệnh nhân đã thấy, do đầu vào của hai lần chạy khác nhau.
 
-Bệnh đưa vào báo cáo do bác sĩ chọn. Bác sĩ có thể chọn bệnh không đứng đầu, hoặc tìm một bệnh ngoài danh sách trong danh mục bệnh. Ở ca này, bác sĩ chọn vảy nến.
+Bệnh đưa vào phiếu kết luận do bác sĩ chọn. Bác sĩ có thể chọn bệnh không đứng đầu, hoặc tìm một bệnh ngoài danh sách trong danh mục bệnh. Ở ca này, bác sĩ chọn vảy nến.
 
-\subsection{Soạn bản nháp và chốt báo cáo}
+\subsection{Soạn bản nháp và chốt phiếu kết luận}
 \label{sec:c5-soan-chot}
 
-Sau khi chọn bệnh, bác sĩ bấm ``Tạo \& điền báo cáo''. Hệ thống điền các mục tóm tắt, biện luận, chẩn đoán và hướng xử trí theo cách ở Mục~\ref{sec:c5-ban-nhap}. Mỗi mục do AI điền mang nhãn ``AI'' và nguồn đối chiếu (Hình~\ref{fig:gd-bao-cao}). Phần biện luận của ca này nêu cả điểm còn thiếu: chưa ghi nhận dấu hiệu Auspitz, tổn thương móng và chưa có kết quả mô bệnh học.
+Sau khi chọn bệnh, bác sĩ bấm ``Tạo \& điền báo cáo''. Mô hình ngôn ngữ lớn tạo nội dung cho các mục tóm tắt, biện luận, chẩn đoán và hướng xử trí theo cách ở Mục~\ref{sec:c5-ban-nhap}. Mỗi mục được tự động tạo mang nhãn ``Nội dung tự động tạo'' và nguồn đối chiếu (Hình~\ref{fig:gd-bao-cao}). Phần biện luận của ca này nêu cả điểm còn thiếu: chưa ghi nhận dấu hiệu Auspitz, tổn thương móng và chưa có kết quả mô bệnh học.
 
-Bản nháp chưa phải hồ sơ. Bác sĩ đọc, sửa trực tiếp từng ô, rồi bấm ``Hoàn thành buổi khám''. Chỉ sau thao tác này, báo cáo mới được lưu làm kết luận của lần khám (Hình~\ref{fig:gd-ca-da-chot}).
+Bản nháp chưa phải hồ sơ. Bác sĩ đọc, sửa trực tiếp từng ô, rồi bấm ``Hoàn thành buổi khám''. Chỉ sau thao tác này, phiếu kết luận mới được lưu làm kết luận của lần khám (Hình~\ref{fig:gd-ca-da-chot}).
 
-\section{Giới hạn vai trò của AI}
+\section{Giới hạn vai trò của các chức năng hỗ trợ tự động}
 \label{sec:c5-phan-vai}
 
-Bảng~\ref{tab:c5-phan-vai} tóm tắt năm chỗ có AI. Ở cả năm chỗ, AI trả về thông tin để đọc và quyết định thuộc về con người.
+Bảng~\ref{tab:c5-phan-vai} tóm tắt năm bước có sự tham gia của các chức năng hỗ trợ tự động. Ở cả năm bước, hệ thống chỉ cung cấp thông tin tham khảo, còn quyết định thuộc về con người.
 
 \begin{table}[H]
 \centering
-\caption{Đầu vào, đầu ra của AI và người ra quyết định ở từng bước}
+\caption{Đầu vào, đầu ra của hệ thống hỗ trợ tự động và người ra quyết định ở từng bước}
 \label{tab:c5-phan-vai}
 \small
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}@{}}
 \toprule
-\textbf{Bước} & \textbf{AI nhận} & \textbf{AI trả} & \textbf{Người quyết định} \\
+\textbf{Bước} & \textbf{Đầu vào} & \textbf{Đầu ra} & \textbf{Người quyết định} \\
 \midrule
-Hỏi đáp & Câu hỏi, ảnh nếu có & Câu trả lời theo giáo trình & Bệnh nhân quyết có đi khám không \\
+Hỏi đáp & Câu hỏi, ảnh nếu có & Câu trả lời dựa trên giáo trình & Bệnh nhân quyết có đi khám không \\
 \addlinespace
 Gợi ý cho bệnh nhân & Biểu hiện tự khai, ảnh nếu có & Tối đa ba bệnh, lời khuyên, dấu hiệu cần khám ngay & Bệnh nhân quyết có đặt lịch không \\
 \addlinespace
-Tra cứu cho bác sĩ & Câu hỏi bác sĩ gõ & Câu trả lời theo giáo trình, kèm nguồn & Bác sĩ quyết nói gì với bệnh nhân \\
+Tra cứu cho bác sĩ & Câu hỏi bác sĩ gõ & Câu trả lời dựa trên giáo trình, kèm nguồn & Bác sĩ quyết nói gì với bệnh nhân \\
 \addlinespace
 Gợi ý cho bác sĩ & Dữ kiện khám, xét nghiệm, ảnh nếu có & Tối đa ba bệnh kèm điểm và căn cứ & Bác sĩ chọn bệnh \\
 \addlinespace
-Soạn bản nháp & Dữ kiện khám, bệnh bác sĩ đã chọn & Các mục báo cáo kèm nguồn & Bác sĩ sửa và chốt \\
+Soạn bản nháp & Dữ kiện khám, bệnh bác sĩ đã chọn & Các mục phiếu kết luận kèm nguồn & Bác sĩ sửa và chốt \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -268,11 +269,11 @@ Bên cạnh việc để con người quyết định, hệ thống chặn trư�
 \toprule
 \textbf{Rủi ro} & \textbf{Hệ thống làm gì} \\
 \midrule
-Bệnh nhân tự mua thuốc theo AI & Chatbot không kê thuốc kèm liều và chuyển bệnh nhân tới bác sĩ \\
+Bệnh nhân tự mua thuốc theo gợi ý của hệ thống & Chatbot không kê thuốc kèm liều và chuyển bệnh nhân tới bác sĩ \\
 \addlinespace
 Bệnh nhân tưởng mình đã được chẩn đoán & Tin gợi ý không hiển thị điểm số, kèm dấu hiệu cần khám ngay và nút đặt lịch \\
 \addlinespace
-AI quyết định thay bác sĩ & AI chỉ soạn nháp cho bệnh bác sĩ đã chọn. Kết luận cuối cùng do bác sĩ sửa và xác nhận \\
+Hệ thống tự động đưa ra kết luận thay bác sĩ & Hệ thống chỉ hỗ trợ soạn bản nháp cho bệnh bác sĩ đã chọn. Kết luận cuối cùng do bác sĩ sửa và xác nhận \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -281,14 +282,14 @@ AI quyết định thay bác sĩ & AI chỉ soạn nháp cho bệnh bác sĩ đ�
 \label{sec:c5-han-che}
 
 \begin{itemize}
-
-  \item Gợi ý cho bệnh nhân, câu trả lời của chatbot và bản nháp báo cáo chưa được đo.
+  \item Chất lượng gợi ý bệnh cho bệnh nhân, câu trả lời của chatbot và bản nháp phiếu kết luận chưa được đo.
   \item Hệ thống chưa được thử với bác sĩ trong buổi khám thật.
-  \item Ràng buộc không kê đơn mới nằm ở chỉ dẫn cho LLM, chưa có bước kiểm tra câu trả lời bằng mã nguồn.
-  \item Danh sách cho bệnh nhân có thể chứa bệnh nặng và gây lo lắng. Dấu hiệu cần khám ngay còn là danh sách cố định, chưa xét theo từng ca.
+  \item Ràng buộc không kê đơn mới nằm ở chỉ dẫn cho mô hình ngôn ngữ lớn, chưa có bước kiểm tra câu trả lời bằng mã nguồn.
+  \item Danh sách bệnh được gợi ý cho bệnh nhân có thể chứa bệnh nặng và gây lo lắng. Dấu hiệu cần khám ngay còn là danh sách cố định, chưa xét theo từng ca.
 \end{itemize}
 
 \section{Kết luận}
 \label{sec:ket-luan-chuong5}
 
-Chương này trình bày một lượt khám từ hỏi đáp, gợi ý và đặt lịch đến khi bác sĩ chốt báo cáo. AI hỗ trợ ở các bước hỏi đáp, gợi ý bệnh và soạn bản nháp; quyết định cuối cùng thuộc về bệnh nhân và bác sĩ. Kết quả AI là thông tin tham khảo, không thay thế chẩn đoán y khoa.
+Chương này trình bày một lượt khám từ hỏi đáp, gợi ý và đặt lịch đến khi bác sĩ chốt phiếu kết luận. Các chức năng xử lý ngôn ngữ và gợi ý bệnh tham gia ở các bước hỏi đáp, tra cứu, gợi ý bệnh và soạn bản nháp; quyết định cuối cùng thuộc về bệnh nhân và bác sĩ. Kết quả do hệ thống cung cấp chỉ có giá trị tham khảo, không thay thế chẩn đoán y khoa.
+```

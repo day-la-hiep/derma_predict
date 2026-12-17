@@ -1,0 +1,141 @@
+\contentsline {chapter}{\MakeUppercase []{Lời cảm ơn}}{i}{chapter*.1}%
+\contentsline {chapter}{\MakeUppercase []{Danh mục hình vẽ}}{viii}{chapter*.3}%
+\contentsline {chapter}{\MakeUppercase []{Danh mục bảng biểu}}{xii}{chapter*.4}%
+\contentsline {chapter}{\MakeUppercase []{Danh mục thuật ngữ viết tắt}}{xiv}{chapter*.5}%
+\contentsline {chapter}{\MakeUppercase []{Mở đầu}}{1}{chapter*.6}%
+\contentsline {chapter}{\numberline {1}\MakeUppercase []{Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da}}{7}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Đặt vấn đề}{7}{section.1.1}%
+\contentsline {subsection}{\numberline {1.1.1}Hạn chế của các hệ thống hiện nay}{7}{subsection.1.1.1}%
+\contentsline {subsection}{\numberline {1.1.2}Nhu cầu và định hướng giải quyết}{8}{subsection.1.1.2}%
+\contentsline {section}{\numberline {1.2}Kiến trúc hệ thống}{8}{section.1.2}%
+\contentsline {subsection}{\numberline {1.2.1}Kiến trúc vi dịch vụ}{8}{subsection.1.2.1}%
+\contentsline {subsection}{\numberline {1.2.2}Xử lý bất đồng bộ và truyền sự kiện}{9}{subsection.1.2.2}%
+\contentsline {section}{\numberline {1.3}Các công nghệ phát triển ứng dụng}{10}{section.1.3}%
+\contentsline {subsection}{\numberline {1.3.1}Giao diện và máy chủ nghiệp vụ}{10}{subsection.1.3.1}%
+\contentsline {subsection}{\numberline {1.3.2}Các hệ quản trị và lưu trữ dữ liệu}{11}{subsection.1.3.2}%
+\contentsline {subsubsection}{\numberline {a)}PostgreSQL}{11}{subsubsection.1.3.2.1}%
+\contentsline {subsubsection}{\numberline {b)}Qdrant}{12}{subsubsection.1.3.2.2}%
+\contentsline {subsubsection}{\numberline {c)}Neo4j}{12}{subsubsection.1.3.2.3}%
+\contentsline {subsubsection}{\numberline {d)}Redis}{13}{subsubsection.1.3.2.4}%
+\contentsline {subsubsection}{\numberline {e)}MinIO}{13}{subsubsection.1.3.2.5}%
+\contentsline {subsection}{\numberline {1.3.3}Triển khai hệ thống}{14}{subsection.1.3.3}%
+\contentsline {section}{\numberline {1.4}Các kỹ thuật và mô hình trí tuệ nhân tạo}{14}{section.1.4}%
+\contentsline {subsection}{\numberline {1.4.1}Ứng dụng mạng CNN trong phân loại ảnh da liễu}{14}{subsection.1.4.1}%
+\contentsline {subsection}{\numberline {1.4.2}Truy xuất tăng cường sinh văn bản (RAG)}{15}{subsection.1.4.2}%
+\contentsline {subsection}{\numberline {1.4.3}Đồ thị tri thức (Knowledge Graph)}{15}{subsection.1.4.3}%
+\contentsline {subsection}{\numberline {1.4.4}Chatbot hỏi đáp da liễu}{16}{subsection.1.4.4}%
+\contentsline {section}{\numberline {1.5}Kết luận}{16}{section.1.5}%
+\contentsline {chapter}{\numberline {2}\MakeUppercase []{Phân tích và thiết kế hệ thống hỗ trợ tiền chẩn đoán bệnh về da}}{17}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Phân tích yêu cầu}{17}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Xác định các tác nhân và chức năng}{17}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Biểu đồ use case tổng quan}{18}{subsection.2.1.2}%
+\contentsline {subsection}{\numberline {2.1.3}Kịch bản các chức năng chính của hệ thống}{21}{subsection.2.1.3}%
+\contentsline {subsubsection}{\numberline {a)}UC1: Hỏi đáp với chatbot tiền chẩn đoán}{21}{subsubsection.2.1.3.1}%
+\contentsline {subsubsection}{\numberline {b)}UC2: Đặt lịch khám}{22}{subsubsection.2.1.3.2}%
+\contentsline {subsubsection}{\numberline {c)}UC3: Lễ tân check-in cho bệnh nhân}{23}{subsubsection.2.1.3.3}%
+\contentsline {subsubsection}{\numberline {d)}UC4: Bác sĩ khám bệnh}{25}{subsubsection.2.1.3.4}%
+\contentsline {subsection}{\numberline {2.1.4}Biểu đồ lớp toàn hệ thống}{26}{subsection.2.1.4}%
+\contentsline {subsubsection}{\numberline {a)}Quan hệ giữa các lớp thực thể}{27}{subsubsection.2.1.4.1}%
+\contentsline {subsection}{\numberline {2.1.5}Biểu đồ tuần tự}{30}{subsection.2.1.5}%
+\contentsline {subsubsection}{\numberline {a)}Hỏi đáp với chatbot tiền chẩn đoán}{30}{subsubsection.2.1.5.1}%
+\contentsline {subsubsection}{\numberline {b)}Đặt lịch khám}{31}{subsubsection.2.1.5.2}%
+\contentsline {subsubsection}{\numberline {c)}Lễ tân check-in cho bệnh nhân}{32}{subsubsection.2.1.5.3}%
+\contentsline {subsubsection}{\numberline {d)}Bác sĩ khám bệnh}{33}{subsubsection.2.1.5.4}%
+\contentsline {section}{\numberline {2.2}Thiết kế hệ thống}{34}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Thiết kế tổng quan kiến trúc microservice}{34}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Thiết kế cơ sở dữ liệu theo từng dịch vụ}{35}{subsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.2.3}Biểu đồ lớp pha thiết kế theo từng dịch vụ}{37}{subsection.2.2.3}%
+\contentsline {chapter}{\numberline {3}\MakeUppercase []{Phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN}}{48}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Bài toán phân loại hình ảnh da liễu}{48}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Cơ sở lý thuyết mạng nơ-ron tích chập}{49}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Biểu diễn ảnh và các phép toán cơ bản}{49}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Kiến trúc ResNet-18 và Residual Learning}{49}{subsection.3.2.2}%
+\contentsline {section}{\numberline {3.3}Mô hình ResNet-18 tích hợp AMKC}{50}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Biến thể ResNet-18 tích hợp AMKC}{50}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Cơ chế tích chập đa kernel}{51}{subsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {a)}Động cơ thiết kế}{51}{subsubsection.3.3.2.1}%
+\contentsline {subsubsection}{\numberline {b)}Biểu diễn toán học}{51}{subsubsection.3.3.2.2}%
+\contentsline {subsubsection}{\numberline {c)}Khởi tạo zero-init và vai trò của AMKC trong mô hình}{53}{subsubsection.3.3.2.3}%
+\contentsline {subsection}{\numberline {3.3.3}Cài đặt ResNet-18 tích hợp AMKC}{53}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}Huấn luyện và tối ưu mô hình}{54}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Hàm mất mát và điều chuẩn}{54}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Tối ưu và tăng cường dữ liệu}{55}{subsection.3.4.2}%
+\contentsline {subsection}{\numberline {3.4.3}Khảo sát và lựa chọn siêu tham số}{56}{subsection.3.4.3}%
+\contentsline {subsubsection}{\numberline {a)}Khảo sát hệ số điều chỉnh của khối AMKC}{56}{subsubsection.3.4.3.1}%
+\contentsline {subsubsection}{\numberline {b)}Khảo sát tốc độ học}{56}{subsubsection.3.4.3.2}%
+\contentsline {subsubsection}{\numberline {c)}Tổng hợp và lựa chọn cấu hình}{57}{subsubsection.3.4.3.3}%
+\contentsline {section}{\numberline {3.5}Thiết lập môi trường thực nghiệm}{57}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Các bộ dữ liệu thực nghiệm}{57}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}Các mô hình đối sánh}{59}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Môi trường thực nghiệm và Tiêu chí đánh giá}{60}{subsection.3.5.3}%
+\contentsline {subsection}{\numberline {3.5.4}Cách đọc các chỉ số và phạm vi đối sánh}{60}{subsection.3.5.4}%
+\contentsline {section}{\numberline {3.6}Kết quả thực nghiệm và Phân tích đánh giá}{61}{section.3.6}%
+\contentsline {subsection}{\numberline {3.6.1}Kết quả thực nghiệm trên từng bộ dữ liệu}{61}{subsection.3.6.1}%
+\contentsline {subsubsection}{\numberline {a)}HAM10000}{61}{subsubsection.3.6.1.1}%
+\contentsline {subsubsection}{\numberline {b)}SkinDisease}{62}{subsubsection.3.6.1.2}%
+\contentsline {subsubsection}{\numberline {c)}ISIC 2019}{64}{subsubsection.3.6.1.3}%
+\contentsline {subsubsection}{\numberline {d)}PAD-UFES-20}{64}{subsubsection.3.6.1.4}%
+\contentsline {subsection}{\numberline {3.6.2}So sánh tổng hợp giữa các mô hình}{66}{subsection.3.6.2}%
+\contentsline {subsection}{\numberline {3.6.3}Đánh giá ảnh hưởng của các thành phần trong kiến trúc AMKC}{69}{subsection.3.6.3}%
+\contentsline {subsection}{\numberline {3.6.4}Phân tích đánh đổi (Trade-off Analysis) và lựa chọn mô hình}{70}{subsection.3.6.4}%
+\contentsline {subsection}{\numberline {3.6.5}Tích hợp năm mô hình vào hệ thống triển khai}{72}{subsection.3.6.5}%
+\contentsline {section}{\numberline {3.7}Hạn chế của nghiên cứu}{73}{section.3.7}%
+\contentsline {section}{\numberline {3.8}Kết luận}{73}{section.3.8}%
+\contentsline {chapter}{\numberline {4}\MakeUppercase []{Cơ sở tri thức và các luồng xử lý ngôn ngữ, gợi ý bệnh}}{74}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Nền tảng lý thuyết về LLM và RAG}{74}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Khái niệm mô hình ngôn ngữ lớn (Large Language Model, LLM)}{74}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Kiến trúc truy xuất tăng cường sinh văn bản (Retrieval-Augmented Generation, RAG)}{75}{subsection.4.1.2}%
+\contentsline {section}{\numberline {4.2}Thiết kế và nạp dữ liệu cho cơ sở tri thức}{75}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Cấu trúc dữ liệu}{76}{subsection.4.2.1}%
+\contentsline {subsubsection}{\numberline {a)}Cấu trúc điểm dữ liệu trong Qdrant}{77}{subsubsection.4.2.1.1}%
+\contentsline {subsubsection}{\numberline {b)}Lược đồ đồ thị trong Neo4j}{77}{subsubsection.4.2.1.2}%
+\contentsline {subsection}{\numberline {4.2.2}Quy trình xử lý giáo trình và nạp dữ liệu}{79}{subsection.4.2.2}%
+\contentsline {subsubsection}{\numberline {a)}Bước 1. OCR và chia đoạn giáo trình}{79}{subsubsection.4.2.2.1}%
+\contentsline {subsubsection}{\numberline {b)}Bước 2. Lập chỉ mục đoạn giáo trình trong Qdrant}{80}{subsubsection.4.2.2.2}%
+\contentsline {subsubsection}{\numberline {c)}Bước 3. Trích và nạp tri thức vào đồ thị}{81}{subsubsection.4.2.2.3}%
+\contentsline {section}{\numberline {4.3}Cơ chế truy xuất và phối hợp tri thức}{83}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Truy xuất ngữ nghĩa}{83}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Truy xuất từ khóa bằng BM25}{84}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Truy xuất trên đồ thị tri thức}{84}{subsection.4.3.3}%
+\contentsline {subsection}{\numberline {4.3.4}Phối hợp các luồng truy xuất}{85}{subsection.4.3.4}%
+\contentsline {section}{\numberline {4.4}Gợi ý bệnh từ cơ sở tri thức}{86}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Tính điểm trên đồ thị tri thức}{86}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Kết hợp điểm đồ thị và điểm ảnh CNN}{89}{subsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.4.3}Đối chiếu bằng mô hình và dẫn nguồn}{90}{subsection.4.4.3}%
+\contentsline {section}{\numberline {4.5}Chatbot hỏi đáp tài liệu}{91}{section.4.5}%
+\contentsline {section}{\numberline {4.6}Soạn bản nháp phiếu kết luận theo bệnh bác sĩ chọn}{92}{section.4.6}%
+\contentsline {section}{\numberline {4.7}Hạn chế}{94}{section.4.7}%
+\contentsline {section}{\numberline {4.8}Kết luận}{94}{section.4.8}%
+\contentsline {chapter}{\numberline {5}\MakeUppercase []{Luồng sử dụng hệ thống}}{95}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Tổng quan một lượt khám}{95}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Luồng sử dụng của bệnh nhân}{96}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Hỏi đáp với chatbot}{96}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Xem gợi ý bệnh trước khi khám}{97}{subsection.5.2.2}%
+\contentsline {subsection}{\numberline {5.2.3}Đặt lịch khám}{98}{subsection.5.2.3}%
+\contentsline {section}{\numberline {5.3}Luồng sử dụng của bác sĩ}{98}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Tiếp nhận và khám}{99}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Tra cứu trong khi khám}{100}{subsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.3.3}Xem gợi ý và chọn bệnh}{100}{subsection.5.3.3}%
+\contentsline {subsection}{\numberline {5.3.4}Soạn bản nháp và chốt phiếu kết luận}{101}{subsection.5.3.4}%
+\contentsline {section}{\numberline {5.4}Giới hạn vai trò của các chức năng hỗ trợ tự động}{101}{section.5.4}%
+\contentsline {section}{\numberline {5.5}Hạn chế}{102}{section.5.5}%
+\contentsline {section}{\numberline {5.6}Kết luận}{103}{section.5.6}%
+\contentsline {chapter}{\numberline {6}\MakeUppercase []{Cài đặt, triển khai và kết quả hệ thống}}{104}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Yêu cầu hệ thống}{104}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Cài đặt và khởi động hệ thống}{105}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Giao diện chung người dùng}{106}{section.6.3}%
+\contentsline {subsection}{\numberline {6.3.1}Đăng nhập}{106}{subsection.6.3.1}%
+\contentsline {subsection}{\numberline {6.3.2}Đăng ký}{107}{subsection.6.3.2}%
+\contentsline {section}{\numberline {6.4}Giao diện của bệnh nhân}{107}{section.6.4}%
+\contentsline {subsection}{\numberline {6.4.1}Hỏi đáp với chatbot}{107}{subsection.6.4.1}%
+\contentsline {subsection}{\numberline {6.4.2}Xem gợi ý bệnh}{109}{subsection.6.4.2}%
+\contentsline {subsection}{\numberline {6.4.3}Đặt lịch khám}{111}{subsection.6.4.3}%
+\contentsline {section}{\numberline {6.5}Giao diện của lễ tân}{114}{section.6.5}%
+\contentsline {section}{\numberline {6.6}Giao diện của bác sĩ}{114}{section.6.6}%
+\contentsline {subsection}{\numberline {6.6.1}Hàng chờ và trang khám}{114}{subsection.6.6.1}%
+\contentsline {subsection}{\numberline {6.6.2}Gợi ý bệnh cho bác sĩ}{118}{subsection.6.6.2}%
+\contentsline {subsection}{\numberline {6.6.3}Lập và chốt phiếu kết luận}{119}{subsection.6.6.3}%
+\contentsline {section}{\numberline {6.7}Kết luận}{121}{section.6.7}%
+\contentsline {chapter}{\MakeUppercase []{Kết luận}}{122}{chapter*.7}%
+\contentsline {chapter}{\MakeUppercase []{Tài liệu tham khảo}}{124}{chapter*.8}%
+\renewcommand {\cftchappresnum }{PHỤ LỤC~}

@@ -1,4 +1,4 @@
-% Mở đầu (không đánh số chương)
+ % Mở đầu (không đánh số chương)
 \newlength{\mucindent}\setlength{\mucindent}{\parindent}
 \frontchapter{Mở đầu}
 \addcontentsline{toc}{chapter}{\MakeUppercase{Mở đầu}}
@@ -21,13 +21,13 @@ Xuất phát từ những vấn đề trên, nhóm thực hiện đề tài ``H�
 
 \section*{Lý do chọn đề tài}
 
-Mục tiêu tổng quát của đề tài là thiết kế và xây dựng hệ thống hỗ trợ tiền chẩn đoán bệnh về da, kết hợp chức năng hỏi đáp và tra cứu thông tin y khoa cho người bệnh với chức năng hỗ trợ bác sĩ đánh giá ca bệnh. Hệ thống cung cấp gợi ý bệnh dựa trên hình ảnh và dữ liệu lâm sàng, kèm các căn cứ liên quan, đồng thời hỗ trợ tổng hợp thông tin và soạn bản nháp báo cáo trong quá trình khám.
+Mục tiêu tổng quát của đề tài là thiết kế và xây dựng hệ thống hỗ trợ tiền chẩn đoán bệnh về da, kết hợp chức năng hỏi đáp và tra cứu thông tin y khoa cho người bệnh với chức năng hỗ trợ bác sĩ đánh giá ca bệnh. Hệ thống cung cấp gợi ý bệnh dựa trên hình ảnh và dữ liệu lâm sàng, kèm các căn cứ liên quan, đồng thời hỗ trợ tổng hợp thông tin và soạn bản nháp phiếu kết luận trong quá trình khám.
 
 Các mục tiêu cụ thể:
 \begin{itemize}
   \item Khảo sát và đánh giá mô hình học sâu trong phân loại hình ảnh tổn thương da: Nghiên cứu ứng dụng mạng nơ-ron tích chập (CNN) trong bài toán phân loại hình ảnh tổn thương da. Đề tài tiến hành thực nghiệm và so sánh một số kiến trúc CNN trên các bộ dữ liệu da liễu khác nhau. Bên cạnh đó, khảo sát việc tích hợp cơ chế tích chập đa kernel (AMKC) vào ResNet-18 nhằm xem xét khả năng khai thác đặc trưng ở nhiều phạm vi không gian của tổn thương da.
   \item Xây dựng trợ lý hội thoại y khoa có khả năng truy xuất và truy vết nguồn thông tin thông qua RAG và Knowledge Graph: Tích hợp kỹ thuật RAG để tra cứu các đoạn trích từ giáo trình và tài liệu chuyên ngành da liễu đã được số hóa. Đồng thời, khai thác đồ thị tri thức để nhận diện thực thể và đối chiếu các mối quan hệ giữa triệu chứng, yếu tố liên quan và bệnh lý. Câu trả lời được cung cấp kèm nguồn tham chiếu khi có bằng chứng phù hợp; hệ thống cần thể hiện rõ những trường hợp thông tin truy xuất chưa đủ để đưa ra phản hồi đáng tin cậy.
-  \item Hỗ trợ thu thập bệnh sử và cung cấp thông tin cho bác sĩ: Xây dựng luồng hội thoại hỗ trợ khai thác thông tin ban đầu và chuẩn hóa nội dung người bệnh cung cấp. Hệ thống tổng hợp thông tin thành bản tóm tắt tiền khám để bác sĩ tham khảo trước khi thăm khám trực tiếp hoặc hội chẩn. Nội dung do AI tổng hợp cần được bác sĩ kiểm tra và xác nhận.
+  \item Hỗ trợ thu thập bệnh sử và cung cấp thông tin cho bác sĩ: Xây dựng luồng hội thoại hỗ trợ khai thác thông tin ban đầu và chuẩn hóa nội dung người bệnh cung cấp. Hệ thống tổng hợp thông tin thành bản tóm tắt tiền khám để bác sĩ tham khảo trước khi thăm khám trực tiếp hoặc hội chẩn. Nội dung do mô hình ngôn ngữ lớn tổng hợp cần được bác sĩ kiểm tra và xác nhận.
   \item Đảm bảo ranh giới an toàn trong ứng dụng y tế: Hệ thống được định vị là công cụ hỗ trợ sàng lọc và cung cấp thông tin ban đầu, không thay thế chẩn đoán y khoa chính thức và không tự động đưa ra chỉ định điều trị. Các cơ chế cảnh báo được tích hợp nhằm nhận diện những dấu hiệu cần lưu ý và hướng dẫn người bệnh tìm kiếm hỗ trợ y tế phù hợp.
 \end{itemize}
 
@@ -35,7 +35,7 @@ Tóm lại, đề tài hướng đến việc thu hẹp khoảng cách tiếp c�
 
 \section*{Nội dung thực hiện của đề tài}
 
-Đồ án xây dựng hệ thống hỗ trợ tiền chẩn đoán bệnh về da phục vụ hai đối tượng chính: người bệnh hỏi đáp về bệnh da kèm dẫn chứng từ tài liệu y khoa và đặt lịch khám; bác sĩ nhận gợi ý bệnh có căn cứ từ ảnh và thông tin lâm sàng, soạn bản nháp báo cáo kết luận và xử lý ca khám. Từ đó, đề tài được triển khai theo bốn nội dung sau:
+Đồ án xây dựng hệ thống hỗ trợ tiền chẩn đoán bệnh về da phục vụ hai đối tượng chính: người bệnh hỏi đáp về bệnh da kèm dẫn chứng từ tài liệu y khoa và đặt lịch khám; bác sĩ nhận gợi ý bệnh có căn cứ từ ảnh và thông tin lâm sàng, soạn bản nháp phiếu kết luận và xử lý ca khám. Từ đó, đề tài được triển khai theo bốn nội dung sau:
 
 \subsection*{\hspace*{\mucindent}1. Phân tích yêu cầu của hệ thống}
 \begin{itemize}
@@ -46,19 +46,19 @@ Tóm lại, đề tài hướng đến việc thu hẹp khoảng cách tiếp c�
 
 \subsection*{\hspace*{\mucindent}2. Thiết kế hệ thống}
 \begin{itemize}
-  \item Thiết kế kiến trúc microservice: các dịch vụ nghiệp vụ và dịch vụ AI chạy độc lập, truy cập qua một API Gateway.
+  \item Thiết kế kiến trúc microservice: các dịch vụ nghiệp vụ và các dịch vụ xử lý ảnh, xử lý ngôn ngữ, truy xuất tri thức chạy độc lập, truy cập qua một API Gateway.
   \item Thiết kế lưu trữ: PostgreSQL cho dữ liệu nghiệp vụ, Qdrant cho kho đoạn giáo trình, Neo4j cho đồ thị tri thức, MinIO cho ảnh và tài liệu.
   \item Thiết kế giao diện cho người bệnh, lễ tân, bác sĩ và quản trị viên.
 \end{itemize}
 
 \subsection*{\hspace*{\mucindent}3. Phát triển hệ thống}
 \begin{itemize}
-  \item Huấn luyện mô hình phân loại ảnh tổn thương da và tích hợp vào dịch vụ AI.
-  \item Xây dựng quy trình số hóa giáo trình: đọc chữ, nhận mục lục, chia đoạn, lập chỉ mục và nạp đồ thị.
+  \item Huấn luyện mô hình phân loại ảnh tổn thương da và tích hợp vào dịch vụ phân loại ảnh.
+  \item Xây dựng luồng xử lý tài liệu: đọc chữ, nhận mục lục, chia đoạn, lập chỉ mục và nạp đồ thị.
   \item Phát triển chatbot hỏi đáp sử dụng LLM kết hợp tìm kiếm hỗn hợp giữa ngữ nghĩa và từ khóa BM25 để truy xuất tài liệu.
   \item Phát triển luồng hỗ trợ tiền chẩn đoán, kết hợp kết quả phân loại ảnh, dữ liệu lâm sàng và truy vấn Knowledge Graph để xác định bệnh lý ứng viên.
-  \item Tích hợp kết quả phân tích và bằng chứng tài liệu để hỗ trợ bác sĩ xem xét, chỉnh sửa và soạn bản nháp báo cáo.
-  \item Phát triển các dịch vụ nghiệp vụ bằng Spring Boot, dịch vụ tri thức và AI bằng Python, giao diện bằng Next.js.
+  \item Tích hợp kết quả phân tích và bằng chứng tài liệu để hỗ trợ bác sĩ xem xét, chỉnh sửa và soạn bản nháp phiếu kết luận.
+  \item Phát triển các dịch vụ nghiệp vụ bằng Spring Boot, dịch vụ tri thức và xử lý ngôn ngữ bằng Python, giao diện bằng Next.js.
 \end{itemize}
 
 \subsection*{\hspace*{\mucindent}4. Thực nghiệm và đánh giá hệ thống}
@@ -66,7 +66,7 @@ Tóm lại, đề tài hướng đến việc thu hẹp khoảng cách tiếp c�
 Nhóm tiến hành các thử nghiệm nghiêm ngặt trong môi trường kiểm nghiệm để đánh giá chất lượng toàn diện của từng phân hệ:
 \begin{itemize}
   \item Đánh giá mô hình phân loại ảnh trên tập kiểm thử bằng Accuracy, Macro-F1, Macro-Recall và ROC-AUC.
-  \item Chạy thử các luồng nghiệp vụ trên giao diện, từ hỏi đáp, đặt lịch đến khám và chốt báo cáo.
+  \item Chạy thử các luồng nghiệp vụ trên giao diện, từ hỏi đáp, đặt lịch đến khám và chốt phiếu kết luận.
 \end{itemize}
 
 \section*{Cấu trúc của báo cáo}
@@ -74,11 +74,11 @@ Nhóm tiến hành các thử nghiệm nghiêm ngặt trong môi trường kiể
 Ngoài phần Mở đầu và Kết luận, báo cáo gồm sáu chương:
 
 \begin{itemize}
-  \item Chương~\ref{ch:chuong1}: Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da -- Phân tích bối cảnh, phạm vi bài toán, mục tiêu nghiên cứu và tổng quan về giải pháp công nghệ đa phương thức của đề tài.
+  \item Chương~\ref{ch:chuong1}: Tổng quan hệ thống hỗ trợ tiền chẩn đoán bệnh về da -- Phân tích bối cảnh, phạm vi bài toán, mục tiêu nghiên cứu và tổng quan về giải pháp kết hợp phân tích ảnh và dữ liệu lâm sàng của đề tài.
   \item Chương~\ref{ch:chuong2}: Phân tích và thiết kế hệ thống -- Trình bày chi tiết phân tích tác nhân, hệ thống biểu đồ ca sử dụng, biểu đồ tuần tự và thiết kế cơ sở dữ liệu phân tầng của hệ thống.
   \item Chương~\ref{ch:chuong3}: Phân loại hình ảnh tổn thương da dựa trên Multi-scale CNN -- Trình bày cơ sở lý thuyết mạng nơ-ron tích chập, kiến trúc ResNet-18 tích hợp mô-đun AMKC, quy trình huấn luyện và kết quả thực nghiệm so sánh các mô hình CNN.
-  \item Chương~\ref{ch:chuong4}: Cơ sở tri thức và các luồng xử lý AI -- Trình bày lược đồ, quá trình nạp giáo trình, cơ chế truy xuất, luồng gợi ý bệnh, chatbot hỏi đáp tài liệu và cách soạn bản nháp báo cáo.
-  \item Chương~\ref{ch:chuong5}: Luồng sử dụng hệ thống -- Trình bày một lượt khám của bệnh nhân và bác sĩ, cùng vai trò của AI và con người.
+  \item Chương~\ref{ch:chuong4}: Cơ sở tri thức và các luồng xử lý ngôn ngữ, gợi ý bệnh -- Trình bày lược đồ, quá trình nạp giáo trình, cơ chế truy xuất, luồng gợi ý bệnh, chatbot hỏi đáp tài liệu và cách soạn bản nháp phiếu kết luận.
+  \item Chương~\ref{ch:chuong5}: Luồng sử dụng hệ thống.
   \item Chương~\ref{ch:chuong6}: Cài đặt, triển khai và kết quả hệ thống -- Mô tả chi tiết các công nghệ triển khai backend/frontend, kiến trúc môi trường thực tế, giao diện ứng dụng và kết quả triển khai.
   \item Kết luận -- Tổng kết các kết quả kỹ thuật đã đạt được, chỉ ra những hạn chế còn tồn tại và đề xuất định hướng phát triển hoàn thiện đề tài trong tương lai.
 \end{itemize}

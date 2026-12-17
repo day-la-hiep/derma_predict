@@ -38,7 +38,7 @@ Hai nhu cầu trên có thể sử dụng chung các thành phần tri thức nh
 
 Kiến trúc vi dịch vụ tổ chức hệ thống thành các dịch vụ theo từng nhóm nghiệp vụ. Mỗi dịch vụ đảm nhiệm chức năng và quản lý dữ liệu thuộc phạm vi của mình. Giao diện web gửi yêu cầu qua API Gateway, sau đó Gateway định tuyến đến dịch vụ tương ứng. Kiến trúc tổng thể của hệ thống được trình bày tại Hình~\ref{fig:kien_truc_tong_the} trong Chương~\ref{ch:chuong2}.
 
-Hệ thống gồm năm dịch vụ nghiệp vụ. Dịch vụ định danh quản lý tài khoản và hồ sơ bệnh nhân. Dịch vụ tư vấn quản lý hội thoại và trao đổi với bác sĩ. Dịch vụ lâm sàng quản lý thông tin và báo cáo của ca bệnh. Dịch vụ tri thức quản lý tài liệu, đồ thị và truy xuất. Dịch vụ AI điều phối chatbot và các mô hình. Mỗi dịch vụ sử dụng một cơ sở dữ liệu PostgreSQL riêng. Các dịch vụ trao đổi dữ liệu qua API nội bộ và tham chiếu dữ liệu do dịch vụ khác quản lý bằng mã định danh.
+Hệ thống gồm năm dịch vụ nghiệp vụ. Dịch vụ định danh quản lý tài khoản và hồ sơ bệnh nhân. Dịch vụ tư vấn quản lý hội thoại và trao đổi với bác sĩ. Dịch vụ lâm sàng quản lý thông tin và phiếu kết luận của ca bệnh. Dịch vụ tri thức quản lý tài liệu, đồ thị và truy xuất. Dịch vụ AI điều phối chatbot và các mô hình. Mỗi dịch vụ sử dụng một cơ sở dữ liệu PostgreSQL riêng. Các dịch vụ trao đổi dữ liệu qua API nội bộ và tham chiếu dữ liệu do dịch vụ khác quản lý bằng mã định danh.
 
 Lý do lựa chọn:
 \begin{itemize}
@@ -51,12 +51,12 @@ Lý do lựa chọn:
 
 Hệ thống kết hợp giao tiếp HTTP giữa các dịch vụ với xử lý bất đồng bộ cho những tác vụ có thời gian thực hiện dài. Trong lượt hội thoại, dịch vụ tư vấn gửi yêu cầu đến dịch vụ AI qua API nội bộ. Dịch vụ AI xử lý lượt hội thoại, gọi các công cụ cần thiết và gửi kết quả về dịch vụ tư vấn. Các sự kiện tiến trình được lưu trong Redis Stream và chuyển đến giao diện qua Server-Sent Events (SSE).
 
-Đối với số hóa tài liệu, dịch vụ tri thức ghi nhận yêu cầu chạy một bước và đưa thông điệp vào RabbitMQ. Tiến trình xử lý nền nhận thông điệp, thực hiện bước đó và cập nhật trạng thái. Người quản trị theo dõi kết quả và duyệt trước khi chạy bước tiếp theo.
+Đối với luồng xử lý tài liệu, dịch vụ tri thức ghi nhận yêu cầu chạy một bước và đưa thông điệp vào RabbitMQ. Tiến trình xử lý nền nhận thông điệp, thực hiện bước đó và cập nhật trạng thái. Người quản trị theo dõi kết quả và duyệt trước khi chạy bước tiếp theo.
 
 Lý do lựa chọn:
 \begin{itemize}
   \item Theo dõi tiến trình: Các sự kiện được chuyển đến giao diện trong khi lượt hội thoại đang xử lý.
-  \item Tách tác vụ số hóa: Hàng đợi cho phép tiến trình nền thực hiện việc đọc và xử lý tài liệu sau khi API tiếp nhận yêu cầu.
+  \item Tách tác vụ xử lý tài liệu: Hàng đợi cho phép tiến trình nền thực hiện việc đọc và xử lý tài liệu sau khi API tiếp nhận yêu cầu.
   \item Trao đổi giữa các dịch vụ: API nội bộ cho phép dịch vụ gọi trực tiếp chức năng thuộc phạm vi của dịch vụ khác.
 \end{itemize}
 
@@ -113,12 +113,12 @@ Lý do lựa chọn:
 
     \item Hỗ trợ truy cập đồng thời: Cơ chế kiểm soát đồng thời đa phiên bản (MVCC) cho phép nhiều giao dịch truy cập dữ liệu mà vẫn duy trì tính nhất quán.
 
-    \item Linh hoạt trong lưu trữ: Kiểu dữ liệu JSONB cho phép kết hợp dữ liệu quan hệ với dữ liệu bán cấu trúc, phù hợp với các báo cáo và kết quả xử lý AI.
+    \item Linh hoạt trong lưu trữ: Kiểu dữ liệu JSONB cho phép kết hợp dữ liệu quan hệ với dữ liệu bán cấu trúc, phù hợp với phiếu kết luận và kết quả xử lý AI.
 
     \item Khả năng tối ưu truy vấn: Hỗ trợ nhiều loại chỉ mục như B-tree, GIN và GiST, đáp ứng các nhu cầu tìm kiếm và truy xuất dữ liệu khác nhau.
 \end{itemize}
 
-Trong hệ thống, PostgreSQL được sử dụng để quản lý tài khoản, hồ sơ bệnh nhân, thông tin bác sĩ, hội thoại, lịch hẹn, ca tư vấn và báo cáo tiền chẩn đoán.
+Trong hệ thống, PostgreSQL được sử dụng để quản lý tài khoản, hồ sơ bệnh nhân, thông tin bác sĩ, hội thoại, lịch hẹn, ca tư vấn và phiếu kết luận.
 
 
 \subsubsection{Qdrant}
@@ -194,7 +194,7 @@ Lý do lựa chọn:
     \item Kiểm soát quyền truy cập: Hỗ trợ chính sách truy cập đối tượng và cơ chế URL có thời hạn (Presigned URL), phục vụ quản lý quyền tải lên và tải xuống dữ liệu.
 \end{itemize}
 
-Trong hệ thống, MinIO được sử dụng để lưu trữ hình ảnh tổn thương, tệp đính kèm trong hội thoại, giáo trình PDF và các tệp trung gian được tạo ra trong quá trình số hóa tài liệu.
+Trong hệ thống, MinIO được sử dụng để lưu trữ hình ảnh tổn thương, tệp đính kèm trong hội thoại, giáo trình PDF và các tệp trung gian được tạo ra trong quá trình xử lý tài liệu.
 
 \subsection{Triển khai hệ thống}
 \label{subsec:deployment}
@@ -218,7 +218,7 @@ Mô hình sau khi huấn luyện được sử dụng để phân loại hình �
 
 Truy xuất tăng cường sinh văn bản (Retrieval-Augmented Generation -- RAG) kết hợp mô hình ngôn ngữ với nguồn tài liệu bên ngoài. Hệ thống tìm các đoạn liên quan đến câu hỏi, sau đó đưa nội dung tìm được vào ngữ cảnh để mô hình tổng hợp phản hồi~\cite{lewis2020rag}.
 
-Trong đề tài, giáo trình được số hóa, chia đoạn theo cấu trúc mục lục và lập chỉ mục. Người duyệt kiểm tra kết quả của các bước số hóa. Mỗi đoạn lưu thông tin nguồn để hỗ trợ truy vết tài liệu và số trang.
+Trong đề tài, giáo trình được xử lý, chia đoạn theo cấu trúc mục lục và lập chỉ mục. Người duyệt kiểm tra kết quả của các bước xử lý tài liệu. Mỗi đoạn lưu thông tin nguồn để hỗ trợ truy vết tài liệu và số trang.
 
 Khi nhận truy vấn, hệ thống kết hợp tìm kiếm ngữ nghĩa với tìm kiếm từ khóa, sau đó hợp nhất và xếp hạng lại kết quả. Chatbot dùng các đoạn được chọn để tổng hợp câu trả lời. Câu trả lời cho bác sĩ kèm nguồn tham chiếu, câu trả lời cho bệnh nhân không hiển thị nguồn. Quá trình xây dựng và truy xuất kho tài liệu được trình bày ở Chương~\ref{ch:chuong4}.
 
@@ -236,14 +236,14 @@ Hệ thống có thể trích xuất quan hệ từ giáo trình và lưu nguồ
 
 Chatbot sử dụng mô hình ngôn ngữ lớn (Large Language Model -- LLM) để hiểu câu hỏi bằng ngôn ngữ tự nhiên và sinh câu trả lời. Trong đề tài, chatbot phục vụ bệnh nhân hỏi đáp và bác sĩ tra cứu nhanh thông tin da liễu theo tài liệu.
 
-Mỗi lượt hỏi, chatbot viết lại câu hỏi cho đủ nghĩa theo hội thoại, truy xuất các đoạn giáo trình liên quan rồi tổng hợp câu trả lời. Chỉ câu trả lời cho bác sĩ kèm nguồn tham khảo. Nếu tin nhắn có ảnh, mô hình CNN phân loại ảnh để bổ sung thông tin cho câu trả lời. Kết quả là thông tin tham khảo, không phải chẩn đoán y khoa. Luồng xử lý được trình bày ở Chương~\ref{ch:chuong4}, cách sử dụng trong một lượt khám ở Chương~\ref{ch:chuong5}.
+Mỗi lượt hỏi, chatbot viết lại câu hỏi cho đủ nghĩa theo hội thoại, truy xuất các đoạn giáo trình liên quan rồi tổng hợp câu trả lời. Chỉ câu trả lời cho bác sĩ kèm nguồn tham khảo. Nếu tin nhắn có ảnh, mô hình CNN phân loại ảnh để bổ sung thông tin cho câu trả lời. Luồng xử lý được trình bày ở Chương~\ref{ch:chuong4}, cách sử dụng trong một lượt khám ở Chương~\ref{ch:chuong5}.
 
 \section{Kết luận}
 \label{sec:ket-luan-chuong1}
 
 Chương này đã trình bày bối cảnh và đặc điểm của bài toán hỗ trợ tiền chẩn đoán bệnh da liễu. Việc đánh giá bệnh cần xem xét nhiều nguồn thông tin như hình ảnh tổn thương, hình thái, vị trí, triệu chứng, bệnh sử, thông số đo lường và kết quả xét nghiệm khi có chỉ định. Các dữ liệu này có thể được cung cấp dưới dạng văn bản tự do hoặc trường thông tin có cấu trúc, do đó cần có cơ chế tiếp nhận và chuẩn hóa phù hợp.
 
-Chương cũng phân tích khả năng và giới hạn của các hướng tiếp cận gồm CNN, LLM, RAG và Knowledge Graph. CNN hỗ trợ phân loại ảnh trong phạm vi lớp đã huấn luyện; RAG truy xuất bằng chứng từ tài liệu; KG biểu diễn quan hệ lâm sàng có cấu trúc; LLM hỗ trợ hỏi đáp bằng ngôn ngữ tự nhiên. Không thành phần nào trong số này, khi sử dụng riêng lẻ, có thể thay thế toàn bộ quá trình đánh giá chuyên môn.
+Chương cũng phân tích khả năng và giới hạn của các hướng tiếp cận gồm CNN, LLM, RAG và Knowledge Graph. CNN hỗ trợ phân loại ảnh trong phạm vi lớp đã huấn luyện; RAG truy xuất bằng chứng từ tài liệu; KG biểu diễn quan hệ lâm sàng có cấu trúc; LLM hỗ trợ hỏi đáp bằng ngôn ngữ tự nhiên.
 
 Trên cơ sở đó, đề tài đề xuất hệ thống gồm hai phương thức sử dụng: chatbot phục vụ hỏi đáp và tra cứu thông tin da liễu; chức năng hỗ trợ tiền chẩn đoán dựa trên dữ liệu lâm sàng do bệnh nhân hoặc bác sĩ nhập trực tiếp. Hệ thống sử dụng mô hình CNN để phân loại hình ảnh, Knowledge Graph để biểu diễn và đối chiếu tri thức lâm sàng, RAG để truy xuất bằng chứng từ tài liệu, kết hợp với LLM để xử lý ngôn ngữ tự nhiên và diễn giải kết quả. Kết quả được xác định là thông tin hỗ trợ, không phải chẩn đoán xác định và không thay thế kết luận của bác sĩ chuyên khoa.
 

@@ -1,4 +1,4 @@
-\chapter[\MakeUppercase{Mã nguồn minh họa}]{Mã nguồn minh họa}
+\section*{Mã nguồn minh họa}
 \label{app:ma-nguon}
 
 Phụ lục này gồm các đoạn mã cài đặt được dẫn từ Chương~\ref{ch:chuong4}. Các đoạn thể hiện quyết định thiết kế chính được giữ trong chương.
@@ -42,3 +42,113 @@ Phụ lục này gồm các đoạn mã cài đặt được dẫn từ Chương
 \noindent\begin{minipage}{\linewidth}
 \codeblock{chuong4/code/graph_paths}{Các đường đi trực tiếp từ nút giá trị tới bệnh}{lst:c4-duong-toi-benh}
 \end{minipage}
+
+\clearpage
+\section*{Kết quả thực nghiệm bổ sung}
+\label{app:ket-qua-mo-hinh}
+
+Phụ lục này tập hợp các biểu đồ kết quả theo bộ dữ liệu và từng lớp. Các hình bổ sung chi tiết cho kết quả tóm tắt trong Chương~\ref{ch:chuong3}.
+
+\subsection*{Kết quả tổng hợp}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/macro-f1-heatmap-all.png}
+  \caption{Bản đồ nhiệt Macro-F1 theo mô hình và bộ dữ liệu}
+  \label{fig:app-macro-f1-heatmap}
+\end{figure}
+
+\subsection*{Kết quả theo bộ dữ liệu}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/ham10000_confusion_matrix.png}
+  \caption{Ma trận nhầm lẫn trên HAM10000}
+  \label{fig:app-ham10000-confusion}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/ham10000_per_class_f1.png}
+  \caption{F1 từng lớp trên HAM10000}
+  \label{fig:app-ham10000-f1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/ham10000_training_curves.png}
+  \caption{Diễn biến huấn luyện trên HAM10000}
+  \label{fig:app-ham10000-training}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/isic2019_confusion_matrix.png}
+  \caption{Ma trận nhầm lẫn trên ISIC 2019}
+  \label{fig:app-isic-confusion}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/isic2019_per_class_f1.png}
+  \caption{F1 từng lớp trên ISIC 2019}
+  \label{fig:app-isic-f1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/isic2019_training_curves.png}
+  \caption{Diễn biến huấn luyện trên ISIC 2019}
+  \label{fig:app-isic-training}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/skindisease_per_class_f1.png}
+  \caption{F1 từng lớp trên SkinDisease}
+  \label{fig:app-skindisease-f1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/skindisease_training_curves.png}
+  \caption{Diễn biến huấn luyện trên SkinDisease}
+  \label{fig:app-skindisease-training}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/padufes20_per_class_f1.png}
+  \caption{F1 từng lớp trên PAD-UFES-20}
+  \label{fig:app-padufes-f1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/padufes20_training_curves.png}
+  \caption{Diễn biến huấn luyện trên PAD-UFES-20}
+  \label{fig:app-padufes-training}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/padufes20_f1_causes.png}
+  \caption{Các nguyên nhân ảnh hưởng F1 trên PAD-UFES-20}
+  \label{fig:app-padufes-f1-causes}
+\end{figure}
+
+\subsection*{Theo dõi khối AMKC}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/isic2019_amkc_monitoring.png}
+  \caption{Theo dõi khối AMKC trên ISIC 2019}
+  \label{fig:app-isic-amkc}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.38\textheight,keepaspectratio]{chuong3/hinh/padufes20_amkc_monitoring.png}
+  \caption{Theo dõi khối AMKC trên PAD-UFES-20}
+  \label{fig:app-padufes-amkc}
+\end{figure}

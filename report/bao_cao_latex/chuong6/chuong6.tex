@@ -2,7 +2,7 @@
 \chapter[\MakeUppercase{Cài đặt, triển khai và kết quả hệ thống}]{Cài đặt, triển khai và kết quả hệ thống}
 \label{ch:chuong6}
 
-Chương này trình bày yêu cầu, cách cài đặt và giao diện của hệ thống. Chương liệt kê công cụ, cổng mặc định và các bước khởi động hạ tầng, dịch vụ và giao diện. Các mục giao diện lần lượt mô tả giao diện chung người dùng gồm đăng ký, đăng nhập và giao diện riêng của bệnh nhân, lễ tân, bác sĩ trên bộ dữ liệu mẫu. Các hình được chụp theo thứ tự một lượt khám: bệnh nhân hỏi chatbot và đặt lịch, lễ tân check-in, bác sĩ khám với gợi ý của AI.
+Chương này trình bày yêu cầu, cách cài đặt và giao diện của hệ thống. Chương liệt kê công cụ, cổng mặc định và các bước khởi động hạ tầng, dịch vụ và giao diện. Các mục giao diện lần lượt mô tả giao diện chung người dùng gồm đăng ký, đăng nhập và giao diện riêng của bệnh nhân, lễ tân, bác sĩ trên bộ dữ liệu mẫu. Các hình được chụp theo thứ tự một lượt khám: bệnh nhân hỏi chatbot và đặt lịch, lễ tân check-in, bác sĩ khám với gợi ý của hệ thống.
 
 \section{Yêu cầu hệ thống}
 
@@ -36,11 +36,11 @@ Toàn bộ thành phần chạy được trên một máy, không cần GPU. Má
   Frontend (Next.js) & 3010 & Điểm vào của người dùng \\ \hline
   API Gateway & 3040 & Định tuyến \texttt{/api/v1/**} tới các service \\ \hline
   Identity Service & 3051 & Đăng ký, đăng nhập, hồ sơ \\ \hline
-  Conversation Service & 3052 & Hội thoại AI, tin nhắn, tệp đính kèm \\ \hline
+  Conversation Service & 3052 & Hội thoại chatbot, tin nhắn, tệp đính kèm \\ \hline
   Clinical Service & 3053 & Lịch hẹn, tiếp nhận người bệnh \\ \hline
   Knowledge Service & 3054 & Truy xuất tri thức, xếp hạng bệnh \\ \hline
-  AI Service & 3055 & Chatbot, gợi ý bệnh, soạn báo cáo, CNN \\ \hline
-  Encounter Service & 3056 & Lần khám, ảnh khám, báo cáo kết luận \\ \hline
+  AI Service & 3055 & Chatbot, gợi ý bệnh, soạn phiếu kết luận, CNN \\ \hline
+  Encounter Service & 3056 & Lần khám, ảnh khám, phiếu kết luận \\ \hline
   PostgreSQL & 5432 & Sáu database của các service \\ \hline
   Redis & 6379 & Token, cờ dừng pipeline, stream sự kiện \\ \hline
   Qdrant & 6333, 6334 & REST và gRPC \\ \hline
@@ -243,7 +243,7 @@ Bác sĩ bấm vào mã nguồn trong câu trả lời để xem đoạn sách �
 \end{figure}
 \subsection{Gợi ý bệnh cho bác sĩ}
 
-Bác sĩ bấm ``Dự đoán bệnh'' để nhận ba bệnh gợi ý kèm điểm tổng, rồi chọn một bệnh cho báo cáo (Hình~\ref{fig:gd-goi-y}). Ca trong hình có mảng đỏ, giới hạn rõ, dễ bong ở khuỷu tay và đầu gối; vảy nến đứng đầu.
+Bác sĩ bấm ``Dự đoán bệnh'' để nhận ba bệnh gợi ý kèm điểm tổng, rồi chọn một bệnh cho phiếu kết luận (Hình~\ref{fig:gd-goi-y}). Ca trong hình có mảng đỏ, giới hạn rõ, dễ bong ở khuỷu tay và đầu gối; vảy nến đứng đầu.
 
 \begin{figure}[H]
   \centering
@@ -261,26 +261,26 @@ Bác sĩ mở ``Cơ sở gợi ý'' để xem điểm tri thức, điểm ảnh,
   \label{fig:gd-co-so}
 \end{figure}
 
-\subsection{Lập và chốt báo cáo}
+\subsection{Lập và chốt phiếu kết luận}
 
-Bác sĩ bấm ``Tạo \& điền báo cáo''. AI điền các trường kết luận trong phiếu, mỗi trường gắn nhãn ``AI'' và nguồn đối chiếu. Bác sĩ bấm ``Thu gọn khung khám'' để phiếu rộng hết trang, rồi đọc và sửa trực tiếp trong từng ô (Hình~\ref{fig:gd-bao-cao}).
+Bác sĩ bấm ``Tạo \& điền báo cáo''. Hệ thống điền các trường kết luận trong phiếu, mỗi trường gắn nhãn ``AI'' và nguồn đối chiếu. Bác sĩ bấm ``Thu gọn khung khám'' để phiếu rộng hết trang, rồi đọc và sửa trực tiếp trong từng ô (Hình~\ref{fig:gd-bao-cao}).
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_bao_cao_nhap.png}
-  \caption{Phiếu kết luận sau khi AI điền các trường}
+  \caption{Phiếu kết luận sau khi hệ thống điền các trường}
   \label{fig:gd-bao-cao}
 \end{figure}
 
-Bác sĩ bấm ``Hoàn thành buổi khám'' để chốt. Lần khám đã chốt chỉ hiện báo cáo, kèm nút xuất PDF (Hình~\ref{fig:gd-ca-da-chot}).
+Bác sĩ bấm ``Hoàn thành buổi khám'' để chốt. Lần khám đã chốt chỉ hiện phiếu kết luận, kèm nút xuất PDF (Hình~\ref{fig:gd-ca-da-chot}).
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\linewidth,height=0.7\textheight,keepaspectratio]{chuong6/hinh/gd_ca_da_chot.png}
-  \caption{Báo cáo của một lần khám đã chốt}
+  \caption{Phiếu kết luận của một lần khám đã chốt}
   \label{fig:gd-ca-da-chot}
 \end{figure}
 
 \section{Kết luận}
 
-Chương này trình bày cách cài đặt và giao diện của hệ thống. Hệ thống khởi động theo năm bước: cấu hình, hạ tầng, database, service và giao diện. Các màn hình đi theo một lượt khám từ bệnh nhân, lễ tân đến bác sĩ. Kết quả AI cho bác sĩ kèm nguồn để đối chiếu với giáo trình.
+Chương này trình bày cách cài đặt và giao diện của hệ thống. Hệ thống khởi động theo năm bước: cấu hình, hạ tầng, database, service và giao diện. Các màn hình đi theo một lượt khám từ bệnh nhân, lễ tân đến bác sĩ. Kết quả của hệ thống cho bác sĩ kèm nguồn để đối chiếu với giáo trình.
