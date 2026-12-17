@@ -15,7 +15,7 @@ Với mô hình sinh tự hồi quy, hệ thống tách văn bản đầu vào t
 
 Chẳng hạn, người bệnh trả lời \emph{từ hôm qua} sau câu hỏi \emph{Bạn bắt đầu ngứa khi nào?} Khi tóm tắt cuộc hội thoại, mô hình có thể viết \emph{Triệu chứng ngứa bắt đầu từ hôm qua}. Chi tiết \emph{ngứa} đến từ câu hỏi, còn thời điểm đến từ câu trả lời. Mô hình dùng cả hai lượt để diễn đạt lại thông tin thành một câu đầy đủ.
 
-Khi dùng độc lập, LLM chỉ trả lời từ tri thức đã học, nên có thể thiếu tài liệu chuyên ngành hoặc sinh câu trôi chảy nhưng sai (\textit{hallucination}). Câu trả lời cũng không kèm nguồn để kiểm tra. RAG khắc phục bằng cách cho LLM tra tài liệu trước khi trả lời (Mục~\ref{sec:c4-rag}).
+Khi dùng độc lập, LLM chỉ trả lời từ tri thức đã học, nên có thể thiếu tài liệu chuyên ngành hoặc sinh câu trôi chảy nhưng sai (\textit{hallucination})~\cite{ji2023hallucination}. Câu trả lời cũng không kèm nguồn để kiểm tra. RAG khắc phục bằng cách cho LLM tra tài liệu trước khi trả lời (Mục~\ref{sec:c4-rag}).
 
 \subsection{Kiến trúc truy xuất tăng cường sinh văn bản (Retrieval-Augmented Generation, RAG)}
 \label{sec:c4-rag}
