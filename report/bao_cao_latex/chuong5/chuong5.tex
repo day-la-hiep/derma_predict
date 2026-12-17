@@ -46,7 +46,7 @@ Hai mục tiếp theo đi theo một ca minh họa. Một bệnh nhân nam 31 tu
 \section{Luồng sử dụng của bệnh nhân}
 \label{sec:luong-tong-quat}
 
-Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. Cột giữa là các chức năng xử lý tự động, cột phải là kết quả của từng bước trong ca minh họa.
+Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. Cột giữa là các chức năng của hệ thống, cột phải là kết quả của từng bước trong ca minh họa.
 
 \begin{figure}[H]
   \centering
@@ -59,7 +59,7 @@ Hình~\ref{fig:c5-luong-benh-nhan} tóm tắt ba bước của bệnh nhân. C�
     link/.style={draw=black!35, densely dotted, thick}
   ]
     \node[head] at (0,1.25) {Bệnh nhân};
-    \node[head] at (4.6,1.25) {Thành phần xử lý};
+    \node[head] at (4.6,1.25) {Hệ thống};
     \node[head] at (9.75,1.25) {Ví dụ};
     \node[human] (p1) at (0,0) {1. Hỏi chatbot};
     \node[human] (p2) at (0,-2.2) {2. Chọn biểu hiện\\để xem gợi ý};
@@ -154,7 +154,7 @@ Hình~\ref{fig:c5-luong-bac-si} tóm tắt bốn bước của bác sĩ. Hệ th
     link/.style={draw=black!35, densely dotted, thick}
   ]
     \node[head] at (0,1.75) {Bác sĩ};
-    \node[head] at (4.95,1.75) {Thành phần xử lý};
+    \node[head] at (4.95,1.75) {Hệ thống};
     \node[head] at (9.1,1.75) {Ví dụ};
     \node[human] (d1) at (0,0) {\textbf{1. Khám}\\-- Xem lý do khám, tiền sử, dị ứng\\-- Hỏi bệnh và khám da\\-- Nhập tổn thương vào biểu mẫu\\-- Bấm ``Dự đoán bệnh''};
     \node[human] (d2) at (0,-3.85) {\textbf{2. Chọn bệnh}\\-- Xem ý ủng hộ và ý mâu thuẫn\\-- Mở câu trích từ sách\\-- Xem dữ kiện còn thiếu để hỏi hoặc khám thêm\\-- Chọn một bệnh, hoặc tìm bệnh khác\\-- Bấm ``Tạo \& điền báo cáo''};
